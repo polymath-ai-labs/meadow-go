@@ -1,0 +1,28 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gocritic
+    - misspell
+    - revive
+  settings:
+    errcheck:
+      exclude-functions:
+        - (*github.com/polymath-ai-labs/meadow-go.Sandbox).Close
+        - (*github.com/polymath-ai-labs/meadow-go.ExecStream).Close
+        - (io.Closer).Close
+        - (io.ReadCloser).Close
+    revive:
+      rules:
+        - name: exported
+  exclusions:
+    generated: lax
+    paths:
+      - internal/apigen
+
+formatters:
+  enable:
+    - gofmt

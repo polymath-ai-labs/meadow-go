@@ -1,0 +1,431 @@
+package meadow
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+)
+
+const maxErrorBody = 1 << 20
+
+// ErrResponseTooLarge is wrapped by the error a call returns when a response
+// or a download is larger than the client allows ([WithMaxResponseBytes],
+// [WithMaxDownloadBytes]).
+var ErrResponseTooLarge = errors.New("meadow: response too large")
+
+// Error is an error response from the API. Meadow writes every error outside
+// the model routes in one envelope:
+//
+//	{"error":{"type":"not_found","code":"sandbox_not_found","message":"..."},"request_id":"req_..."}
+//
+// Branch on StatusCode and Code with [errors.As]:
+//
+//	var apiErr *meadow.Error
+//	if errors.As(err, &apiErr) && apiErr.Code == "sandbox_not_running" { ... }
+type Error struct {
+	// StatusCode is the HTTP status.
+	StatusCode int `json:"status_code"`
+	// Type is the class of the failure, such as "not_found" or "rate_limited".
+	Type string `json:"type,omitempty"`
+	// Code is the stable name of the failure, such as "sandbox_not_running".
+	Code string `json:"code,omitempty"`
+	// Param names the field, query parameter or header at fault, when there is one.
+	Param string `json:"param,omitempty"`
+	// Message is for people. It can change.
+	Message string `json:"message,omitempty"`
+	// RequestID is Meadow's id for the request. Quote it to support.
+	RequestID string `json:"request_id,omitempty"`
+	// Attempts lists the vendors Meadow tried, when it tried any.
+	Attempts []Attempt `json:"attempts,omitempty"`
+	// Header holds the response headers. It is raw: fmt and encoding/json
+	// leave it out.
+	Header http.Header `json:"-"`
+	// Body is the raw response body, at most 1 MiB. It is not sanitized, and
+	// fmt and encoding/json leave it out: do not log it where a credential
+	// must not appear.
+	Body []byte `json:"-"`
+}
+
+// Type, Code, Param, Message and RequestID come from the server. Each is
+// sanitized before it is stored: a value that is not a JSON string is
+// dropped; the values the request sent (see sentValues), the client's key and
+// anything shaped like a credential become [redacted]; control characters are
+// escaped as \uXXXX; and the result is cut to 500 characters for Message and
+// 128 for the others.
+
+const (
+	redacted       = "[redacted]"
+	maxMessageRune = 500
+	maxFieldRune   = 128
+)
+
+var credentialShapes = regexp.MustCompile(strings.Join([]string{
+	`mdw_[A-Za-z0-9_-]{8,}`,
+	`sk-ant-[A-Za-z0-9_-]{8,}`,
+	`sk-(?:proj-)?[A-Za-z0-9_-]{16,}`,
+	`Bearer\s+\S+`,
+	`gh[pousr]_[A-Za-z0-9]{20,}`,
+	`AKIA[0-9A-Z]{16}`,
+	`AIza[0-9A-Za-z_-]{20,}`,
+	`xai-[A-Za-z0-9]{16,}`,
+	`ak-[A-Za-z0-9]{10,}`,
+	`as-[A-Za-z0-9]{10,}`,
+	`dtn_[A-Za-z0-9]{8,}`,
+	`whsec_[A-Za-z0-9+/=_-]{8,}`,
+	`-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)`,
+}, "|"))
+
+// invalidParam is the error of a path parameter. It names the parameter and
+// states the rule, never the value.
+func invalidParam(name, rule string) error {
+	return fmt.Errorf("%w: %s %s", ErrInvalidParam, name, rule)
+}
+
+// tooLarge is the error of a response or download past its limit.
+func tooLarge(what string, limit int64) error {
+	return fmt.Errorf("%w: %s larger than %d bytes", ErrResponseTooLarge, what, limit)
+}
+
+// sandboxEnded is the error of a wait on a sandbox that will not run. It does
+// not name the sandbox.
+func sandboxEnded(status SandboxStatus, reason *SandboxFailureReason, secrets []string) error {
+	text := "the sandbox is " + string(status)
+	if reason != nil {
+		text += ": " + string(*reason)
+	}
+	return fmt.Errorf("meadow: %s", sanitize(text, secrets, maxMessageRune))
+}
+
+// readError translates a failed read of a response body: past the call's
+// deadline it is a [*TimeoutError], otherwise a [*ConnectionError]. Both
+// print a fixed message; the raw cause is reached only through Unwrap.
+func readError(err error) error {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return newTimeoutError(err)
+	}
+	return newConnectionError(err)
+}
+
+// closeError translates a failed Close of a response body into a
+// [*ConnectionError] with a fixed message.
+func closeError(err error) error {
+	return &ConnectionError{Err: err, msg: msgCloseFailed}
+}
+
+// safeAttempts sanitizes every string of every attempt.
+func safeAttempts(attempts []Attempt, secrets []string) []Attempt {
+	if attempts == nil {
+		return nil
+	}
+	out := make([]Attempt, len(attempts))
+	for i, a := range attempts {
+		a.Provider = ProviderSlug(sanitize(string(a.Provider), secrets, maxFieldRune))
+		a.Outcome = AttemptOutcome(sanitize(string(a.Outcome), secrets, maxFieldRune))
+		if a.Reason != nil {
+			a.Reason = Ptr(AttemptReason(sanitize(string(*a.Reason), secrets, maxFieldRune)))
+		}
+		if a.Detail != nil {
+			a.Detail = Ptr(sanitize(*a.Detail, secrets, maxMessageRune))
+		}
+		out[i] = a
+	}
+	return out
+}
+
+// sanitize hides, in this order, every value in secrets (longest first: the
+// values the request sent, then the client's key) and every credential shape
+// in a server string. Then it escapes the control characters and cuts the
+// result to limit characters.
+func sanitize(s string, secrets []string, limit int) string {
+	for _, secret := range secrets {
+		if secret != "" {
+			s = strings.ReplaceAll(s, secret, redacted)
+		}
+	}
+	s = credentialShapes.ReplaceAllString(s, redacted)
+	var b strings.Builder
+	for _, r := range s {
+		if r < 0x20 || (r >= 0x7f && r <= 0x9f) {
+			fmt.Fprintf(&b, `\u%04x`, r)
+			continue
+		}
+		b.WriteRune(r)
+	}
+	s = b.String()
+	if r := []rune(s); len(r) > limit {
+		s = string(r[:limit]) + "..."
+	}
+	return s
+}
+
+// errorFields fills the displayed fields of e from a Meadow error envelope.
+// A field that is not a JSON string stays empty.
+func (e *Error) errorFields(data []byte, secrets []string) bool {
+	var env struct {
+		Error     map[string]json.RawMessage `json:"error"`
+		RequestID json.RawMessage            `json:"request_id"`
+	}
+	if json.Unmarshal(data, &env) != nil || env.Error == nil {
+		return false
+	}
+	text := func(raw json.RawMessage, limit int) string {
+		var s string
+		if json.Unmarshal(raw, &s) != nil {
+			return ""
+		}
+		return sanitize(s, secrets, limit)
+	}
+	e.Type = text(env.Error["type"], maxFieldRune)
+	e.Code = text(env.Error["code"], maxFieldRune)
+	e.Param = text(env.Error["param"], maxFieldRune)
+	e.Message = text(env.Error["message"], maxMessageRune)
+	if id := text(env.RequestID, maxFieldRune); id != "" {
+		e.RequestID = id
+	}
+	var attempts []Attempt
+	if raw, ok := env.Error["attempts"]; ok && json.Unmarshal(raw, &attempts) == nil {
+		e.Attempts = safeAttempts(attempts, secrets)
+	}
+	return true
+}
+
+// Format prints the sanitized fields only, never Header or Body. It has a
+// value receiver, so an Error and a *Error print the same.
+func (e Error) Format(f fmt.State, verb rune) {
+	if verb == 'v' && (f.Flag('+') || f.Flag('#')) {
+		_, _ = fmt.Fprintf(f, "meadow.Error{StatusCode: %d, Type: %q, Code: %q, Param: %q, Message: %q, RequestID: %q, Attempts: %d}",
+			e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.RequestID, len(e.Attempts))
+		return
+	}
+	_, _ = io.WriteString(f, e.Error())
+}
+
+// GoString prints the sanitized fields only, never Header or Body.
+func (e Error) GoString() string { return fmt.Sprintf("%#v", e) }
+
+// String prints the sanitized fields only, never Header or Body.
+func (e Error) String() string { return e.Error() }
+
+// MarshalJSON writes the sanitized fields and attempts, never Header or Body.
+func (e Error) MarshalJSON() ([]byte, error) {
+	type safe struct {
+		StatusCode int       `json:"status_code"`
+		Type       string    `json:"type,omitempty"`
+		Code       string    `json:"code,omitempty"`
+		Param      string    `json:"param,omitempty"`
+		Message    string    `json:"message,omitempty"`
+		RequestID  string    `json:"request_id,omitempty"`
+		Attempts   []Attempt `json:"attempts,omitempty"`
+	}
+	return json.Marshal(safe{e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.RequestID, safeAttempts(e.Attempts, nil)})
+}
+
+func (e *Error) Error() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d", e.StatusCode)
+	if e.Code != "" {
+		b.WriteString(" " + e.Code)
+	}
+	message := e.Message
+	if message == "" {
+		message = "(no message)"
+	}
+	b.WriteString(": " + message)
+	if e.RequestID != "" {
+		b.WriteString(" (request_id: " + e.RequestID + ")")
+	}
+	return b.String()
+}
+
+// newError reads an error answer. secrets are the values the request sent
+// and the client's key, longest first (Client.secrets).
+func newError(resp *http.Response, secrets []string) *Error {
+	body, _ := readBounded(resp.Body, maxErrorBody)
+	e := &Error{
+		StatusCode: resp.StatusCode,
+		Header:     resp.Header,
+		Body:       body,
+		RequestID:  sanitize(resp.Header.Get("X-Request-Id"), secrets, maxFieldRune),
+	}
+	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
+		e.Type, e.Code = "redirect", "redirect_not_followed"
+		e.Message = sanitize(fmt.Sprintf("Meadow answered with a redirect (%d) to %s; redirects are not followed",
+			resp.StatusCode, locationOrigin(resp)), secrets, maxMessageRune)
+		return e
+	}
+	// A body that is not Meadow's error envelope, such as a proxy's page,
+	// gives its text as the message.
+	if !e.errorFields(body, secrets) {
+		e.Message = sanitize(strings.TrimSpace(string(body)), secrets, maxMessageRune)
+	}
+	return e
+}
+
+// locationOrigin is the origin redirectGuard left on a refused redirect. The
+// caller sanitizes the message it goes into.
+func locationOrigin(resp *http.Response) string {
+	if origin := resp.Header.Get(redirectOriginHeader); origin != "" {
+		return origin
+	}
+	var base *url.URL
+	if resp.Request != nil {
+		base = resp.Request.URL
+	}
+	return redirectOrigin(base, resp.Header.Get("Location"))
+}
+
+func statusIs(err error, match func(int) bool) bool {
+	var e *Error
+	return errors.As(err, &e) && match(e.StatusCode)
+}
+
+// IsBadRequest reports whether err is a 400 from the API.
+func IsBadRequest(err error) bool { return statusIs(err, func(s int) bool { return s == 400 }) }
+
+// IsAuthentication reports whether err is a 401: the key is missing, unknown,
+// revoked or expired.
+func IsAuthentication(err error) bool { return statusIs(err, func(s int) bool { return s == 401 }) }
+
+// IsPermissionDenied reports whether err is a 403: the key lacks a scope, a
+// limit is used up, or the project is locked.
+func IsPermissionDenied(err error) bool { return statusIs(err, func(s int) bool { return s == 403 }) }
+
+// IsNotFound reports whether err is a 404.
+func IsNotFound(err error) bool { return statusIs(err, func(s int) bool { return s == 404 }) }
+
+// IsConflict reports whether err is a 409: the current state refuses the
+// request, such as a command sent to a sandbox that is not running.
+func IsConflict(err error) bool { return statusIs(err, func(s int) bool { return s == 409 }) }
+
+// IsUnprocessable reports whether err is a 422: no stored vendor key can serve
+// the request.
+func IsUnprocessable(err error) bool { return statusIs(err, func(s int) bool { return s == 422 }) }
+
+// IsRateLimited reports whether err is a 429.
+func IsRateLimited(err error) bool { return statusIs(err, func(s int) bool { return s == 429 }) }
+
+// IsInternalServer reports whether err is a 5xx.
+func IsInternalServer(err error) bool { return statusIs(err, func(s int) bool { return s >= 500 }) }
+
+// The fixed messages of the transport errors. None of them includes the
+// cause, which a custom transport or a proxy can fill with a header, a key or
+// a request body.
+const (
+	msgConnectionFailed = "meadow: connection failed"
+	msgConnectionReset  = "meadow: connection reset"
+	msgCloseFailed      = "meadow: closing the connection failed"
+	msgTimedOut         = "meadow: request timed out"
+)
+
+// ConnectionError is returned when no response arrived: the connection could
+// not be opened ("connection failed") or was lost ("connection reset"), or
+// closing a response failed. Error and fmt print that fixed message only.
+// Err is the raw cause, unsanitized: errors.Is and errors.As reach it through
+// Unwrap. Do not log Err where a credential must not appear.
+type ConnectionError struct {
+	Err error
+	msg string
+}
+
+func newConnectionError(err error) *ConnectionError {
+	if connectFailed(err) {
+		return &ConnectionError{Err: err, msg: msgConnectionFailed}
+	}
+	return &ConnectionError{Err: err, msg: msgConnectionReset}
+}
+
+// connectFailed reports whether err happened before a connection was open:
+// a failed dial or a failed TLS handshake.
+func connectFailed(err error) bool {
+	var (
+		recordErr   tls.RecordHeaderError
+		verifyErr   *tls.CertificateVerificationError
+		authorityEr x509.UnknownAuthorityError
+		hostnameErr x509.HostnameError
+	)
+	return neverSent(err) || errors.As(err, &recordErr) || errors.As(err, &verifyErr) ||
+		errors.As(err, &authorityEr) || errors.As(err, &hostnameErr)
+}
+
+func (e *ConnectionError) Error() string {
+	if e.msg == "" {
+		return msgConnectionFailed
+	}
+	return e.msg
+}
+
+// Unwrap returns the raw cause.
+func (e *ConnectionError) Unwrap() error { return e.Err }
+
+// Format prints what Error returns, whatever the verb.
+func (e ConnectionError) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, e.Error()) }
+
+// MarshalJSON writes the fixed message only, never the raw cause.
+func (e ConnectionError) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]string{"type": "connection_error", "message": e.Error()})
+}
+
+// TimeoutError is returned when a try took longer than the client's timeout,
+// from the request to the last byte of the response. Error and fmt print
+// "meadow: request timed out" only. Err is the raw cause, unsanitized, as for
+// [ConnectionError].
+type TimeoutError struct {
+	Err error
+}
+
+func newTimeoutError(err error) *TimeoutError {
+	return &TimeoutError{Err: err}
+}
+
+func (e *TimeoutError) Error() string { return msgTimedOut }
+
+// Unwrap returns the raw cause.
+func (e *TimeoutError) Unwrap() error { return e.Err }
+
+// Format prints what Error returns, whatever the verb.
+func (e TimeoutError) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, e.Error()) }
+
+// MarshalJSON writes the fixed message only, never the raw cause.
+func (e TimeoutError) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]string{"type": "timeout_error", "message": e.Error()})
+}
+
+// StreamError is returned by [ExecStream.Err] when a stream ends with an
+// error event, or ends with no exit event.
+type StreamError struct {
+	// Message says what happened.
+	Message string
+	// Err is the error the server sent in the stream, when it sent one.
+	Err *Error
+}
+
+// Format prints what Error returns, whatever the verb.
+func (e StreamError) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, e.Error()) }
+
+// MarshalJSON writes the message and the sanitized server error, if any.
+func (e StreamError) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]string{"type": "stream_error", "message": e.Error()})
+}
+
+func (e *StreamError) Error() string {
+	if e.Err != nil {
+		return "meadow: exec stream: " + e.Err.Error()
+	}
+	return "meadow: exec stream: " + e.Message
+}
+
+// Unwrap returns the error the server sent, when it sent one.
+func (e *StreamError) Unwrap() error {
+	if e.Err == nil {
+		return nil
+	}
+	return e.Err
+}

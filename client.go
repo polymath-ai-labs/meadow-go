@@ -1,0 +1,327 @@
+// Package meadow is the Go SDK for the Meadow API: sandboxes, images,
+// projects, keys, provider keys, usage, budgets and the audit log.
+//
+// Model calls are not in this SDK. Meadow speaks the OpenAI and Anthropic
+// formats, so use the official OpenAI and Anthropic Go SDKs with Meadow's base
+// URL for those.
+//
+// A client reads MEADOW_API_KEY and MEADOW_BASE_URL from the environment:
+//
+//	client, err := meadow.NewClient()
+//
+// The types of the API objects, such as [SandboxObject] and [SandboxCreate],
+// are generated from the OpenAPI file in this module. Optional fields are
+// pointers: [Ptr] makes one from a value. An optional field that also takes
+// null is a [Nullable], which an update sends only when you set it.
+//
+// Every method takes [RequestOption] values for one call, such as
+// [WithIdempotencyKey] and [WithRequestID].
+package meadow
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"time"
+)
+
+// DefaultBaseURL is the address a client calls when neither [WithBaseURL] nor
+// MEADOW_BASE_URL sets one.
+const DefaultBaseURL = "https://api.usemeadow.ai"
+
+const (
+	defaultMaxRetries       = 2
+	defaultTimeout          = 60 * time.Second
+	defaultMaxResponseBytes = 32 << 20
+	defaultMaxDownloadBytes = 2 << 30
+	retryBaseDelay          = 500 * time.Millisecond
+	maxRetryDelay           = 60 * time.Second
+)
+
+// ErrNoAPIKey is returned by [NewClient] when no API key is set.
+var ErrNoAPIKey = errors.New("meadow: no API key: set MEADOW_API_KEY or pass meadow.WithAPIKey")
+
+// Client calls the Meadow API. It is safe for concurrent use. It holds no
+// resources of its own beyond its [http.Client], so it needs no Close.
+type Client struct {
+	// Sandboxes creates, lists and deletes sandboxes, runs commands in them and
+	// copies files to and from them.
+	Sandboxes *SandboxesService
+	// Images builds and lists sandbox images and uploads build contexts.
+	Images *ImagesService
+	// Projects manages the projects of the account.
+	Projects *ProjectsService
+	// Keys mints, lists, updates and revokes Meadow API keys.
+	Keys *KeysService
+	// ProviderKeys stores and removes the vendor credentials Meadow uses.
+	ProviderKeys *ProviderKeysService
+	// Usage reports the usage and cost of the account.
+	Usage *UsageService
+	// Budgets sets and reads the spend budgets of the account and its projects.
+	Budgets *BudgetsService
+	// AuditLogs reads the audit log of the account.
+	AuditLogs *AuditLogsService
+
+	apiKey     string
+	baseURL    string
+	httpClient *http.Client
+	maxRetries int
+	timeout    time.Duration
+	userAgent  string
+	baseDelay  time.Duration
+	maxDelay   time.Duration
+	insecure   bool
+
+	maxResponseBytes int64
+	maxDownloadBytes int64
+	optErr           error
+}
+
+// Option configures a [Client].
+type Option func(*Client)
+
+// WithAPIKey sets the API key. It overrides MEADOW_API_KEY.
+func WithAPIKey(key string) Option { return func(c *Client) { c.apiKey = key } }
+
+// WithBaseURL sets the address of the API, with no /v1. It overrides
+// MEADOW_BASE_URL. It must use https, except for a loopback host or with
+// [WithAllowInsecureHTTP], and must have no user info, query or fragment. The
+// base URL receives your key: set it only to a host you trust.
+func WithBaseURL(url string) Option { return func(c *Client) { c.baseURL = url } }
+
+// WithAllowInsecureHTTP allows an http base URL on a host that is not a loopback
+// address. The key then travels in clear text.
+func WithAllowInsecureHTTP() Option { return func(c *Client) { c.insecure = true } }
+
+// WithHTTPClient sets the HTTP client. The client uses a copy of it whose
+// CheckRedirect refuses every redirect, so the key and request bodies are
+// never sent to another address. Its transport, timeout and cookie jar are
+// kept.
+func WithHTTPClient(hc *http.Client) Option {
+	return func(c *Client) {
+		if hc != nil {
+			c.httpClient = hc
+		}
+	}
+}
+
+// WithMaxRetries sets how many times a call is retried after the first try.
+// The default is 2, so a call is sent at most 3 times. 0 turns retries off.
+func WithMaxRetries(n int) Option {
+	return func(c *Client) {
+		if n >= 0 {
+			c.maxRetries = n
+		}
+	}
+}
+
+// WithTimeout sets the deadline of a call, 60 seconds by default. One
+// deadline covers the whole call: every try, the waits between retries and
+// the read of the last byte of the response. A blocking command waits its
+// own timeout plus 30 seconds, and a create with Wait its wait plus 30
+// seconds. Two calls are the exceptions: [SandboxesService.ExecStream] has no
+// deadline of the SDK's own, as the command's timeout ends it, and
+// [SandboxesService.DownloadFile] uses the timeout as the most time one Read
+// may wait, so a large file can take as long as it keeps arriving.
+// [WithRequestTimeout] changes it for one call. Cancel the context to end any
+// call sooner.
+func WithTimeout(d time.Duration) Option { return func(c *Client) { c.timeout = d } }
+
+// WithMaxResponseBytes sets the largest JSON response the client reads,
+// counted after decompression: 32 MiB by default, at most 1 GiB. A larger
+// response returns an error wrapping [ErrResponseTooLarge]. A value below 1
+// or above 1 GiB makes [NewClient] return an error.
+func WithMaxResponseBytes(n int64) Option {
+	return func(c *Client) {
+		if n < 1 || n > MaxResponseBytesLimit {
+			c.optErr = errors.New("meadow: WithMaxResponseBytes must be from 1 to 1073741824")
+			return
+		}
+		c.maxResponseBytes = n
+	}
+}
+
+// WithMaxDownloadBytes sets the largest file [SandboxesService.DownloadFile]
+// reads: 2 GiB by default, at most 1 TiB. Reading past it returns an error
+// wrapping [ErrResponseTooLarge]. A value below 1 or above 1 TiB makes
+// [NewClient] return an error.
+func WithMaxDownloadBytes(n int64) Option {
+	return func(c *Client) {
+		if n < 1 || n > MaxDownloadBytesLimit {
+			c.optErr = errors.New("meadow: WithMaxDownloadBytes must be from 1 to 1099511627776")
+			return
+		}
+		c.maxDownloadBytes = n
+	}
+}
+
+// The largest values [WithMaxResponseBytes] and [WithMaxDownloadBytes] take.
+const (
+	MaxResponseBytesLimit int64 = 1 << 30
+	MaxDownloadBytesLimit int64 = 1 << 40
+)
+
+// NewClient returns a client. The API key comes from [WithAPIKey] or
+// MEADOW_API_KEY and is required. The base URL comes from [WithBaseURL] or
+// MEADOW_BASE_URL, and is [DefaultBaseURL] when neither is set.
+func NewClient(opts ...Option) (*Client, error) {
+	c := &Client{
+		apiKey:     os.Getenv("MEADOW_API_KEY"),
+		baseURL:    os.Getenv("MEADOW_BASE_URL"),
+		httpClient: &http.Client{},
+		maxRetries: defaultMaxRetries,
+		timeout:    defaultTimeout,
+		userAgent:  "meadow-go/" + Version,
+		baseDelay:  retryBaseDelay,
+		maxDelay:   maxRetryDelay,
+
+		maxResponseBytes: defaultMaxResponseBytes,
+		maxDownloadBytes: defaultMaxDownloadBytes,
+	}
+	for _, opt := range opts {
+		opt(c)
+	}
+	if c.optErr != nil {
+		return nil, c.optErr
+	}
+	if c.apiKey == "" {
+		return nil, ErrNoAPIKey
+	}
+	if c.baseURL == "" {
+		c.baseURL = DefaultBaseURL
+	}
+	base, err := checkBaseURL(c.baseURL, c.insecure)
+	if err != nil {
+		return nil, err
+	}
+	c.baseURL = base
+	refusing := *c.httpClient
+	refusing.CheckRedirect = refuseRedirect
+	refusing.Transport = redirectGuard{base: refusing.Transport}
+	c.httpClient = &refusing
+	c.Sandboxes = &SandboxesService{c: c}
+	c.Images = &ImagesService{c: c}
+	c.Projects = &ProjectsService{c: c}
+	c.Keys = &KeysService{c: c}
+	c.ProviderKeys = &ProviderKeysService{c: c}
+	c.Usage = &UsageService{c: c}
+	c.Budgets = &BudgetsService{c: c}
+	c.AuditLogs = &AuditLogsService{c: c}
+	return c, nil
+}
+
+// BaseURL returns the address the client calls.
+func (c *Client) BaseURL() string { return c.baseURL }
+
+// String describes the client without its API key.
+func (c Client) String() string {
+	return fmt.Sprintf("meadow.Client{BaseURL: %q, APIKey: %q}", displayOrigin(c.baseURL), redacted)
+}
+
+// MarshalJSON writes the origin of the base URL only, never the key.
+func (c Client) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]string{"base_url": displayOrigin(c.baseURL), "api_key": redacted})
+}
+
+// displayOrigin is the one way the client prints its base URL: scheme, host
+// and port only, never a path, user info or query, which can hold a token.
+func displayOrigin(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "[unprintable]"
+	}
+	return (&url.URL{Scheme: u.Scheme, Host: u.Host}).String()
+}
+
+// GoString describes the client without its API key, for %#v.
+func (c Client) GoString() string { return c.String() }
+
+// Format prints the client without its API key, whatever the verb.
+func (c Client) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, c.String()) }
+
+func refuseRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
+// redirectOriginHeader carries scheme://host[:port] of a refused redirect, or
+// "an unreadable location", from redirectGuard to the error.
+const redirectOriginHeader = "X-Meadow-Sdk-Redirect-Origin"
+
+// redirectGuard takes the Location header off every 3xx answer, so net/http
+// neither parses nor follows it, and leaves only its origin. The raw value
+// stays readable in Error.Header as Meadow-Sdk-Original-Location.
+type redirectGuard struct{ base http.RoundTripper }
+
+func (g redirectGuard) RoundTrip(r *http.Request) (*http.Response, error) {
+	base := g.base
+	if base == nil {
+		base = http.DefaultTransport
+	}
+	resp, err := base.RoundTrip(r)
+	if err != nil || resp.StatusCode < 300 || resp.StatusCode > 399 {
+		return resp, err
+	}
+	loc := resp.Header.Get("Location")
+	resp.Header.Del("Location")
+	if loc != "" {
+		resp.Header.Set("Meadow-Sdk-Original-Location", loc)
+	}
+	resp.Header.Set(redirectOriginHeader, redirectOrigin(r.URL, loc))
+	return resp, nil
+}
+
+// redirectOrigin is scheme://host[:port] of loc resolved against base, never
+// its user info, path or query. A Location that is empty, does not parse, or
+// is not http or https is "an unreadable location".
+func redirectOrigin(base *url.URL, loc string) string {
+	const unreadable = "an unreadable location"
+	if loc == "" || base == nil {
+		return unreadable
+	}
+	u, err := base.Parse(loc)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return unreadable
+	}
+	return (&url.URL{Scheme: u.Scheme, Host: u.Host}).String()
+}
+
+// checkBaseURL returns the base URL with no trailing slash, or the rule it
+// breaks.
+func checkBaseURL(raw string, insecure bool) (string, error) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", errors.New("meadow: base URL is not a valid URL")
+	}
+	switch {
+	case u.User != nil || strings.Contains(u.Host, "@"):
+		return "", errors.New("meadow: base URL must not include a user name or password; pass the key with WithAPIKey or MEADOW_API_KEY")
+	case u.RawQuery != "" || u.ForceQuery:
+		return "", errors.New("meadow: base URL must not include a query")
+	case u.Fragment != "" || strings.Contains(raw, "#"):
+		return "", errors.New("meadow: base URL must not include a fragment")
+	case u.Host == "" || u.Opaque != "":
+		return "", errors.New("meadow: base URL needs a scheme and a host, such as " + DefaultBaseURL)
+	case u.Scheme == "https":
+	case u.Scheme == "http" && (insecure || isLoopback(u.Hostname())):
+	case u.Scheme == "http":
+		return "", errors.New("meadow: base URL uses http, which sends the key in clear text; use https, a loopback host, or meadow.WithAllowInsecureHTTP()")
+	default:
+		return "", errors.New("meadow: base URL must use https")
+	}
+	return strings.TrimRight(u.String(), "/"), nil
+}
+
+func isLoopback(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+// Ptr returns a pointer to v, for the optional fields of request types.
+func Ptr[T any](v T) *T { return &v }

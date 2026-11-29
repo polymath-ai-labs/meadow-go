@@ -1,0 +1,9 @@
+package: apigen
+output: internal/apigen/types.gen.go
+generate:
+  models: true
+output-options:
+  name-normalizer: ToCamelCaseWithInitialisms
+  overlay:
+    path: internal/apigen/overlay.yaml
+  nullable-type: true

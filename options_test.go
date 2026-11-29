@@ -1,0 +1,272 @@
+package meadow
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestWithIdempotencyKeyReachesEveryCreate(t *testing.T) {
+	ctx := context.Background()
+	calls := map[string]func(c *Client) error{
+		"Keys.Create": func(c *Client) error {
+			_, err := c.Keys.Create(ctx, KeyCreate{ProjectID: "prj_0000000000000000000000p1"}, WithIdempotencyKey("chosen-0001"))
+			return err
+		},
+		"Projects.Create": func(c *Client) error {
+			_, err := c.Projects.Create(ctx, ProjectWrite{Name: Ptr("p")}, WithIdempotencyKey("chosen-0001"))
+			return err
+		},
+		"Sandboxes.ExecBackground": func(c *Client) error {
+			_, err := c.Sandboxes.ExecBackground(ctx, "sbx_0000000000000000000000a1", ExecRequest{Command: Argv("true")}, WithIdempotencyKey("chosen-0001"))
+			return err
+		},
+		"Sandboxes.Create": func(c *Client) error {
+			_, err := c.Sandboxes.Create(ctx, SandboxCreate{}, nil, WithIdempotencyKey("chosen-0001"))
+			return err
+		},
+		"Images.Create": func(c *Client) error {
+			_, err := c.Images.Create(ctx, ImageCreate{Dockerfile: "FROM scratch"}, nil, WithIdempotencyKey("chosen-0001"))
+			return err
+		},
+	}
+	for name, run := range calls {
+		t.Run(name, func(t *testing.T) {
+			// A 429 is retried for every call, so the second try shows the
+			// key is kept across retries.
+			f, c := newFakeAPI(t, reply(429, errBody), reply(200, `{"id":"obj_0000"}`))
+			if err := run(c); err != nil {
+				t.Fatal(err)
+			}
+			for i, call := range f.calls {
+				if got := call.Header.Get("Idempotency-Key"); got != "chosen-0001" {
+					t.Fatalf("try %d sent Idempotency-Key %q", i+1, got)
+				}
+			}
+			if len(f.calls) != 2 {
+				t.Fatalf("%d tries", len(f.calls))
+			}
+		})
+	}
+}
+
+func TestParamsIdempotencyKeyWinsOverTheOption(t *testing.T) {
+	f, c := newFakeAPI(t, reply(202, string(fixture(t, "sandbox_running.json"))))
+	_, err := c.Sandboxes.Create(context.Background(), SandboxCreate{}, &CreateSandboxParams{IdempotencyKey: Ptr("from-params")}, WithIdempotencyKey("from-option"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.calls[0].Header.Values("Idempotency-Key"); len(got) != 1 || got[0] != "from-params" {
+		t.Fatalf("sent %q", got)
+	}
+}
+
+func TestWithHeader(t *testing.T) {
+	f, c := newFakeAPI(t, reply(200, string(fixture(t, "sandbox_running.json"))))
+	if _, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithHeader("X-Trace", "trace-0001")); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.calls[0].Header.Get("X-Trace"); got != "trace-0001" {
+		t.Fatalf("X-Trace %q", got)
+	}
+
+	f, c = newFakeAPI(t)
+	_, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithHeader("authorization", "Bearer other"))
+	if err == nil || len(f.calls) != 0 {
+		t.Fatalf("Authorization was not refused: %v, %d calls", err, len(f.calls))
+	}
+}
+
+func TestWithRequestMaxRetries(t *testing.T) {
+	f, c := newFakeAPI(t, reply(500, errBody))
+	if err := func() error {
+		_, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithRequestMaxRetries(0))
+		return err
+	}(); err == nil {
+		t.Fatal("no error")
+	}
+	if len(f.calls) != 1 {
+		t.Fatalf("%d tries, want 1", len(f.calls))
+	}
+}
+
+func TestWithRequestID(t *testing.T) {
+	_, c := newFakeAPI(t,
+		reply(200, string(fixture(t, "sandbox_running.json")), "X-Request-Id", "req_0000000000000000000000r1"),
+		reply(404, errBody, "X-Request-Id", "req_0000000000000000000000r2"),
+	)
+	var id string
+	if _, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithRequestID(&id)); err != nil {
+		t.Fatal(err)
+	}
+	if id != "req_0000000000000000000000r1" {
+		t.Fatalf("success id %q", id)
+	}
+	if _, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithRequestID(&id)); err == nil {
+		t.Fatal("no error")
+	}
+	if id != "req_0000000000000000000000r2" {
+		t.Fatalf("error id %q", id)
+	}
+}
+
+// hangingAPI answers every request after stall, or when the request ends.
+func hangingAPI(t *testing.T, stall time.Duration, answer func(w http.ResponseWriter)) (*Client, *atomic.Int32) {
+	t.Helper()
+	var n atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n.Add(1)
+		select {
+		case <-r.Context().Done():
+			return
+		case <-time.After(stall):
+		}
+		answer(w)
+	}))
+	t.Cleanup(srv.Close)
+	c, err := NewClient(WithAPIKey("mdw_test_0000000000000000"), WithBaseURL(srv.URL), WithTimeout(150*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.baseDelay = time.Millisecond
+	return c, &n
+}
+
+func TestOneDeadlineCoversEveryTry(t *testing.T) {
+	c, tries := hangingAPI(t, 5*time.Second, func(http.ResponseWriter) {})
+	start := time.Now()
+	err := getSandbox(c)
+	var timeoutErr *TimeoutError
+	if !errors.As(err, &timeoutErr) {
+		t.Fatalf("got %T %v", err, err)
+	}
+	if took := time.Since(start); took > time.Second {
+		t.Fatalf("a hung safe call took %v with a 150ms timeout and 2 retries", took)
+	}
+	if n := tries.Load(); n != 1 {
+		t.Fatalf("%d tries after the deadline", n)
+	}
+}
+
+func TestDeadlineCoversTheWaitBeforeARetry(t *testing.T) {
+	_, c := newFakeAPI(t, reply(503, errBody, "Retry-After", "5"), reply(200, string(fixture(t, "sandbox_running.json"))))
+	c.timeout = 150 * time.Millisecond
+	start := time.Now()
+	err := getSandbox(c)
+	var timeoutErr *TimeoutError
+	if !errors.As(err, &timeoutErr) {
+		t.Fatalf("got %T %v", err, err)
+	}
+	if took := time.Since(start); took > time.Second {
+		t.Fatalf("the wait before a retry ran past the deadline: %v", took)
+	}
+}
+
+func TestDeadlineCoversTheBody(t *testing.T) {
+	c, _ := hangingAPI(t, 0, func(w http.ResponseWriter) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, `{"id":`)
+		w.(http.Flusher).Flush()
+		time.Sleep(2 * time.Second)
+	})
+	err := getSandbox(c)
+	var timeoutErr *TimeoutError
+	if !errors.As(err, &timeoutErr) {
+		t.Fatalf("a stalled body gave %T %v", err, err)
+	}
+}
+
+func TestCallerCancelIsNotATimeout(t *testing.T) {
+	c, _ := hangingAPI(t, 5*time.Second, func(http.ResponseWriter) {})
+	c.timeout = 5 * time.Second
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	_, err := c.Sandboxes.Get(ctx, "sbx_0000000000000000000000a1")
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("got %T %v", err, err)
+	}
+	var timeoutErr *TimeoutError
+	if errors.As(err, &timeoutErr) {
+		t.Fatal("the caller's deadline was reported as the SDK's timeout")
+	}
+}
+
+func TestWithRequestTimeoutReplacesTheClientTimeout(t *testing.T) {
+	c, _ := hangingAPI(t, 300*time.Millisecond, func(w http.ResponseWriter) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(fixture(t, "sandbox_running.json"))
+	})
+	if _, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithRequestTimeout(2*time.Second)); err != nil {
+		t.Fatalf("a 2s call timeout still timed out: %v", err)
+	}
+}
+
+// A download takes as long as it needs while bytes arrive, and times out
+// when they stop for longer than the timeout.
+func TestDownloadTimeoutIsPerRead(t *testing.T) {
+	steady, _ := hangingAPI(t, 0, func(w http.ResponseWriter) {
+		for range 6 {
+			_, _ = io.WriteString(w, "chunk")
+			w.(http.Flusher).Flush()
+			time.Sleep(60 * time.Millisecond)
+		}
+	})
+	r, err := steady.Sandboxes.DownloadFile(context.Background(), "sbx_0000000000000000000000a1", "/f")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := io.ReadAll(r)
+	_ = r.Close()
+	if err != nil || string(data) != "chunkchunkchunkchunkchunkchunk" {
+		t.Fatalf("a steady 360ms download with a 150ms timeout: %q, %v", data, err)
+	}
+
+	// The server sends the whole file at once and the caller reads it
+	// slowly: time between reads does not count.
+	prompt, _ := hangingAPI(t, 0, func(w http.ResponseWriter) {
+		_, _ = io.WriteString(w, "abcdef")
+	})
+	r, err = prompt.Sandboxes.DownloadFile(context.Background(), "sbx_0000000000000000000000a1", "/f")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var slow []byte
+	for {
+		time.Sleep(200 * time.Millisecond)
+		var b [2]byte
+		n, err := r.Read(b[:])
+		slow = append(slow, b[:n]...)
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			t.Fatalf("a slow reader of a sent file got %T %v", err, err)
+		}
+	}
+	_ = r.Close()
+	if string(slow) != "abcdef" {
+		t.Fatalf("read %q", slow)
+	}
+
+	stalled, _ := hangingAPI(t, 0, func(w http.ResponseWriter) {
+		_, _ = io.WriteString(w, "chunk")
+		w.(http.Flusher).Flush()
+		time.Sleep(2 * time.Second)
+	})
+	r, err = stalled.Sandboxes.DownloadFile(context.Background(), "sbx_0000000000000000000000a1", "/f")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	_, err = io.ReadAll(r)
+	var timeoutErr *TimeoutError
+	if !errors.As(err, &timeoutErr) {
+		t.Fatalf("a stalled download gave %T %v", err, err)
+	}
+}

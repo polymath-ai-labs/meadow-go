@@ -1,0 +1,11 @@
+# Go names that differ from the schema, applied by oapi-codegen when it
+# generates types.gen.go. The JSON names stay as the API writes them.
+overlay: 1.0.0
+info:
+  title: Go names for the Meadow Go SDK
+  version: 1.0.0
+actions:
+  # A field named Format would block the Format method that prints the type.
+  - target: $.components.schemas.UsageRequest.properties.format
+    update:
+      x-go-name: CallFormat

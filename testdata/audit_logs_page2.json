@@ -1,0 +1,1 @@
+{"object":"list","data":[{"object":"audit_log","id":"aud_0000000000000000000000d2","type":"budget.updated","effective_at":"2026-01-01T00:00:00Z","actor":{"type":"api_key","api_key":{"id":"key_0000000000000000000000k1"}},"project_id":null,"resource_id":"bdg_0000000000000000000000b1","request_id":"req_000000000000000000000003","details":{}}],"has_more":false,"next_cursor":null}

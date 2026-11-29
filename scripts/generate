@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Regenerate the generated Go code from ./openapi.yaml:
+#   internal/apigen/types.gen.go   the schema types (oapi-codegen)
+#   internal/apigen/client.gen.go  one request builder per operation (oapi-codegen)
+#   types.gen.go                   the exported aliases of the schema types
+# internal/genpointers then edits internal/apigen/types.gen.go: nullable
+# fields of response-only types become plain pointers (request types keep
+# Nullable[T]), and the "<nil>" constants of null enum members are dropped.
+# Uses the local `go` when present, else the official Go image with Docker.
+# DOCKER_FLAGS adds flags to `docker run`, such as cache volumes.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+OAPI_CODEGEN="github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.9.0"
+GO_IMAGE="${GO_IMAGE:-golang:1.27.4@sha256:5f1b98fa02fe396ebce2a0227a0e08309e11792915b9dd2e1f71053d7e7e6666}"
+
+if ! command -v go >/dev/null 2>&1; then
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "scripts/generate: needs go or docker" >&2
+    exit 2
+  fi
+  # shellcheck disable=SC2086
+  exec docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e GOFLAGS=-mod=mod ${DOCKER_FLAGS:-} \
+    -v "$PWD:/sdk" -w /sdk "$GO_IMAGE" scripts/generate
+fi
+
+go run "$OAPI_CODEGEN" -config internal/apigen/types.cfg.yaml openapi.yaml
+go run "$OAPI_CODEGEN" -config internal/apigen/client.cfg.yaml openapi.yaml
+go run ./internal/genpointers internal/apigen/types.gen.go internal/apigen/client.gen.go
+go run ./internal/genaliases internal/apigen/types.gen.go types.gen.go
+gofmt -w types.gen.go internal/apigen

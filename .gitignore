@@ -1,0 +1,7 @@
+# Build output and editor files
+/dist/
+*.test
+*.out
+.idea/
+.vscode/
+__pycache__/

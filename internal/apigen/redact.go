@@ -1,0 +1,322 @@
+package apigen
+
+// This file is written by hand. scripts/generate does not touch it.
+//
+// The generated types that carry a credential, an address that grants access,
+// environment values or command output print them hidden with fmt (%v, %+v,
+// %#v, %s and String), so a log line of a response or a request cannot leak
+// them. Credentials print as [redacted], command output as its length.
+// encoding/json still writes the real values, so requests keep working.
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"strings"
+)
+
+// Redacted replaces a hidden value when a value is printed.
+const Redacted = "[redacted]"
+
+// lengthPrefix marks a path whose string value prints as its length.
+const lengthPrefix = "len:"
+
+// FormatRedacted prints typeName and the JSON of plain with each listed
+// field hidden. A path is a JSON field name, or names joined by dots for a
+// field of a nested object. A field that is an object keeps its keys, and
+// each value becomes [redacted]. A path that starts with "len:" prints a
+// string as "[N bytes]".
+func FormatRedacted(f fmt.State, typeName string, plain any, paths ...string) {
+	_, _ = io.WriteString(f, typeName+RedactedJSON(plain, paths...))
+}
+
+// RedactedJSON is the JSON of plain with the listed fields hidden.
+func RedactedJSON(plain any, paths ...string) string {
+	raw, err := json.Marshal(plain)
+	if err != nil {
+		return "{" + Redacted + "}"
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return "{" + Redacted + "}"
+	}
+	for _, path := range paths {
+		if rest, ok := strings.CutPrefix(path, lengthPrefix); ok {
+			hidePath(doc, rest, true)
+			continue
+		}
+		hidePath(doc, path, false)
+	}
+	out, err := json.Marshal(doc)
+	if err != nil {
+		return "{" + Redacted + "}"
+	}
+	return string(out)
+}
+
+func hidePath(doc map[string]any, path string, length bool) {
+	if head, rest, nested := strings.Cut(path, "."); nested {
+		if inner, ok := doc[head].(map[string]any); ok {
+			hidePath(inner, rest, length)
+		}
+		return
+	}
+	switch v := doc[path].(type) {
+	case nil:
+	case string:
+		if length {
+			doc[path] = fmt.Sprintf("[%d bytes]", len(v))
+		} else {
+			doc[path] = Redacted
+		}
+	case map[string]any:
+		for k := range v {
+			v[k] = Redacted
+		}
+	default:
+		doc[path] = Redacted
+	}
+}
+
+// Format prints the project with webhook_secret hidden.
+func (p Project) Format(f fmt.State, _ rune) {
+	type plain Project
+	FormatRedacted(f, "meadow.Project", plain(p), "webhook_secret")
+}
+
+// String prints the project with webhook_secret hidden.
+func (p Project) String() string { return fmt.Sprint(p) }
+
+// GoString prints the project with webhook_secret hidden.
+func (p Project) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the SSH access with the username and private_key hidden: on
+// some vendors the username is the credential.
+func (a SSHAccess) Format(f fmt.State, _ rune) {
+	type plain SSHAccess
+	FormatRedacted(f, "meadow.SSHAccess", plain(a), "username", "private_key")
+}
+
+// String prints the SSH access with the username and private_key hidden.
+func (a SSHAccess) String() string { return fmt.Sprint(a) }
+
+// GoString prints the SSH access with the username and private_key hidden.
+func (a SSHAccess) GoString() string { return fmt.Sprint(a) }
+
+// Format prints the port access with the url and headers hidden: they grant
+// access to the port.
+func (a PortAccess) Format(f fmt.State, _ rune) {
+	type plain PortAccess
+	FormatRedacted(f, "meadow.PortAccess", plain(a), "url", "headers")
+}
+
+// String prints the port access with the url and headers hidden.
+func (a PortAccess) String() string { return fmt.Sprint(a) }
+
+// GoString prints the port access with the url and headers hidden.
+func (a PortAccess) GoString() string { return fmt.Sprint(a) }
+
+// Format prints the provider key write with every credential value hidden.
+func (w ProviderKeyWrite) Format(f fmt.State, _ rune) {
+	type plain ProviderKeyWrite
+	FormatRedacted(f, "meadow.ProviderKeyWrite", plain(w), "credentials")
+}
+
+// String prints the provider key write with every credential value hidden.
+func (w ProviderKeyWrite) String() string { return fmt.Sprint(w) }
+
+// GoString prints the provider key write with every credential value hidden.
+func (w ProviderKeyWrite) GoString() string { return fmt.Sprint(w) }
+
+// Format prints the image create with the registry password hidden.
+func (c ImageCreate) Format(f fmt.State, _ rune) {
+	type plain ImageCreate
+	FormatRedacted(f, "meadow.ImageCreate", plain(c), "registry_auth.password")
+}
+
+// String prints the image create with the registry password hidden.
+func (c ImageCreate) String() string { return fmt.Sprint(c) }
+
+// GoString prints the image create with the registry password hidden.
+func (c ImageCreate) GoString() string { return fmt.Sprint(c) }
+
+// Format prints the sandbox create with the env values and the registry
+// password hidden.
+func (c SandboxCreate) Format(f fmt.State, _ rune) {
+	type plain SandboxCreate
+	FormatRedacted(f, "meadow.SandboxCreate", plain(c), "env", "registry_auth.password")
+}
+
+// String prints the sandbox create with the env values and the registry
+// password hidden.
+func (c SandboxCreate) String() string { return fmt.Sprint(c) }
+
+// GoString prints the sandbox create with the env values and the registry
+// password hidden.
+func (c SandboxCreate) GoString() string { return fmt.Sprint(c) }
+
+// Format prints the exec request with the env values hidden.
+func (r ExecRequest) Format(f fmt.State, _ rune) {
+	type plain ExecRequest
+	FormatRedacted(f, "meadow.ExecRequest", plain(r), "env")
+}
+
+// String prints the exec request with the env values hidden.
+func (r ExecRequest) String() string { return fmt.Sprint(r) }
+
+// GoString prints the exec request with the env values hidden.
+func (r ExecRequest) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the exec result with the length of stdout and stderr in place
+// of the output.
+func (r ExecResult) Format(f fmt.State, _ rune) {
+	type plain ExecResult
+	FormatRedacted(f, "meadow.ExecResult", plain(r), lengthPrefix+"stdout", lengthPrefix+"stderr")
+}
+
+// String prints the exec result with the length of the output.
+func (r ExecResult) String() string { return fmt.Sprint(r) }
+
+// GoString prints the exec result with the length of the output.
+func (r ExecResult) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the background command with the length of stdout and stderr
+// in place of the output.
+func (e Exec) Format(f fmt.State, _ rune) {
+	type plain Exec
+	FormatRedacted(f, "meadow.Exec", plain(e), lengthPrefix+"stdout", lengthPrefix+"stderr")
+}
+
+// String prints the background command with the length of the output.
+func (e Exec) String() string { return fmt.Sprint(e) }
+
+// GoString prints the background command with the length of the output.
+func (e Exec) GoString() string { return fmt.Sprint(e) }
+
+// The response types below hold no credential. They print as their JSON, so
+// that every type a public method returns has a Format and prints the same
+// way, whether by value or by pointer.
+
+// Format prints the sandbox.
+func (s Sandbox) Format(f fmt.State, _ rune) {
+	type plain Sandbox
+	FormatRedacted(f, "meadow.SandboxObject", plain(s))
+}
+
+// String prints the sandbox.
+func (s Sandbox) String() string { return fmt.Sprint(s) }
+
+// GoString prints the sandbox.
+func (s Sandbox) GoString() string { return fmt.Sprint(s) }
+
+// Format prints the image.
+func (i Image) Format(f fmt.State, _ rune) {
+	type plain Image
+	FormatRedacted(f, "meadow.Image", plain(i))
+}
+
+// String prints the image.
+func (i Image) String() string { return fmt.Sprint(i) }
+
+// GoString prints the image.
+func (i Image) GoString() string { return fmt.Sprint(i) }
+
+// Format prints the build context.
+func (b BuildContext) Format(f fmt.State, _ rune) {
+	type plain BuildContext
+	FormatRedacted(f, "meadow.BuildContext", plain(b))
+}
+
+// String prints the build context.
+func (b BuildContext) String() string { return fmt.Sprint(b) }
+
+// GoString prints the build context.
+func (b BuildContext) GoString() string { return fmt.Sprint(b) }
+
+// Format prints the key.
+func (k Key) Format(f fmt.State, _ rune) {
+	type plain Key
+	FormatRedacted(f, "meadow.Key", plain(k))
+}
+
+// String prints the key.
+func (k Key) String() string { return fmt.Sprint(k) }
+
+// GoString prints the key.
+func (k Key) GoString() string { return fmt.Sprint(k) }
+
+// Format prints the provider key.
+func (p ProviderKey) Format(f fmt.State, _ rune) {
+	type plain ProviderKey
+	FormatRedacted(f, "meadow.ProviderKey", plain(p))
+}
+
+// String prints the provider key.
+func (p ProviderKey) String() string { return fmt.Sprint(p) }
+
+// GoString prints the provider key.
+func (p ProviderKey) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the usage report.
+func (u UsageReport) Format(f fmt.State, _ rune) {
+	type plain UsageReport
+	FormatRedacted(f, "meadow.UsageReport", plain(u))
+}
+
+// String prints the usage report.
+func (u UsageReport) String() string { return fmt.Sprint(u) }
+
+// GoString prints the usage report.
+func (u UsageReport) GoString() string { return fmt.Sprint(u) }
+
+// Format prints the usage record.
+func (u UsageRequest) Format(f fmt.State, _ rune) {
+	type plain UsageRequest
+	FormatRedacted(f, "meadow.UsageRequest", plain(u))
+}
+
+// String prints the usage record.
+func (u UsageRequest) String() string { return fmt.Sprint(u) }
+
+// GoString prints the usage record.
+func (u UsageRequest) GoString() string { return fmt.Sprint(u) }
+
+// Format prints the budget.
+func (b Budget) Format(f fmt.State, _ rune) {
+	type plain Budget
+	FormatRedacted(f, "meadow.Budget", plain(b))
+}
+
+// String prints the budget.
+func (b Budget) String() string { return fmt.Sprint(b) }
+
+// GoString prints the budget.
+func (b Budget) GoString() string { return fmt.Sprint(b) }
+
+// Format prints the audit log entry with the values of details hidden.
+func (a AuditLog) Format(f fmt.State, _ rune) {
+	type plain AuditLog
+	FormatRedacted(f, "meadow.AuditLog", plain(a), "details.values")
+}
+
+// String prints the audit log entry with the values of details hidden.
+func (a AuditLog) String() string { return fmt.Sprint(a) }
+
+// GoString prints the audit log entry with the values of details hidden.
+func (a AuditLog) GoString() string { return fmt.Sprint(a) }
+
+// Format prints the command as its JSON: a string for a shell command, a list
+// for an argv. The union has no other fields.
+func (c ExecRequest_Command) Format(f fmt.State, _ rune) {
+	raw, err := c.MarshalJSON()
+	if err != nil {
+		raw = []byte("null")
+	}
+	_, _ = io.WriteString(f, "meadow.Command("+string(raw)+")")
+}
+
+// String prints the command as its JSON.
+func (c ExecRequest_Command) String() string { return fmt.Sprint(c) }
+
+// GoString prints the command as its JSON.
+func (c ExecRequest_Command) GoString() string { return fmt.Sprint(c) }

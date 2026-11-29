@@ -1,0 +1,7 @@
+package: apigen
+output: internal/apigen/client.gen.go
+generate:
+  client: true
+output-options:
+  name-normalizer: ToCamelCaseWithInitialisms
+  nullable-type: true
