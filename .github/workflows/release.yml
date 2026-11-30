@@ -5,8 +5,8 @@
 # the GitHub release with the tag's CHANGELOG.md entry as its notes. It uses
 # only the run's own GITHUB_TOKEN.
 #
-# To release: update CHANGELOG.md and Version in version.go, merge to main,
-# then tag the merged commit:
+# To release: update CHANGELOG.md (with the release date in its heading) and
+# Version in version.go, merge to main, then tag the merged commit:
 #   git tag v0.1.0 <commit on main> && git push origin v0.1.0
 name: Release
 
@@ -37,6 +37,13 @@ jobs:
           want="v$(sed -n 's/^const Version = "\(.*\)"$/\1/p' version.go)"
           if [ "$GITHUB_REF_NAME" != "$want" ]; then
             echo "tag $GITHUB_REF_NAME does not match version.go ($want)" >&2
+            exit 1
+          fi
+      - name: The CHANGELOG entry has a release date
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! grep -Eq "^## \[${version//./\\.}\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md; then
+            echo "CHANGELOG.md has no dated entry '## [$version] - YYYY-MM-DD' (replace the placeholder with the release date)" >&2
             exit 1
           fi
 
