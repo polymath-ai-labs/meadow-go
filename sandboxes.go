@@ -380,7 +380,7 @@ func execTimeout(req ExecRequest) time.Duration {
 // Shell returns a command that runs through sh -c.
 func Shell(script string) Command {
 	var c Command
-	_ = c.FromExecRequestCommand0(script)
+	_ = c.FromShellCommand(script)
 	return c
 }
 
@@ -388,6 +388,6 @@ func Shell(script string) Command {
 // must not be empty.
 func Argv(args ...string) Command {
 	var c Command
-	_ = c.FromExecRequestCommand1(args)
+	_ = c.FromArgvCommand(args)
 	return c
 }

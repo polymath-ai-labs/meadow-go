@@ -69,3 +69,19 @@ func TestGeneratedFieldTypes(t *testing.T) {
 		}
 	}
 }
+
+// TestGeneratedMethodNames checks the methods of the generated types, which
+// the public aliases carry: a union's accessors are named after its branch
+// types (FromShellCommand), never after a branch number.
+func TestGeneratedMethodNames(t *testing.T) {
+	file, err := parser.ParseFile(token.NewFileSet(), "internal/apigen/types.gen.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if ok && fn.Recv != nil && fn.Name.IsExported() && generatedName.MatchString(fn.Name.Name) {
+			t.Errorf("generated method %s has a generated name", fn.Name.Name)
+		}
+	}
+}

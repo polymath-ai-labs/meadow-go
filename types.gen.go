@@ -32,6 +32,11 @@ const (
 	AccessRequestReceivedStatusReceived AccessRequestReceivedStatus = apigen.AccessRequestReceivedStatusReceived
 )
 
+// ArgvCommand is a Meadow API schema.
+//
+// A command run as given, with no shell. Its first entry must not be empty.
+type ArgvCommand = apigen.ArgvCommand
+
 // Attempt is a Meadow API schema.
 //
 // One try at one vendor, for a model call or a sandbox create.
@@ -1280,6 +1285,11 @@ const (
 
 // SandboxUpdate is a Meadow API schema.
 type SandboxUpdate = apigen.SandboxUpdate
+
+// ShellCommand is a Meadow API schema.
+//
+// A command that runs through `sh -c`.
+type ShellCommand = apigen.ShellCommand
 
 // SkippedProvider is a Meadow API schema.
 //

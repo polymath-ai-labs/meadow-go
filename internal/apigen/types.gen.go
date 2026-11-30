@@ -1937,6 +1937,9 @@ type AccessRequestReceived struct {
 // AccessRequestReceivedStatus Always `received`.
 type AccessRequestReceivedStatus string
 
+// ArgvCommand A command run as given, with no shell. Its first entry must not be empty.
+type ArgvCommand = []string
+
 // Attempt One try at one vendor, for a model call or a sandbox create.
 //
 // Examples: {"duration_ms":1000,"outcome":"served","provider":"daytona"}
@@ -2593,12 +2596,6 @@ type ExecRequest struct {
 	// as root, `env` may not reach the command.
 	User *string `json:"user,omitempty"`
 }
-
-// ExecRequestCommand0 Run through `sh -c`.
-type ExecRequestCommand0 = string
-
-// ExecRequestCommand1 defines model for ExecRequest.Command.1.
-type ExecRequestCommand1 = []string
 
 // ExecRequest_Command The command to run. A string runs through `sh -c`. An array is run as given, with no shell, and its first entry must not be empty.
 type ExecRequest_Command struct {
@@ -4782,6 +4779,9 @@ type SandboxUpdate struct {
 	Network NetworkRules `json:"network"`
 }
 
+// ShellCommand A command that runs through `sh -c`.
+type ShellCommand = string
+
 // SkippedProvider One provider that Meadow moved to the end of a sandbox create's route, and why.
 type SkippedProvider struct {
 	// ConsecutiveFailures Failed creates in the run that opened the breaker.
@@ -6153,22 +6153,22 @@ type BudgetEventJSONRequestBody = BudgetEvent
 // SandboxEventJSONRequestBody defines body for SandboxEvent for application/json ContentType.
 type SandboxEventJSONRequestBody = SandboxEvent
 
-// AsExecRequestCommand0 returns the union data inside the ExecRequest_Command as a ExecRequestCommand0
-func (t ExecRequest_Command) AsExecRequestCommand0() (ExecRequestCommand0, error) {
-	var body ExecRequestCommand0
+// AsShellCommand returns the union data inside the ExecRequest_Command as a ShellCommand
+func (t ExecRequest_Command) AsShellCommand() (ShellCommand, error) {
+	var body ShellCommand
 	err := runtime.JSONUnmarshal(t.union, &body)
 	return body, err
 }
 
-// FromExecRequestCommand0 overwrites any union data inside the ExecRequest_Command as the provided ExecRequestCommand0
-func (t *ExecRequest_Command) FromExecRequestCommand0(v ExecRequestCommand0) error {
+// FromShellCommand overwrites any union data inside the ExecRequest_Command as the provided ShellCommand
+func (t *ExecRequest_Command) FromShellCommand(v ShellCommand) error {
 	b, err := runtime.JSONMarshal(v)
 	t.union = b
 	return err
 }
 
-// MergeExecRequestCommand0 performs a merge with any union data inside the ExecRequest_Command, using the provided ExecRequestCommand0
-func (t *ExecRequest_Command) MergeExecRequestCommand0(v ExecRequestCommand0) error {
+// MergeShellCommand performs a merge with any union data inside the ExecRequest_Command, using the provided ShellCommand
+func (t *ExecRequest_Command) MergeShellCommand(v ShellCommand) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
@@ -6179,22 +6179,22 @@ func (t *ExecRequest_Command) MergeExecRequestCommand0(v ExecRequestCommand0) er
 	return err
 }
 
-// AsExecRequestCommand1 returns the union data inside the ExecRequest_Command as a ExecRequestCommand1
-func (t ExecRequest_Command) AsExecRequestCommand1() (ExecRequestCommand1, error) {
-	var body ExecRequestCommand1
+// AsArgvCommand returns the union data inside the ExecRequest_Command as a ArgvCommand
+func (t ExecRequest_Command) AsArgvCommand() (ArgvCommand, error) {
+	var body ArgvCommand
 	err := runtime.JSONUnmarshal(t.union, &body)
 	return body, err
 }
 
-// FromExecRequestCommand1 overwrites any union data inside the ExecRequest_Command as the provided ExecRequestCommand1
-func (t *ExecRequest_Command) FromExecRequestCommand1(v ExecRequestCommand1) error {
+// FromArgvCommand overwrites any union data inside the ExecRequest_Command as the provided ArgvCommand
+func (t *ExecRequest_Command) FromArgvCommand(v ArgvCommand) error {
 	b, err := runtime.JSONMarshal(v)
 	t.union = b
 	return err
 }
 
-// MergeExecRequestCommand1 performs a merge with any union data inside the ExecRequest_Command, using the provided ExecRequestCommand1
-func (t *ExecRequest_Command) MergeExecRequestCommand1(v ExecRequestCommand1) error {
+// MergeArgvCommand performs a merge with any union data inside the ExecRequest_Command, using the provided ArgvCommand
+func (t *ExecRequest_Command) MergeArgvCommand(v ArgvCommand) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
