@@ -17,9 +17,9 @@ func (s *ProviderKeysService) List(ctx context.Context, opts ...RequestOption) (
 	return callList[ProviderKey](ctx, s.c, call{opts: opts, safe: true, build: apigen.NewListProviderKeysRequest})
 }
 
-// Put stores the credential of a vendor, replacing any stored one
+// Set stores the credential of a vendor, replacing any stored one
 // (putProviderKey). Meadow checks it with the vendor before it saves it.
-func (s *ProviderKeysService) Put(ctx context.Context, provider ProviderSlug, body ProviderKeyWrite, opts ...RequestOption) (*ProviderKey, error) {
+func (s *ProviderKeysService) Set(ctx context.Context, provider ProviderSlug, body ProviderKeyWrite, opts ...RequestOption) (*ProviderKey, error) {
 	if err := pathIDs("provider", string(provider)); err != nil {
 		return nil, err
 	}
@@ -38,7 +38,7 @@ func (s *ProviderKeysService) Delete(ctx context.Context, provider ProviderSlug,
 	}}, nil)
 }
 
-// Verify checks the stored credential of a vendor again, as Put does, so you
+// Verify checks the stored credential of a vendor again, as Set does, so you
 // need not send it again (verifyProviderKey). When the vendor accepts it,
 // VerifiedAt is set to now. When it refuses it, the call returns 400
 // provider_credentials_rejected and the stored credential is left as it was.

@@ -68,7 +68,7 @@ func run(ctx context.Context) error {
 		Name:  meadow.Ptr("my-first-sandbox"),
 		Image: meadow.Ptr("python:3.12-slim"),
 		// The smallest size: 1 CPU and 1024 MB. The default is 2 CPU and 4096 MB.
-		Resources:      &meadow.Resources{CPU: meadow.Ptr(float32(1)), MemoryMb: meadow.Ptr(1024)},
+		Resources:      &meadow.Resources{CPU: meadow.Ptr(1.0), MemoryMb: meadow.Ptr(1024)},
 		TimeoutSeconds: meadow.Ptr(600),
 	}, &meadow.CreateSandboxParams{Wait: meadow.Ptr(true)})
 	if err != nil {
@@ -121,22 +121,22 @@ The client has one field per group of operations:
 
 | Field | Methods |
 | --- | --- |
-| `Sandboxes` | `Create`, `Get`, `List`, `Route`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPort`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `WaitRunning` |
+| `Sandboxes` | `Create`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `WaitRunning` |
 | `Images` | `Create`, `Get`, `List`, `Delete`, `CreateBuildContext` |
 | `Projects` | `Create`, `Get`, `List`, `Update`, `Delete`, `ListMembers`, `AddMember`, `RemoveMember` |
 | `Keys` | `Create`, `Get`, `GetCurrent`, `List`, `Update`, `Rotate`, `Revoke` |
-| `ProviderKeys` | `List`, `Put`, `Delete`, `Verify` |
+| `ProviderKeys` | `List`, `Set`, `Delete`, `Verify` |
 | `Usage` | `Get`, `ListRequests`, `GetPricing`, `GetRetention` |
-| `Budgets` | `Get`, `Put`, `Delete` for the account, `GetProject`, `PutProject`, `DeleteProject` for a project |
+| `Budgets` | `Get`, `Set`, `Delete` for the account, `GetProject`, `SetProject`, `DeleteProject` for a project |
 | `AuditLogs` | `List` |
 | `Members` | `List`, `Update`, `Remove` (session token only) |
 | `Invites` | `List`, `Create`, `Revoke`, `Accept` (session token only), `GetLink` (no key) |
-| `Me` | `Get`, `GetPreferences`, `PutPreferences` (session token only) |
+| `Me` | `Get`, `GetPreferences`, `SetPreferences` (session token only) |
 | `AccessRequests` | `Create` (no key) |
 
-The method names are the same in the Go, Python and Node SDKs, in each language's casing: `client.Sandboxes.CreateSSHAccess` here is `client.sandboxes.create_ssh_access` in Python and `client.sandboxes.createSshAccess` in Node.
+The method names are the same in the Go, Python and Node SDKs, in each language's casing: `client.Sandboxes.CreateSSHAccess` here is `client.sandboxes.create_ssh_access` in Python and `client.sandboxes.createSSHAccess` in Node.
 
-`Sandboxes.Route` takes the body of a create and returns the vendors that create would try, in order, and the ones it would leave out, with the reason. It creates nothing and calls no vendor.
+`Sandboxes.PreviewRoute` takes the body of a create and returns the vendors that create would try, in order, and the ones it would leave out, with the reason. It creates nothing and calls no vendor.
 
 `Sandboxes.WaitRunning` and `sandbox.WaitRunning` poll until the sandbox runs. They wait at most 5 minutes and poll every second, as the Python and Node SDKs do; `&meadow.WaitRunningParams{Timeout: ..., Interval: ...}` changes both, and a deadline on the context ends the wait sooner.
 
@@ -215,7 +215,7 @@ client, err := meadow.NewClient(meadow.WithSessionToken(sessionToken))
 me, err := client.Me.Get(ctx)
 ```
 
-- Session token only: `Members.List`, `Members.Update`, `Members.Remove`, `Invites.List`, `Invites.Create`, `Invites.Revoke`, `Invites.Accept`, `Me.Get`, `Me.GetPreferences` and `Me.PutPreferences`. An API key gets 403 `scope_missing`.
+- Session token only: `Members.List`, `Members.Update`, `Members.Remove`, `Invites.List`, `Invites.Create`, `Invites.Revoke`, `Invites.Accept`, `Me.Get`, `Me.GetPreferences` and `Me.SetPreferences`. An API key gets 403 `scope_missing`.
 - No key at all: `Usage.GetPricing`, `Invites.GetLink` and `AccessRequests.Create`. The client still needs a credential to start, and it sends none on these calls.
 - Every other method takes an API key or a session token. The project member methods and `ProviderKeys.Verify` need the `admin` scope, or a person who is an owner or admin.
 

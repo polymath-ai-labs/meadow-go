@@ -79,7 +79,7 @@ func TestProviderKeyProjectListKeepsEmptyAndNull(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f, c := newFakeAPI(t, reply(200, `{"provider":"openai","object":"provider_key"}`))
 			body := ProviderKeyWrite{Credentials: &map[string]any{"api_key": "k"}, ProjectIds: tc.ids}
-			if _, err := c.ProviderKeys.Put(context.Background(), "openai", body); err != nil {
+			if _, err := c.ProviderKeys.Set(context.Background(), "openai", body); err != nil {
 				t.Fatal(err)
 			}
 			if !reflect.DeepEqual(sentJSON(t, f.calls[0].Body), sentJSON(t, tc.want)) {

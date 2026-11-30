@@ -149,7 +149,7 @@ func TestLiveSandbox(t *testing.T) {
 		sandbox, err = client.Sandboxes.Create(ctx, SandboxCreate{
 			Name:           Ptr(liveName),
 			Image:          Ptr("python:3.12-slim"),
-			Resources:      &Resources{CPU: Ptr(float32(1)), MemoryMb: Ptr(1024)},
+			Resources:      &Resources{CPU: Ptr(1.0), MemoryMb: Ptr(1024)},
 			TimeoutSeconds: Ptr(600),
 			SSH:            Ptr(true),
 			Ports:          &[]int{8080},
@@ -217,8 +217,8 @@ func TestLiveSandbox(t *testing.T) {
 			t.Fatal("the SSH access lacks host, port or username")
 		}
 	})
-	step(t, "Sandboxes.GetPort", func(t *testing.T, rid RequestOption) {
-		port, err := client.Sandboxes.GetPort(ctx, sandbox.ID, 8080, rid)
+	step(t, "Sandboxes.GetPortAccess", func(t *testing.T, rid RequestOption) {
+		port, err := client.Sandboxes.GetPortAccess(ctx, sandbox.ID, 8080, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -389,8 +389,8 @@ func TestLiveAccount(t *testing.T) {
 		}
 	})
 
-	step(t, "Budgets.PutProject + GetProject + DeleteProject", func(t *testing.T, rid RequestOption) {
-		put, err := client.Budgets.PutProject(ctx, project.ID, BudgetWrite{LimitUsd: 5, ResetInterval: BudgetWriteResetIntervalMonthly}, rid)
+	step(t, "Budgets.SetProject + GetProject + DeleteProject", func(t *testing.T, rid RequestOption) {
+		put, err := client.Budgets.SetProject(ctx, project.ID, BudgetWrite{LimitUsd: 5, ResetInterval: BudgetWriteResetIntervalMonthly}, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -452,10 +452,10 @@ func TestLiveAccount(t *testing.T) {
 		})
 	}
 
-	step(t, "Sandboxes.Route", func(t *testing.T, rid RequestOption) {
-		route, err := client.Sandboxes.Route(ctx, SandboxCreate{
+	step(t, "Sandboxes.PreviewRoute", func(t *testing.T, rid RequestOption) {
+		route, err := client.Sandboxes.PreviewRoute(ctx, SandboxCreate{
 			Image:     Ptr("python:3.12-slim"),
-			Resources: &Resources{CPU: Ptr(float32(1)), MemoryMb: Ptr(1024)},
+			Resources: &Resources{CPU: Ptr(1.0), MemoryMb: Ptr(1024)},
 		}, rid)
 		if err != nil {
 			t.Fatal(err)

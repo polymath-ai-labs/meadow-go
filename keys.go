@@ -36,7 +36,7 @@ func (k CreatedKey) GoString() string { return fmt.Sprint(k) }
 // Create mints a key (createKey). It is sent once on a 5xx or a lost
 // connection: list the keys before you mint again.
 func (s *KeysService) Create(ctx context.Context, body KeyCreate, opts ...RequestOption) (*CreatedKey, error) {
-	params := &CreateKeyParams{IdempotencyKey: s.c.idempotencyKey(nil, opts)}
+	params := &apigen.CreateKeyParams{IdempotencyKey: s.c.idempotencyKey(nil, opts)}
 	return callJSON[CreatedKey](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewCreateKeyRequest(server, params, body)
 	}})
@@ -93,7 +93,7 @@ func (s *KeysService) Rotate(ctx context.Context, keyID string, body KeyRotate, 
 	if err := pathIDs("keyID", keyID); err != nil {
 		return nil, err
 	}
-	params := &RotateKeyParams{IdempotencyKey: s.c.idempotencyKey(nil, opts)}
+	params := &apigen.RotateKeyParams{IdempotencyKey: s.c.idempotencyKey(nil, opts)}
 	return callJSON[CreatedKey](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewRotateKeyRequest(server, keyID, params, body)
 	}})

@@ -54,7 +54,7 @@ func TestServerErrorsHideWhatTheRequestSent(t *testing.T) {
 			name: "an opaque vendor key in the credentials",
 			echo: func(_ *http.Request, body string) string { return body },
 			call: func(c *Client) error {
-				_, err := c.ProviderKeys.Put(ctx, ProviderSlug("modal"), ProviderKeyWrite{Credentials: &map[string]any{"token": vendorSecret}})
+				_, err := c.ProviderKeys.Set(ctx, ProviderSlug("modal"), ProviderKeyWrite{Credentials: &map[string]any{"token": vendorSecret}})
 				return err
 			},
 			hide: []string{vendorSecret},

@@ -27,10 +27,10 @@ func (s *MeService) GetPreferences(ctx context.Context, opts ...RequestOption) (
 	return callJSON[UserPreferences](ctx, s.c, call{opts: opts, safe: true, build: apigen.NewGetMyPreferencesRequest})
 }
 
-// PutPreferences replaces the signed-in person's whole preferences document
+// SetPreferences replaces the signed-in person's whole preferences document
 // (putMyPreferences). Needs a session token ([WithSessionToken]): an API key
 // gets 403 scope_missing.
-func (s *MeService) PutPreferences(ctx context.Context, body UserPreferencesWrite, opts ...RequestOption) (*UserPreferences, error) {
+func (s *MeService) SetPreferences(ctx context.Context, body UserPreferencesWrite, opts ...RequestOption) (*UserPreferences, error) {
 	return callJSON[UserPreferences](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewPutMyPreferencesRequest(server, body)
 	}})

@@ -28,7 +28,7 @@ func run(ctx context.Context) error {
 		Name:  meadow.Ptr("my-first-sandbox"),
 		Image: meadow.Ptr("python:3.12-slim"),
 		// The smallest size: 1 CPU and 1024 MB. The default is 2 CPU and 4096 MB.
-		Resources:      &meadow.Resources{CPU: meadow.Ptr(float32(1)), MemoryMb: meadow.Ptr(1024)},
+		Resources:      &meadow.Resources{CPU: meadow.Ptr(1.0), MemoryMb: meadow.Ptr(1024)},
 		TimeoutSeconds: meadow.Ptr(600),
 	}, &meadow.CreateSandboxParams{Wait: meadow.Ptr(true)})
 	if err != nil {

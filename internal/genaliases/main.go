@@ -28,6 +28,49 @@ var renamed = map[string]string{
 	"ExecRequest_Command": "Command",
 }
 
+// Generated names the public package leaves out. The types stay in
+// internal/apigen for the hand-written layer.
+var (
+	// responseBody matches types oapi-codegen makes for an inline response
+	// schema, such as ListKeys200JSONResponseBodyObject. No public field
+	// uses them.
+	responseBody = regexp.MustCompile(`[0-9]{3}JSONResponseBody`)
+	// unionMember matches the numbered members of a oneOf, such as
+	// ExecRequestCommand0. Shell and Argv build a Command.
+	unionMember = regexp.MustCompile(`[a-z][0-9]+$`)
+)
+
+// internalOnly holds the parameter types of operations whose method takes
+// each parameter as an argument or sets it itself, so no public signature
+// names them. names_test.go fails when a public Params type is in no
+// signature.
+var internalOnly = map[string]string{
+	"CreateKeyParams":     "Keys.Create sets the Idempotency-Key",
+	"RotateKeyParams":     "Keys.Rotate sets the Idempotency-Key",
+	"CreateProjectParams": "Projects.Create sets the Idempotency-Key",
+	"ExecInSandboxParams": "the Exec methods set the Idempotency-Key",
+	"UploadFileParams":    "UploadFile takes the path",
+	"DownloadFileParams":  "DownloadFile takes the path",
+}
+
+// hidden reports whether the public package leaves a generated type out:
+// the inline response schemas, the request body aliases (each is the same
+// type as a named schema, such as KeyCreate), the numbered union members,
+// the named error responses, which are all the same type as Error
+// (ErrorBody here), and the types in internalOnly.
+func hidden(s *ast.TypeSpec) bool {
+	name := s.Name.Name
+	if _, ok := internalOnly[name]; ok {
+		return true
+	}
+	if responseBody.MatchString(name) || unionMember.MatchString(name) ||
+		strings.HasSuffix(name, "JSONRequestBody") || strings.HasSuffix(name, "JSONBody") {
+		return true
+	}
+	ident, ok := s.Type.(*ast.Ident)
+	return s.Assign.IsValid() && ok && ident.Name == "Error"
+}
+
 // boilerplate matches the comments oapi-codegen writes when the schema has no
 // description, such as "defines model for Budget.". They say nothing the
 // type's name does not.
@@ -57,6 +100,7 @@ func run(in, out string) error {
 		return err
 	}
 	types := map[string]*schema{}
+	skipped := map[string]bool{}
 	var constTypes []struct{ name, typ string }
 	for _, decl := range file.Decls {
 		gen, ok := decl.(*ast.GenDecl)
@@ -66,7 +110,11 @@ func run(in, out string) error {
 		for _, spec := range gen.Specs {
 			switch s := spec.(type) {
 			case *ast.TypeSpec:
-				if s.Name.IsExported() {
+				switch {
+				case !s.Name.IsExported():
+				case hidden(s):
+					skipped[s.Name.Name] = true
+				default:
 					types[s.Name.Name] = &schema{doc: docText(s.Name.Name, s.Doc, gen.Doc)}
 				}
 			case *ast.ValueSpec:
@@ -86,6 +134,9 @@ func run(in, out string) error {
 		}
 	}
 	for _, c := range constTypes {
+		if skipped[c.typ] {
+			continue
+		}
 		t, ok := types[c.typ]
 		if !ok {
 			return errors.New("a constant has a type that is not exported")
@@ -133,10 +184,6 @@ func publicName(name string) string {
 // it is. The operation names are the operation ids of openapi.yaml.
 func summary(name, public string, enum bool) string {
 	switch {
-	case strings.HasSuffix(name, "JSONRequestBody"):
-		return public + " is the JSON request body of " + operation(name, "JSONRequestBody") + "."
-	case strings.HasSuffix(name, "JSONBody"):
-		return public + " is the JSON request body of " + operation(name, "JSONBody") + "."
 	case strings.HasSuffix(name, "Params") && !enum:
 		return public + " holds the query and header parameters of " + operation(name, "Params") + "."
 	case enum:

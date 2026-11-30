@@ -17,8 +17,8 @@ func (s *BudgetsService) Get(ctx context.Context, opts ...RequestOption) (*Budge
 	return callJSON[Budget](ctx, s.c, call{opts: opts, safe: true, build: apigen.NewGetAccountBudgetRequest})
 }
 
-// Put sets the account budget, replacing any set before (putAccountBudget).
-func (s *BudgetsService) Put(ctx context.Context, body BudgetWrite, opts ...RequestOption) (*Budget, error) {
+// Set sets the account budget, replacing any set before (putAccountBudget).
+func (s *BudgetsService) Set(ctx context.Context, body BudgetWrite, opts ...RequestOption) (*Budget, error) {
 	return callJSON[Budget](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewPutAccountBudgetRequest(server, body)
 	}})
@@ -40,9 +40,9 @@ func (s *BudgetsService) GetProject(ctx context.Context, projectID string, opts 
 	}})
 }
 
-// PutProject sets the budget of a project, replacing any set before
+// SetProject sets the budget of a project, replacing any set before
 // (putProjectBudget).
-func (s *BudgetsService) PutProject(ctx context.Context, projectID string, body BudgetWrite, opts ...RequestOption) (*Budget, error) {
+func (s *BudgetsService) SetProject(ctx context.Context, projectID string, body BudgetWrite, opts ...RequestOption) (*Budget, error) {
 	if err := pathIDs("projectID", projectID); err != nil {
 		return nil, err
 	}
