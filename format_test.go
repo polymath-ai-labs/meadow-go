@@ -256,6 +256,21 @@ func publicCalls() []publicCall {
 		{covers: []string{"ProviderKeysService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return none(c.ProviderKeys.Delete(ctx, ProviderSlug("modal")))
 		}},
+		{covers: []string{"ProviderKeysService.SetKey"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.ProviderKeys.SetKey(ctx, ProviderSlugAnthropic, "batch", NamedProviderKeyWrite{}))
+		}},
+		{covers: []string{"ProviderKeysService.UpdateKey"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.ProviderKeys.UpdateKey(ctx, ProviderSlugAnthropic, "batch", ProviderKeyUpdate{}))
+		}},
+		{covers: []string{"ProviderKeysService.DeleteKey"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.ProviderKeys.DeleteKey(ctx, ProviderSlugAnthropic, "batch"))
+		}},
+		{covers: []string{"ProviderKeysService.VerifyKey"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.ProviderKeys.VerifyKey(ctx, ProviderSlugAnthropic, "batch"))
+		}},
+		{covers: []string{"ProviderKeysService.Reorder"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.ProviderKeys.Reorder(ctx, ProviderSlugAnthropic, []string{"batch", "default"}))
+		}},
 		{covers: []string{"UsageService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Usage.Get(ctx, nil))
 		}},

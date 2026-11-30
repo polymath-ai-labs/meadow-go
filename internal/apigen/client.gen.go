@@ -1423,8 +1423,8 @@ type ClientInterface interface {
 
 	// ListProviderKeys List stored vendor credentials
 	//
-	// Returns one entry per provider that has a stored credential, sorted by provider
-	// name, in one response. Secrets are never returned. `last4` shows the last four
+	// Returns one entry per stored key, sorted by provider name and then by
+	// `position`, in one response. Secrets are never returned. `last4` shows the last four
 	// characters of the key so you can tell which one is stored.
 	//
 	// A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
@@ -1438,8 +1438,9 @@ type ClientInterface interface {
 
 	// DeleteProviderKey Delete a vendor credential
 	//
-	// Removes the stored credential for one provider. Model calls and new sandboxes
-	// stop routing to that provider at once. Sandboxes already running on it are not
+	// Removes the provider's first key (the key at position 1). The provider's other
+	// keys stay and move up. Model calls and new sandboxes stop using that key at
+	// once. Sandboxes already running on it are not
 	// stopped by this call.
 	//
 	// Returns 404 when no credential is stored for the provider.
@@ -1451,8 +1452,10 @@ type ClientInterface interface {
 
 	// PutProviderKeyWithBody Store or replace a vendor credential
 	//
-	// Stores the credential for one provider, replacing any credential stored for it
-	// before. Meadow first makes one cheap read call to the vendor to check the
+	// Stores the credential of the provider's first key (the key at position 1),
+	// replacing the credential stored for it before. A provider with no key gets one
+	// named `default`. A provider with several keys keeps the others: use
+	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 	// credential. A credential the vendor rejects is not saved and the call returns
 	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
 	//
@@ -1525,8 +1528,10 @@ type ClientInterface interface {
 
 	// PutProviderKey Store or replace a vendor credential
 	//
-	// Stores the credential for one provider, replacing any credential stored for it
-	// before. Meadow first makes one cheap read call to the vendor to check the
+	// Stores the credential of the provider's first key (the key at position 1),
+	// replacing the credential stored for it before. A provider with no key gets one
+	// named `default`. A provider with several keys keeps the others: use
+	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 	// credential. A credential the vendor rejects is not saved and the call returns
 	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
 	//
@@ -1597,10 +1602,162 @@ type ClientInterface interface {
 	// Corresponds with PUT /v1/provider-keys/{provider} (the `PutProviderKey` operationId).
 	PutProviderKey(ctx context.Context, provider ProviderSlug, body PutProviderKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeleteNamedProviderKey Delete a named key
+	//
+	// Deletes one key. The keys after it move up one position. Model calls stop
+	// using it at once. Project routing that names it skips it.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// Corresponds with DELETE /v1/provider-keys/{provider}/keys/{name} (the `DeleteNamedProviderKey` operationId).
+	DeleteNamedProviderKey(ctx context.Context, provider ProviderSlug, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateNamedProviderKeyWithBody Rename, switch off, limit or move a named key
+	//
+	// Changes a key without its credential: its `name`, `disabled`,
+	// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
+	// so project routing that names the key keeps working. A name another key of
+	// the provider has returns 409 `provider_key_name_taken`.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PATCH "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"disabled":true}'
+	// ```
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /v1/provider-keys/{provider}/keys/{name} (the `UpdateNamedProviderKey` operationId).
+	UpdateNamedProviderKeyWithBody(ctx context.Context, provider ProviderSlug, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateNamedProviderKey Rename, switch off, limit or move a named key
+	//
+	// Changes a key without its credential: its `name`, `disabled`,
+	// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
+	// so project routing that names the key keeps working. A name another key of
+	// the provider has returns 409 `provider_key_name_taken`.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PATCH "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"disabled":true}'
+	// ```
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /v1/provider-keys/{provider}/keys/{name} (the `UpdateNamedProviderKey` operationId).
+	UpdateNamedProviderKey(ctx context.Context, provider ProviderSlug, name string, body UpdateNamedProviderKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutNamedProviderKeyWithBody Store or replace a named key of a provider
+	//
+	// Stores a credential under a key name. When the provider has no key by that
+	// name, it is a new key, last in the order unless `position` says otherwise.
+	// Otherwise it replaces that key's credential and `project_ids`, and the
+	// settings the body sends. Meadow checks the credential with the vendor first,
+	// as `PUT /v1/provider-keys/{provider}` does.
+	//
+	// A model provider holds up to 10 keys: an 11th returns 400
+	// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
+	// returns 400 `provider_single_key_only`.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"credentials":{"api_key":"'"$ANTHROPIC_BATCH_KEY"'"},"allowed_models":["claude-haiku-4-5-20251001"]}'
+	// ```
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/provider-keys/{provider}/keys/{name} (the `PutNamedProviderKey` operationId).
+	PutNamedProviderKeyWithBody(ctx context.Context, provider ProviderSlug, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutNamedProviderKey Store or replace a named key of a provider
+	//
+	// Stores a credential under a key name. When the provider has no key by that
+	// name, it is a new key, last in the order unless `position` says otherwise.
+	// Otherwise it replaces that key's credential and `project_ids`, and the
+	// settings the body sends. Meadow checks the credential with the vendor first,
+	// as `PUT /v1/provider-keys/{provider}` does.
+	//
+	// A model provider holds up to 10 keys: an 11th returns 400
+	// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
+	// returns 400 `provider_single_key_only`.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"credentials":{"api_key":"'"$ANTHROPIC_BATCH_KEY"'"},"allowed_models":["claude-haiku-4-5-20251001"]}'
+	// ```
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/provider-keys/{provider}/keys/{name} (the `PutNamedProviderKey` operationId).
+	PutNamedProviderKey(ctx context.Context, provider ProviderSlug, name string, body PutNamedProviderKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// VerifyNamedProviderKey Check a named key again
+	//
+	// Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
+	// key. It does not try the models in `allowed_models`.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// Corresponds with POST /v1/provider-keys/{provider}/keys/{name}/verify (the `VerifyNamedProviderKey` operationId).
+	VerifyNamedProviderKey(ctx context.Context, provider ProviderSlug, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReorderProviderKeysWithBody Set the order a provider's keys are tried in
+	//
+	// Sets `position` for every key of the provider. `order` names each key once.
+	// The first key is the one the provider-level routes act on.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"order":["batch","default"]}'
+	// ```
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/provider-keys/{provider}/order (the `ReorderProviderKeys` operationId).
+	ReorderProviderKeysWithBody(ctx context.Context, provider ProviderSlug, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReorderProviderKeys Set the order a provider's keys are tried in
+	//
+	// Sets `position` for every key of the provider. `order` names each key once.
+	// The first key is the one the provider-level routes act on.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"order":["batch","default"]}'
+	// ```
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/provider-keys/{provider}/order (the `ReorderProviderKeys` operationId).
+	ReorderProviderKeys(ctx context.Context, provider ProviderSlug, body ReorderProviderKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// VerifyProviderKey Check a stored vendor credential again
 	//
-	// Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential already
-	// stored, so you need not paste it again. When the vendor accepts it, `verified_at`
+	// Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
+	// provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
 	// is set to now and the provider key is returned. When the vendor refuses it, the
 	// call returns 400 `provider_credentials_rejected` and the stored credential and its
 	// `verified_at` are left as they were. If the vendor cannot be reached the call
@@ -4426,8 +4583,8 @@ func (c *Client) AddProjectMember(ctx context.Context, projectID string, userID 
 
 // ListProviderKeys List stored vendor credentials
 //
-// Returns one entry per provider that has a stored credential, sorted by provider
-// name, in one response. Secrets are never returned. `last4` shows the last four
+// Returns one entry per stored key, sorted by provider name and then by
+// `position`, in one response. Secrets are never returned. `last4` shows the last four
 // characters of the key so you can tell which one is stored.
 //
 // A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
@@ -4451,8 +4608,9 @@ func (c *Client) ListProviderKeys(ctx context.Context, reqEditors ...RequestEdit
 
 // DeleteProviderKey Delete a vendor credential
 //
-// Removes the stored credential for one provider. Model calls and new sandboxes
-// stop routing to that provider at once. Sandboxes already running on it are not
+// Removes the provider's first key (the key at position 1). The provider's other
+// keys stay and move up. Model calls and new sandboxes stop using that key at
+// once. Sandboxes already running on it are not
 // stopped by this call.
 //
 // Returns 404 when no credential is stored for the provider.
@@ -4474,8 +4632,10 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 
 // PutProviderKeyWithBody Store or replace a vendor credential
 //
-// Stores the credential for one provider, replacing any credential stored for it
-// before. Meadow first makes one cheap read call to the vendor to check the
+// Stores the credential of the provider's first key (the key at position 1),
+// replacing the credential stored for it before. A provider with no key gets one
+// named `default`. A provider with several keys keeps the others: use
+// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 // credential. A credential the vendor rejects is not saved and the call returns
 // 400. If the vendor cannot be reached the call returns 502, and you can retry.
 //
@@ -4560,8 +4720,10 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 
 // PutProviderKey Store or replace a vendor credential
 //
-// Stores the credential for one provider, replacing any credential stored for it
-// before. Meadow first makes one cheap read call to the vendor to check the
+// Stores the credential of the provider's first key (the key at position 1),
+// replacing the credential stored for it before. A provider with no key gets one
+// named `default`. A provider with several keys keeps the others: use
+// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 // credential. A credential the vendor rejects is not saved and the call returns
 // 400. If the vendor cannot be reached the call returns 502, and you can retry.
 //
@@ -4644,10 +4806,254 @@ func (c *Client) PutProviderKey(ctx context.Context, provider ProviderSlug, body
 	return c.Client.Do(req)
 }
 
+// DeleteNamedProviderKey Delete a named key
+//
+// Deletes one key. The keys after it move up one position. Model calls stop
+// using it at once. Project routing that names it skips it.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// Corresponds with DELETE /v1/provider-keys/{provider}/keys/{name} (the `DeleteNamedProviderKey` operationId).
+func (c *Client) DeleteNamedProviderKey(ctx context.Context, provider ProviderSlug, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteNamedProviderKeyRequest(c.Server, provider, name)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateNamedProviderKeyWithBody Rename, switch off, limit or move a named key
+//
+// Changes a key without its credential: its `name`, `disabled`,
+// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
+// so project routing that names the key keeps working. A name another key of
+// the provider has returns 409 `provider_key_name_taken`.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PATCH "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"disabled":true}'
+//
+// ```
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /v1/provider-keys/{provider}/keys/{name} (the `UpdateNamedProviderKey` operationId).
+func (c *Client) UpdateNamedProviderKeyWithBody(ctx context.Context, provider ProviderSlug, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateNamedProviderKeyRequestWithBody(c.Server, provider, name, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateNamedProviderKey Rename, switch off, limit or move a named key
+//
+// Changes a key without its credential: its `name`, `disabled`,
+// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
+// so project routing that names the key keeps working. A name another key of
+// the provider has returns 409 `provider_key_name_taken`.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PATCH "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"disabled":true}'
+//
+// ```
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /v1/provider-keys/{provider}/keys/{name} (the `UpdateNamedProviderKey` operationId).
+func (c *Client) UpdateNamedProviderKey(ctx context.Context, provider ProviderSlug, name string, body UpdateNamedProviderKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateNamedProviderKeyRequest(c.Server, provider, name, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutNamedProviderKeyWithBody Store or replace a named key of a provider
+//
+// Stores a credential under a key name. When the provider has no key by that
+// name, it is a new key, last in the order unless `position` says otherwise.
+// Otherwise it replaces that key's credential and `project_ids`, and the
+// settings the body sends. Meadow checks the credential with the vendor first,
+// as `PUT /v1/provider-keys/{provider}` does.
+//
+// A model provider holds up to 10 keys: an 11th returns 400
+// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
+// returns 400 `provider_single_key_only`.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"credentials":{"api_key":"'"$ANTHROPIC_BATCH_KEY"'"},"allowed_models":["claude-haiku-4-5-20251001"]}'
+//
+// ```
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/provider-keys/{provider}/keys/{name} (the `PutNamedProviderKey` operationId).
+func (c *Client) PutNamedProviderKeyWithBody(ctx context.Context, provider ProviderSlug, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutNamedProviderKeyRequestWithBody(c.Server, provider, name, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutNamedProviderKey Store or replace a named key of a provider
+//
+// Stores a credential under a key name. When the provider has no key by that
+// name, it is a new key, last in the order unless `position` says otherwise.
+// Otherwise it replaces that key's credential and `project_ids`, and the
+// settings the body sends. Meadow checks the credential with the vendor first,
+// as `PUT /v1/provider-keys/{provider}` does.
+//
+// A model provider holds up to 10 keys: an 11th returns 400
+// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
+// returns 400 `provider_single_key_only`.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"credentials":{"api_key":"'"$ANTHROPIC_BATCH_KEY"'"},"allowed_models":["claude-haiku-4-5-20251001"]}'
+//
+// ```
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/provider-keys/{provider}/keys/{name} (the `PutNamedProviderKey` operationId).
+func (c *Client) PutNamedProviderKey(ctx context.Context, provider ProviderSlug, name string, body PutNamedProviderKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutNamedProviderKeyRequest(c.Server, provider, name, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// VerifyNamedProviderKey Check a named key again
+//
+// Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
+// key. It does not try the models in `allowed_models`.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// Corresponds with POST /v1/provider-keys/{provider}/keys/{name}/verify (the `VerifyNamedProviderKey` operationId).
+func (c *Client) VerifyNamedProviderKey(ctx context.Context, provider ProviderSlug, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewVerifyNamedProviderKeyRequest(c.Server, provider, name)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReorderProviderKeysWithBody Set the order a provider's keys are tried in
+//
+// Sets `position` for every key of the provider. `order` names each key once.
+// The first key is the one the provider-level routes act on.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"order":["batch","default"]}'
+//
+// ```
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/provider-keys/{provider}/order (the `ReorderProviderKeys` operationId).
+func (c *Client) ReorderProviderKeysWithBody(ctx context.Context, provider ProviderSlug, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReorderProviderKeysRequestWithBody(c.Server, provider, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReorderProviderKeys Set the order a provider's keys are tried in
+//
+// Sets `position` for every key of the provider. `order` names each key once.
+// The first key is the one the provider-level routes act on.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"order":["batch","default"]}'
+//
+// ```
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/provider-keys/{provider}/order (the `ReorderProviderKeys` operationId).
+func (c *Client) ReorderProviderKeys(ctx context.Context, provider ProviderSlug, body ReorderProviderKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReorderProviderKeysRequest(c.Server, provider, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // VerifyProviderKey Check a stored vendor credential again
 //
-// Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential already
-// stored, so you need not paste it again. When the vendor accepts it, `verified_at`
+// Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
+// provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
 // is set to now and the provider key is returned. When the vendor refuses it, the
 // call returns 400 `provider_credentials_rejected` and the stored credential and its
 // `verified_at` are left as they were. If the vendor cannot be reached the call
@@ -7653,6 +8059,243 @@ func NewPutProviderKeyRequestWithBody(server string, provider ProviderSlug, cont
 	return req, nil
 }
 
+// NewDeleteNamedProviderKeyRequest constructs an http.Request for the DeleteNamedProviderKey method
+func NewDeleteNamedProviderKeyRequest(server string, provider ProviderSlug, name string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/provider-keys/" + pathParam0 + "/keys/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateNamedProviderKeyRequest calls the generic UpdateNamedProviderKey builder with application/json body
+func NewUpdateNamedProviderKeyRequest(server string, provider ProviderSlug, name string, body UpdateNamedProviderKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateNamedProviderKeyRequestWithBody(server, provider, name, "application/json", bodyReader)
+}
+
+// NewUpdateNamedProviderKeyRequestWithBody constructs an http.Request for the UpdateNamedProviderKey method, with any body, and a specified content type
+func NewUpdateNamedProviderKeyRequestWithBody(server string, provider ProviderSlug, name string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/provider-keys/" + pathParam0 + "/keys/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPutNamedProviderKeyRequest calls the generic PutNamedProviderKey builder with application/json body
+func NewPutNamedProviderKeyRequest(server string, provider ProviderSlug, name string, body PutNamedProviderKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutNamedProviderKeyRequestWithBody(server, provider, name, "application/json", bodyReader)
+}
+
+// NewPutNamedProviderKeyRequestWithBody constructs an http.Request for the PutNamedProviderKey method, with any body, and a specified content type
+func NewPutNamedProviderKeyRequestWithBody(server string, provider ProviderSlug, name string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/provider-keys/" + pathParam0 + "/keys/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewVerifyNamedProviderKeyRequest constructs an http.Request for the VerifyNamedProviderKey method
+func NewVerifyNamedProviderKeyRequest(server string, provider ProviderSlug, name string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/provider-keys/" + pathParam0 + "/keys/" + pathParam1 + "/verify"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewReorderProviderKeysRequest calls the generic ReorderProviderKeys builder with application/json body
+func NewReorderProviderKeysRequest(server string, provider ProviderSlug, body ReorderProviderKeysJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReorderProviderKeysRequestWithBody(server, provider, "application/json", bodyReader)
+}
+
+// NewReorderProviderKeysRequestWithBody constructs an http.Request for the ReorderProviderKeys method, with any body, and a specified content type
+func NewReorderProviderKeysRequestWithBody(server string, provider ProviderSlug, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/provider-keys/" + pathParam0 + "/order"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewVerifyProviderKeyRequest constructs an http.Request for the VerifyProviderKey method
 func NewVerifyProviderKeyRequest(server string, provider ProviderSlug) (*http.Request, error) {
 	var err error
@@ -10262,8 +10905,8 @@ type ClientWithResponsesInterface interface {
 
 	// ListProviderKeysWithResponse List stored vendor credentials
 	//
-	// Returns one entry per provider that has a stored credential, sorted by provider
-	// name, in one response. Secrets are never returned. `last4` shows the last four
+	// Returns one entry per stored key, sorted by provider name and then by
+	// `position`, in one response. Secrets are never returned. `last4` shows the last four
 	// characters of the key so you can tell which one is stored.
 	//
 	// A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
@@ -10279,8 +10922,9 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteProviderKeyWithResponse Delete a vendor credential
 	//
-	// Removes the stored credential for one provider. Model calls and new sandboxes
-	// stop routing to that provider at once. Sandboxes already running on it are not
+	// Removes the provider's first key (the key at position 1). The provider's other
+	// keys stay and move up. Model calls and new sandboxes stop using that key at
+	// once. Sandboxes already running on it are not
 	// stopped by this call.
 	//
 	// Returns 404 when no credential is stored for the provider.
@@ -10294,8 +10938,10 @@ type ClientWithResponsesInterface interface {
 
 	// PutProviderKeyWithBodyWithResponse Store or replace a vendor credential
 	//
-	// Stores the credential for one provider, replacing any credential stored for it
-	// before. Meadow first makes one cheap read call to the vendor to check the
+	// Stores the credential of the provider's first key (the key at position 1),
+	// replacing the credential stored for it before. A provider with no key gets one
+	// named `default`. A provider with several keys keeps the others: use
+	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 	// credential. A credential the vendor rejects is not saved and the call returns
 	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
 	//
@@ -10368,8 +11014,10 @@ type ClientWithResponsesInterface interface {
 
 	// PutProviderKeyWithResponse Store or replace a vendor credential
 	//
-	// Stores the credential for one provider, replacing any credential stored for it
-	// before. Meadow first makes one cheap read call to the vendor to check the
+	// Stores the credential of the provider's first key (the key at position 1),
+	// replacing the credential stored for it before. A provider with no key gets one
+	// named `default`. A provider with several keys keeps the others: use
+	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 	// credential. A credential the vendor rejects is not saved and the call returns
 	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
 	//
@@ -10440,10 +11088,166 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /v1/provider-keys/{provider} (the `PutProviderKey` operationId).
 	PutProviderKeyWithResponse(ctx context.Context, provider ProviderSlug, body PutProviderKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*PutProviderKeyResponse, error)
 
+	// DeleteNamedProviderKeyWithResponse Delete a named key
+	//
+	// Deletes one key. The keys after it move up one position. Model calls stop
+	// using it at once. Project routing that names it skips it.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1/provider-keys/{provider}/keys/{name} (the `DeleteNamedProviderKey` operationId).
+	DeleteNamedProviderKeyWithResponse(ctx context.Context, provider ProviderSlug, name string, reqEditors ...RequestEditorFn) (*DeleteNamedProviderKeyResponse, error)
+
+	// UpdateNamedProviderKeyWithBodyWithResponse Rename, switch off, limit or move a named key
+	//
+	// Changes a key without its credential: its `name`, `disabled`,
+	// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
+	// so project routing that names the key keeps working. A name another key of
+	// the provider has returns 409 `provider_key_name_taken`.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PATCH "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"disabled":true}'
+	// ```
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /v1/provider-keys/{provider}/keys/{name} (the `UpdateNamedProviderKey` operationId).
+	UpdateNamedProviderKeyWithBodyWithResponse(ctx context.Context, provider ProviderSlug, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateNamedProviderKeyResponse, error)
+
+	// UpdateNamedProviderKeyWithResponse Rename, switch off, limit or move a named key
+	//
+	// Changes a key without its credential: its `name`, `disabled`,
+	// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
+	// so project routing that names the key keeps working. A name another key of
+	// the provider has returns 409 `provider_key_name_taken`.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PATCH "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"disabled":true}'
+	// ```
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /v1/provider-keys/{provider}/keys/{name} (the `UpdateNamedProviderKey` operationId).
+	UpdateNamedProviderKeyWithResponse(ctx context.Context, provider ProviderSlug, name string, body UpdateNamedProviderKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateNamedProviderKeyResponse, error)
+
+	// PutNamedProviderKeyWithBodyWithResponse Store or replace a named key of a provider
+	//
+	// Stores a credential under a key name. When the provider has no key by that
+	// name, it is a new key, last in the order unless `position` says otherwise.
+	// Otherwise it replaces that key's credential and `project_ids`, and the
+	// settings the body sends. Meadow checks the credential with the vendor first,
+	// as `PUT /v1/provider-keys/{provider}` does.
+	//
+	// A model provider holds up to 10 keys: an 11th returns 400
+	// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
+	// returns 400 `provider_single_key_only`.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"credentials":{"api_key":"'"$ANTHROPIC_BATCH_KEY"'"},"allowed_models":["claude-haiku-4-5-20251001"]}'
+	// ```
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/provider-keys/{provider}/keys/{name} (the `PutNamedProviderKey` operationId).
+	PutNamedProviderKeyWithBodyWithResponse(ctx context.Context, provider ProviderSlug, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutNamedProviderKeyResponse, error)
+
+	// PutNamedProviderKeyWithResponse Store or replace a named key of a provider
+	//
+	// Stores a credential under a key name. When the provider has no key by that
+	// name, it is a new key, last in the order unless `position` says otherwise.
+	// Otherwise it replaces that key's credential and `project_ids`, and the
+	// settings the body sends. Meadow checks the credential with the vendor first,
+	// as `PUT /v1/provider-keys/{provider}` does.
+	//
+	// A model provider holds up to 10 keys: an 11th returns 400
+	// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
+	// returns 400 `provider_single_key_only`.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"credentials":{"api_key":"'"$ANTHROPIC_BATCH_KEY"'"},"allowed_models":["claude-haiku-4-5-20251001"]}'
+	// ```
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/provider-keys/{provider}/keys/{name} (the `PutNamedProviderKey` operationId).
+	PutNamedProviderKeyWithResponse(ctx context.Context, provider ProviderSlug, name string, body PutNamedProviderKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*PutNamedProviderKeyResponse, error)
+
+	// VerifyNamedProviderKeyWithResponse Check a named key again
+	//
+	// Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
+	// key. It does not try the models in `allowed_models`.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/provider-keys/{provider}/keys/{name}/verify (the `VerifyNamedProviderKey` operationId).
+	VerifyNamedProviderKeyWithResponse(ctx context.Context, provider ProviderSlug, name string, reqEditors ...RequestEditorFn) (*VerifyNamedProviderKeyResponse, error)
+
+	// ReorderProviderKeysWithBodyWithResponse Set the order a provider's keys are tried in
+	//
+	// Sets `position` for every key of the provider. `order` names each key once.
+	// The first key is the one the provider-level routes act on.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"order":["batch","default"]}'
+	// ```
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/provider-keys/{provider}/order (the `ReorderProviderKeys` operationId).
+	ReorderProviderKeysWithBodyWithResponse(ctx context.Context, provider ProviderSlug, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReorderProviderKeysResponse, error)
+
+	// ReorderProviderKeysWithResponse Set the order a provider's keys are tried in
+	//
+	// Sets `position` for every key of the provider. `order` names each key once.
+	// The first key is the one the provider-level routes act on.
+	//
+	// Scope: `admin`. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"order":["batch","default"]}'
+	// ```
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/provider-keys/{provider}/order (the `ReorderProviderKeys` operationId).
+	ReorderProviderKeysWithResponse(ctx context.Context, provider ProviderSlug, body ReorderProviderKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*ReorderProviderKeysResponse, error)
+
 	// VerifyProviderKeyWithResponse Check a stored vendor credential again
 	//
-	// Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential already
-	// stored, so you need not paste it again. When the vendor accepts it, `verified_at`
+	// Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
+	// provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
 	// is set to now and the provider key is returned. When the vendor refuses it, the
 	// call returns 400 `provider_credentials_rejected` and the stored credential and its
 	// `verified_at` are left as they were. If the vendor cannot be reached the call
@@ -18597,6 +19401,831 @@ func (r PutProviderKeyResponse) ContentType() string {
 	return ""
 }
 
+// DeleteNamedProviderKeyResponse204Headers the declared response headers of an HTTP 204 response for DeleteNamedProviderKey
+type DeleteNamedProviderKeyResponse204Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedProviderKeyResponse400Headers the declared response headers of an HTTP 400 response for DeleteNamedProviderKey
+type DeleteNamedProviderKeyResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteNamedProviderKeyResponse401Headers the declared response headers of an HTTP 401 response for DeleteNamedProviderKey
+type DeleteNamedProviderKeyResponse401Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedProviderKeyResponse403Headers the declared response headers of an HTTP 403 response for DeleteNamedProviderKey
+type DeleteNamedProviderKeyResponse403Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedProviderKeyResponse404Headers the declared response headers of an HTTP 404 response for DeleteNamedProviderKey
+type DeleteNamedProviderKeyResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteNamedProviderKeyResponse429Headers the declared response headers of an HTTP 429 response for DeleteNamedProviderKey
+type DeleteNamedProviderKeyResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteNamedProviderKeyResponse500Headers the declared response headers of an HTTP 500 response for DeleteNamedProviderKey
+type DeleteNamedProviderKeyResponse500Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedProviderKeyResponseDefaultHeaders the declared response headers of an HTTP default response for DeleteNamedProviderKey
+type DeleteNamedProviderKeyResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type DeleteNamedProviderKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *DeleteNamedProviderKeyResponse204Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *DeleteNamedProviderKeyResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DeleteNamedProviderKeyResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *DeleteNamedProviderKeyResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *DeleteNamedProviderKeyResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *DeleteNamedProviderKeyResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *DeleteNamedProviderKeyResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DeleteNamedProviderKeyResponseDefaultHeaders
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteNamedProviderKeyResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteNamedProviderKeyResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteNamedProviderKeyResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteNamedProviderKeyResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r DeleteNamedProviderKeyResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteNamedProviderKeyResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DeleteNamedProviderKeyResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteNamedProviderKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteNamedProviderKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteNamedProviderKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteNamedProviderKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// UpdateNamedProviderKeyResponse200Headers the declared response headers of an HTTP 200 response for UpdateNamedProviderKey
+type UpdateNamedProviderKeyResponse200Headers struct {
+	XRequestID *string
+}
+
+// UpdateNamedProviderKeyResponse400Headers the declared response headers of an HTTP 400 response for UpdateNamedProviderKey
+type UpdateNamedProviderKeyResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// UpdateNamedProviderKeyResponse401Headers the declared response headers of an HTTP 401 response for UpdateNamedProviderKey
+type UpdateNamedProviderKeyResponse401Headers struct {
+	XRequestID *string
+}
+
+// UpdateNamedProviderKeyResponse403Headers the declared response headers of an HTTP 403 response for UpdateNamedProviderKey
+type UpdateNamedProviderKeyResponse403Headers struct {
+	XRequestID *string
+}
+
+// UpdateNamedProviderKeyResponse404Headers the declared response headers of an HTTP 404 response for UpdateNamedProviderKey
+type UpdateNamedProviderKeyResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// UpdateNamedProviderKeyResponse409Headers the declared response headers of an HTTP 409 response for UpdateNamedProviderKey
+type UpdateNamedProviderKeyResponse409Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// UpdateNamedProviderKeyResponse429Headers the declared response headers of an HTTP 429 response for UpdateNamedProviderKey
+type UpdateNamedProviderKeyResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// UpdateNamedProviderKeyResponse500Headers the declared response headers of an HTTP 500 response for UpdateNamedProviderKey
+type UpdateNamedProviderKeyResponse500Headers struct {
+	XRequestID *string
+}
+
+// UpdateNamedProviderKeyResponseDefaultHeaders the declared response headers of an HTTP default response for UpdateNamedProviderKey
+type UpdateNamedProviderKeyResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type UpdateNamedProviderKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProviderKey
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *UpdateNamedProviderKeyResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *UpdateNamedProviderKeyResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *UpdateNamedProviderKeyResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *UpdateNamedProviderKeyResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *UpdateNamedProviderKeyResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *UpdateNamedProviderKeyResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *UpdateNamedProviderKeyResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *UpdateNamedProviderKeyResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *UpdateNamedProviderKeyResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateNamedProviderKeyResponse) GetJSON200() *ProviderKey {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r UpdateNamedProviderKeyResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdateNamedProviderKeyResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdateNamedProviderKeyResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateNamedProviderKeyResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UpdateNamedProviderKeyResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r UpdateNamedProviderKeyResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r UpdateNamedProviderKeyResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r UpdateNamedProviderKeyResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateNamedProviderKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateNamedProviderKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateNamedProviderKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateNamedProviderKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PutNamedProviderKeyResponse200Headers the declared response headers of an HTTP 200 response for PutNamedProviderKey
+type PutNamedProviderKeyResponse200Headers struct {
+	XRequestID *string
+}
+
+// PutNamedProviderKeyResponse400Headers the declared response headers of an HTTP 400 response for PutNamedProviderKey
+type PutNamedProviderKeyResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PutNamedProviderKeyResponse401Headers the declared response headers of an HTTP 401 response for PutNamedProviderKey
+type PutNamedProviderKeyResponse401Headers struct {
+	XRequestID *string
+}
+
+// PutNamedProviderKeyResponse403Headers the declared response headers of an HTTP 403 response for PutNamedProviderKey
+type PutNamedProviderKeyResponse403Headers struct {
+	XRequestID *string
+}
+
+// PutNamedProviderKeyResponse404Headers the declared response headers of an HTTP 404 response for PutNamedProviderKey
+type PutNamedProviderKeyResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PutNamedProviderKeyResponse413Headers the declared response headers of an HTTP 413 response for PutNamedProviderKey
+type PutNamedProviderKeyResponse413Headers struct {
+	XRequestID *string
+}
+
+// PutNamedProviderKeyResponse429Headers the declared response headers of an HTTP 429 response for PutNamedProviderKey
+type PutNamedProviderKeyResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PutNamedProviderKeyResponse500Headers the declared response headers of an HTTP 500 response for PutNamedProviderKey
+type PutNamedProviderKeyResponse500Headers struct {
+	XRequestID *string
+}
+
+// PutNamedProviderKeyResponse502Headers the declared response headers of an HTTP 502 response for PutNamedProviderKey
+type PutNamedProviderKeyResponse502Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PutNamedProviderKeyResponseDefaultHeaders the declared response headers of an HTTP default response for PutNamedProviderKey
+type PutNamedProviderKeyResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type PutNamedProviderKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProviderKey
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON413 the response for an HTTP 413 `application/json` response
+	JSON413 *PayloadTooLarge
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *Error
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *PutNamedProviderKeyResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *PutNamedProviderKeyResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PutNamedProviderKeyResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *PutNamedProviderKeyResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *PutNamedProviderKeyResponse404Headers
+	// Headers413 the parsed response headers for an HTTP 413 response
+	Headers413 *PutNamedProviderKeyResponse413Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PutNamedProviderKeyResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *PutNamedProviderKeyResponse500Headers
+	// Headers502 the parsed response headers for an HTTP 502 response
+	Headers502 *PutNamedProviderKeyResponse502Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *PutNamedProviderKeyResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutNamedProviderKeyResponse) GetJSON200() *ProviderKey {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PutNamedProviderKeyResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PutNamedProviderKeyResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PutNamedProviderKeyResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PutNamedProviderKeyResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON413 returns the response for an HTTP 413 `application/json` response
+func (r PutNamedProviderKeyResponse) GetJSON413() *PayloadTooLarge {
+	return r.JSON413
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r PutNamedProviderKeyResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PutNamedProviderKeyResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r PutNamedProviderKeyResponse) GetJSON502() *Error {
+	return r.JSON502
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r PutNamedProviderKeyResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r PutNamedProviderKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutNamedProviderKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutNamedProviderKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutNamedProviderKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// VerifyNamedProviderKeyResponse200Headers the declared response headers of an HTTP 200 response for VerifyNamedProviderKey
+type VerifyNamedProviderKeyResponse200Headers struct {
+	XRequestID *string
+}
+
+// VerifyNamedProviderKeyResponse400Headers the declared response headers of an HTTP 400 response for VerifyNamedProviderKey
+type VerifyNamedProviderKeyResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// VerifyNamedProviderKeyResponse401Headers the declared response headers of an HTTP 401 response for VerifyNamedProviderKey
+type VerifyNamedProviderKeyResponse401Headers struct {
+	XRequestID *string
+}
+
+// VerifyNamedProviderKeyResponse403Headers the declared response headers of an HTTP 403 response for VerifyNamedProviderKey
+type VerifyNamedProviderKeyResponse403Headers struct {
+	XRequestID *string
+}
+
+// VerifyNamedProviderKeyResponse404Headers the declared response headers of an HTTP 404 response for VerifyNamedProviderKey
+type VerifyNamedProviderKeyResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// VerifyNamedProviderKeyResponse409Headers the declared response headers of an HTTP 409 response for VerifyNamedProviderKey
+type VerifyNamedProviderKeyResponse409Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// VerifyNamedProviderKeyResponse429Headers the declared response headers of an HTTP 429 response for VerifyNamedProviderKey
+type VerifyNamedProviderKeyResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// VerifyNamedProviderKeyResponse500Headers the declared response headers of an HTTP 500 response for VerifyNamedProviderKey
+type VerifyNamedProviderKeyResponse500Headers struct {
+	XRequestID *string
+}
+
+// VerifyNamedProviderKeyResponse502Headers the declared response headers of an HTTP 502 response for VerifyNamedProviderKey
+type VerifyNamedProviderKeyResponse502Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// VerifyNamedProviderKeyResponseDefaultHeaders the declared response headers of an HTTP default response for VerifyNamedProviderKey
+type VerifyNamedProviderKeyResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type VerifyNamedProviderKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProviderKey
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *Error
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *VerifyNamedProviderKeyResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *VerifyNamedProviderKeyResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *VerifyNamedProviderKeyResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *VerifyNamedProviderKeyResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *VerifyNamedProviderKeyResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *VerifyNamedProviderKeyResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *VerifyNamedProviderKeyResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *VerifyNamedProviderKeyResponse500Headers
+	// Headers502 the parsed response headers for an HTTP 502 response
+	Headers502 *VerifyNamedProviderKeyResponse502Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *VerifyNamedProviderKeyResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r VerifyNamedProviderKeyResponse) GetJSON200() *ProviderKey {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r VerifyNamedProviderKeyResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r VerifyNamedProviderKeyResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r VerifyNamedProviderKeyResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r VerifyNamedProviderKeyResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r VerifyNamedProviderKeyResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r VerifyNamedProviderKeyResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r VerifyNamedProviderKeyResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r VerifyNamedProviderKeyResponse) GetJSON502() *Error {
+	return r.JSON502
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r VerifyNamedProviderKeyResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r VerifyNamedProviderKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r VerifyNamedProviderKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r VerifyNamedProviderKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r VerifyNamedProviderKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ReorderProviderKeysResponse200Headers the declared response headers of an HTTP 200 response for ReorderProviderKeys
+type ReorderProviderKeysResponse200Headers struct {
+	XRequestID *string
+}
+
+// ReorderProviderKeysResponse400Headers the declared response headers of an HTTP 400 response for ReorderProviderKeys
+type ReorderProviderKeysResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ReorderProviderKeysResponse401Headers the declared response headers of an HTTP 401 response for ReorderProviderKeys
+type ReorderProviderKeysResponse401Headers struct {
+	XRequestID *string
+}
+
+// ReorderProviderKeysResponse403Headers the declared response headers of an HTTP 403 response for ReorderProviderKeys
+type ReorderProviderKeysResponse403Headers struct {
+	XRequestID *string
+}
+
+// ReorderProviderKeysResponse404Headers the declared response headers of an HTTP 404 response for ReorderProviderKeys
+type ReorderProviderKeysResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ReorderProviderKeysResponse429Headers the declared response headers of an HTTP 429 response for ReorderProviderKeys
+type ReorderProviderKeysResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ReorderProviderKeysResponse500Headers the declared response headers of an HTTP 500 response for ReorderProviderKeys
+type ReorderProviderKeysResponse500Headers struct {
+	XRequestID *string
+}
+
+// ReorderProviderKeysResponseDefaultHeaders the declared response headers of an HTTP default response for ReorderProviderKeys
+type ReorderProviderKeysResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type ReorderProviderKeysResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data    []ProviderKey                                `json:"data"`
+		HasMore bool                                         `json:"has_more"`
+		Object  ReorderProviderKeys200JSONResponseBodyObject `json:"object"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ReorderProviderKeysResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *ReorderProviderKeysResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ReorderProviderKeysResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ReorderProviderKeysResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *ReorderProviderKeysResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ReorderProviderKeysResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ReorderProviderKeysResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ReorderProviderKeysResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ReorderProviderKeysResponse) GetJSON200() *struct {
+	Data    []ProviderKey                                `json:"data"`
+	HasMore bool                                         `json:"has_more"`
+	Object  ReorderProviderKeys200JSONResponseBodyObject `json:"object"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ReorderProviderKeysResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ReorderProviderKeysResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ReorderProviderKeysResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ReorderProviderKeysResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ReorderProviderKeysResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ReorderProviderKeysResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ReorderProviderKeysResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ReorderProviderKeysResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReorderProviderKeysResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReorderProviderKeysResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReorderProviderKeysResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // VerifyProviderKeyResponse200Headers the declared response headers of an HTTP 200 response for VerifyProviderKey
 type VerifyProviderKeyResponse200Headers struct {
 	XRequestID *string
@@ -23289,8 +24918,8 @@ func (c *ClientWithResponses) AddProjectMemberWithResponse(ctx context.Context, 
 
 // ListProviderKeysWithResponse List stored vendor credentials
 //
-// Returns one entry per provider that has a stored credential, sorted by provider
-// name, in one response. Secrets are never returned. `last4` shows the last four
+// Returns one entry per stored key, sorted by provider name and then by
+// `position`, in one response. Secrets are never returned. `last4` shows the last four
 // characters of the key so you can tell which one is stored.
 //
 // A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
@@ -23312,8 +24941,9 @@ func (c *ClientWithResponses) ListProviderKeysWithResponse(ctx context.Context, 
 
 // DeleteProviderKeyWithResponse Delete a vendor credential
 //
-// Removes the stored credential for one provider. Model calls and new sandboxes
-// stop routing to that provider at once. Sandboxes already running on it are not
+// Removes the provider's first key (the key at position 1). The provider's other
+// keys stay and move up. Model calls and new sandboxes stop using that key at
+// once. Sandboxes already running on it are not
 // stopped by this call.
 //
 // Returns 404 when no credential is stored for the provider.
@@ -23333,8 +24963,10 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 
 // PutProviderKeyWithBodyWithResponse Store or replace a vendor credential
 //
-// Stores the credential for one provider, replacing any credential stored for it
-// before. Meadow first makes one cheap read call to the vendor to check the
+// Stores the credential of the provider's first key (the key at position 1),
+// replacing the credential stored for it before. A provider with no key gets one
+// named `default`. A provider with several keys keeps the others: use
+// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 // credential. A credential the vendor rejects is not saved and the call returns
 // 400. If the vendor cannot be reached the call returns 502, and you can retry.
 //
@@ -23415,8 +25047,10 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 
 // PutProviderKeyWithResponse Store or replace a vendor credential
 //
-// Stores the credential for one provider, replacing any credential stored for it
-// before. Meadow first makes one cheap read call to the vendor to check the
+// Stores the credential of the provider's first key (the key at position 1),
+// replacing the credential stored for it before. A provider with no key gets one
+// named `default`. A provider with several keys keeps the others: use
+// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 // credential. A credential the vendor rejects is not saved and the call returns
 // 400. If the vendor cannot be reached the call returns 502, and you can retry.
 //
@@ -23495,10 +25129,226 @@ func (c *ClientWithResponses) PutProviderKeyWithResponse(ctx context.Context, pr
 	return ParsePutProviderKeyResponse(rsp)
 }
 
+// DeleteNamedProviderKeyWithResponse Delete a named key
+//
+// Deletes one key. The keys after it move up one position. Model calls stop
+// using it at once. Project routing that names it skips it.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1/provider-keys/{provider}/keys/{name} (the `DeleteNamedProviderKey` operationId).
+func (c *ClientWithResponses) DeleteNamedProviderKeyWithResponse(ctx context.Context, provider ProviderSlug, name string, reqEditors ...RequestEditorFn) (*DeleteNamedProviderKeyResponse, error) {
+	rsp, err := c.DeleteNamedProviderKey(ctx, provider, name, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteNamedProviderKeyResponse(rsp)
+}
+
+// UpdateNamedProviderKeyWithBodyWithResponse Rename, switch off, limit or move a named key
+//
+// Changes a key without its credential: its `name`, `disabled`,
+// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
+// so project routing that names the key keeps working. A name another key of
+// the provider has returns 409 `provider_key_name_taken`.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PATCH "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"disabled":true}'
+//
+// ```
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /v1/provider-keys/{provider}/keys/{name} (the `UpdateNamedProviderKey` operationId).
+func (c *ClientWithResponses) UpdateNamedProviderKeyWithBodyWithResponse(ctx context.Context, provider ProviderSlug, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateNamedProviderKeyResponse, error) {
+	rsp, err := c.UpdateNamedProviderKeyWithBody(ctx, provider, name, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateNamedProviderKeyResponse(rsp)
+}
+
+// UpdateNamedProviderKeyWithResponse Rename, switch off, limit or move a named key
+//
+// Changes a key without its credential: its `name`, `disabled`,
+// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
+// so project routing that names the key keeps working. A name another key of
+// the provider has returns 409 `provider_key_name_taken`.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PATCH "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"disabled":true}'
+//
+// ```
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /v1/provider-keys/{provider}/keys/{name} (the `UpdateNamedProviderKey` operationId).
+func (c *ClientWithResponses) UpdateNamedProviderKeyWithResponse(ctx context.Context, provider ProviderSlug, name string, body UpdateNamedProviderKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateNamedProviderKeyResponse, error) {
+	rsp, err := c.UpdateNamedProviderKey(ctx, provider, name, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateNamedProviderKeyResponse(rsp)
+}
+
+// PutNamedProviderKeyWithBodyWithResponse Store or replace a named key of a provider
+//
+// Stores a credential under a key name. When the provider has no key by that
+// name, it is a new key, last in the order unless `position` says otherwise.
+// Otherwise it replaces that key's credential and `project_ids`, and the
+// settings the body sends. Meadow checks the credential with the vendor first,
+// as `PUT /v1/provider-keys/{provider}` does.
+//
+// A model provider holds up to 10 keys: an 11th returns 400
+// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
+// returns 400 `provider_single_key_only`.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"credentials":{"api_key":"'"$ANTHROPIC_BATCH_KEY"'"},"allowed_models":["claude-haiku-4-5-20251001"]}'
+//
+// ```
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/provider-keys/{provider}/keys/{name} (the `PutNamedProviderKey` operationId).
+func (c *ClientWithResponses) PutNamedProviderKeyWithBodyWithResponse(ctx context.Context, provider ProviderSlug, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutNamedProviderKeyResponse, error) {
+	rsp, err := c.PutNamedProviderKeyWithBody(ctx, provider, name, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutNamedProviderKeyResponse(rsp)
+}
+
+// PutNamedProviderKeyWithResponse Store or replace a named key of a provider
+//
+// Stores a credential under a key name. When the provider has no key by that
+// name, it is a new key, last in the order unless `position` says otherwise.
+// Otherwise it replaces that key's credential and `project_ids`, and the
+// settings the body sends. Meadow checks the credential with the vendor first,
+// as `PUT /v1/provider-keys/{provider}` does.
+//
+// A model provider holds up to 10 keys: an 11th returns 400
+// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
+// returns 400 `provider_single_key_only`.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/keys/batch" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"credentials":{"api_key":"'"$ANTHROPIC_BATCH_KEY"'"},"allowed_models":["claude-haiku-4-5-20251001"]}'
+//
+// ```
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/provider-keys/{provider}/keys/{name} (the `PutNamedProviderKey` operationId).
+func (c *ClientWithResponses) PutNamedProviderKeyWithResponse(ctx context.Context, provider ProviderSlug, name string, body PutNamedProviderKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*PutNamedProviderKeyResponse, error) {
+	rsp, err := c.PutNamedProviderKey(ctx, provider, name, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutNamedProviderKeyResponse(rsp)
+}
+
+// VerifyNamedProviderKeyWithResponse Check a named key again
+//
+// Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
+// key. It does not try the models in `allowed_models`.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/provider-keys/{provider}/keys/{name}/verify (the `VerifyNamedProviderKey` operationId).
+func (c *ClientWithResponses) VerifyNamedProviderKeyWithResponse(ctx context.Context, provider ProviderSlug, name string, reqEditors ...RequestEditorFn) (*VerifyNamedProviderKeyResponse, error) {
+	rsp, err := c.VerifyNamedProviderKey(ctx, provider, name, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseVerifyNamedProviderKeyResponse(rsp)
+}
+
+// ReorderProviderKeysWithBodyWithResponse Set the order a provider's keys are tried in
+//
+// Sets `position` for every key of the provider. `order` names each key once.
+// The first key is the one the provider-level routes act on.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"order":["batch","default"]}'
+//
+// ```
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/provider-keys/{provider}/order (the `ReorderProviderKeys` operationId).
+func (c *ClientWithResponses) ReorderProviderKeysWithBodyWithResponse(ctx context.Context, provider ProviderSlug, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReorderProviderKeysResponse, error) {
+	rsp, err := c.ReorderProviderKeysWithBody(ctx, provider, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReorderProviderKeysResponse(rsp)
+}
+
+// ReorderProviderKeysWithResponse Set the order a provider's keys are tried in
+//
+// Sets `position` for every key of the provider. `order` names each key once.
+// The first key is the one the provider-level routes act on.
+//
+// Scope: `admin`. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"order":["batch","default"]}'
+//
+// ```
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/provider-keys/{provider}/order (the `ReorderProviderKeys` operationId).
+func (c *ClientWithResponses) ReorderProviderKeysWithResponse(ctx context.Context, provider ProviderSlug, body ReorderProviderKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*ReorderProviderKeysResponse, error) {
+	rsp, err := c.ReorderProviderKeys(ctx, provider, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReorderProviderKeysResponse(rsp)
+}
+
 // VerifyProviderKeyWithResponse Check a stored vendor credential again
 //
-// Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential already
-// stored, so you need not paste it again. When the vendor accepts it, `verified_at`
+// Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
+// provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
 // is set to now and the provider key is returned. When the vendor refuses it, the
 // call returns 400 `provider_credentials_rejected` and the stored credential and its
 // `verified_at` are left as they were. If the vendor cannot be reached the call
@@ -32222,6 +34072,1049 @@ func ParsePutProviderKeyResponse(rsp *http.Response) (*PutProviderKeyResponse, e
 		response.Headers502 = &headers
 	case true:
 		var headers PutProviderKeyResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteNamedProviderKeyResponse parses an HTTP response from a DeleteNamedProviderKeyWithResponse call
+func ParseDeleteNamedProviderKeyResponse(rsp *http.Response) (*DeleteNamedProviderKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteNamedProviderKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		var headers DeleteNamedProviderKeyResponse204Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 400:
+		var headers DeleteNamedProviderKeyResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers DeleteNamedProviderKeyResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers DeleteNamedProviderKeyResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers DeleteNamedProviderKeyResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers DeleteNamedProviderKeyResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers DeleteNamedProviderKeyResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers DeleteNamedProviderKeyResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseUpdateNamedProviderKeyResponse parses an HTTP response from a UpdateNamedProviderKeyWithResponse call
+func ParseUpdateNamedProviderKeyResponse(rsp *http.Response) (*UpdateNamedProviderKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateNamedProviderKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProviderKey
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers UpdateNamedProviderKeyResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers UpdateNamedProviderKeyResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers UpdateNamedProviderKeyResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers UpdateNamedProviderKeyResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers UpdateNamedProviderKeyResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers UpdateNamedProviderKeyResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers UpdateNamedProviderKeyResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers UpdateNamedProviderKeyResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers UpdateNamedProviderKeyResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParsePutNamedProviderKeyResponse parses an HTTP response from a PutNamedProviderKeyWithResponse call
+func ParsePutNamedProviderKeyResponse(rsp *http.Response) (*PutNamedProviderKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutNamedProviderKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProviderKey
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest PayloadTooLarge
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers PutNamedProviderKeyResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers PutNamedProviderKeyResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers PutNamedProviderKeyResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers PutNamedProviderKeyResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers PutNamedProviderKeyResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 413:
+		var headers PutNamedProviderKeyResponse413Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers413 = &headers
+	case rsp.StatusCode == 429:
+		var headers PutNamedProviderKeyResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers PutNamedProviderKeyResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 502:
+		var headers PutNamedProviderKeyResponse502Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers502 = &headers
+	case true:
+		var headers PutNamedProviderKeyResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseVerifyNamedProviderKeyResponse parses an HTTP response from a VerifyNamedProviderKeyWithResponse call
+func ParseVerifyNamedProviderKeyResponse(rsp *http.Response) (*VerifyNamedProviderKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &VerifyNamedProviderKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProviderKey
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers VerifyNamedProviderKeyResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers VerifyNamedProviderKeyResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers VerifyNamedProviderKeyResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers VerifyNamedProviderKeyResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers VerifyNamedProviderKeyResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers VerifyNamedProviderKeyResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers VerifyNamedProviderKeyResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers VerifyNamedProviderKeyResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 502:
+		var headers VerifyNamedProviderKeyResponse502Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers502 = &headers
+	case true:
+		var headers VerifyNamedProviderKeyResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseReorderProviderKeysResponse parses an HTTP response from a ReorderProviderKeysWithResponse call
+func ParseReorderProviderKeysResponse(rsp *http.Response) (*ReorderProviderKeysResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReorderProviderKeysResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    []ProviderKey                                `json:"data"`
+			HasMore bool                                         `json:"has_more"`
+			Object  ReorderProviderKeys200JSONResponseBodyObject `json:"object"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ReorderProviderKeysResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers ReorderProviderKeysResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers ReorderProviderKeysResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ReorderProviderKeysResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers ReorderProviderKeysResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers ReorderProviderKeysResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers ReorderProviderKeysResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers ReorderProviderKeysResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

@@ -128,6 +128,21 @@ func (w ProviderKeyWrite) String() string { return fmt.Sprint(w) }
 // GoString prints the provider key write with every credential value hidden.
 func (w ProviderKeyWrite) GoString() string { return fmt.Sprint(w) }
 
+// Format prints the named provider key write with every credential value
+// hidden.
+func (w NamedProviderKeyWrite) Format(f fmt.State, _ rune) {
+	type plain NamedProviderKeyWrite
+	FormatRedacted(f, "meadow.NamedProviderKeyWrite", plain(w), "credentials")
+}
+
+// String prints the named provider key write with every credential value
+// hidden.
+func (w NamedProviderKeyWrite) String() string { return fmt.Sprint(w) }
+
+// GoString prints the named provider key write with every credential value
+// hidden.
+func (w NamedProviderKeyWrite) GoString() string { return fmt.Sprint(w) }
+
 // Format prints the image create with the registry password hidden.
 func (c ImageCreate) Format(f fmt.State, _ rune) {
 	type plain ImageCreate

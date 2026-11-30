@@ -245,6 +245,63 @@ func newCalls() []newCall {
 				}
 			},
 		},
+		{
+			name: "ProviderKeys.SetKey", method: "PUT", path: "/v1/provider-keys/anthropic/keys/batch",
+			body:   `{"allowed_models":["claude-haiku-4-5"],"credentials":{"api_key":"k"},"position":2}`,
+			status: 200, answer: providerKeyAnswer, safe: true,
+			run: func(ctx context.Context, c *Client) (any, error) {
+				return c.ProviderKeys.SetKey(ctx, ProviderSlugAnthropic, "batch", NamedProviderKeyWrite{
+					Credentials:   &map[string]any{"api_key": "k"},
+					AllowedModels: NullableValue([]string{"claude-haiku-4-5"}),
+					Position:      Ptr(2),
+				})
+			},
+			check: checkBatchKey,
+		},
+		{
+			name: "ProviderKeys.UpdateKey", method: "PATCH", path: "/v1/provider-keys/anthropic/keys/batch",
+			body: `{"disabled":true,"project_ids":null}`, status: 200, answer: providerKeyAnswer, safe: true,
+			run: func(ctx context.Context, c *Client) (any, error) {
+				return c.ProviderKeys.UpdateKey(ctx, ProviderSlugAnthropic, "batch", ProviderKeyUpdate{Disabled: Ptr(true), ProjectIds: Null[[]string]()})
+			},
+			check: checkBatchKey,
+		},
+		{
+			name: "ProviderKeys.DeleteKey", method: "DELETE", path: "/v1/provider-keys/anthropic/keys/batch", status: 204, safe: true,
+			run: func(ctx context.Context, c *Client) (any, error) {
+				return nil, c.ProviderKeys.DeleteKey(ctx, ProviderSlugAnthropic, "batch")
+			},
+		},
+		{
+			name: "ProviderKeys.VerifyKey", method: "POST", path: "/v1/provider-keys/anthropic/keys/batch/verify",
+			status: 200, answer: providerKeyAnswer, safe: true,
+			run: func(ctx context.Context, c *Client) (any, error) {
+				return c.ProviderKeys.VerifyKey(ctx, ProviderSlugAnthropic, "batch")
+			},
+			check: checkBatchKey,
+		},
+		{
+			name: "ProviderKeys.Reorder", method: "PUT", path: "/v1/provider-keys/anthropic/order", body: `{"order":["batch","default"]}`,
+			status: 200, answer: `{"object":"list","has_more":false,"data":[{"provider":"anthropic","name":"batch","position":2,"created_at":"2026-01-01T00:00:00Z","last4":"0000"},{"provider":"anthropic","name":"default","position":2,"created_at":"2026-01-01T00:00:00Z"}]}`,
+			safe: true,
+			run: func(ctx context.Context, c *Client) (any, error) {
+				return c.ProviderKeys.Reorder(ctx, ProviderSlugAnthropic, []string{"batch", "default"})
+			},
+			check: func(t *testing.T, got any) {
+				if keys := got.([]ProviderKey); len(keys) != 2 || *keys[0].Name != "batch" || *keys[1].Name != "default" {
+					t.Fatalf("keys %v", keys)
+				}
+			},
+		},
+	}
+}
+
+const providerKeyAnswer = `{"provider":"anthropic","name":"batch","position":2,"created_at":"2026-01-01T00:00:00Z","last4":"0000"}`
+
+func checkBatchKey(t *testing.T, got any) {
+	t.Helper()
+	if k := got.(*ProviderKey); k.Name == nil || *k.Name != "batch" || k.Position == nil || *k.Position != 2 {
+		t.Fatalf("key %v", k)
 	}
 }
 
@@ -311,6 +368,17 @@ func TestNewMethodsCheckIDsFirst(t *testing.T) {
 		"Invites.Accept":        func(c *Client) error { _, err := c.Invites.Accept(ctx, bad); return err },
 		"Invites.GetLink":       func(c *Client) error { _, err := c.Invites.GetLink(ctx, bad); return err },
 		"ProviderKeys.Verify":   func(c *Client) error { _, err := c.ProviderKeys.Verify(ctx, ProviderSlug(bad)); return err },
+		"ProviderKeys.SetKey": func(c *Client) error {
+			_, err := c.ProviderKeys.SetKey(ctx, ProviderSlugAnthropic, bad, NamedProviderKeyWrite{})
+			return err
+		},
+		"ProviderKeys.UpdateKey": func(c *Client) error {
+			_, err := c.ProviderKeys.UpdateKey(ctx, ProviderSlugAnthropic, bad, ProviderKeyUpdate{})
+			return err
+		},
+		"ProviderKeys.DeleteKey": func(c *Client) error { return c.ProviderKeys.DeleteKey(ctx, ProviderSlugAnthropic, bad) },
+		"ProviderKeys.VerifyKey": func(c *Client) error { _, err := c.ProviderKeys.VerifyKey(ctx, ProviderSlugAnthropic, bad); return err },
+		"ProviderKeys.Reorder":   func(c *Client) error { _, err := c.ProviderKeys.Reorder(ctx, ProviderSlug(bad), nil); return err },
 	}
 	for name, run := range calls {
 		f, c := newFakeAPI(t)

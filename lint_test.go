@@ -137,7 +137,7 @@ var serviceTypes = map[string]bool{
 // redactTypes are the generated types whose formatters, in redact.go, all go
 // through FormatRedacted, or print the JSON of a command.
 var redactTypes = map[string]bool{
-	"Project": true, "SSHAccess": true, "PortAccess": true, "ProviderKeyWrite": true, "ImageCreate": true,
+	"Project": true, "SSHAccess": true, "PortAccess": true, "ProviderKeyWrite": true, "NamedProviderKeyWrite": true, "ImageCreate": true,
 	"SandboxCreate": true, "ExecRequest": true, "ExecResult": true, "Exec": true, "Sandbox": true, "Image": true,
 	"BuildContext": true, "Key": true, "ProviderKey": true, "UsageReport": true, "UsageRequest": true,
 	"Budget": true, "AuditLog": true, "ExecRequest_Command": true, "SandboxRoute": true, "PricingTable": true,

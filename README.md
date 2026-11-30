@@ -125,7 +125,7 @@ The client has one field per group of operations:
 | `Images` | `Create`, `Get`, `List`, `Delete`, `CreateBuildContext` |
 | `Projects` | `Create`, `Get`, `List`, `Update`, `Delete`, `ListMembers`, `AddMember`, `RemoveMember` |
 | `Keys` | `Create`, `Get`, `GetCurrent`, `List`, `Update`, `Rotate`, `Revoke` |
-| `ProviderKeys` | `List`, `Set`, `Delete`, `Verify` |
+| `ProviderKeys` | `List`, `Set`, `Delete`, `Verify` for a provider's first key, `SetKey`, `UpdateKey`, `DeleteKey`, `VerifyKey` for a named key, `Reorder` |
 | `Usage` | `Get`, `ListRequests`, `GetGeneration`, `GetPricing`, `GetRetention` |
 | `Budgets` | `Get`, `Set`, `Delete` for the account, `GetProject`, `SetProject`, `DeleteProject` for a project |
 | `AuditLogs` | `List` |
@@ -206,6 +206,24 @@ defer results.Close()
 tr := tar.NewReader(results)
 ```
 
+### Provider keys
+
+A model provider can hold up to 10 named keys, tried in order; `daytona` and `modal` hold one. `ProviderKeys.List` returns one entry per key, with its `Name` and `Position`. `Set`, `Delete` and `Verify` act on the provider's first key. The named methods act on one key:
+
+```go
+batch, err := client.ProviderKeys.SetKey(ctx, meadow.ProviderSlugAnthropic, "batch", meadow.NamedProviderKeyWrite{
+	Credentials:   &map[string]any{"api_key": os.Getenv("ANTHROPIC_BATCH_KEY")},
+	AllowedModels: meadow.NullableValue([]string{"claude-haiku-4-5-20251001"}),
+})
+if err != nil {
+	return err
+}
+// Try "batch" before "default".
+keys, err := client.ProviderKeys.Reorder(ctx, meadow.ProviderSlugAnthropic, []string{"batch", "default"})
+```
+
+`UpdateKey` changes a key's name, position, models, projects or `Disabled` and keeps its credential. `VerifyKey` checks it with the vendor again, and `DeleteKey` removes it. In project routing, a `meadow.ProviderRef` names a provider (`"anthropic"`) or one of its keys (`"anthropic:batch"`).
+
 ### Lists
 
 `List` returns the first page, for sandboxes, images, keys, usage records and the audit log. `page.All(ctx)` yields every item and fetches the next pages as it goes:
@@ -247,7 +265,7 @@ me, err := client.Me.Get(ctx)
 
 - Session token only: `Members.List`, `Members.Update`, `Members.Remove`, `Invites.List`, `Invites.Create`, `Invites.Revoke`, `Invites.Accept`, `Me.Get`, `Me.GetPreferences` and `Me.SetPreferences`. An API key gets 403 `scope_missing`.
 - No key at all: `Usage.GetPricing`, `Invites.GetLink` and `AccessRequests.Create`. The client still needs a credential to start, and it sends none on these calls.
-- Every other method takes an API key or a session token. The project member methods and `ProviderKeys.Verify` need the `admin` scope, or a person who is an owner or admin.
+- Every other method takes an API key or a session token. The project member methods, `ProviderKeys.Verify` and the named-key methods (`SetKey`, `UpdateKey`, `DeleteKey`, `VerifyKey`, `Reorder`) need the `admin` scope, or a person who is an owner or admin.
 
 A client has one credential: `NewClient` returns an error when it gets both `WithAPIKey` and `WithSessionToken`, and with a session token it does not read `MEADOW_API_KEY`. The session token is hidden in printing and in errors the same way as the key. The server refuses `Idempotency-Key` on a session (400 `header_invalid`), so a client with a session token sends no automatic one: a key you pass with `WithIdempotencyKey` is still sent as given, and a sandbox create with no key is sent once on a 5xx or a lost connection. Person sign-in is a server setting: a server that has it off refuses a session token as an unknown key.
 

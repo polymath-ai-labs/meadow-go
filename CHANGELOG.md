@@ -6,15 +6,20 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [0.2.0] - YYYY-MM-DD
 
+Generated from the Meadow API spec at commit `f136951d787c7032b918db0ca98716c9fdd64c11`.
+
 ### Added
 
 - `meadow.WithArchive("tar")` for `UploadFile`, `DownloadFile` and `DownloadFileBytes`: upload a directory as a tar, which the sandbox unpacks, or download one as a tar, as `archive="tar"` does in the Python and Node SDKs. Any other method returns an error when it is set.
 - `DownloadFileBytes` on `Sandboxes` and on a `Sandbox` reads a file into memory, up to the client's download limit, as `download_file` and `downloadFile` do in Python and Node. `DownloadFile` still streams.
+- Named provider keys: `ProviderKeys.SetKey`, `UpdateKey`, `DeleteKey`, `VerifyKey` and `Reorder`, with the same names in the Python and Node SDKs. A model provider holds up to 10 keys, tried in order. `ProviderKey` has `ID`, `Name`, `Position`, `Disabled` and `AllowedModels`.
 - `Page.HasNextPage()` and `Page.Pages(ctx)`, an iterator over this page and each one after it, as `has_next_page` and `iter_pages` do in the Python SDK.
 
 ### Changed
 
 - `Keys.Rotate` returns `*meadow.RotatedKey`, a new type with the same fields as `CreatedKey` (`Key` and `Secret`), so the three SDKs name the result alike. This breaks code that names `*meadow.CreatedKey` for a rotation's result; code that reads the fields is unchanged.
+- `ProviderKeys.List` returns one entry per stored key, so a provider with several keys appears several times. `Set`, `Delete` and `Verify` act on the provider's first key.
+- The `Only`, `Order` and `Ignore` fields of `ModelRouting` and `ProjectModelRouting` are `[]meadow.ProviderRef` (a string) instead of `[]meadow.ProviderSlug`, so they can name one key, such as `"anthropic:batch"`.
 
 ## [0.1.0] - 2026-11-30
 
