@@ -4,1328 +4,1827 @@ package meadow
 
 import "github.com/polymath-ai-labs/meadow-go/internal/apigen"
 
-// AccessRequestCreate is the API schema AccessRequestCreate. defines model for AccessRequestCreate.
+// AccessRequestCreate is a Meadow API schema.
 type AccessRequestCreate = apigen.AccessRequestCreate
 
-// AccessRequestCreateNeeds is the API schema AccessRequestCreateNeeds. Which part of Meadow they
-// need.
+// AccessRequestCreateNeeds is a Meadow API enum.
+//
+// Which part of Meadow they need.
 type AccessRequestCreateNeeds = apigen.AccessRequestCreateNeeds
 
-// AccessRequestReceived is the API schema AccessRequestReceived. defines model for
-// AccessRequestReceived.
+// The values of AccessRequestCreateNeeds.
+const (
+	AccessRequestCreateNeedsBoth      AccessRequestCreateNeeds = apigen.AccessRequestCreateNeedsBoth
+	AccessRequestCreateNeedsModels    AccessRequestCreateNeeds = apigen.AccessRequestCreateNeedsModels
+	AccessRequestCreateNeedsSandboxes AccessRequestCreateNeeds = apigen.AccessRequestCreateNeedsSandboxes
+)
+
+// AccessRequestReceived is a Meadow API schema.
 type AccessRequestReceived = apigen.AccessRequestReceived
 
-// AccessRequestReceivedStatus is the API schema AccessRequestReceivedStatus. Always `received`.
+// AccessRequestReceivedStatus is a Meadow API enum.
+//
+// Always `received`.
 type AccessRequestReceivedStatus = apigen.AccessRequestReceivedStatus
 
-// Attempt is the API schema Attempt. One try at one vendor, for a model call or a sandbox create.
+// The values of AccessRequestReceivedStatus.
+const (
+	Received AccessRequestReceivedStatus = apigen.Received
+)
+
+// Attempt is a Meadow API schema.
+//
+// One try at one vendor, for a model call or a sandbox create.
+//
 // Examples: {"duration_ms":1000,"outcome":"served","provider":"daytona"}
 type Attempt = apigen.Attempt
 
-// AttemptOutcome is the API schema AttemptOutcome. How the try ended. - `served`: this vendor
-// served the request. - `unsupported`: the vendor cannot do what was asked, such as a resource
-// size, a network rule, or a model it does not offer. - `refused`: the vendor rejected the request
-// or the stored credential. - `no_capacity`: the vendor had no capacity. - `timeout`: the vendor
-// did not answer in time. - `rate_limited`: the vendor answered 429. - `error`: any other failure.
+// AttemptOutcome is a Meadow API enum.
+//
+// How the try ended.
+//
+//   - `served`: this vendor served the request.
+//   - `unsupported`: the vendor cannot do what was asked, such as a resource
+//     size, a network rule, or a model it does not offer.
+//   - `refused`: the vendor rejected the request or the stored credential.
+//   - `no_capacity`: the vendor had no capacity.
+//   - `timeout`: the vendor did not answer in time.
+//   - `rate_limited`: the vendor answered 429.
+//   - `error`: any other failure.
 type AttemptOutcome = apigen.AttemptOutcome
 
-// AttemptReason is the API schema AttemptReason. A stable code for why the try ended as it did. It
-// is narrower than `outcome`, and it is the code to branch on or to count. More values can be
-// added: treat one you do not know like `vendor_error`. - `served`: this vendor served the request.
-// - `no_capacity`: the vendor had no capacity. - `quota_exceeded`: the vendor account is out of
-// quota or credit. - `rate_limited`: the vendor answered 429. - `timeout`: the vendor did not
-// answer in time. - `auth_failed`: the vendor rejected the stored vendor key. - `invalid_request`:
-// the vendor rejected the request itself. - `refused`: the vendor refused for another reason. -
-// `unsupported`: the vendor cannot do what was asked, such as a model, a GPU type, a size or a
-// network rule. - `no_provider_key`: skipped, because no usable vendor key was stored. -
-// `image_pull_failed`, `build_failed`: the vendor could not pull or build the image (sandboxes). -
-// `provider_lost`: the vendor lost the sandbox while it was starting. - `vendor_error`: any other
-// failure. Examples: quota_exceeded
+// The values of AttemptOutcome.
+const (
+	AttemptOutcomeError       AttemptOutcome = apigen.AttemptOutcomeError
+	AttemptOutcomeNoCapacity  AttemptOutcome = apigen.AttemptOutcomeNoCapacity
+	AttemptOutcomeRateLimited AttemptOutcome = apigen.AttemptOutcomeRateLimited
+	AttemptOutcomeRefused     AttemptOutcome = apigen.AttemptOutcomeRefused
+	AttemptOutcomeServed      AttemptOutcome = apigen.AttemptOutcomeServed
+	AttemptOutcomeTimeout     AttemptOutcome = apigen.AttemptOutcomeTimeout
+	AttemptOutcomeUnsupported AttemptOutcome = apigen.AttemptOutcomeUnsupported
+)
+
+// AttemptReason is a Meadow API enum.
+//
+// A stable code for why the try ended as it did. It is narrower than
+// `outcome`, and it is the code to branch on or to count. More values can be
+// added: treat one you do not know like `vendor_error`.
+//
+//   - `served`: this vendor served the request.
+//   - `no_capacity`: the vendor had no capacity.
+//   - `quota_exceeded`: the vendor account is out of quota or credit.
+//   - `rate_limited`: the vendor answered 429.
+//   - `timeout`: the vendor did not answer in time.
+//   - `auth_failed`: the vendor rejected the stored vendor key.
+//   - `invalid_request`: the vendor rejected the request itself.
+//   - `refused`: the vendor refused for another reason.
+//   - `unsupported`: the vendor cannot do what was asked, such as a model, a
+//     GPU type, a size or a network rule.
+//   - `no_provider_key`: skipped, because no usable vendor key was stored.
+//   - `image_pull_failed`, `build_failed`: the vendor could not pull or build
+//     the image (sandboxes).
+//   - `provider_lost`: the vendor lost the sandbox while it was starting.
+//   - `vendor_error`: any other failure.
+//
+// Examples: quota_exceeded
 type AttemptReason = apigen.AttemptReason
 
-// AuditLog is the API schema AuditLog. One change to the account. The shape follows OpenAI's audit
-// log object, with Stripe's link from a change to its request.
+// The values of AttemptReason.
+const (
+	AttemptReasonAuthFailed      AttemptReason = apigen.AttemptReasonAuthFailed
+	AttemptReasonBuildFailed     AttemptReason = apigen.AttemptReasonBuildFailed
+	AttemptReasonImagePullFailed AttemptReason = apigen.AttemptReasonImagePullFailed
+	AttemptReasonInvalidRequest  AttemptReason = apigen.AttemptReasonInvalidRequest
+	AttemptReasonNoCapacity      AttemptReason = apigen.AttemptReasonNoCapacity
+	AttemptReasonNoProviderKey   AttemptReason = apigen.AttemptReasonNoProviderKey
+	AttemptReasonProviderLost    AttemptReason = apigen.AttemptReasonProviderLost
+	AttemptReasonQuotaExceeded   AttemptReason = apigen.AttemptReasonQuotaExceeded
+	AttemptReasonRateLimited     AttemptReason = apigen.AttemptReasonRateLimited
+	AttemptReasonRefused         AttemptReason = apigen.AttemptReasonRefused
+	AttemptReasonServed          AttemptReason = apigen.AttemptReasonServed
+	AttemptReasonTimeout         AttemptReason = apigen.AttemptReasonTimeout
+	AttemptReasonUnsupported     AttemptReason = apigen.AttemptReasonUnsupported
+	AttemptReasonVendorError     AttemptReason = apigen.AttemptReasonVendorError
+)
+
+// AuditLog is a Meadow API schema.
+//
+// One change to the account. The shape follows OpenAI's audit log object, with Stripe's link from a change to its request.
 type AuditLog = apigen.AuditLog
 
-// AuditLogActorType is the API schema AuditLogActorType. `api_key` for a change made with an API
-// key. `session` for one a signed-in person made in the dashboard. `system` for one Meadow made by
-// itself, such as stopping a sandbox at a spent limit.
+// AuditLogActorType is a Meadow API enum.
+//
+// `api_key` for a change made with an API key. `session` for one a signed-in person made in the dashboard. `system` for one Meadow made by itself, such as stopping a sandbox at a spent limit.
 type AuditLogActorType = apigen.AuditLogActorType
 
-// AuditLogObject is the API schema AuditLogObject. Always `audit_log`.
+// The values of AuditLogActorType.
+const (
+	APIKey  AuditLogActorType = apigen.APIKey
+	Session AuditLogActorType = apigen.Session
+	System  AuditLogActorType = apigen.System
+)
+
+// AuditLogObject is a Meadow API enum.
+//
+// Always `audit_log`.
 type AuditLogObject = apigen.AuditLogObject
 
-// AuditLogSessionActor is the API schema AuditLogSessionActor. The signed-in person who made the
-// change. Present only when `type` is `session`.
+// The values of AuditLogObject.
+const (
+	AuditLogObjectAuditLog AuditLogObject = apigen.AuditLogObjectAuditLog
+)
+
+// AuditLogSessionActor is a Meadow API schema.
+//
+// The signed-in person who made the change. Present only when `type` is `session`.
 type AuditLogSessionActor = apigen.AuditLogSessionActor
 
-// BadListQuery is the API schema BadListQuery. The body of every error Meadow makes outside the
-// model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// BadListQuery is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type BadListQuery = apigen.BadListQuery
 
-// BadUsageQuery is the API schema BadUsageQuery. The body of every error Meadow makes outside the
-// model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// BadUsageQuery is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type BadUsageQuery = apigen.BadUsageQuery
 
-// Budget is the API schema Budget. defines model for Budget.
+// Budget is a Meadow API schema.
 type Budget = apigen.Budget
 
-// BudgetEvent is the API schema BudgetEvent. The body of a `budget.threshold_crossed` webhook
-// delivery.
+// BudgetEvent is a Meadow API schema.
+//
+// The body of a `budget.threshold_crossed` webhook delivery.
 type BudgetEvent = apigen.BudgetEvent
 
-// BudgetEventJSONRequestBody is the API schema BudgetEventJSONRequestBody. defines body for
-// BudgetEvent for application/json ContentType.
+// BudgetEventJSONRequestBody is the JSON request body of budgetEvent.
 type BudgetEventJSONRequestBody = apigen.BudgetEventJSONRequestBody
 
-// BudgetEventType is the API schema BudgetEventType. Always `budget.threshold_crossed`.
+// BudgetEventType is a Meadow API enum.
+//
+// Always `budget.threshold_crossed`.
 type BudgetEventType = apigen.BudgetEventType
 
-// BudgetNotFound is the API schema BudgetNotFound. The body of every error Meadow makes outside the
-// model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// The values of BudgetEventType.
+const (
+	BudgetThresholdCrossed BudgetEventType = apigen.BudgetThresholdCrossed
+)
+
+// BudgetNotFound is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type BudgetNotFound = apigen.BudgetNotFound
 
-// BudgetNotificationChannelType is the API schema BudgetNotificationChannelType. Always `email`.
+// BudgetNotificationChannelType is a Meadow API enum.
+//
+// Always `email`.
 type BudgetNotificationChannelType = apigen.BudgetNotificationChannelType
 
-// BudgetObject is the API schema BudgetObject. Always `budget`.
+// The values of BudgetNotificationChannelType.
+const (
+	BudgetNotificationChannelTypeEmail BudgetNotificationChannelType = apigen.BudgetNotificationChannelTypeEmail
+)
+
+// BudgetObject is a Meadow API enum.
+//
+// Always `budget`.
 type BudgetObject = apigen.BudgetObject
 
-// BudgetResetInterval is the API schema BudgetResetInterval. The window. `daily` starts at midnight
-// UTC, `weekly` on Monday at midnight UTC, `monthly` on the first of the month at midnight UTC: the
-// clock of `limit_reset` on keys.
+// The values of BudgetObject.
+const (
+	BudgetObjectBudget BudgetObject = apigen.BudgetObjectBudget
+)
+
+// BudgetResetInterval is a Meadow API enum.
+//
+// The window. `daily` starts at midnight UTC, `weekly` on Monday at midnight UTC, `monthly` on the first of the month at midnight UTC: the clock of `limit_reset` on keys.
 type BudgetResetInterval = apigen.BudgetResetInterval
 
-// BudgetScope is the API schema BudgetScope. Whether the budget covers the whole account or one
-// project.
+// The values of BudgetResetInterval.
+const (
+	BudgetResetIntervalDaily   BudgetResetInterval = apigen.BudgetResetIntervalDaily
+	BudgetResetIntervalMonthly BudgetResetInterval = apigen.BudgetResetIntervalMonthly
+	BudgetResetIntervalWeekly  BudgetResetInterval = apigen.BudgetResetIntervalWeekly
+)
+
+// BudgetScope is a Meadow API enum.
+//
+// Whether the budget covers the whole account or one project.
 type BudgetScope = apigen.BudgetScope
 
-// BudgetWrite is the API schema BudgetWrite. defines model for BudgetWrite.
+// The values of BudgetScope.
+const (
+	BudgetScopeAccount BudgetScope = apigen.BudgetScopeAccount
+	BudgetScopeProject BudgetScope = apigen.BudgetScopeProject
+)
+
+// BudgetWrite is a Meadow API schema.
 type BudgetWrite = apigen.BudgetWrite
 
-// BudgetWriteNotificationChannelType is the API schema BudgetWriteNotificationChannelType. Always
-// `email`.
+// BudgetWriteNotificationChannelType is a Meadow API enum.
+//
+// Always `email`.
 type BudgetWriteNotificationChannelType = apigen.BudgetWriteNotificationChannelType
 
-// BudgetWriteResetInterval is the API schema BudgetWriteResetInterval. The window. `daily` starts
-// at midnight UTC, `weekly` on Monday at midnight UTC, `monthly` on the first of the month at
-// midnight UTC: the clock of `limit_reset` on keys.
+// The values of BudgetWriteNotificationChannelType.
+const (
+	BudgetWriteNotificationChannelTypeEmail BudgetWriteNotificationChannelType = apigen.BudgetWriteNotificationChannelTypeEmail
+)
+
+// BudgetWriteResetInterval is a Meadow API enum.
+//
+// The window. `daily` starts at midnight UTC, `weekly` on Monday at midnight UTC, `monthly` on the first of the month at midnight UTC: the clock of `limit_reset` on keys.
 type BudgetWriteResetInterval = apigen.BudgetWriteResetInterval
 
-// BuildContext is the API schema BuildContext. defines model for BuildContext.
+// The values of BudgetWriteResetInterval.
+const (
+	BudgetWriteResetIntervalDaily   BudgetWriteResetInterval = apigen.BudgetWriteResetIntervalDaily
+	BudgetWriteResetIntervalMonthly BudgetWriteResetInterval = apigen.BudgetWriteResetIntervalMonthly
+	BudgetWriteResetIntervalWeekly  BudgetWriteResetInterval = apigen.BudgetWriteResetIntervalWeekly
+)
+
+// BuildContext is a Meadow API schema.
 type BuildContext = apigen.BuildContext
 
-// CreateAccessRequestJSONRequestBody is the API schema CreateAccessRequestJSONRequestBody. defines
-// body for CreateAccessRequest for application/json ContentType.
+// CreateAccessRequestJSONRequestBody is the JSON request body of
+// createAccessRequest.
 type CreateAccessRequestJSONRequestBody = apigen.CreateAccessRequestJSONRequestBody
 
-// CreateImageJSONRequestBody is the API schema CreateImageJSONRequestBody. defines body for
-// CreateImage for application/json ContentType.
+// CreateImageJSONRequestBody is the JSON request body of createImage.
 type CreateImageJSONRequestBody = apigen.CreateImageJSONRequestBody
 
-// CreateImageParams is the API schema CreateImageParams. defines parameters for CreateImage.
+// CreateImageParams holds the query and header parameters of createImage.
 type CreateImageParams = apigen.CreateImageParams
 
-// CreateInviteJSONRequestBody is the API schema CreateInviteJSONRequestBody. defines body for
-// CreateInvite for application/json ContentType.
+// CreateInviteJSONRequestBody is the JSON request body of createInvite.
 type CreateInviteJSONRequestBody = apigen.CreateInviteJSONRequestBody
 
-// CreateKey201JSONResponseBodyAllowedProviders is the API schema
-// CreateKey201JSONResponseBodyAllowedProviders. defines model for
-// CreateKey201JSONResponseBody.AllowedProviders.
+// CreateKey201JSONResponseBodyAllowedProviders is a Meadow API enum.
 type CreateKey201JSONResponseBodyAllowedProviders = apigen.CreateKey201JSONResponseBodyAllowedProviders
 
-// CreateKey201JSONResponseBodyAllowedSandboxProviders is the API schema
-// CreateKey201JSONResponseBodyAllowedSandboxProviders. defines model for
-// CreateKey201JSONResponseBody.AllowedSandboxProviders.
+// The values of CreateKey201JSONResponseBodyAllowedProviders.
+const (
+	CreateKey201JSONResponseBodyAllowedProvidersAnthropic  CreateKey201JSONResponseBodyAllowedProviders = apigen.CreateKey201JSONResponseBodyAllowedProvidersAnthropic
+	CreateKey201JSONResponseBodyAllowedProvidersAzure      CreateKey201JSONResponseBodyAllowedProviders = apigen.CreateKey201JSONResponseBodyAllowedProvidersAzure
+	CreateKey201JSONResponseBodyAllowedProvidersBedrock    CreateKey201JSONResponseBodyAllowedProviders = apigen.CreateKey201JSONResponseBodyAllowedProvidersBedrock
+	CreateKey201JSONResponseBodyAllowedProvidersDeepseek   CreateKey201JSONResponseBodyAllowedProviders = apigen.CreateKey201JSONResponseBodyAllowedProvidersDeepseek
+	CreateKey201JSONResponseBodyAllowedProvidersFireworks  CreateKey201JSONResponseBodyAllowedProviders = apigen.CreateKey201JSONResponseBodyAllowedProvidersFireworks
+	CreateKey201JSONResponseBodyAllowedProvidersGoogle     CreateKey201JSONResponseBodyAllowedProviders = apigen.CreateKey201JSONResponseBodyAllowedProvidersGoogle
+	CreateKey201JSONResponseBodyAllowedProvidersOpenai     CreateKey201JSONResponseBodyAllowedProviders = apigen.CreateKey201JSONResponseBodyAllowedProvidersOpenai
+	CreateKey201JSONResponseBodyAllowedProvidersOpenrouter CreateKey201JSONResponseBodyAllowedProviders = apigen.CreateKey201JSONResponseBodyAllowedProvidersOpenrouter
+	CreateKey201JSONResponseBodyAllowedProvidersVertex     CreateKey201JSONResponseBodyAllowedProviders = apigen.CreateKey201JSONResponseBodyAllowedProvidersVertex
+	CreateKey201JSONResponseBodyAllowedProvidersXai        CreateKey201JSONResponseBodyAllowedProviders = apigen.CreateKey201JSONResponseBodyAllowedProvidersXai
+)
+
+// CreateKey201JSONResponseBodyAllowedSandboxProviders is a Meadow API enum.
 type CreateKey201JSONResponseBodyAllowedSandboxProviders = apigen.CreateKey201JSONResponseBodyAllowedSandboxProviders
 
-// CreateKey201JSONResponseBodyLimitAction is the API schema
-// CreateKey201JSONResponseBodyLimitAction. defines model for
-// CreateKey201JSONResponseBody.LimitAction.
+// The values of CreateKey201JSONResponseBodyAllowedSandboxProviders.
+const (
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersDaytona CreateKey201JSONResponseBodyAllowedSandboxProviders = apigen.CreateKey201JSONResponseBodyAllowedSandboxProvidersDaytona
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersModal   CreateKey201JSONResponseBodyAllowedSandboxProviders = apigen.CreateKey201JSONResponseBodyAllowedSandboxProvidersModal
+)
+
+// CreateKey201JSONResponseBodyLimitAction is a Meadow API enum.
 type CreateKey201JSONResponseBodyLimitAction = apigen.CreateKey201JSONResponseBodyLimitAction
 
-// CreateKey201JSONResponseBodyLimitReset is the API schema CreateKey201JSONResponseBodyLimitReset.
-// defines model for CreateKey201JSONResponseBody.LimitReset.
+// The values of CreateKey201JSONResponseBodyLimitAction.
+const (
+	CreateKey201JSONResponseBodyLimitActionStopSandboxes CreateKey201JSONResponseBodyLimitAction = apigen.CreateKey201JSONResponseBodyLimitActionStopSandboxes
+)
+
+// CreateKey201JSONResponseBodyLimitReset is a Meadow API enum.
 type CreateKey201JSONResponseBodyLimitReset = apigen.CreateKey201JSONResponseBodyLimitReset
 
-// CreateKey201JSONResponseBodyScopes is the API schema CreateKey201JSONResponseBodyScopes. defines
-// model for CreateKey201JSONResponseBody.Scopes.
+// The values of CreateKey201JSONResponseBodyLimitReset.
+const (
+	CreateKey201JSONResponseBodyLimitResetDaily   CreateKey201JSONResponseBodyLimitReset = apigen.CreateKey201JSONResponseBodyLimitResetDaily
+	CreateKey201JSONResponseBodyLimitResetMonthly CreateKey201JSONResponseBodyLimitReset = apigen.CreateKey201JSONResponseBodyLimitResetMonthly
+	CreateKey201JSONResponseBodyLimitResetWeekly  CreateKey201JSONResponseBodyLimitReset = apigen.CreateKey201JSONResponseBodyLimitResetWeekly
+)
+
+// CreateKey201JSONResponseBodyScopes is a Meadow API enum.
 type CreateKey201JSONResponseBodyScopes = apigen.CreateKey201JSONResponseBodyScopes
 
-// CreateKeyJSONRequestBody is the API schema CreateKeyJSONRequestBody. defines body for CreateKey
-// for application/json ContentType.
+// The values of CreateKey201JSONResponseBodyScopes.
+const (
+	CreateKey201JSONResponseBodyScopesAdmin     CreateKey201JSONResponseBodyScopes = apigen.CreateKey201JSONResponseBodyScopesAdmin
+	CreateKey201JSONResponseBodyScopesModels    CreateKey201JSONResponseBodyScopes = apigen.CreateKey201JSONResponseBodyScopesModels
+	CreateKey201JSONResponseBodyScopesSandboxes CreateKey201JSONResponseBodyScopes = apigen.CreateKey201JSONResponseBodyScopesSandboxes
+)
+
+// CreateKeyJSONRequestBody is the JSON request body of createKey.
 type CreateKeyJSONRequestBody = apigen.CreateKeyJSONRequestBody
 
-// CreateKeyParams is the API schema CreateKeyParams. defines parameters for CreateKey.
+// CreateKeyParams holds the query and header parameters of createKey.
 type CreateKeyParams = apigen.CreateKeyParams
 
-// CreateProjectJSONRequestBody is the API schema CreateProjectJSONRequestBody. defines body for
-// CreateProject for application/json ContentType.
+// CreateProjectJSONRequestBody is the JSON request body of createProject.
 type CreateProjectJSONRequestBody = apigen.CreateProjectJSONRequestBody
 
-// CreateProjectParams is the API schema CreateProjectParams. defines parameters for CreateProject.
+// CreateProjectParams holds the query and header parameters of createProject.
 type CreateProjectParams = apigen.CreateProjectParams
 
-// CreateSandboxJSONRequestBody is the API schema CreateSandboxJSONRequestBody. defines body for
-// CreateSandbox for application/json ContentType.
+// CreateSandboxJSONRequestBody is the JSON request body of createSandbox.
 type CreateSandboxJSONRequestBody = apigen.CreateSandboxJSONRequestBody
 
-// CreateSandboxParams is the API schema CreateSandboxParams. defines parameters for CreateSandbox.
+// CreateSandboxParams holds the query and header parameters of createSandbox.
 type CreateSandboxParams = apigen.CreateSandboxParams
 
-// DownloadFileParams is the API schema DownloadFileParams. defines parameters for DownloadFile.
+// DownloadFileParams holds the query and header parameters of downloadFile.
 type DownloadFileParams = apigen.DownloadFileParams
 
-// ErrorBody is the API schema Error. The body of every error Meadow makes outside the model routes.
-// Branch on the HTTP status and on `error.type`. The model routes use `ModelRouteError`. Examples:
-// {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// ErrorBody is the Meadow API schema Error.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type ErrorBody = apigen.Error
 
-// ErrorErrorOutcome is the API schema ErrorErrorOutcome. What happened to the work. Set on routes
-// under `/v1/sandboxes` only. The values are BoxRouter's (https://boxrouter.ai/docs/error-codes). -
-// `not_started`: nothing was changed. Every 4xx, a 501, and a 502 `sandbox_unreachable`. -
-// `unknown`: the work may have happened. Any other 5xx. - `completed` and `partial`: the work
-// happened, in whole or in part. Meadow does not send them today. Handle them as `unknown`. A
-// sandbox create that fails after Meadow accepted it is not an error response: the create returns
-// 202, and the sandbox later has `status` `failed` and a `failure_reason`.
+// ErrorErrorOutcome is a Meadow API enum.
+//
+// What happened to the work. Set on routes under `/v1/sandboxes` only. The
+// values are BoxRouter's (https://boxrouter.ai/docs/error-codes).
+//
+//   - `not_started`: nothing was changed. Every 4xx, a 501, and a 502
+//     `sandbox_unreachable`.
+//   - `unknown`: the work may have happened. Any other 5xx.
+//   - `completed` and `partial`: the work happened, in whole or in part. Meadow
+//     does not send them today. Handle them as `unknown`.
+//
+// A sandbox create that fails after Meadow accepted it is not an error
+// response: the create returns 202, and the sandbox later has `status`
+// `failed` and a `failure_reason`.
 type ErrorErrorOutcome = apigen.ErrorErrorOutcome
 
-// ErrorErrorRetry is the API schema ErrorErrorRetry. Whether to send the same request again. Set on
-// routes under `/v1/sandboxes` only. The values are BoxRouter's
-// (https://boxrouter.ai/docs/error-codes). - `safe`: send the same request again, after
-// `retry-after` seconds when the response has that header. A 429, a 409 `exec_start_in_progress` or
-// `idempotency_request_in_progress`, a 502 `sandbox_unreachable`, and a 5xx on a `GET`, `PUT` or
-// `DELETE`, on `POST /v1/sandboxes/route`, or on a sandbox create, background command start or key
-// rotation sent with `Idempotency-Key`. - `after_fix`: change the request, the key or the account
-// first. Any other 4xx. - `check_outcome`: read the sandbox or the command before you send it
-// again, because the work may have happened. A 5xx on any other `POST`, which includes a blocking
-// command. - `never`: do not send it again. A 501. When the response has `x-should-retry`, `retry`
-// is `safe` exactly when the header is `true`.
+// The values of ErrorErrorOutcome.
+const (
+	Completed  ErrorErrorOutcome = apigen.Completed
+	NotStarted ErrorErrorOutcome = apigen.NotStarted
+	Partial    ErrorErrorOutcome = apigen.Partial
+	Unknown    ErrorErrorOutcome = apigen.Unknown
+)
+
+// ErrorErrorRetry is a Meadow API enum.
+//
+// Whether to send the same request again. Set on routes under
+// `/v1/sandboxes` only. The values are BoxRouter's
+// (https://boxrouter.ai/docs/error-codes).
+//
+//   - `safe`: send the same request again, after `retry-after` seconds when the
+//     response has that header. A 429, a 409 `exec_start_in_progress` or
+//     `idempotency_request_in_progress`, a 502 `sandbox_unreachable`, and a 5xx
+//     on a `GET`, `PUT` or `DELETE`, on `POST /v1/sandboxes/route`, or on a
+//     sandbox create, background command start or key rotation sent with `Idempotency-Key`.
+//   - `after_fix`: change the request, the key or the account first. Any other
+//     4xx.
+//   - `check_outcome`: read the sandbox or the command before you send it again,
+//     because the work may have happened. A 5xx on any other `POST`, which
+//     includes a blocking command.
+//   - `never`: do not send it again. A 501.
+//
+// When the response has `x-should-retry`, `retry` is `safe` exactly when the
+// header is `true`.
 type ErrorErrorRetry = apigen.ErrorErrorRetry
 
-// ErrorErrorType is the API schema ErrorErrorType. The class of the failure. - `invalid_request`:
-// the request is malformed or breaks a rule (400), or is too large (413). - `conflict`: the request
-// is valid and the current state refuses it (409). Before 2026-11-24 a 409 used `invalid_request`.
-// - `unauthorized`: the key is missing, unknown, revoked, or expired (401). - `forbidden`: the
-// key's scope or limit does not allow this, or the project's routing is locked (403). -
-// `not_found`: no such resource or route (404). - `no_provider_key`: no stored credential can serve
-// this request (422). - `all_providers_failed`: every vendor in the route was tried (502). -
-// `provider_error`: a vendor failed and no fallback was possible (502). - `rate_limited`: too many
-// requests (429). - `insufficient_quota`: a dollar `limit` on the key, or on a key above it, is
-// spent (402). The name is OpenAI's. - `unavailable`: a dependency Meadow needs is not set up
-// (503). - `internal`: Meadow failed (500), or the feature is not set up (501).
+// The values of ErrorErrorRetry.
+const (
+	AfterFix     ErrorErrorRetry = apigen.AfterFix
+	CheckOutcome ErrorErrorRetry = apigen.CheckOutcome
+	Never        ErrorErrorRetry = apigen.Never
+	Safe         ErrorErrorRetry = apigen.Safe
+)
+
+// ErrorErrorType is a Meadow API enum.
+//
+// The class of the failure.
+//
+//   - `invalid_request`: the request is malformed or breaks a rule (400), or
+//     is too large (413).
+//   - `conflict`: the request is valid and the current state refuses it
+//     (409). Before 2026-11-24 a 409 used `invalid_request`.
+//   - `unauthorized`: the key is missing, unknown, revoked, or expired (401).
+//   - `forbidden`: the key's scope or limit does not allow this, or the
+//     project's routing is locked (403).
+//   - `not_found`: no such resource or route (404).
+//   - `no_provider_key`: no stored credential can serve this request (422).
+//   - `all_providers_failed`: every vendor in the route was tried (502).
+//   - `provider_error`: a vendor failed and no fallback was possible (502).
+//   - `rate_limited`: too many requests (429).
+//   - `insufficient_quota`: a dollar `limit` on the key, or on a key above
+//     it, is spent (402). The name is OpenAI's.
+//   - `unavailable`: a dependency Meadow needs is not set up (503).
+//   - `internal`: Meadow failed (500), or the feature is not set up (501).
 type ErrorErrorType = apigen.ErrorErrorType
 
-// Exec is the API schema Exec. The state of a background command, with output from the requested
-// offsets onward.
+// The values of ErrorErrorType.
+const (
+	ErrorErrorTypeAllProvidersFailed ErrorErrorType = apigen.ErrorErrorTypeAllProvidersFailed
+	ErrorErrorTypeConflict           ErrorErrorType = apigen.ErrorErrorTypeConflict
+	ErrorErrorTypeForbidden          ErrorErrorType = apigen.ErrorErrorTypeForbidden
+	ErrorErrorTypeInsufficientQuota  ErrorErrorType = apigen.ErrorErrorTypeInsufficientQuota
+	ErrorErrorTypeInternal           ErrorErrorType = apigen.ErrorErrorTypeInternal
+	ErrorErrorTypeInvalidRequest     ErrorErrorType = apigen.ErrorErrorTypeInvalidRequest
+	ErrorErrorTypeNoProviderKey      ErrorErrorType = apigen.ErrorErrorTypeNoProviderKey
+	ErrorErrorTypeNotFound           ErrorErrorType = apigen.ErrorErrorTypeNotFound
+	ErrorErrorTypeProviderError      ErrorErrorType = apigen.ErrorErrorTypeProviderError
+	ErrorErrorTypeRateLimited        ErrorErrorType = apigen.ErrorErrorTypeRateLimited
+	ErrorErrorTypeUnauthorized       ErrorErrorType = apigen.ErrorErrorTypeUnauthorized
+	ErrorErrorTypeUnavailable        ErrorErrorType = apigen.ErrorErrorTypeUnavailable
+)
+
+// Exec is a Meadow API schema.
+//
+// The state of a background command, with output from the requested offsets onward.
 type Exec = apigen.Exec
 
-// ExecFailureReason is the API schema ExecFailureReason. Set when `status` is `failed`. -
-// `state_lost`: the command's state inside the sandbox (its files under `/tmp/.meadow-exec`, or the
-// process that supervises it) was gone for more than 2 minutes, so the exit code is unknown and
-// `exit_code` is null. The command itself may have finished. - `sandbox_lost`: the vendor lost the
-// sandbox while the command was running. The sandbox reads `failed` with `failure_reason`
-// `provider_lost`. This value is new (2026-11-24). These commands read `killed` with a null
-// `exit_code` before. - `provider_unreachable`: for 10 minutes the vendor answered "not found" or
-// "not running" on every call about this command while it reported the sandbox as running. Meadow
-// stopped tracking this one command. Other commands and the sandbox are not changed. The command
-// itself may still be running. New on 2026-11-24. More values can be added. Treat one you do not
-// know as an unknown outcome. Examples: state_lost
+// ExecFailureReason is a Meadow API enum.
+//
+// Set when `status` is `failed`.
+//
+//   - `state_lost`: the command's state inside the sandbox (its files under
+//     `/tmp/.meadow-exec`, or the process that supervises it) was gone for more
+//     than 2 minutes, so the exit code is unknown and `exit_code` is null. The
+//     command itself may have finished.
+//   - `sandbox_lost`: the vendor lost the sandbox while the command was running.
+//     The sandbox reads `failed` with `failure_reason` `provider_lost`. This
+//     value is new (2026-11-24). These commands read `killed` with a null
+//     `exit_code` before.
+//   - `provider_unreachable`: for 10 minutes the vendor answered "not found" or
+//     "not running" on every call about this command while it reported the
+//     sandbox as running. Meadow stopped tracking this one command. Other
+//     commands and the sandbox are not changed. The command itself may still
+//     be running. New on 2026-11-24.
+//
+// More values can be added. Treat one you do not know as an unknown outcome.
+//
+// Examples: state_lost
 type ExecFailureReason = apigen.ExecFailureReason
 
-// ExecInSandboxJSONRequestBody is the API schema ExecInSandboxJSONRequestBody. defines body for
-// ExecInSandbox for application/json ContentType.
+// The values of ExecFailureReason.
+const (
+	ExecFailureReasonProviderUnreachable ExecFailureReason = apigen.ExecFailureReasonProviderUnreachable
+	ExecFailureReasonSandboxLost         ExecFailureReason = apigen.ExecFailureReasonSandboxLost
+	ExecFailureReasonStateLost           ExecFailureReason = apigen.ExecFailureReasonStateLost
+)
+
+// ExecInSandboxJSONRequestBody is the JSON request body of execInSandbox.
 type ExecInSandboxJSONRequestBody = apigen.ExecInSandboxJSONRequestBody
 
-// ExecInSandboxParams is the API schema ExecInSandboxParams. defines parameters for ExecInSandbox.
+// ExecInSandboxParams holds the query and header parameters of execInSandbox.
 type ExecInSandboxParams = apigen.ExecInSandboxParams
 
-// ExecNotFound is the API schema ExecNotFound. The body of every error Meadow makes outside the
-// model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// ExecNotFound is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type ExecNotFound = apigen.ExecNotFound
 
-// ExecRequest is the API schema ExecRequest. defines model for ExecRequest.
+// ExecRequest is a Meadow API schema.
 type ExecRequest = apigen.ExecRequest
 
-// ExecRequestCommand0 is the API schema ExecRequestCommand0. Run through `sh -c`.
+// ExecRequestCommand0 is a Meadow API schema.
+//
+// Run through `sh -c`.
 type ExecRequestCommand0 = apigen.ExecRequestCommand0
 
-// ExecRequestCommand1 is the API schema ExecRequestCommand1. defines model for
-// ExecRequest.Command.1.
+// ExecRequestCommand1 is a Meadow API schema.
 type ExecRequestCommand1 = apigen.ExecRequestCommand1
 
-// Command is the API schema ExecRequest_Command. The command to run. A string runs through `sh -c`.
-// An array is run as given, with no shell, and its first entry must not be empty.
+// Command is the Meadow API schema ExecRequest_Command.
+//
+// The command to run. A string runs through `sh -c`. An array is run as given, with no shell, and its first entry must not be empty.
 type Command = apigen.ExecRequest_Command
 
-// ExecResult is the API schema ExecResult. The result of a foreground command.
+// ExecResult is a Meadow API schema.
+//
+// The result of a foreground command.
 type ExecResult = apigen.ExecResult
 
-// ExecStatus is the API schema ExecStatus. - `running`: still going. - `exited`: ended on its own.
-// Read `exit_code`. - `killed`: ended by the kill call. `killed` with a null `exit_code` means the
-// sandbox was deleted or timed out before the command ended. - `timed_out`: killed at
-// `timeout_seconds`. - `failed`: Meadow could not learn how the command ended. `failure_reason`
-// says why. This value is new (2026-11-24): a client with a fixed list of statuses must add it, and
-// should treat any status other than `running` as final.
+// ExecStatus is a Meadow API enum.
+//
+// - `running`: still going.
+//   - `exited`: ended on its own. Read `exit_code`.
+//   - `killed`: ended by the kill call. `killed` with a null `exit_code` means
+//     the sandbox was deleted or timed out before the command ended.
+//   - `timed_out`: killed at `timeout_seconds`.
+//   - `failed`: Meadow could not learn how the command ended. `failure_reason`
+//     says why. This value is new (2026-11-24): a client with a fixed list of
+//     statuses must add it, and should treat any status other than `running` as
+//     final.
 type ExecStatus = apigen.ExecStatus
 
-// ForbiddenAdmin is the API schema ForbiddenAdmin. The body of every error Meadow makes outside the
-// model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// The values of ExecStatus.
+const (
+	ExecStatusExited   ExecStatus = apigen.ExecStatusExited
+	ExecStatusFailed   ExecStatus = apigen.ExecStatusFailed
+	ExecStatusKilled   ExecStatus = apigen.ExecStatusKilled
+	ExecStatusRunning  ExecStatus = apigen.ExecStatusRunning
+	ExecStatusTimedOut ExecStatus = apigen.ExecStatusTimedOut
+)
+
+// ForbiddenAdmin is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type ForbiddenAdmin = apigen.ForbiddenAdmin
 
-// ForbiddenSandboxes is the API schema ForbiddenSandboxes. The body of every error Meadow makes
-// outside the model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// ForbiddenSandboxes is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type ForbiddenSandboxes = apigen.ForbiddenSandboxes
 
-// GetExecParams is the API schema GetExecParams. defines parameters for GetExec.
+// GetExecParams holds the query and header parameters of getExec.
 type GetExecParams = apigen.GetExecParams
 
-// GetUsageParams is the API schema GetUsageParams. defines parameters for GetUsage.
+// GetUsageParams holds the query and header parameters of getUsage.
 type GetUsageParams = apigen.GetUsageParams
 
-// GetUsageParamsBucket is the API schema GetUsageParamsBucket. defines parameters for GetUsage.
+// GetUsageParamsBucket is a Meadow API enum.
 type GetUsageParamsBucket = apigen.GetUsageParamsBucket
 
-// GetUsageParamsGroupBy is the API schema GetUsageParamsGroupBy. defines parameters for GetUsage.
+// The values of GetUsageParamsBucket.
+const (
+	GetUsageParamsBucketDay  GetUsageParamsBucket = apigen.GetUsageParamsBucketDay
+	GetUsageParamsBucketHour GetUsageParamsBucket = apigen.GetUsageParamsBucketHour
+)
+
+// GetUsageParamsGroupBy is a Meadow API enum.
 type GetUsageParamsGroupBy = apigen.GetUsageParamsGroupBy
 
-// IdempotencyConflict is the API schema IdempotencyConflict. The body of every error Meadow makes
-// outside the model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// The values of GetUsageParamsGroupBy.
+const (
+	GetUsageParamsGroupByKey      GetUsageParamsGroupBy = apigen.GetUsageParamsGroupByKey
+	GetUsageParamsGroupByModel    GetUsageParamsGroupBy = apigen.GetUsageParamsGroupByModel
+	GetUsageParamsGroupByNone     GetUsageParamsGroupBy = apigen.GetUsageParamsGroupByNone
+	GetUsageParamsGroupByProject  GetUsageParamsGroupBy = apigen.GetUsageParamsGroupByProject
+	GetUsageParamsGroupByProvider GetUsageParamsGroupBy = apigen.GetUsageParamsGroupByProvider
+)
+
+// IdempotencyConflict is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type IdempotencyConflict = apigen.IdempotencyConflict
 
-// IdempotencyKey is the API schema IdempotencyKey. defines model for IdempotencyKey.
+// IdempotencyKey is a Meadow API schema.
 type IdempotencyKey = apigen.IdempotencyKey
 
-// Image is the API schema Image. defines model for Image.
+// Image is a Meadow API schema.
 type Image = apigen.Image
 
-// ImageBuild is the API schema ImageBuild. The build of one image on one provider.
+// ImageBuild is a Meadow API schema.
+//
+// The build of one image on one provider.
 type ImageBuild = apigen.ImageBuild
 
-// ImageBuildProvider is the API schema ImageBuildProvider. The provider this build is for.
+// ImageBuildProvider is a Meadow API enum.
+//
+// The provider this build is for.
 type ImageBuildProvider = apigen.ImageBuildProvider
 
-// ImageBuildStatus is the API schema ImageBuildStatus. `building` until the provider finishes.
-// `ready` means sandboxes can start from it on this provider. `failed` carries the reason in
-// `error`.
+// The values of ImageBuildProvider.
+const (
+	ImageBuildProviderDaytona ImageBuildProvider = apigen.ImageBuildProviderDaytona
+	ImageBuildProviderModal   ImageBuildProvider = apigen.ImageBuildProviderModal
+)
+
+// ImageBuildStatus is a Meadow API enum.
+//
+// `building` until the provider finishes. `ready` means sandboxes can start from it on this provider. `failed` carries the reason in `error`.
 type ImageBuildStatus = apigen.ImageBuildStatus
 
-// ImageCreate is the API schema ImageCreate. defines model for ImageCreate.
+// The values of ImageBuildStatus.
+const (
+	ImageBuildStatusBuilding ImageBuildStatus = apigen.ImageBuildStatusBuilding
+	ImageBuildStatusFailed   ImageBuildStatus = apigen.ImageBuildStatusFailed
+	ImageBuildStatusReady    ImageBuildStatus = apigen.ImageBuildStatusReady
+)
+
+// ImageCreate is a Meadow API schema.
 type ImageCreate = apigen.ImageCreate
 
-// ImageCreateBuildOn is the API schema ImageCreateBuildOn. defines model for ImageCreate.BuildOn.
+// ImageCreateBuildOn is a Meadow API enum.
 type ImageCreateBuildOn = apigen.ImageCreateBuildOn
 
-// ImageNotFound is the API schema ImageNotFound. The body of every error Meadow makes outside the
-// model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// The values of ImageCreateBuildOn.
+const (
+	ImageCreateBuildOnDaytona ImageCreateBuildOn = apigen.ImageCreateBuildOnDaytona
+	ImageCreateBuildOnModal   ImageCreateBuildOn = apigen.ImageCreateBuildOnModal
+)
+
+// ImageNotFound is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type ImageNotFound = apigen.ImageNotFound
 
-// ImageStatus is the API schema ImageStatus. - `active`: the image can be used. - `deleting`:
-// `DELETE /v1/images/{image_id}` was called and a vendor image is still being removed. A `deleting`
-// image cannot start a sandbox. Posting the same Dockerfile again builds a new image with a new
-// `id`. - `deleted`: shown only on an image with `vendor_copies_may_remain`, which stays readable.
-// Any other deleted image returns 404. Examples: active
+// ImageStatus is a Meadow API enum.
+//
+// - `active`: the image can be used.
+//   - `deleting`: `DELETE /v1/images/{image_id}` was called and a vendor image is
+//     still being removed. A `deleting` image cannot start a sandbox. Posting the
+//     same Dockerfile again builds a new image with a new `id`.
+//   - `deleted`: shown only on an image with `vendor_copies_may_remain`, which
+//     stays readable. Any other deleted image returns 404.
+//
+// Examples: active
 type ImageStatus = apigen.ImageStatus
 
-// ImageVendorCopiesMayRemain is the API schema ImageVendorCopiesMayRemain. defines model for
-// Image.VendorCopiesMayRemain.
+// The values of ImageStatus.
+const (
+	Active   ImageStatus = apigen.Active
+	Deleted  ImageStatus = apigen.Deleted
+	Deleting ImageStatus = apigen.Deleting
+)
+
+// ImageVendorCopiesMayRemain is a Meadow API enum.
 type ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemain
 
-// InternalError is the API schema InternalError. The body of every error Meadow makes outside the
-// model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// The values of ImageVendorCopiesMayRemain.
+const (
+	ImageVendorCopiesMayRemainDaytona ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainDaytona
+	ImageVendorCopiesMayRemainModal   ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainModal
+)
+
+// InternalError is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type InternalError = apigen.InternalError
 
-// Invite is the API schema Invite. defines model for Invite.
+// Invite is a Meadow API schema.
 type Invite = apigen.Invite
 
-// InviteCreate is the API schema InviteCreate. defines model for InviteCreate.
+// InviteCreate is a Meadow API schema.
 type InviteCreate = apigen.InviteCreate
 
-// InviteLink is the API schema InviteLink. defines model for InviteLink.
+// InviteLink is a Meadow API schema.
 type InviteLink = apigen.InviteLink
 
-// InviteLinkObject is the API schema InviteLinkObject. defines model for InviteLink.Object.
+// InviteLinkObject is a Meadow API enum.
 type InviteLinkObject = apigen.InviteLinkObject
 
-// InviteLinkRole is the API schema InviteLinkRole. The role the person gets.
+// The values of InviteLinkObject.
+const (
+	InviteLinkObjectInviteLink InviteLinkObject = apigen.InviteLinkObjectInviteLink
+)
+
+// InviteLinkRole is a Meadow API enum.
+//
+// The role the person gets.
 type InviteLinkRole = apigen.InviteLinkRole
 
-// Key is the API schema Key. defines model for Key.
+// The values of InviteLinkRole.
+const (
+	InviteLinkRoleAdmin  InviteLinkRole = apigen.InviteLinkRoleAdmin
+	InviteLinkRoleMember InviteLinkRole = apigen.InviteLinkRoleMember
+	InviteLinkRoleOwner  InviteLinkRole = apigen.InviteLinkRoleOwner
+	InviteLinkRoleViewer InviteLinkRole = apigen.InviteLinkRoleViewer
+)
+
+// Key is a Meadow API schema.
 type Key = apigen.Key
 
-// KeyAllowedProviders is the API schema KeyAllowedProviders. defines model for
-// Key.AllowedProviders.
+// KeyAllowedProviders is a Meadow API enum.
 type KeyAllowedProviders = apigen.KeyAllowedProviders
 
-// KeyAllowedSandboxProviders is the API schema KeyAllowedSandboxProviders. defines model for
-// Key.AllowedSandboxProviders.
+// The values of KeyAllowedProviders.
+const (
+	KeyAllowedProvidersAnthropic  KeyAllowedProviders = apigen.KeyAllowedProvidersAnthropic
+	KeyAllowedProvidersAzure      KeyAllowedProviders = apigen.KeyAllowedProvidersAzure
+	KeyAllowedProvidersBedrock    KeyAllowedProviders = apigen.KeyAllowedProvidersBedrock
+	KeyAllowedProvidersDeepseek   KeyAllowedProviders = apigen.KeyAllowedProvidersDeepseek
+	KeyAllowedProvidersFireworks  KeyAllowedProviders = apigen.KeyAllowedProvidersFireworks
+	KeyAllowedProvidersGoogle     KeyAllowedProviders = apigen.KeyAllowedProvidersGoogle
+	KeyAllowedProvidersOpenai     KeyAllowedProviders = apigen.KeyAllowedProvidersOpenai
+	KeyAllowedProvidersOpenrouter KeyAllowedProviders = apigen.KeyAllowedProvidersOpenrouter
+	KeyAllowedProvidersVertex     KeyAllowedProviders = apigen.KeyAllowedProvidersVertex
+	KeyAllowedProvidersXai        KeyAllowedProviders = apigen.KeyAllowedProvidersXai
+)
+
+// KeyAllowedSandboxProviders is a Meadow API enum.
 type KeyAllowedSandboxProviders = apigen.KeyAllowedSandboxProviders
 
-// KeyCreate is the API schema KeyCreate. defines model for KeyCreate.
+// The values of KeyAllowedSandboxProviders.
+const (
+	KeyAllowedSandboxProvidersDaytona KeyAllowedSandboxProviders = apigen.KeyAllowedSandboxProvidersDaytona
+	KeyAllowedSandboxProvidersModal   KeyAllowedSandboxProviders = apigen.KeyAllowedSandboxProvidersModal
+)
+
+// KeyCreate is a Meadow API schema.
 type KeyCreate = apigen.KeyCreate
 
-// KeyCreateAllowedProviders is the API schema KeyCreateAllowedProviders. defines model for
-// KeyCreate.AllowedProviders.
+// KeyCreateAllowedProviders is a Meadow API enum.
 type KeyCreateAllowedProviders = apigen.KeyCreateAllowedProviders
 
-// KeyCreateAllowedSandboxProviders is the API schema KeyCreateAllowedSandboxProviders. defines
-// model for KeyCreate.AllowedSandboxProviders.
+// The values of KeyCreateAllowedProviders.
+const (
+	KeyCreateAllowedProvidersAnthropic  KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersAnthropic
+	KeyCreateAllowedProvidersAzure      KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersAzure
+	KeyCreateAllowedProvidersBedrock    KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersBedrock
+	KeyCreateAllowedProvidersDeepseek   KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersDeepseek
+	KeyCreateAllowedProvidersFireworks  KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersFireworks
+	KeyCreateAllowedProvidersGoogle     KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersGoogle
+	KeyCreateAllowedProvidersOpenai     KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersOpenai
+	KeyCreateAllowedProvidersOpenrouter KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersOpenrouter
+	KeyCreateAllowedProvidersVertex     KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersVertex
+	KeyCreateAllowedProvidersXai        KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersXai
+)
+
+// KeyCreateAllowedSandboxProviders is a Meadow API enum.
 type KeyCreateAllowedSandboxProviders = apigen.KeyCreateAllowedSandboxProviders
 
-// KeyCreateLimitAction is the API schema KeyCreateLimitAction. What happens to running sandboxes
-// when this key's `limit` is spent. The `limit` counts model spend only, so only model calls can
-// spend it. Null or left out, the default, leaves them running: only new sandboxes and model calls
-// are refused. `stop_sandboxes` also deletes every running sandbox made with this key or with a key
-// minted from it, within about a minute of model calls spending the limit. It is the same delete as
-// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its `sandbox.terminated`
-// webhook event is sent, and work in it is lost. It acts only on the `limit` of the key it is set
-// on. No reference product stops running compute at a budget, so the name is Meadow's, in the
-// `limit_` family. Examples: stop_sandboxes
+// The values of KeyCreateAllowedSandboxProviders.
+const (
+	KeyCreateAllowedSandboxProvidersDaytona KeyCreateAllowedSandboxProviders = apigen.KeyCreateAllowedSandboxProvidersDaytona
+	KeyCreateAllowedSandboxProvidersModal   KeyCreateAllowedSandboxProviders = apigen.KeyCreateAllowedSandboxProvidersModal
+)
+
+// KeyCreateLimitAction is a Meadow API enum.
+//
+// What happens to running sandboxes when this key's `limit` is spent. The
+// `limit` counts model spend only, so only model calls can spend it. Null
+// or left out, the default, leaves them running: only new sandboxes and
+// model calls are refused. `stop_sandboxes` also deletes every running
+// sandbox made with this key or with a key minted from it, within about a
+// minute of model calls spending the limit. It is the same delete as
+// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
+// `sandbox.terminated` webhook event is sent, and work in it is lost.
+//
+// It acts only on the `limit` of the key it is set on. No reference product
+// stops running compute at a budget, so the name is Meadow's, in the
+// `limit_` family.
+//
+// Examples: stop_sandboxes
 type KeyCreateLimitAction = apigen.KeyCreateLimitAction
 
-// KeyCreateLimitReset is the API schema KeyCreateLimitReset. When the key's `max_requests`,
-// `max_tokens` and `limit` counters go back to zero. The name, the values and the clock are
-// OpenRouter's `limit_reset`: `daily` resets at midnight UTC, `weekly` on Monday at midnight UTC
-// (weeks run Monday to Sunday), `monthly` on the first of the month at midnight UTC. Null or left
-// out means no reset: the limits cover the key's whole life. One value covers every limit of the
-// key. A minted key does not inherit `limit_reset`. It gets the value sent when it is minted, or
-// none. Its `max_requests` and `max_tokens` still cannot be larger numbers than the minting key's,
-// whatever the two reset periods are. Its usage counts against the minting key and every key above
-// it, each in that key's own period, so a child's reset never lifts a limit above it. A call
-// reserved before a boundary and finished after it is charged to the new period. Examples: daily
+// The values of KeyCreateLimitAction.
+const (
+	KeyCreateLimitActionStopSandboxes KeyCreateLimitAction = apigen.KeyCreateLimitActionStopSandboxes
+)
+
+// KeyCreateLimitReset is a Meadow API enum.
+//
+// When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
+// name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
+// at midnight UTC, `weekly` on Monday at midnight UTC (weeks run Monday to
+// Sunday), `monthly` on the first of the month at midnight UTC. Null or left
+// out means no reset: the limits cover the key's whole life. One value covers
+// every limit of the key.
+//
+// A minted key does not inherit `limit_reset`. It gets the value sent when it
+// is minted, or none. Its `max_requests` and `max_tokens` still cannot be
+// larger numbers than the minting key's, whatever the two reset periods are.
+// Its usage counts against the minting key and every key above it, each in
+// that key's own period, so a child's reset never lifts a limit above it.
+//
+// A call reserved before a boundary and finished after it is charged to the
+// new period.
+//
+// Examples: daily
 type KeyCreateLimitReset = apigen.KeyCreateLimitReset
 
-// KeyCreateScopes is the API schema KeyCreateScopes. defines model for KeyCreate.Scopes.
+// The values of KeyCreateLimitReset.
+const (
+	KeyCreateLimitResetDaily   KeyCreateLimitReset = apigen.KeyCreateLimitResetDaily
+	KeyCreateLimitResetMonthly KeyCreateLimitReset = apigen.KeyCreateLimitResetMonthly
+	KeyCreateLimitResetWeekly  KeyCreateLimitReset = apigen.KeyCreateLimitResetWeekly
+)
+
+// KeyCreateScopes is a Meadow API enum.
 type KeyCreateScopes = apigen.KeyCreateScopes
 
-// KeyLimitAction is the API schema KeyLimitAction. What happens to running sandboxes when this
-// key's `limit` is spent. The `limit` counts model spend only, so only model calls can spend it.
-// Null or left out, the default, leaves them running: only new sandboxes and model calls are
-// refused. `stop_sandboxes` also deletes every running sandbox made with this key or with a key
-// minted from it, within about a minute of model calls spending the limit. It is the same delete as
-// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its `sandbox.terminated`
-// webhook event is sent, and work in it is lost. It acts only on the `limit` of the key it is set
-// on. No reference product stops running compute at a budget, so the name is Meadow's, in the
-// `limit_` family. Examples: stop_sandboxes
+// The values of KeyCreateScopes.
+const (
+	KeyCreateScopesAdmin     KeyCreateScopes = apigen.KeyCreateScopesAdmin
+	KeyCreateScopesModels    KeyCreateScopes = apigen.KeyCreateScopesModels
+	KeyCreateScopesSandboxes KeyCreateScopes = apigen.KeyCreateScopesSandboxes
+)
+
+// KeyLimitAction is a Meadow API enum.
+//
+// What happens to running sandboxes when this key's `limit` is spent. The
+// `limit` counts model spend only, so only model calls can spend it. Null
+// or left out, the default, leaves them running: only new sandboxes and
+// model calls are refused. `stop_sandboxes` also deletes every running
+// sandbox made with this key or with a key minted from it, within about a
+// minute of model calls spending the limit. It is the same delete as
+// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
+// `sandbox.terminated` webhook event is sent, and work in it is lost.
+//
+// It acts only on the `limit` of the key it is set on. No reference product
+// stops running compute at a budget, so the name is Meadow's, in the
+// `limit_` family.
+//
+// Examples: stop_sandboxes
 type KeyLimitAction = apigen.KeyLimitAction
 
-// KeyLimitReset is the API schema KeyLimitReset. When the key's `max_requests`, `max_tokens` and
-// `limit` counters go back to zero. The name, the values and the clock are OpenRouter's
-// `limit_reset`: `daily` resets at midnight UTC, `weekly` on Monday at midnight UTC (weeks run
-// Monday to Sunday), `monthly` on the first of the month at midnight UTC. Null or left out means no
-// reset: the limits cover the key's whole life. One value covers every limit of the key. A minted
-// key does not inherit `limit_reset`. It gets the value sent when it is minted, or none. Its
-// `max_requests` and `max_tokens` still cannot be larger numbers than the minting key's, whatever
-// the two reset periods are. Its usage counts against the minting key and every key above it, each
-// in that key's own period, so a child's reset never lifts a limit above it. A call reserved before
-// a boundary and finished after it is charged to the new period. Examples: daily
+// The values of KeyLimitAction.
+const (
+	KeyLimitActionStopSandboxes KeyLimitAction = apigen.KeyLimitActionStopSandboxes
+)
+
+// KeyLimitReset is a Meadow API enum.
+//
+// When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
+// name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
+// at midnight UTC, `weekly` on Monday at midnight UTC (weeks run Monday to
+// Sunday), `monthly` on the first of the month at midnight UTC. Null or left
+// out means no reset: the limits cover the key's whole life. One value covers
+// every limit of the key.
+//
+// A minted key does not inherit `limit_reset`. It gets the value sent when it
+// is minted, or none. Its `max_requests` and `max_tokens` still cannot be
+// larger numbers than the minting key's, whatever the two reset periods are.
+// Its usage counts against the minting key and every key above it, each in
+// that key's own period, so a child's reset never lifts a limit above it.
+//
+// A call reserved before a boundary and finished after it is charged to the
+// new period.
+//
+// Examples: daily
 type KeyLimitReset = apigen.KeyLimitReset
 
-// KeyRotate is the API schema KeyRotate. How long the secret being replaced keeps working. Every
-// field is optional. Examples: {"grace_period_seconds":90000}
+// The values of KeyLimitReset.
+const (
+	KeyLimitResetDaily   KeyLimitReset = apigen.KeyLimitResetDaily
+	KeyLimitResetMonthly KeyLimitReset = apigen.KeyLimitResetMonthly
+	KeyLimitResetWeekly  KeyLimitReset = apigen.KeyLimitResetWeekly
+)
+
+// KeyRotate is a Meadow API schema.
+//
+// How long the secret being replaced keeps working. Every field is optional.
+//
+// Examples: {"grace_period_seconds":90000}
 type KeyRotate = apigen.KeyRotate
 
-// KeyScopes is the API schema KeyScopes. defines model for Key.Scopes.
+// KeyScopes is a Meadow API enum.
 type KeyScopes = apigen.KeyScopes
 
-// KeyUpdate is the API schema KeyUpdate. The fields of a key that can be changed. Every field is
-// optional. A field left out is not changed. Examples:
-// {"limit_reset":"monthly","max_tokens":500000}, {"allowed_providers":["anthropic","bedrock"]}
+// The values of KeyScopes.
+const (
+	KeyScopesAdmin     KeyScopes = apigen.KeyScopesAdmin
+	KeyScopesModels    KeyScopes = apigen.KeyScopesModels
+	KeyScopesSandboxes KeyScopes = apigen.KeyScopesSandboxes
+)
+
+// KeyUpdate is a Meadow API schema.
+//
+// The fields of a key that can be changed. Every field is optional. A field left out is not changed.
+//
+// Examples: {"limit_reset":"monthly","max_tokens":500000}, {"allowed_providers":["anthropic","bedrock"]}
 type KeyUpdate = apigen.KeyUpdate
 
-// KeyUpdateAllowedProviders is the API schema KeyUpdateAllowedProviders. defines model for
-// KeyUpdate.AllowedProviders.
+// KeyUpdateAllowedProviders is a Meadow API enum.
 type KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProviders
 
-// KeyUpdateAllowedSandboxProviders is the API schema KeyUpdateAllowedSandboxProviders. defines
-// model for KeyUpdate.AllowedSandboxProviders.
+// The values of KeyUpdateAllowedProviders.
+const (
+	KeyUpdateAllowedProvidersAnthropic  KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersAnthropic
+	KeyUpdateAllowedProvidersAzure      KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersAzure
+	KeyUpdateAllowedProvidersBedrock    KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersBedrock
+	KeyUpdateAllowedProvidersDeepseek   KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersDeepseek
+	KeyUpdateAllowedProvidersFireworks  KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersFireworks
+	KeyUpdateAllowedProvidersGoogle     KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersGoogle
+	KeyUpdateAllowedProvidersOpenai     KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersOpenai
+	KeyUpdateAllowedProvidersOpenrouter KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersOpenrouter
+	KeyUpdateAllowedProvidersVertex     KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersVertex
+	KeyUpdateAllowedProvidersXai        KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersXai
+)
+
+// KeyUpdateAllowedSandboxProviders is a Meadow API enum.
 type KeyUpdateAllowedSandboxProviders = apigen.KeyUpdateAllowedSandboxProviders
 
-// KeyUpdateLimitAction is the API schema KeyUpdateLimitAction. What happens to running sandboxes
-// when the `limit` is spent. Null leaves them running. See `limit_action` on `POST /v1/keys`.
-// Setting `stop_sandboxes` on a key whose limit is already spent deletes its running sandboxes
-// within about a minute.
+// The values of KeyUpdateAllowedSandboxProviders.
+const (
+	KeyUpdateAllowedSandboxProvidersDaytona KeyUpdateAllowedSandboxProviders = apigen.KeyUpdateAllowedSandboxProvidersDaytona
+	KeyUpdateAllowedSandboxProvidersModal   KeyUpdateAllowedSandboxProviders = apigen.KeyUpdateAllowedSandboxProvidersModal
+)
+
+// KeyUpdateLimitAction is a Meadow API enum.
+//
+// What happens to running sandboxes when the `limit` is spent. Null leaves them running. See `limit_action` on `POST /v1/keys`. Setting `stop_sandboxes` on a key whose limit is already spent deletes its running sandboxes within about a minute.
 type KeyUpdateLimitAction = apigen.KeyUpdateLimitAction
 
-// KeyUpdateLimitReset is the API schema KeyUpdateLimitReset. When the counters reset. Null means no
-// reset. See `limit_reset` on `POST /v1/keys`.
+// The values of KeyUpdateLimitAction.
+const (
+	KeyUpdateLimitActionStopSandboxes KeyUpdateLimitAction = apigen.KeyUpdateLimitActionStopSandboxes
+)
+
+// KeyUpdateLimitReset is a Meadow API enum.
+//
+// When the counters reset. Null means no reset. See `limit_reset` on `POST /v1/keys`.
 type KeyUpdateLimitReset = apigen.KeyUpdateLimitReset
 
-// ListAuditLogs200JSONResponseBodyObject is the API schema ListAuditLogs200JSONResponseBodyObject.
-// defines model for ListAuditLogs200JSONResponseBody.Object.
+// The values of KeyUpdateLimitReset.
+const (
+	KeyUpdateLimitResetDaily   KeyUpdateLimitReset = apigen.KeyUpdateLimitResetDaily
+	KeyUpdateLimitResetMonthly KeyUpdateLimitReset = apigen.KeyUpdateLimitResetMonthly
+	KeyUpdateLimitResetWeekly  KeyUpdateLimitReset = apigen.KeyUpdateLimitResetWeekly
+)
+
+// ListAuditLogs200JSONResponseBodyObject is a Meadow API enum.
 type ListAuditLogs200JSONResponseBodyObject = apigen.ListAuditLogs200JSONResponseBodyObject
 
-// ListAuditLogsParams is the API schema ListAuditLogsParams. defines parameters for ListAuditLogs.
+// The values of ListAuditLogs200JSONResponseBodyObject.
+const (
+	ListAuditLogs200JSONResponseBodyObjectList ListAuditLogs200JSONResponseBodyObject = apigen.ListAuditLogs200JSONResponseBodyObjectList
+)
+
+// ListAuditLogsParams holds the query and header parameters of listAuditLogs.
 type ListAuditLogsParams = apigen.ListAuditLogsParams
 
-// ListImages200JSONResponseBodyObject is the API schema ListImages200JSONResponseBodyObject.
-// defines model for ListImages200JSONResponseBody.Object.
+// ListImages200JSONResponseBodyObject is a Meadow API enum.
 type ListImages200JSONResponseBodyObject = apigen.ListImages200JSONResponseBodyObject
 
-// ListImagesParams is the API schema ListImagesParams. defines parameters for ListImages.
+// The values of ListImages200JSONResponseBodyObject.
+const (
+	ListImages200JSONResponseBodyObjectList ListImages200JSONResponseBodyObject = apigen.ListImages200JSONResponseBodyObjectList
+)
+
+// ListImagesParams holds the query and header parameters of listImages.
 type ListImagesParams = apigen.ListImagesParams
 
-// ListInvites200JSONResponseBodyObject is the API schema ListInvites200JSONResponseBodyObject.
-// defines model for ListInvites200JSONResponseBody.Object.
+// ListInvites200JSONResponseBodyObject is a Meadow API enum.
 type ListInvites200JSONResponseBodyObject = apigen.ListInvites200JSONResponseBodyObject
 
-// ListKeys200JSONResponseBodyObject is the API schema ListKeys200JSONResponseBodyObject. defines
-// model for ListKeys200JSONResponseBody.Object.
+// The values of ListInvites200JSONResponseBodyObject.
+const (
+	ListInvites200JSONResponseBodyObjectList ListInvites200JSONResponseBodyObject = apigen.ListInvites200JSONResponseBodyObjectList
+)
+
+// ListKeys200JSONResponseBodyObject is a Meadow API enum.
 type ListKeys200JSONResponseBodyObject = apigen.ListKeys200JSONResponseBodyObject
 
-// ListKeysParams is the API schema ListKeysParams. defines parameters for ListKeys.
+// The values of ListKeys200JSONResponseBodyObject.
+const (
+	ListKeys200JSONResponseBodyObjectList ListKeys200JSONResponseBodyObject = apigen.ListKeys200JSONResponseBodyObjectList
+)
+
+// ListKeysParams holds the query and header parameters of listKeys.
 type ListKeysParams = apigen.ListKeysParams
 
-// ListMembers200JSONResponseBodyObject is the API schema ListMembers200JSONResponseBodyObject.
-// defines model for ListMembers200JSONResponseBody.Object.
+// ListMembers200JSONResponseBodyObject is a Meadow API enum.
 type ListMembers200JSONResponseBodyObject = apigen.ListMembers200JSONResponseBodyObject
 
-// ListProjectMembers200JSONResponseBodyObject is the API schema
-// ListProjectMembers200JSONResponseBodyObject. defines model for
-// ListProjectMembers200JSONResponseBody.Object.
+// The values of ListMembers200JSONResponseBodyObject.
+const (
+	ListMembers200JSONResponseBodyObjectList ListMembers200JSONResponseBodyObject = apigen.ListMembers200JSONResponseBodyObjectList
+)
+
+// ListProjectMembers200JSONResponseBodyObject is a Meadow API enum.
 type ListProjectMembers200JSONResponseBodyObject = apigen.ListProjectMembers200JSONResponseBodyObject
 
-// ListProjects200JSONResponseBodyObject is the API schema ListProjects200JSONResponseBodyObject.
-// defines model for ListProjects200JSONResponseBody.Object.
+// The values of ListProjectMembers200JSONResponseBodyObject.
+const (
+	ListProjectMembers200JSONResponseBodyObjectList ListProjectMembers200JSONResponseBodyObject = apigen.ListProjectMembers200JSONResponseBodyObjectList
+)
+
+// ListProjects200JSONResponseBodyObject is a Meadow API enum.
 type ListProjects200JSONResponseBodyObject = apigen.ListProjects200JSONResponseBodyObject
 
-// ListProviderKeys200JSONResponseBodyObject is the API schema
-// ListProviderKeys200JSONResponseBodyObject. defines model for
-// ListProviderKeys200JSONResponseBody.Object.
+// The values of ListProjects200JSONResponseBodyObject.
+const (
+	ListProjects200JSONResponseBodyObjectList ListProjects200JSONResponseBodyObject = apigen.ListProjects200JSONResponseBodyObjectList
+)
+
+// ListProviderKeys200JSONResponseBodyObject is a Meadow API enum.
 type ListProviderKeys200JSONResponseBodyObject = apigen.ListProviderKeys200JSONResponseBodyObject
 
-// ListSandboxes200JSONResponseBodyObject is the API schema ListSandboxes200JSONResponseBodyObject.
-// defines model for ListSandboxes200JSONResponseBody.Object.
+// The values of ListProviderKeys200JSONResponseBodyObject.
+const (
+	ListProviderKeys200JSONResponseBodyObjectList ListProviderKeys200JSONResponseBodyObject = apigen.ListProviderKeys200JSONResponseBodyObjectList
+)
+
+// ListSandboxes200JSONResponseBodyObject is a Meadow API enum.
 type ListSandboxes200JSONResponseBodyObject = apigen.ListSandboxes200JSONResponseBodyObject
 
-// ListSandboxesParams is the API schema ListSandboxesParams. defines parameters for ListSandboxes.
+// The values of ListSandboxes200JSONResponseBodyObject.
+const (
+	ListSandboxes200JSONResponseBodyObjectList ListSandboxes200JSONResponseBodyObject = apigen.ListSandboxes200JSONResponseBodyObjectList
+)
+
+// ListSandboxesParams holds the query and header parameters of listSandboxes.
 type ListSandboxesParams = apigen.ListSandboxesParams
 
-// ListUsageRequests200JSONResponseBodyObject is the API schema
-// ListUsageRequests200JSONResponseBodyObject. defines model for
-// ListUsageRequests200JSONResponseBody.Object.
+// ListUsageRequests200JSONResponseBodyObject is a Meadow API enum.
 type ListUsageRequests200JSONResponseBodyObject = apigen.ListUsageRequests200JSONResponseBodyObject
 
-// ListUsageRequestsParams is the API schema ListUsageRequestsParams. defines parameters for
-// ListUsageRequests.
+// The values of ListUsageRequests200JSONResponseBodyObject.
+const (
+	ListUsageRequests200JSONResponseBodyObjectList ListUsageRequests200JSONResponseBodyObject = apigen.ListUsageRequests200JSONResponseBodyObjectList
+)
+
+// ListUsageRequestsParams holds the query and header parameters of
+// listUsageRequests.
 type ListUsageRequestsParams = apigen.ListUsageRequestsParams
 
-// ListUsageRequestsParamsStatus is the API schema ListUsageRequestsParamsStatus. defines parameters
-// for ListUsageRequests.
+// ListUsageRequestsParamsStatus is a Meadow API enum.
 type ListUsageRequestsParamsStatus = apigen.ListUsageRequestsParamsStatus
 
-// Me is the API schema Me. defines model for Me.
+// The values of ListUsageRequestsParamsStatus.
+const (
+	ListUsageRequestsParamsStatusFailed ListUsageRequestsParamsStatus = apigen.ListUsageRequestsParamsStatusFailed
+	ListUsageRequestsParamsStatusServed ListUsageRequestsParamsStatus = apigen.ListUsageRequestsParamsStatusServed
+)
+
+// Me is a Meadow API schema.
 type Me = apigen.Me
 
-// MeObject is the API schema MeObject. defines model for Me.Object.
+// MeObject is a Meadow API enum.
 type MeObject = apigen.MeObject
 
-// Member is the API schema Member. defines model for Member.
+// The values of MeObject.
+const (
+	MeObjectMe MeObject = apigen.MeObjectMe
+)
+
+// Member is a Meadow API schema.
 type Member = apigen.Member
 
-// MemberUpdate is the API schema MemberUpdate. defines model for MemberUpdate.
+// MemberUpdate is a Meadow API schema.
 type MemberUpdate = apigen.MemberUpdate
 
-// Membership is the API schema Membership. defines model for Membership.
+// Membership is a Meadow API schema.
 type Membership = apigen.Membership
 
-// ModelRouting is the API schema ModelRouting. Which model providers may serve a request, and in
-// what order. Send it as `provider` on a model request, or store it on a project as
-// `routing.models`. The field names follow OpenRouter's `provider` object. A field set on the
-// request replaces the same field from the project. Fields the request leaves out keep the
-// project's value. Every entry must be a model provider. An unknown field returns 400. Examples:
-// {"allow_fallbacks":true,"order":["openrouter","google"]}
+// ModelRouting is a Meadow API schema.
+//
+// Which model providers may serve a request, and in what order. Send it as
+// `provider` on a model request, or store it on a project as `routing.models`. The
+// field names follow OpenRouter's `provider` object. A field set on the request
+// replaces the same field from the project. Fields the request leaves out keep
+// the project's value. Every entry must be a model provider. An unknown field
+// returns 400.
+//
+// Examples: {"allow_fallbacks":true,"order":["openrouter","google"]}
 type ModelRouting = apigen.ModelRouting
 
-// NetworkRules is the API schema NetworkRules. Outbound network rules. With `block_all` false and
-// both lists empty, outbound traffic is open. `block_all` cannot be combined with the allow lists.
+// NetworkRules is a Meadow API schema.
+//
+// Outbound network rules. With `block_all` false and both lists empty, outbound
+// traffic is open. `block_all` cannot be combined with the allow lists.
 type NetworkRules = apigen.NetworkRules
 
-// OpenInvite is the API schema OpenInvite. defines model for OpenInvite.
+// OpenInvite is a Meadow API schema.
 type OpenInvite = apigen.OpenInvite
 
-// PayloadTooLarge is the API schema PayloadTooLarge. The body of every error Meadow makes outside
-// the model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// PayloadTooLarge is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type PayloadTooLarge = apigen.PayloadTooLarge
 
-// PortAccess is the API schema PortAccess. How to reach one port of a sandbox. Treat it as a
-// credential.
+// PortAccess is a Meadow API schema.
+//
+// How to reach one port of a sandbox. Treat it as a credential.
 type PortAccess = apigen.PortAccess
 
-// PricingGpu is the API schema PricingGpu. One GPU type's price per hour. A price the vendor does
-// not sell is left out.
+// PricingGpu is a Meadow API schema.
+//
+// One GPU type's price per hour. A price the vendor does not sell is left out.
 type PricingGpu = apigen.PricingGpu
 
-// PricingModel is the API schema PricingModel. The prices of one model at one vendor.
+// PricingModel is a Meadow API schema.
+//
+// The prices of one model at one vendor.
 type PricingModel = apigen.PricingModel
 
-// PricingModelEndpoint is the API schema PricingModelEndpoint. Set to `regional` on a Bedrock price
-// for a model id with a geographic or regional inference profile (`us.`, `eu.` and the like). Left
-// out on the price for a `global.` model id and on every other vendor.
+// PricingModelEndpoint is a Meadow API enum.
+//
+// Set to `regional` on a Bedrock price for a model id with a geographic or regional inference profile (`us.`, `eu.` and the like). Left out on the price for a `global.` model id and on every other vendor.
 type PricingModelEndpoint = apigen.PricingModelEndpoint
 
-// PricingModifier is the API schema PricingModifier. A multiplier on every token price when a call
-// sets `field` to `value`.
+// The values of PricingModelEndpoint.
+const (
+	Regional PricingModelEndpoint = apigen.Regional
+)
+
+// PricingModifier is a Meadow API schema.
+//
+// A multiplier on every token price when a call sets `field` to `value`.
 type PricingModifier = apigen.PricingModifier
 
-// PricingRates is the API schema PricingRates. Token prices in US dollars per million tokens. A
-// rate the vendor does not sell is left out.
+// PricingRates is a Meadow API schema.
+//
+// Token prices in US dollars per million tokens. A rate the vendor does not sell is left out.
 type PricingRates = apigen.PricingRates
 
-// PricingSandbox is the API schema PricingSandbox. A sandbox vendor's prices, in US dollars per
-// hour.
+// PricingSandbox is a Meadow API schema.
+//
+// A sandbox vendor's prices, in US dollars per hour.
 type PricingSandbox = apigen.PricingSandbox
 
-// PricingServiceTier is the API schema PricingServiceTier. Prices for the vendor's service tiers
-// named in `names`, used when the vendor says one of them served the call.
+// PricingServiceTier is a Meadow API schema.
+//
+// Prices for the vendor's service tiers named in `names`, used when the vendor says one of them served the call.
 type PricingServiceTier = apigen.PricingServiceTier
 
-// PricingTable is the API schema PricingTable. The price table in `internal/pricing/prices.json`,
-// with the staleness of each vendor's prices. Only the fields named here are returned; the file's
-// internal notes are not.
+// PricingTable is a Meadow API schema.
+//
+// The price table in `internal/pricing/prices.json`, with the staleness of each vendor's prices. Only the fields named here are returned; the file's internal notes are not.
 type PricingTable = apigen.PricingTable
 
-// PricingTableCurrency is the API schema PricingTableCurrency. defines model for
-// PricingTable.Currency.
+// PricingTableCurrency is a Meadow API enum.
 type PricingTableCurrency = apigen.PricingTableCurrency
 
-// PricingTier is the API schema PricingTier. Higher prices for a prompt of at least
-// `min_prompt_tokens` tokens.
+// The values of PricingTableCurrency.
+const (
+	USD PricingTableCurrency = apigen.USD
+)
+
+// PricingTier is a Meadow API schema.
+//
+// Higher prices for a prompt of at least `min_prompt_tokens` tokens.
 type PricingTier = apigen.PricingTier
 
-// PricingTool is the API schema PricingTool. The price of one request to a vendor's server tool, in
-// US dollars.
+// PricingTool is a Meadow API schema.
+//
+// The price of one request to a vendor's server tool, in US dollars.
 type PricingTool = apigen.PricingTool
 
-// PricingUnpricedProvider is the API schema PricingUnpricedProvider. defines model for
-// PricingUnpricedProvider.
+// PricingUnpricedProvider is a Meadow API schema.
 type PricingUnpricedProvider = apigen.PricingUnpricedProvider
 
-// Project is the API schema Project. defines model for Project.
+// Project is a Meadow API schema.
 type Project = apigen.Project
 
-// ProjectCreate is the API schema ProjectCreate. The body of `createProject`. `name` is required
-// here. On `updateProject` every field is optional.
+// ProjectCreate is a Meadow API schema.
+//
+// The body of `createProject`. `name` is required here. On `updateProject` every field is optional.
 type ProjectCreate = apigen.ProjectCreate
 
-// ProjectMember is the API schema ProjectMember. defines model for ProjectMember.
+// ProjectMember is a Meadow API schema.
 type ProjectMember = apigen.ProjectMember
 
-// ProjectNotFound is the API schema ProjectNotFound. The body of every error Meadow makes outside
-// the model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// ProjectNotFound is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type ProjectNotFound = apigen.ProjectNotFound
 
-// ProjectUpdate is the API schema ProjectUpdate. defines model for ProjectUpdate.
+// ProjectUpdate is a Meadow API schema.
 type ProjectUpdate = apigen.ProjectUpdate
 
-// ProjectWrite is the API schema ProjectWrite. defines model for ProjectWrite.
+// ProjectWrite is a Meadow API schema.
 type ProjectWrite = apigen.ProjectWrite
 
-// ProviderKey is the API schema ProviderKey. A stored vendor credential, without its secret.
+// ProviderKey is a Meadow API schema.
+//
+// A stored vendor credential, without its secret.
 type ProviderKey = apigen.ProviderKey
 
-// ProviderKeyWrite is the API schema ProviderKeyWrite. defines model for ProviderKeyWrite.
+// ProviderKeyWrite is a Meadow API schema.
 type ProviderKeyWrite = apigen.ProviderKeyWrite
 
-// ProviderSlug is the API schema ProviderSlug. The name of a vendor. Model providers and sandbox
-// providers share one list. Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`,
-// `bedrock`, `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`,
-// `modal`.
+// ProviderSlug is a Meadow API enum.
+//
+// The name of a vendor. Model providers and sandbox providers share one list.
+// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
+// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
 type ProviderSlug = apigen.ProviderSlug
 
-// PutAccountBudgetJSONRequestBody is the API schema PutAccountBudgetJSONRequestBody. defines body
-// for PutAccountBudget for application/json ContentType.
+// The values of ProviderSlug.
+const (
+	ProviderSlugAnthropic  ProviderSlug = apigen.ProviderSlugAnthropic
+	ProviderSlugAzure      ProviderSlug = apigen.ProviderSlugAzure
+	ProviderSlugBedrock    ProviderSlug = apigen.ProviderSlugBedrock
+	ProviderSlugDaytona    ProviderSlug = apigen.ProviderSlugDaytona
+	ProviderSlugDeepseek   ProviderSlug = apigen.ProviderSlugDeepseek
+	ProviderSlugFireworks  ProviderSlug = apigen.ProviderSlugFireworks
+	ProviderSlugGoogle     ProviderSlug = apigen.ProviderSlugGoogle
+	ProviderSlugModal      ProviderSlug = apigen.ProviderSlugModal
+	ProviderSlugOpenai     ProviderSlug = apigen.ProviderSlugOpenai
+	ProviderSlugOpenrouter ProviderSlug = apigen.ProviderSlugOpenrouter
+	ProviderSlugVertex     ProviderSlug = apigen.ProviderSlugVertex
+	ProviderSlugXai        ProviderSlug = apigen.ProviderSlugXai
+)
+
+// PutAccountBudgetJSONRequestBody is the JSON request body of putAccountBudget.
 type PutAccountBudgetJSONRequestBody = apigen.PutAccountBudgetJSONRequestBody
 
-// PutMyPreferencesJSONRequestBody is the API schema PutMyPreferencesJSONRequestBody. defines body
-// for PutMyPreferences for application/json ContentType.
+// PutMyPreferencesJSONRequestBody is the JSON request body of putMyPreferences.
 type PutMyPreferencesJSONRequestBody = apigen.PutMyPreferencesJSONRequestBody
 
-// PutProjectBudgetJSONRequestBody is the API schema PutProjectBudgetJSONRequestBody. defines body
-// for PutProjectBudget for application/json ContentType.
+// PutProjectBudgetJSONRequestBody is the JSON request body of putProjectBudget.
 type PutProjectBudgetJSONRequestBody = apigen.PutProjectBudgetJSONRequestBody
 
-// PutProviderKeyJSONRequestBody is the API schema PutProviderKeyJSONRequestBody. defines body for
-// PutProviderKey for application/json ContentType.
+// PutProviderKeyJSONRequestBody is the JSON request body of putProviderKey.
 type PutProviderKeyJSONRequestBody = apigen.PutProviderKeyJSONRequestBody
 
-// RateLimited is the API schema RateLimited. The body of every error Meadow makes outside the model
-// routes. Branch on the HTTP status and on `error.type`. The model routes use `ModelRouteError`.
-// Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// RateLimited is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type RateLimited = apigen.RateLimited
 
-// Resources is the API schema Resources. The size of the sandbox. Unknown fields return 400.
+// Resources is a Meadow API schema.
+//
+// The size of the sandbox. Unknown fields return 400.
+//
 // Examples: {"cpu":1,"memory_mb":1000}
 type Resources = apigen.Resources
 
-// Retention is the API schema Retention. defines model for Retention.
+// Retention is a Meadow API schema.
 type Retention = apigen.Retention
 
-// RetentionObject is the API schema RetentionObject. defines model for Retention.Object.
+// RetentionObject is a Meadow API enum.
 type RetentionObject = apigen.RetentionObject
 
-// Role is the API schema Role. A person's role in the account. `owner`: everything, and people.
-// `admin`: everything except people. `member`: keys without the `admin` scope that they minted,
-// stopping sandboxes, deleting images, and every read. `viewer` (shown as Read-only): every read.
-// The dashboard labels `viewer` "Read-only".
+// The values of RetentionObject.
+const (
+	RetentionObjectRetention RetentionObject = apigen.RetentionObjectRetention
+)
+
+// Role is a Meadow API enum.
+//
+// A person's role in the account. `owner`: everything, and people. `admin`:
+// everything except people. `member`: keys without the `admin` scope that they
+// minted, stopping sandboxes, deleting images, and every read. `viewer` (shown as
+// Read-only): every read. The dashboard labels `viewer` "Read-only".
 type Role = apigen.Role
 
-// RotateKey200JSONResponseBodyAllowedProviders is the API schema
-// RotateKey200JSONResponseBodyAllowedProviders. defines model for
-// RotateKey200JSONResponseBody.AllowedProviders.
+// The values of Role.
+const (
+	RoleAdmin  Role = apigen.RoleAdmin
+	RoleMember Role = apigen.RoleMember
+	RoleOwner  Role = apigen.RoleOwner
+	RoleViewer Role = apigen.RoleViewer
+)
+
+// RotateKey200JSONResponseBodyAllowedProviders is a Meadow API enum.
 type RotateKey200JSONResponseBodyAllowedProviders = apigen.RotateKey200JSONResponseBodyAllowedProviders
 
-// RotateKey200JSONResponseBodyAllowedSandboxProviders is the API schema
-// RotateKey200JSONResponseBodyAllowedSandboxProviders. defines model for
-// RotateKey200JSONResponseBody.AllowedSandboxProviders.
+// The values of RotateKey200JSONResponseBodyAllowedProviders.
+const (
+	RotateKey200JSONResponseBodyAllowedProvidersAnthropic  RotateKey200JSONResponseBodyAllowedProviders = apigen.RotateKey200JSONResponseBodyAllowedProvidersAnthropic
+	RotateKey200JSONResponseBodyAllowedProvidersAzure      RotateKey200JSONResponseBodyAllowedProviders = apigen.RotateKey200JSONResponseBodyAllowedProvidersAzure
+	RotateKey200JSONResponseBodyAllowedProvidersBedrock    RotateKey200JSONResponseBodyAllowedProviders = apigen.RotateKey200JSONResponseBodyAllowedProvidersBedrock
+	RotateKey200JSONResponseBodyAllowedProvidersDeepseek   RotateKey200JSONResponseBodyAllowedProviders = apigen.RotateKey200JSONResponseBodyAllowedProvidersDeepseek
+	RotateKey200JSONResponseBodyAllowedProvidersFireworks  RotateKey200JSONResponseBodyAllowedProviders = apigen.RotateKey200JSONResponseBodyAllowedProvidersFireworks
+	RotateKey200JSONResponseBodyAllowedProvidersGoogle     RotateKey200JSONResponseBodyAllowedProviders = apigen.RotateKey200JSONResponseBodyAllowedProvidersGoogle
+	RotateKey200JSONResponseBodyAllowedProvidersOpenai     RotateKey200JSONResponseBodyAllowedProviders = apigen.RotateKey200JSONResponseBodyAllowedProvidersOpenai
+	RotateKey200JSONResponseBodyAllowedProvidersOpenrouter RotateKey200JSONResponseBodyAllowedProviders = apigen.RotateKey200JSONResponseBodyAllowedProvidersOpenrouter
+	RotateKey200JSONResponseBodyAllowedProvidersVertex     RotateKey200JSONResponseBodyAllowedProviders = apigen.RotateKey200JSONResponseBodyAllowedProvidersVertex
+	RotateKey200JSONResponseBodyAllowedProvidersXai        RotateKey200JSONResponseBodyAllowedProviders = apigen.RotateKey200JSONResponseBodyAllowedProvidersXai
+)
+
+// RotateKey200JSONResponseBodyAllowedSandboxProviders is a Meadow API enum.
 type RotateKey200JSONResponseBodyAllowedSandboxProviders = apigen.RotateKey200JSONResponseBodyAllowedSandboxProviders
 
-// RotateKey200JSONResponseBodyLimitAction is the API schema
-// RotateKey200JSONResponseBodyLimitAction. defines model for
-// RotateKey200JSONResponseBody.LimitAction.
+// The values of RotateKey200JSONResponseBodyAllowedSandboxProviders.
+const (
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersDaytona RotateKey200JSONResponseBodyAllowedSandboxProviders = apigen.RotateKey200JSONResponseBodyAllowedSandboxProvidersDaytona
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersModal   RotateKey200JSONResponseBodyAllowedSandboxProviders = apigen.RotateKey200JSONResponseBodyAllowedSandboxProvidersModal
+)
+
+// RotateKey200JSONResponseBodyLimitAction is a Meadow API enum.
 type RotateKey200JSONResponseBodyLimitAction = apigen.RotateKey200JSONResponseBodyLimitAction
 
-// RotateKey200JSONResponseBodyLimitReset is the API schema RotateKey200JSONResponseBodyLimitReset.
-// defines model for RotateKey200JSONResponseBody.LimitReset.
+// The values of RotateKey200JSONResponseBodyLimitAction.
+const (
+	RotateKey200JSONResponseBodyLimitActionStopSandboxes RotateKey200JSONResponseBodyLimitAction = apigen.RotateKey200JSONResponseBodyLimitActionStopSandboxes
+)
+
+// RotateKey200JSONResponseBodyLimitReset is a Meadow API enum.
 type RotateKey200JSONResponseBodyLimitReset = apigen.RotateKey200JSONResponseBodyLimitReset
 
-// RotateKey200JSONResponseBodyScopes is the API schema RotateKey200JSONResponseBodyScopes. defines
-// model for RotateKey200JSONResponseBody.Scopes.
+// The values of RotateKey200JSONResponseBodyLimitReset.
+const (
+	RotateKey200JSONResponseBodyLimitResetDaily   RotateKey200JSONResponseBodyLimitReset = apigen.RotateKey200JSONResponseBodyLimitResetDaily
+	RotateKey200JSONResponseBodyLimitResetMonthly RotateKey200JSONResponseBodyLimitReset = apigen.RotateKey200JSONResponseBodyLimitResetMonthly
+	RotateKey200JSONResponseBodyLimitResetWeekly  RotateKey200JSONResponseBodyLimitReset = apigen.RotateKey200JSONResponseBodyLimitResetWeekly
+)
+
+// RotateKey200JSONResponseBodyScopes is a Meadow API enum.
 type RotateKey200JSONResponseBodyScopes = apigen.RotateKey200JSONResponseBodyScopes
 
-// RotateKeyJSONRequestBody is the API schema RotateKeyJSONRequestBody. defines body for RotateKey
-// for application/json ContentType.
+// The values of RotateKey200JSONResponseBodyScopes.
+const (
+	RotateKey200JSONResponseBodyScopesAdmin     RotateKey200JSONResponseBodyScopes = apigen.RotateKey200JSONResponseBodyScopesAdmin
+	RotateKey200JSONResponseBodyScopesModels    RotateKey200JSONResponseBodyScopes = apigen.RotateKey200JSONResponseBodyScopesModels
+	RotateKey200JSONResponseBodyScopesSandboxes RotateKey200JSONResponseBodyScopes = apigen.RotateKey200JSONResponseBodyScopesSandboxes
+)
+
+// RotateKeyJSONRequestBody is the JSON request body of rotateKey.
 type RotateKeyJSONRequestBody = apigen.RotateKeyJSONRequestBody
 
-// RotateKeyParams is the API schema RotateKeyParams. defines parameters for RotateKey.
+// RotateKeyParams holds the query and header parameters of rotateKey.
 type RotateKeyParams = apigen.RotateKeyParams
 
-// RouteSandboxJSONRequestBody is the API schema RouteSandboxJSONRequestBody. defines body for
-// RouteSandbox for application/json ContentType.
+// RouteSandboxJSONRequestBody is the JSON request body of routeSandbox.
 type RouteSandboxJSONRequestBody = apigen.RouteSandboxJSONRequestBody
 
-// SSHAccess is the API schema SSHAccess. What an SSH client needs to log in to a sandbox. Treat it
-// as a credential.
+// SSHAccess is a Meadow API schema.
+//
+// What an SSH client needs to log in to a sandbox. Treat it as a credential.
 type SSHAccess = apigen.SSHAccess
 
-// SandboxObject is the API schema Sandbox. defines model for Sandbox.
+// SandboxObject is the Meadow API schema Sandbox.
 type SandboxObject = apigen.Sandbox
 
-// SandboxCost is the API schema SandboxCost. What the vendor billed for this sandbox, as the vendor
-// reports it. Returned by `GET /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of
-// the other sandbox responses. It covers every vendor sandbox the create started, a provider that
-// Meadow moved on from included. Meadow states no cost of its own for a sandbox: no list price
-// times time, and nothing while the sandbox runs. - `provider_reported`: `cost` is the sum of what
-// the vendor billed, read from the vendor after the sandbox ended. Daytona reports dollars per
-// sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing because no
-// sandbox started there. - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
-// says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has ended and Meadow has
-// not yet read the vendor's figure: Daytona's is usually readable within minutes),
-// `vendor_window_unavailable` (it has ended and Meadow can no longer read the vendor's figure: the
-// account stores no key for the vendor, or the sandbox ended more than 4 days ago),
-// `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per sandbox: Modal), or
-// `not_recorded` (no usage record exists yet, or the create never reached a vendor). When one
-// vendor sandbox of the create has no cost, `cost` is null for the whole sandbox.
+// SandboxCost is a Meadow API schema.
+//
+// What the vendor billed for this sandbox, as the vendor reports it. Returned by
+// `GET /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of the
+// other sandbox responses. It covers every vendor sandbox the create started, a
+// provider that Meadow moved on from included. Meadow states no cost of its own
+// for a sandbox: no list price times time, and nothing while the sandbox runs.
+//
+//   - `provider_reported`: `cost` is the sum of what the vendor billed, read from
+//     the vendor after the sandbox ended. Daytona reports dollars per sandbox.
+//     `cost_reason` is `vendor_never_started` when the vendor billed nothing
+//     because no sandbox started there.
+//   - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
+//     says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
+//     ended and Meadow has not yet read the vendor's figure: Daytona's is usually
+//     readable within minutes), `vendor_window_unavailable` (it has ended and
+//     Meadow can no longer read the vendor's figure: the account stores no key for
+//     the vendor, or the sandbox ended more than 4 days ago),
+//     `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per
+//     sandbox: Modal), or `not_recorded` (no usage
+//     record exists yet, or the create never reached a vendor). When one vendor
+//     sandbox of the create has no cost, `cost` is null for the whole sandbox.
 type SandboxCost = apigen.SandboxCost
 
-// SandboxCostCostStatus is the API schema SandboxCostCostStatus. Where the cost came from. See
-// above.
+// SandboxCostCostStatus is a Meadow API enum.
+//
+// Where the cost came from. See above.
 type SandboxCostCostStatus = apigen.SandboxCostCostStatus
 
-// SandboxCreate is the API schema SandboxCreate. Exactly one of `image` or `image_id` is required.
-// Unknown fields and `null` values return 400.
+// The values of SandboxCostCostStatus.
+const (
+	PriceUnknown     SandboxCostCostStatus = apigen.PriceUnknown
+	ProviderReported SandboxCostCostStatus = apigen.ProviderReported
+)
+
+// SandboxCreate is a Meadow API schema.
+//
+// Exactly one of `image` or `image_id` is required. Unknown fields and `null` values return 400.
 type SandboxCreate = apigen.SandboxCreate
 
-// SandboxEvent is the API schema SandboxEvent. The body of a webhook delivery.
+// SandboxEvent is a Meadow API schema.
+//
+// The body of a webhook delivery.
 type SandboxEvent = apigen.SandboxEvent
 
-// SandboxEventJSONRequestBody is the API schema SandboxEventJSONRequestBody. defines body for
-// SandboxEvent for application/json ContentType.
+// SandboxEventJSONRequestBody is the JSON request body of sandboxEvent.
 type SandboxEventJSONRequestBody = apigen.SandboxEventJSONRequestBody
 
-// SandboxEventType is the API schema SandboxEventType. What happened. See the `sandboxEvent`
-// webhook.
+// SandboxEventType is a Meadow API enum.
+//
+// What happened. See the `sandboxEvent` webhook.
 type SandboxEventType = apigen.SandboxEventType
 
-// SandboxFailureReason is the API schema SandboxFailureReason. Why the sandbox is `failed`. Null
-// otherwise. - `all_providers_failed`: every provider in the route failed, for mixed reasons. Read
-// `attempts`. - `timeout`: every attempt timed out. - `image_pull_failed`: every attempt failed to
-// pull the image. - `build_failed`: every attempt failed to build the image. - `provider_lost`: the
-// sandbox was running and the provider lost it, for example because the image's main command exited
-// on Modal. - `internal`: Meadow failed.
+// The values of SandboxEventType.
+const (
+	SandboxCreating       SandboxEventType = apigen.SandboxCreating
+	SandboxFailed         SandboxEventType = apigen.SandboxFailed
+	SandboxProviderFailed SandboxEventType = apigen.SandboxProviderFailed
+	SandboxRunning        SandboxEventType = apigen.SandboxRunning
+	SandboxTerminated     SandboxEventType = apigen.SandboxTerminated
+)
+
+// SandboxFailureReason is a Meadow API enum.
+//
+// Why the sandbox is `failed`. Null otherwise.
+//
+//   - `all_providers_failed`: every provider in the route failed, for mixed
+//     reasons. Read `attempts`.
+//   - `timeout`: every attempt timed out.
+//   - `image_pull_failed`: every attempt failed to pull the image.
+//   - `build_failed`: every attempt failed to build the image.
+//   - `provider_lost`: the sandbox was running and the provider lost it, for
+//     example because the image's main command exited on Modal.
+//   - `internal`: Meadow failed.
 type SandboxFailureReason = apigen.SandboxFailureReason
 
-// SandboxID is the API schema SandboxID. Examples: sbx_0000be20
+// The values of SandboxFailureReason.
+const (
+	SandboxFailureReasonAllProvidersFailed SandboxFailureReason = apigen.SandboxFailureReasonAllProvidersFailed
+	SandboxFailureReasonBuildFailed        SandboxFailureReason = apigen.SandboxFailureReasonBuildFailed
+	SandboxFailureReasonImagePullFailed    SandboxFailureReason = apigen.SandboxFailureReasonImagePullFailed
+	SandboxFailureReasonInternal           SandboxFailureReason = apigen.SandboxFailureReasonInternal
+	SandboxFailureReasonProviderLost       SandboxFailureReason = apigen.SandboxFailureReasonProviderLost
+	SandboxFailureReasonTimeout            SandboxFailureReason = apigen.SandboxFailureReasonTimeout
+)
+
+// SandboxID is a Meadow API schema.
+//
+// Examples: sbx_0000be20
 type SandboxID = apigen.SandboxID
 
-// SandboxNotFound is the API schema SandboxNotFound. The body of every error Meadow makes outside
-// the model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// SandboxNotFound is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type SandboxNotFound = apigen.SandboxNotFound
 
-// SandboxNotRunning is the API schema SandboxNotRunning. The body of every error Meadow makes
-// outside the model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// SandboxNotRunning is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type SandboxNotRunning = apigen.SandboxNotRunning
 
-// SandboxProvider is the API schema SandboxProvider. defines model for Sandbox.Provider.
+// SandboxProvider is a Meadow API enum.
 type SandboxProvider = apigen.SandboxProvider
 
-// SandboxProviderError is the API schema SandboxProviderError. The body of every error Meadow makes
-// outside the model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// The values of SandboxProvider.
+const (
+	SandboxProviderDaytona SandboxProvider = apigen.SandboxProviderDaytona
+	SandboxProviderModal   SandboxProvider = apigen.SandboxProviderModal
+)
+
+// SandboxProviderError is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type SandboxProviderError = apigen.SandboxProviderError
 
-// SandboxProviderHealth is the API schema SandboxProviderHealth. What Meadow remembers about recent
-// sandbox creates on this provider with this account's key. Present for `daytona` and `modal` only.
-// It is a circuit breaker. `closed`: the provider is tried in its usual place. `open`: it failed
-// lately, so a create with another provider in its route tries the other one first, until
-// `retry_at`. `half_open`: one create is trying it again, and that create's result closes it or
-// opens it again. A provider opens after 3 failed creates in a row within 10 minutes (timeout or
-// vendor error), for 60 seconds, or after one quota, capacity or rate limit answer, for 30 seconds.
-// A rejected key (401 or 403) does not count. An order the caller or the project set moves an open
-// provider only on a hard signal: a quota or capacity answer, or the 3 failures in a row. A route
-// with one provider is never reordered. Storing the key again clears it.
+// SandboxProviderHealth is a Meadow API schema.
+//
+// What Meadow remembers about recent sandbox creates on this provider with this
+// account's key. Present for `daytona` and `modal` only. It is a circuit breaker.
+// `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
+// create with another provider in its route tries the other one first, until
+// `retry_at`. `half_open`: one create is trying it again, and that create's result
+// closes it or opens it again. A provider opens after 3 failed creates in a row
+// within 10 minutes (timeout or vendor error), for 60 seconds, or after one quota,
+// capacity or rate limit answer, for 30 seconds. A rejected key (401 or 403) does
+// not count. An order the caller or the project set moves an open provider only
+// on a hard signal: a quota or capacity answer, or the 3 failures in a row. A
+// route with one provider is never reordered. Storing the key again clears it.
 type SandboxProviderHealth = apigen.SandboxProviderHealth
 
-// SandboxProviderHealthState is the API schema SandboxProviderHealthState. defines model for
-// SandboxProviderHealth.State.
+// SandboxProviderHealthState is a Meadow API enum.
 type SandboxProviderHealthState = apigen.SandboxProviderHealthState
 
-// SandboxRateLimited is the API schema SandboxRateLimited. The body of every error Meadow makes
-// outside the model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// The values of SandboxProviderHealthState.
+const (
+	Closed   SandboxProviderHealthState = apigen.Closed
+	HalfOpen SandboxProviderHealthState = apigen.HalfOpen
+	Open     SandboxProviderHealthState = apigen.Open
+)
+
+// SandboxRateLimited is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type SandboxRateLimited = apigen.SandboxRateLimited
 
-// SandboxRoute is the API schema SandboxRoute. Where a create with the given body would go now.
-// Returned by `POST /v1/sandboxes/route`.
+// SandboxRoute is a Meadow API schema.
+//
+// Where a create with the given body would go now. Returned by `POST /v1/sandboxes/route`.
 type SandboxRoute = apigen.SandboxRoute
 
-// SandboxRouteCandidate is the API schema SandboxRouteCandidate. defines model for
-// SandboxRouteCandidate.
+// SandboxRouteCandidate is a Meadow API schema.
 type SandboxRouteCandidate = apigen.SandboxRouteCandidate
 
-// SandboxRouteCandidateProvider is the API schema SandboxRouteCandidateProvider. defines model for
-// SandboxRouteCandidate.Provider.
+// SandboxRouteCandidateProvider is a Meadow API enum.
 type SandboxRouteCandidateProvider = apigen.SandboxRouteCandidateProvider
 
-// SandboxRouteExclusion is the API schema SandboxRouteExclusion. defines model for
-// SandboxRouteExclusion.
+// The values of SandboxRouteCandidateProvider.
+const (
+	SandboxRouteCandidateProviderDaytona SandboxRouteCandidateProvider = apigen.SandboxRouteCandidateProviderDaytona
+	SandboxRouteCandidateProviderModal   SandboxRouteCandidateProvider = apigen.SandboxRouteCandidateProviderModal
+)
+
+// SandboxRouteExclusion is a Meadow API schema.
 type SandboxRouteExclusion = apigen.SandboxRouteExclusion
 
-// SandboxRouteExclusionProvider is the API schema SandboxRouteExclusionProvider. defines model for
-// SandboxRouteExclusion.Provider.
+// SandboxRouteExclusionProvider is a Meadow API enum.
 type SandboxRouteExclusionProvider = apigen.SandboxRouteExclusionProvider
 
-// SandboxRouteObject is the API schema SandboxRouteObject. defines model for SandboxRoute.Object.
+// The values of SandboxRouteExclusionProvider.
+const (
+	SandboxRouteExclusionProviderDaytona SandboxRouteExclusionProvider = apigen.SandboxRouteExclusionProviderDaytona
+	SandboxRouteExclusionProviderModal   SandboxRouteExclusionProvider = apigen.SandboxRouteExclusionProviderModal
+)
+
+// SandboxRouteObject is a Meadow API enum.
 type SandboxRouteObject = apigen.SandboxRouteObject
 
-// SandboxRouteRouteSource is the API schema SandboxRouteRouteSource. Where the order came from, as
-// in the `sandbox_route_decided` log line. `request_sort` and `project_sort` mean `sort` on the
-// request or on the project ordered it.
+// The values of SandboxRouteObject.
+const (
+	SandboxRouteObjectSandboxRoute SandboxRouteObject = apigen.SandboxRouteObjectSandboxRoute
+)
+
+// SandboxRouteRouteSource is a Meadow API enum.
+//
+// Where the order came from, as in the `sandbox_route_decided` log line. `request_sort` and `project_sort` mean `sort` on the request or on the project ordered it.
 type SandboxRouteRouteSource = apigen.SandboxRouteRouteSource
 
-// SandboxRouteSort is the API schema SandboxRouteSort. The `sort` that ordered the route. Left out
-// when no sort applied, which includes a sort sent with an order: the order wins.
+// The values of SandboxRouteRouteSource.
+const (
+	Automatic      SandboxRouteRouteSource = apigen.Automatic
+	ProjectDefault SandboxRouteRouteSource = apigen.ProjectDefault
+	ProjectSort    SandboxRouteRouteSource = apigen.ProjectSort
+	RequestOnly    SandboxRouteRouteSource = apigen.RequestOnly
+	RequestOrder   SandboxRouteRouteSource = apigen.RequestOrder
+	RequestSort    SandboxRouteRouteSource = apigen.RequestSort
+)
+
+// SandboxRouteSort is a Meadow API enum.
+//
+// The `sort` that ordered the route. Left out when no sort applied, which includes a sort sent with an order: the order wins.
 type SandboxRouteSort = apigen.SandboxRouteSort
 
-// SandboxRouting is the API schema SandboxRouting. Which sandbox providers may host a sandbox, and
-// in what order. Send it as `provider` on `POST /v1/sandboxes`, or store it on a project as
-// `routing.sandboxes`. A field set on the request replaces the same field from the project. A
-// provider that cannot meet the request (GPU type, lifetime, network rule, private registry) is
-// skipped and recorded in `attempts` as `unsupported`. Examples:
-// {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
+// The values of SandboxRouteSort.
+const (
+	SandboxRouteSortLatency SandboxRouteSort = apigen.SandboxRouteSortLatency
+	SandboxRouteSortPrice   SandboxRouteSort = apigen.SandboxRouteSortPrice
+)
+
+// SandboxRouting is a Meadow API schema.
+//
+// Which sandbox providers may host a sandbox, and in what order. Send it as
+// `provider` on `POST /v1/sandboxes`, or store it on a project as
+// `routing.sandboxes`. A field set on the request replaces the same field from the
+// project. A provider that cannot meet the request (GPU type, lifetime, network
+// rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
+//
+// Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
 type SandboxRouting = apigen.SandboxRouting
 
-// SandboxRoutingOnly is the API schema SandboxRoutingOnly. defines model for SandboxRouting.Only.
+// SandboxRoutingOnly is a Meadow API enum.
 type SandboxRoutingOnly = apigen.SandboxRoutingOnly
 
-// SandboxRoutingOrder is the API schema SandboxRoutingOrder. defines model for
-// SandboxRouting.Order.
+// The values of SandboxRoutingOnly.
+const (
+	SandboxRoutingOnlyDaytona SandboxRoutingOnly = apigen.SandboxRoutingOnlyDaytona
+	SandboxRoutingOnlyModal   SandboxRoutingOnly = apigen.SandboxRoutingOnlyModal
+)
+
+// SandboxRoutingOrder is a Meadow API enum.
 type SandboxRoutingOrder = apigen.SandboxRoutingOrder
 
-// SandboxRoutingSort is the API schema SandboxRoutingSort. Order the providers by a measure instead
-// of by `order`. The values are OpenRouter's
-// (https://openrouter.ai/docs/guides/routing/provider-selection.md). - `price`: lowest hourly list
-// price of the size asked for first, from the price table `GET /v1/pricing` returns. A provider
-// whose price is unknown goes last. - `latency`: shortest median create time first, over this
-// account's last 20 creates each provider served in the past 24 hours, as October does. A provider
-// with none goes last. A tie is broken by price. - `throughput`, OpenRouter's third value, has no
-// meaning for a sandbox and returns 400. An `order` wins over `sort`: on the request, and on the
-// project when the request sends neither. A request `sort` wins over the project's `order`. A
-// sorted route is not a configured order: an open circuit breaker moves a provider to the end as it
-// does on the automatic route.
+// The values of SandboxRoutingOrder.
+const (
+	SandboxRoutingOrderDaytona SandboxRoutingOrder = apigen.SandboxRoutingOrderDaytona
+	SandboxRoutingOrderModal   SandboxRoutingOrder = apigen.SandboxRoutingOrderModal
+)
+
+// SandboxRoutingSort is a Meadow API enum.
+//
+// Order the providers by a measure instead of by `order`. The values are
+// OpenRouter's (https://openrouter.ai/docs/guides/routing/provider-selection.md).
+//
+//   - `price`: lowest hourly list price of the size asked for first, from the
+//     price table `GET /v1/pricing` returns. A provider whose price is unknown
+//     goes last.
+//   - `latency`: shortest median create time first, over this account's last 20
+//     creates each provider served in the past 24 hours, as October does. A
+//     provider with none goes last. A tie is broken by price.
+//   - `throughput`, OpenRouter's third value, has no meaning for a sandbox and returns 400.
+//
+// An `order` wins over `sort`: on the request, and on the project when the
+// request sends neither. A request `sort` wins over the project's `order`.
+// A sorted route is not a configured order: an open circuit breaker moves a
+// provider to the end as it does on the automatic route.
 type SandboxRoutingSort = apigen.SandboxRoutingSort
 
-// SandboxStatus is the API schema SandboxStatus. - `creating`: accepted. Meadow is trying vendors.
-// - `running`: ready for exec, file, port, and SSH calls. - `terminating`: delete was asked for and
-// the vendor has not confirmed yet. - `terminated`: ended by delete, by `timeout_seconds`, by the
-// idle timeout, or by the vendor at its own lifetime limit. - `failed`: no vendor could create it,
-// or the vendor lost it while it ran. See `failure_reason`.
+// The values of SandboxRoutingSort.
+const (
+	SandboxRoutingSortLatency SandboxRoutingSort = apigen.SandboxRoutingSortLatency
+	SandboxRoutingSortPrice   SandboxRoutingSort = apigen.SandboxRoutingSortPrice
+)
+
+// SandboxStatus is a Meadow API enum.
+//
+// - `creating`: accepted. Meadow is trying vendors.
+//   - `running`: ready for exec, file, port, and SSH calls.
+//   - `terminating`: delete was asked for and the vendor has not confirmed yet.
+//   - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
+//     the vendor at its own lifetime limit.
+//   - `failed`: no vendor could create it, or the vendor lost it while it ran. See
+//     `failure_reason`.
 type SandboxStatus = apigen.SandboxStatus
 
-// SandboxUpdate is the API schema SandboxUpdate. defines model for SandboxUpdate.
+// The values of SandboxStatus.
+const (
+	SandboxStatusCreating    SandboxStatus = apigen.SandboxStatusCreating
+	SandboxStatusFailed      SandboxStatus = apigen.SandboxStatusFailed
+	SandboxStatusRunning     SandboxStatus = apigen.SandboxStatusRunning
+	SandboxStatusTerminated  SandboxStatus = apigen.SandboxStatusTerminated
+	SandboxStatusTerminating SandboxStatus = apigen.SandboxStatusTerminating
+)
+
+// SandboxUpdate is a Meadow API schema.
 type SandboxUpdate = apigen.SandboxUpdate
 
-// SkippedProvider is the API schema SkippedProvider. One provider that Meadow moved to the end of a
-// sandbox create's route, and why.
+// SkippedProvider is a Meadow API schema.
+//
+// One provider that Meadow moved to the end of a sandbox create's route, and why.
 type SkippedProvider = apigen.SkippedProvider
 
-// SkippedProviderProvider is the API schema SkippedProviderProvider. defines model for
-// SkippedProvider.Provider.
+// SkippedProviderProvider is a Meadow API enum.
 type SkippedProviderProvider = apigen.SkippedProviderProvider
 
-// SpendLimitReached is the API schema SpendLimitReached. The body of every error Meadow makes
-// outside the model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// The values of SkippedProviderProvider.
+const (
+	SkippedProviderProviderDaytona SkippedProviderProvider = apigen.SkippedProviderProviderDaytona
+	SkippedProviderProviderModal   SkippedProviderProvider = apigen.SkippedProviderProviderModal
+)
+
+// SpendLimitReached is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type SpendLimitReached = apigen.SpendLimitReached
 
-// Unauthorized is the API schema Unauthorized. The body of every error Meadow makes outside the
-// model routes. Branch on the HTTP status and on `error.type`. The model routes use
-// `ModelRouteError`. Examples: {"error":{"code":"parameter_missing","message":"name is
-// required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"},
-// {"error":{"code":"sandbox_not_found","message":"sandbox not
-// found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// Unauthorized is a Meadow API schema.
+//
+// The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type Unauthorized = apigen.Unauthorized
 
-// UpdateKeyJSONRequestBody is the API schema UpdateKeyJSONRequestBody. defines body for UpdateKey
-// for application/json ContentType.
+// UpdateKeyJSONRequestBody is the JSON request body of updateKey.
 type UpdateKeyJSONRequestBody = apigen.UpdateKeyJSONRequestBody
 
-// UpdateMemberJSONRequestBody is the API schema UpdateMemberJSONRequestBody. defines body for
-// UpdateMember for application/json ContentType.
+// UpdateMemberJSONRequestBody is the JSON request body of updateMember.
 type UpdateMemberJSONRequestBody = apigen.UpdateMemberJSONRequestBody
 
-// UpdateProjectJSONRequestBody is the API schema UpdateProjectJSONRequestBody. defines body for
-// UpdateProject for application/json ContentType.
+// UpdateProjectJSONRequestBody is the JSON request body of updateProject.
 type UpdateProjectJSONRequestBody = apigen.UpdateProjectJSONRequestBody
 
-// UpdateSandboxJSONRequestBody is the API schema UpdateSandboxJSONRequestBody. defines body for
-// UpdateSandbox for application/json ContentType.
+// UpdateSandboxJSONRequestBody is the JSON request body of updateSandbox.
 type UpdateSandboxJSONRequestBody = apigen.UpdateSandboxJSONRequestBody
 
-// UploadFileParams is the API schema UploadFileParams. defines parameters for UploadFile.
+// UploadFileParams holds the query and header parameters of uploadFile.
 type UploadFileParams = apigen.UploadFileParams
 
-// UsageKeyTotals is the API schema UsageKeyTotals. One key over the whole range. The 50 keys with
-// the highest cost are returned.
+// UsageKeyTotals is a Meadow API schema.
+//
+// One key over the whole range. The 50 keys with the highest cost are returned.
 type UsageKeyTotals = apigen.UsageKeyTotals
 
-// UsageModelStats is the API schema UsageModelStats. One model at one provider, over the whole
-// range.
+// UsageModelStats is a Meadow API schema.
+//
+// One model at one provider, over the whole range.
 type UsageModelStats = apigen.UsageModelStats
 
-// UsagePercentiles is the API schema UsagePercentiles. The median, the 95th and the 99th percentile
-// of a duration in milliseconds. All three are 0 when no call had the duration recorded.
+// UsagePercentiles is a Meadow API schema.
+//
+// The median, the 95th and the 99th percentile of a duration in milliseconds. All three are 0 when no call had the duration recorded.
 type UsagePercentiles = apigen.UsagePercentiles
 
-// UsagePoint is the API schema UsagePoint. One bucket of the time series, for one value of the
-// `group_by` field.
+// UsagePoint is a Meadow API schema.
+//
+// One bucket of the time series, for one value of the `group_by` field.
 type UsagePoint = apigen.UsagePoint
 
-// UsageReport is the API schema UsageReport. Usage and cost over a date range. See `GET /v1/usage`.
+// UsageReport is a Meadow API schema.
+//
+// Usage and cost over a date range. See `GET /v1/usage`.
 type UsageReport = apigen.UsageReport
 
-// UsageReportBucket is the API schema UsageReportBucket. Example: day
+// UsageReportBucket is a Meadow API enum.
+//
+// Example: day
 type UsageReportBucket = apigen.UsageReportBucket
 
-// UsageReportGroupBy is the API schema UsageReportGroupBy. Example: model
+// The values of UsageReportBucket.
+const (
+	UsageReportBucketDay  UsageReportBucket = apigen.UsageReportBucketDay
+	UsageReportBucketHour UsageReportBucket = apigen.UsageReportBucketHour
+)
+
+// UsageReportGroupBy is a Meadow API enum.
+//
+// Example: model
 type UsageReportGroupBy = apigen.UsageReportGroupBy
 
-// UsageReportObject is the API schema UsageReportObject. Always `usage`.
+// The values of UsageReportGroupBy.
+const (
+	UsageReportGroupByKey      UsageReportGroupBy = apigen.UsageReportGroupByKey
+	UsageReportGroupByModel    UsageReportGroupBy = apigen.UsageReportGroupByModel
+	UsageReportGroupByNone     UsageReportGroupBy = apigen.UsageReportGroupByNone
+	UsageReportGroupByProject  UsageReportGroupBy = apigen.UsageReportGroupByProject
+	UsageReportGroupByProvider UsageReportGroupBy = apigen.UsageReportGroupByProvider
+)
+
+// UsageReportObject is a Meadow API enum.
+//
+// Always `usage`.
 type UsageReportObject = apigen.UsageReportObject
 
-// UsageRequest is the API schema UsageRequest. The record of one model call, or of one attempt at a
-// provider that may have billed.
+// The values of UsageReportObject.
+const (
+	Usage UsageReportObject = apigen.Usage
+)
+
+// UsageRequest is a Meadow API schema.
+//
+// The record of one model call, or of one attempt at a provider that may have billed.
 type UsageRequest = apigen.UsageRequest
 
-// UsageRequestKind is the API schema UsageRequestKind. `call` is one model call.
-// `abandoned_attempt` is an attempt that may have been billed though it did not answer. Example:
-// call
+// UsageRequestKind is a Meadow API enum.
+//
+// `call` is one model call. `abandoned_attempt` is an attempt that may have been billed though it did not answer.
+//
+// Example: call
 type UsageRequestKind = apigen.UsageRequestKind
 
-// UsageRequestUsageStatus is the API schema UsageRequestUsageStatus. `measured`: the vendor
-// reported the tokens. `estimated`: Meadow estimated them from sizes. `unmeasured`: the provider
-// may have billed and nothing is known. `none`: no provider billed. Example: measured
+// The values of UsageRequestKind.
+const (
+	AbandonedAttempt UsageRequestKind = apigen.AbandonedAttempt
+	Call             UsageRequestKind = apigen.Call
+)
+
+// UsageRequestUsageStatus is a Meadow API enum.
+//
+// `measured`: the vendor reported the tokens. `estimated`: Meadow estimated them from sizes. `unmeasured`: the provider may have billed and nothing is known. `none`: no provider billed.
+//
+// Example: measured
 type UsageRequestUsageStatus = apigen.UsageRequestUsageStatus
 
-// UsageSandboxGpu is the API schema UsageSandboxGpu. GPU time for one GPU class at one provider
-// over the range.
+// The values of UsageRequestUsageStatus.
+const (
+	UsageRequestUsageStatusEstimated  UsageRequestUsageStatus = apigen.UsageRequestUsageStatusEstimated
+	UsageRequestUsageStatusMeasured   UsageRequestUsageStatus = apigen.UsageRequestUsageStatusMeasured
+	UsageRequestUsageStatusNone       UsageRequestUsageStatus = apigen.UsageRequestUsageStatusNone
+	UsageRequestUsageStatusUnmeasured UsageRequestUsageStatus = apigen.UsageRequestUsageStatusUnmeasured
+)
+
+// UsageSandboxGpu is a Meadow API schema.
+//
+// GPU time for one GPU class at one provider over the range.
 type UsageSandboxGpu = apigen.UsageSandboxGpu
 
-// UsageSandboxProvider is the API schema UsageSandboxProvider. Sandbox time and cost at one
-// provider over the range.
+// UsageSandboxProvider is a Meadow API schema.
+//
+// Sandbox time and cost at one provider over the range.
 type UsageSandboxProvider = apigen.UsageSandboxProvider
 
-// UsageSandboxes is the API schema UsageSandboxes. Sandbox figures for the range.
+// UsageSandboxes is a Meadow API schema.
+//
+// Sandbox figures for the range.
 type UsageSandboxes = apigen.UsageSandboxes
 
-// UsageTotals is the API schema UsageTotals. Counts and cost for one group of records. Token sums
-// count measured calls only. Cost fields are US dollars and leave out every record whose cost is
-// unknown.
+// UsageTotals is a Meadow API schema.
+//
+// Counts and cost for one group of records. Token sums count measured calls only. Cost fields are US dollars and leave out every record whose cost is unknown.
 type UsageTotals = apigen.UsageTotals
 
-// UserPreferences is the API schema UserPreferences. defines model for UserPreferences.
+// UserPreferences is a Meadow API schema.
 type UserPreferences = apigen.UserPreferences
 
-// UserPreferencesObject is the API schema UserPreferencesObject. defines model for
-// UserPreferences.Object.
+// UserPreferencesObject is a Meadow API enum.
 type UserPreferencesObject = apigen.UserPreferencesObject
 
-// UserPreferencesWrite is the API schema UserPreferencesWrite. defines model for
-// UserPreferencesWrite.
+// The values of UserPreferencesObject.
+const (
+	UserPreferencesObjectUserPreferences UserPreferencesObject = apigen.UserPreferencesObjectUserPreferences
+)
+
+// UserPreferencesWrite is a Meadow API schema.
 type UserPreferencesWrite = apigen.UserPreferencesWrite
 
-// WriteExecStdinJSONBody is the API schema WriteExecStdinJSONBody. defines body for WriteExecStdin
-// for application/json ContentType.
+// WriteExecStdinJSONBody is the JSON request body of writeExecStdin.
 type WriteExecStdinJSONBody = apigen.WriteExecStdinJSONBody
 
-// WriteExecStdinJSONRequestBody is the API schema WriteExecStdinJSONRequestBody. defines body for
-// WriteExecStdin for application/json ContentType.
+// WriteExecStdinJSONRequestBody is the JSON request body of writeExecStdin.
 type WriteExecStdinJSONRequestBody = apigen.WriteExecStdinJSONRequestBody
-
-// Enum values of the API schema.
-const (
-	APIKey                                                     = apigen.APIKey
-	AbandonedAttempt                                           = apigen.AbandonedAttempt
-	AccessRequestCreateNeedsBoth                               = apigen.AccessRequestCreateNeedsBoth
-	AccessRequestCreateNeedsModels                             = apigen.AccessRequestCreateNeedsModels
-	AccessRequestCreateNeedsSandboxes                          = apigen.AccessRequestCreateNeedsSandboxes
-	Active                                                     = apigen.Active
-	AfterFix                                                   = apigen.AfterFix
-	AttemptOutcomeError                                        = apigen.AttemptOutcomeError
-	AttemptOutcomeNoCapacity                                   = apigen.AttemptOutcomeNoCapacity
-	AttemptOutcomeRateLimited                                  = apigen.AttemptOutcomeRateLimited
-	AttemptOutcomeRefused                                      = apigen.AttemptOutcomeRefused
-	AttemptOutcomeServed                                       = apigen.AttemptOutcomeServed
-	AttemptOutcomeTimeout                                      = apigen.AttemptOutcomeTimeout
-	AttemptOutcomeUnsupported                                  = apigen.AttemptOutcomeUnsupported
-	AttemptReasonAuthFailed                                    = apigen.AttemptReasonAuthFailed
-	AttemptReasonBuildFailed                                   = apigen.AttemptReasonBuildFailed
-	AttemptReasonImagePullFailed                               = apigen.AttemptReasonImagePullFailed
-	AttemptReasonInvalidRequest                                = apigen.AttemptReasonInvalidRequest
-	AttemptReasonNoCapacity                                    = apigen.AttemptReasonNoCapacity
-	AttemptReasonNoProviderKey                                 = apigen.AttemptReasonNoProviderKey
-	AttemptReasonProviderLost                                  = apigen.AttemptReasonProviderLost
-	AttemptReasonQuotaExceeded                                 = apigen.AttemptReasonQuotaExceeded
-	AttemptReasonRateLimited                                   = apigen.AttemptReasonRateLimited
-	AttemptReasonRefused                                       = apigen.AttemptReasonRefused
-	AttemptReasonServed                                        = apigen.AttemptReasonServed
-	AttemptReasonTimeout                                       = apigen.AttemptReasonTimeout
-	AttemptReasonUnsupported                                   = apigen.AttemptReasonUnsupported
-	AttemptReasonVendorError                                   = apigen.AttemptReasonVendorError
-	AuditLogObjectAuditLog                                     = apigen.AuditLogObjectAuditLog
-	Automatic                                                  = apigen.Automatic
-	BudgetNotificationChannelTypeEmail                         = apigen.BudgetNotificationChannelTypeEmail
-	BudgetObjectBudget                                         = apigen.BudgetObjectBudget
-	BudgetResetIntervalDaily                                   = apigen.BudgetResetIntervalDaily
-	BudgetResetIntervalMonthly                                 = apigen.BudgetResetIntervalMonthly
-	BudgetResetIntervalWeekly                                  = apigen.BudgetResetIntervalWeekly
-	BudgetScopeAccount                                         = apigen.BudgetScopeAccount
-	BudgetScopeProject                                         = apigen.BudgetScopeProject
-	BudgetThresholdCrossed                                     = apigen.BudgetThresholdCrossed
-	BudgetWriteNotificationChannelTypeEmail                    = apigen.BudgetWriteNotificationChannelTypeEmail
-	BudgetWriteResetIntervalDaily                              = apigen.BudgetWriteResetIntervalDaily
-	BudgetWriteResetIntervalMonthly                            = apigen.BudgetWriteResetIntervalMonthly
-	BudgetWriteResetIntervalWeekly                             = apigen.BudgetWriteResetIntervalWeekly
-	Call                                                       = apigen.Call
-	CheckOutcome                                               = apigen.CheckOutcome
-	Closed                                                     = apigen.Closed
-	Completed                                                  = apigen.Completed
-	CreateKey201JSONResponseBodyAllowedProvidersAnthropic      = apigen.CreateKey201JSONResponseBodyAllowedProvidersAnthropic
-	CreateKey201JSONResponseBodyAllowedProvidersAzure          = apigen.CreateKey201JSONResponseBodyAllowedProvidersAzure
-	CreateKey201JSONResponseBodyAllowedProvidersBedrock        = apigen.CreateKey201JSONResponseBodyAllowedProvidersBedrock
-	CreateKey201JSONResponseBodyAllowedProvidersDeepseek       = apigen.CreateKey201JSONResponseBodyAllowedProvidersDeepseek
-	CreateKey201JSONResponseBodyAllowedProvidersFireworks      = apigen.CreateKey201JSONResponseBodyAllowedProvidersFireworks
-	CreateKey201JSONResponseBodyAllowedProvidersGoogle         = apigen.CreateKey201JSONResponseBodyAllowedProvidersGoogle
-	CreateKey201JSONResponseBodyAllowedProvidersOpenai         = apigen.CreateKey201JSONResponseBodyAllowedProvidersOpenai
-	CreateKey201JSONResponseBodyAllowedProvidersOpenrouter     = apigen.CreateKey201JSONResponseBodyAllowedProvidersOpenrouter
-	CreateKey201JSONResponseBodyAllowedProvidersVertex         = apigen.CreateKey201JSONResponseBodyAllowedProvidersVertex
-	CreateKey201JSONResponseBodyAllowedProvidersXai            = apigen.CreateKey201JSONResponseBodyAllowedProvidersXai
-	CreateKey201JSONResponseBodyAllowedSandboxProvidersDaytona = apigen.CreateKey201JSONResponseBodyAllowedSandboxProvidersDaytona
-	CreateKey201JSONResponseBodyAllowedSandboxProvidersModal   = apigen.CreateKey201JSONResponseBodyAllowedSandboxProvidersModal
-	CreateKey201JSONResponseBodyLimitActionStopSandboxes       = apigen.CreateKey201JSONResponseBodyLimitActionStopSandboxes
-	CreateKey201JSONResponseBodyLimitResetDaily                = apigen.CreateKey201JSONResponseBodyLimitResetDaily
-	CreateKey201JSONResponseBodyLimitResetMonthly              = apigen.CreateKey201JSONResponseBodyLimitResetMonthly
-	CreateKey201JSONResponseBodyLimitResetWeekly               = apigen.CreateKey201JSONResponseBodyLimitResetWeekly
-	CreateKey201JSONResponseBodyScopesAdmin                    = apigen.CreateKey201JSONResponseBodyScopesAdmin
-	CreateKey201JSONResponseBodyScopesModels                   = apigen.CreateKey201JSONResponseBodyScopesModels
-	CreateKey201JSONResponseBodyScopesSandboxes                = apigen.CreateKey201JSONResponseBodyScopesSandboxes
-	Deleted                                                    = apigen.Deleted
-	Deleting                                                   = apigen.Deleting
-	ErrorErrorTypeAllProvidersFailed                           = apigen.ErrorErrorTypeAllProvidersFailed
-	ErrorErrorTypeConflict                                     = apigen.ErrorErrorTypeConflict
-	ErrorErrorTypeForbidden                                    = apigen.ErrorErrorTypeForbidden
-	ErrorErrorTypeInsufficientQuota                            = apigen.ErrorErrorTypeInsufficientQuota
-	ErrorErrorTypeInternal                                     = apigen.ErrorErrorTypeInternal
-	ErrorErrorTypeInvalidRequest                               = apigen.ErrorErrorTypeInvalidRequest
-	ErrorErrorTypeNoProviderKey                                = apigen.ErrorErrorTypeNoProviderKey
-	ErrorErrorTypeNotFound                                     = apigen.ErrorErrorTypeNotFound
-	ErrorErrorTypeProviderError                                = apigen.ErrorErrorTypeProviderError
-	ErrorErrorTypeRateLimited                                  = apigen.ErrorErrorTypeRateLimited
-	ErrorErrorTypeUnauthorized                                 = apigen.ErrorErrorTypeUnauthorized
-	ErrorErrorTypeUnavailable                                  = apigen.ErrorErrorTypeUnavailable
-	ExecFailureReasonProviderUnreachable                       = apigen.ExecFailureReasonProviderUnreachable
-	ExecFailureReasonSandboxLost                               = apigen.ExecFailureReasonSandboxLost
-	ExecFailureReasonStateLost                                 = apigen.ExecFailureReasonStateLost
-	ExecStatusExited                                           = apigen.ExecStatusExited
-	ExecStatusFailed                                           = apigen.ExecStatusFailed
-	ExecStatusKilled                                           = apigen.ExecStatusKilled
-	ExecStatusRunning                                          = apigen.ExecStatusRunning
-	ExecStatusTimedOut                                         = apigen.ExecStatusTimedOut
-	GetUsageParamsBucketDay                                    = apigen.GetUsageParamsBucketDay
-	GetUsageParamsBucketHour                                   = apigen.GetUsageParamsBucketHour
-	GetUsageParamsGroupByKey                                   = apigen.GetUsageParamsGroupByKey
-	GetUsageParamsGroupByModel                                 = apigen.GetUsageParamsGroupByModel
-	GetUsageParamsGroupByNone                                  = apigen.GetUsageParamsGroupByNone
-	GetUsageParamsGroupByProject                               = apigen.GetUsageParamsGroupByProject
-	GetUsageParamsGroupByProvider                              = apigen.GetUsageParamsGroupByProvider
-	HalfOpen                                                   = apigen.HalfOpen
-	ImageBuildProviderDaytona                                  = apigen.ImageBuildProviderDaytona
-	ImageBuildProviderModal                                    = apigen.ImageBuildProviderModal
-	ImageBuildStatusBuilding                                   = apigen.ImageBuildStatusBuilding
-	ImageBuildStatusFailed                                     = apigen.ImageBuildStatusFailed
-	ImageBuildStatusReady                                      = apigen.ImageBuildStatusReady
-	ImageCreateBuildOnDaytona                                  = apigen.ImageCreateBuildOnDaytona
-	ImageCreateBuildOnModal                                    = apigen.ImageCreateBuildOnModal
-	ImageVendorCopiesMayRemainDaytona                          = apigen.ImageVendorCopiesMayRemainDaytona
-	ImageVendorCopiesMayRemainModal                            = apigen.ImageVendorCopiesMayRemainModal
-	InviteLinkObjectInviteLink                                 = apigen.InviteLinkObjectInviteLink
-	InviteLinkRoleAdmin                                        = apigen.InviteLinkRoleAdmin
-	InviteLinkRoleMember                                       = apigen.InviteLinkRoleMember
-	InviteLinkRoleOwner                                        = apigen.InviteLinkRoleOwner
-	InviteLinkRoleViewer                                       = apigen.InviteLinkRoleViewer
-	KeyAllowedProvidersAnthropic                               = apigen.KeyAllowedProvidersAnthropic
-	KeyAllowedProvidersAzure                                   = apigen.KeyAllowedProvidersAzure
-	KeyAllowedProvidersBedrock                                 = apigen.KeyAllowedProvidersBedrock
-	KeyAllowedProvidersDeepseek                                = apigen.KeyAllowedProvidersDeepseek
-	KeyAllowedProvidersFireworks                               = apigen.KeyAllowedProvidersFireworks
-	KeyAllowedProvidersGoogle                                  = apigen.KeyAllowedProvidersGoogle
-	KeyAllowedProvidersOpenai                                  = apigen.KeyAllowedProvidersOpenai
-	KeyAllowedProvidersOpenrouter                              = apigen.KeyAllowedProvidersOpenrouter
-	KeyAllowedProvidersVertex                                  = apigen.KeyAllowedProvidersVertex
-	KeyAllowedProvidersXai                                     = apigen.KeyAllowedProvidersXai
-	KeyAllowedSandboxProvidersDaytona                          = apigen.KeyAllowedSandboxProvidersDaytona
-	KeyAllowedSandboxProvidersModal                            = apigen.KeyAllowedSandboxProvidersModal
-	KeyCreateAllowedProvidersAnthropic                         = apigen.KeyCreateAllowedProvidersAnthropic
-	KeyCreateAllowedProvidersAzure                             = apigen.KeyCreateAllowedProvidersAzure
-	KeyCreateAllowedProvidersBedrock                           = apigen.KeyCreateAllowedProvidersBedrock
-	KeyCreateAllowedProvidersDeepseek                          = apigen.KeyCreateAllowedProvidersDeepseek
-	KeyCreateAllowedProvidersFireworks                         = apigen.KeyCreateAllowedProvidersFireworks
-	KeyCreateAllowedProvidersGoogle                            = apigen.KeyCreateAllowedProvidersGoogle
-	KeyCreateAllowedProvidersOpenai                            = apigen.KeyCreateAllowedProvidersOpenai
-	KeyCreateAllowedProvidersOpenrouter                        = apigen.KeyCreateAllowedProvidersOpenrouter
-	KeyCreateAllowedProvidersVertex                            = apigen.KeyCreateAllowedProvidersVertex
-	KeyCreateAllowedProvidersXai                               = apigen.KeyCreateAllowedProvidersXai
-	KeyCreateAllowedSandboxProvidersDaytona                    = apigen.KeyCreateAllowedSandboxProvidersDaytona
-	KeyCreateAllowedSandboxProvidersModal                      = apigen.KeyCreateAllowedSandboxProvidersModal
-	KeyCreateLimitActionStopSandboxes                          = apigen.KeyCreateLimitActionStopSandboxes
-	KeyCreateLimitResetDaily                                   = apigen.KeyCreateLimitResetDaily
-	KeyCreateLimitResetMonthly                                 = apigen.KeyCreateLimitResetMonthly
-	KeyCreateLimitResetWeekly                                  = apigen.KeyCreateLimitResetWeekly
-	KeyCreateScopesAdmin                                       = apigen.KeyCreateScopesAdmin
-	KeyCreateScopesModels                                      = apigen.KeyCreateScopesModels
-	KeyCreateScopesSandboxes                                   = apigen.KeyCreateScopesSandboxes
-	KeyLimitActionStopSandboxes                                = apigen.KeyLimitActionStopSandboxes
-	KeyLimitResetDaily                                         = apigen.KeyLimitResetDaily
-	KeyLimitResetMonthly                                       = apigen.KeyLimitResetMonthly
-	KeyLimitResetWeekly                                        = apigen.KeyLimitResetWeekly
-	KeyScopesAdmin                                             = apigen.KeyScopesAdmin
-	KeyScopesModels                                            = apigen.KeyScopesModels
-	KeyScopesSandboxes                                         = apigen.KeyScopesSandboxes
-	KeyUpdateAllowedProvidersAnthropic                         = apigen.KeyUpdateAllowedProvidersAnthropic
-	KeyUpdateAllowedProvidersAzure                             = apigen.KeyUpdateAllowedProvidersAzure
-	KeyUpdateAllowedProvidersBedrock                           = apigen.KeyUpdateAllowedProvidersBedrock
-	KeyUpdateAllowedProvidersDeepseek                          = apigen.KeyUpdateAllowedProvidersDeepseek
-	KeyUpdateAllowedProvidersFireworks                         = apigen.KeyUpdateAllowedProvidersFireworks
-	KeyUpdateAllowedProvidersGoogle                            = apigen.KeyUpdateAllowedProvidersGoogle
-	KeyUpdateAllowedProvidersOpenai                            = apigen.KeyUpdateAllowedProvidersOpenai
-	KeyUpdateAllowedProvidersOpenrouter                        = apigen.KeyUpdateAllowedProvidersOpenrouter
-	KeyUpdateAllowedProvidersVertex                            = apigen.KeyUpdateAllowedProvidersVertex
-	KeyUpdateAllowedProvidersXai                               = apigen.KeyUpdateAllowedProvidersXai
-	KeyUpdateAllowedSandboxProvidersDaytona                    = apigen.KeyUpdateAllowedSandboxProvidersDaytona
-	KeyUpdateAllowedSandboxProvidersModal                      = apigen.KeyUpdateAllowedSandboxProvidersModal
-	KeyUpdateLimitActionStopSandboxes                          = apigen.KeyUpdateLimitActionStopSandboxes
-	KeyUpdateLimitResetDaily                                   = apigen.KeyUpdateLimitResetDaily
-	KeyUpdateLimitResetMonthly                                 = apigen.KeyUpdateLimitResetMonthly
-	KeyUpdateLimitResetWeekly                                  = apigen.KeyUpdateLimitResetWeekly
-	ListAuditLogs200JSONResponseBodyObjectList                 = apigen.ListAuditLogs200JSONResponseBodyObjectList
-	ListImages200JSONResponseBodyObjectList                    = apigen.ListImages200JSONResponseBodyObjectList
-	ListInvites200JSONResponseBodyObjectList                   = apigen.ListInvites200JSONResponseBodyObjectList
-	ListKeys200JSONResponseBodyObjectList                      = apigen.ListKeys200JSONResponseBodyObjectList
-	ListMembers200JSONResponseBodyObjectList                   = apigen.ListMembers200JSONResponseBodyObjectList
-	ListProjectMembers200JSONResponseBodyObjectList            = apigen.ListProjectMembers200JSONResponseBodyObjectList
-	ListProjects200JSONResponseBodyObjectList                  = apigen.ListProjects200JSONResponseBodyObjectList
-	ListProviderKeys200JSONResponseBodyObjectList              = apigen.ListProviderKeys200JSONResponseBodyObjectList
-	ListSandboxes200JSONResponseBodyObjectList                 = apigen.ListSandboxes200JSONResponseBodyObjectList
-	ListUsageRequests200JSONResponseBodyObjectList             = apigen.ListUsageRequests200JSONResponseBodyObjectList
-	ListUsageRequestsParamsStatusFailed                        = apigen.ListUsageRequestsParamsStatusFailed
-	ListUsageRequestsParamsStatusServed                        = apigen.ListUsageRequestsParamsStatusServed
-	MeObjectMe                                                 = apigen.MeObjectMe
-	Never                                                      = apigen.Never
-	NotStarted                                                 = apigen.NotStarted
-	Open                                                       = apigen.Open
-	Partial                                                    = apigen.Partial
-	PriceUnknown                                               = apigen.PriceUnknown
-	ProjectDefault                                             = apigen.ProjectDefault
-	ProjectSort                                                = apigen.ProjectSort
-	ProviderReported                                           = apigen.ProviderReported
-	ProviderSlugAnthropic                                      = apigen.ProviderSlugAnthropic
-	ProviderSlugAzure                                          = apigen.ProviderSlugAzure
-	ProviderSlugBedrock                                        = apigen.ProviderSlugBedrock
-	ProviderSlugDaytona                                        = apigen.ProviderSlugDaytona
-	ProviderSlugDeepseek                                       = apigen.ProviderSlugDeepseek
-	ProviderSlugFireworks                                      = apigen.ProviderSlugFireworks
-	ProviderSlugGoogle                                         = apigen.ProviderSlugGoogle
-	ProviderSlugModal                                          = apigen.ProviderSlugModal
-	ProviderSlugOpenai                                         = apigen.ProviderSlugOpenai
-	ProviderSlugOpenrouter                                     = apigen.ProviderSlugOpenrouter
-	ProviderSlugVertex                                         = apigen.ProviderSlugVertex
-	ProviderSlugXai                                            = apigen.ProviderSlugXai
-	Received                                                   = apigen.Received
-	Regional                                                   = apigen.Regional
-	RequestOnly                                                = apigen.RequestOnly
-	RequestOrder                                               = apigen.RequestOrder
-	RequestSort                                                = apigen.RequestSort
-	RetentionObjectRetention                                   = apigen.RetentionObjectRetention
-	RoleAdmin                                                  = apigen.RoleAdmin
-	RoleMember                                                 = apigen.RoleMember
-	RoleOwner                                                  = apigen.RoleOwner
-	RoleViewer                                                 = apigen.RoleViewer
-	RotateKey200JSONResponseBodyAllowedProvidersAnthropic      = apigen.RotateKey200JSONResponseBodyAllowedProvidersAnthropic
-	RotateKey200JSONResponseBodyAllowedProvidersAzure          = apigen.RotateKey200JSONResponseBodyAllowedProvidersAzure
-	RotateKey200JSONResponseBodyAllowedProvidersBedrock        = apigen.RotateKey200JSONResponseBodyAllowedProvidersBedrock
-	RotateKey200JSONResponseBodyAllowedProvidersDeepseek       = apigen.RotateKey200JSONResponseBodyAllowedProvidersDeepseek
-	RotateKey200JSONResponseBodyAllowedProvidersFireworks      = apigen.RotateKey200JSONResponseBodyAllowedProvidersFireworks
-	RotateKey200JSONResponseBodyAllowedProvidersGoogle         = apigen.RotateKey200JSONResponseBodyAllowedProvidersGoogle
-	RotateKey200JSONResponseBodyAllowedProvidersOpenai         = apigen.RotateKey200JSONResponseBodyAllowedProvidersOpenai
-	RotateKey200JSONResponseBodyAllowedProvidersOpenrouter     = apigen.RotateKey200JSONResponseBodyAllowedProvidersOpenrouter
-	RotateKey200JSONResponseBodyAllowedProvidersVertex         = apigen.RotateKey200JSONResponseBodyAllowedProvidersVertex
-	RotateKey200JSONResponseBodyAllowedProvidersXai            = apigen.RotateKey200JSONResponseBodyAllowedProvidersXai
-	RotateKey200JSONResponseBodyAllowedSandboxProvidersDaytona = apigen.RotateKey200JSONResponseBodyAllowedSandboxProvidersDaytona
-	RotateKey200JSONResponseBodyAllowedSandboxProvidersModal   = apigen.RotateKey200JSONResponseBodyAllowedSandboxProvidersModal
-	RotateKey200JSONResponseBodyLimitActionStopSandboxes       = apigen.RotateKey200JSONResponseBodyLimitActionStopSandboxes
-	RotateKey200JSONResponseBodyLimitResetDaily                = apigen.RotateKey200JSONResponseBodyLimitResetDaily
-	RotateKey200JSONResponseBodyLimitResetMonthly              = apigen.RotateKey200JSONResponseBodyLimitResetMonthly
-	RotateKey200JSONResponseBodyLimitResetWeekly               = apigen.RotateKey200JSONResponseBodyLimitResetWeekly
-	RotateKey200JSONResponseBodyScopesAdmin                    = apigen.RotateKey200JSONResponseBodyScopesAdmin
-	RotateKey200JSONResponseBodyScopesModels                   = apigen.RotateKey200JSONResponseBodyScopesModels
-	RotateKey200JSONResponseBodyScopesSandboxes                = apigen.RotateKey200JSONResponseBodyScopesSandboxes
-	Safe                                                       = apigen.Safe
-	SandboxCreating                                            = apigen.SandboxCreating
-	SandboxFailed                                              = apigen.SandboxFailed
-	SandboxFailureReasonAllProvidersFailed                     = apigen.SandboxFailureReasonAllProvidersFailed
-	SandboxFailureReasonBuildFailed                            = apigen.SandboxFailureReasonBuildFailed
-	SandboxFailureReasonImagePullFailed                        = apigen.SandboxFailureReasonImagePullFailed
-	SandboxFailureReasonInternal                               = apigen.SandboxFailureReasonInternal
-	SandboxFailureReasonProviderLost                           = apigen.SandboxFailureReasonProviderLost
-	SandboxFailureReasonTimeout                                = apigen.SandboxFailureReasonTimeout
-	SandboxProviderDaytona                                     = apigen.SandboxProviderDaytona
-	SandboxProviderFailed                                      = apigen.SandboxProviderFailed
-	SandboxProviderModal                                       = apigen.SandboxProviderModal
-	SandboxRouteCandidateProviderDaytona                       = apigen.SandboxRouteCandidateProviderDaytona
-	SandboxRouteCandidateProviderModal                         = apigen.SandboxRouteCandidateProviderModal
-	SandboxRouteExclusionProviderDaytona                       = apigen.SandboxRouteExclusionProviderDaytona
-	SandboxRouteExclusionProviderModal                         = apigen.SandboxRouteExclusionProviderModal
-	SandboxRouteObjectSandboxRoute                             = apigen.SandboxRouteObjectSandboxRoute
-	SandboxRouteSortLatency                                    = apigen.SandboxRouteSortLatency
-	SandboxRouteSortPrice                                      = apigen.SandboxRouteSortPrice
-	SandboxRoutingOnlyDaytona                                  = apigen.SandboxRoutingOnlyDaytona
-	SandboxRoutingOnlyModal                                    = apigen.SandboxRoutingOnlyModal
-	SandboxRoutingOrderDaytona                                 = apigen.SandboxRoutingOrderDaytona
-	SandboxRoutingOrderModal                                   = apigen.SandboxRoutingOrderModal
-	SandboxRoutingSortLatency                                  = apigen.SandboxRoutingSortLatency
-	SandboxRoutingSortPrice                                    = apigen.SandboxRoutingSortPrice
-	SandboxRunning                                             = apigen.SandboxRunning
-	SandboxStatusCreating                                      = apigen.SandboxStatusCreating
-	SandboxStatusFailed                                        = apigen.SandboxStatusFailed
-	SandboxStatusRunning                                       = apigen.SandboxStatusRunning
-	SandboxStatusTerminated                                    = apigen.SandboxStatusTerminated
-	SandboxStatusTerminating                                   = apigen.SandboxStatusTerminating
-	SandboxTerminated                                          = apigen.SandboxTerminated
-	Session                                                    = apigen.Session
-	SkippedProviderProviderDaytona                             = apigen.SkippedProviderProviderDaytona
-	SkippedProviderProviderModal                               = apigen.SkippedProviderProviderModal
-	System                                                     = apigen.System
-	USD                                                        = apigen.USD
-	Unknown                                                    = apigen.Unknown
-	Usage                                                      = apigen.Usage
-	UsageReportBucketDay                                       = apigen.UsageReportBucketDay
-	UsageReportBucketHour                                      = apigen.UsageReportBucketHour
-	UsageReportGroupByKey                                      = apigen.UsageReportGroupByKey
-	UsageReportGroupByModel                                    = apigen.UsageReportGroupByModel
-	UsageReportGroupByNone                                     = apigen.UsageReportGroupByNone
-	UsageReportGroupByProject                                  = apigen.UsageReportGroupByProject
-	UsageReportGroupByProvider                                 = apigen.UsageReportGroupByProvider
-	UsageRequestUsageStatusEstimated                           = apigen.UsageRequestUsageStatusEstimated
-	UsageRequestUsageStatusMeasured                            = apigen.UsageRequestUsageStatusMeasured
-	UsageRequestUsageStatusNone                                = apigen.UsageRequestUsageStatusNone
-	UsageRequestUsageStatusUnmeasured                          = apigen.UsageRequestUsageStatusUnmeasured
-	UserPreferencesObjectUserPreferences                       = apigen.UserPreferencesObjectUserPreferences
-)
