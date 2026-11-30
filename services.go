@@ -321,7 +321,7 @@ func (s *ProviderKeysService) List(ctx context.Context, opts ...RequestOption) (
 // Put stores the credential of a vendor, replacing any stored one
 // (putProviderKey). Meadow checks it with the vendor before it saves it.
 func (s *ProviderKeysService) Put(ctx context.Context, provider ProviderSlug, body ProviderKeyWrite, opts ...RequestOption) (*ProviderKey, error) {
-	if err := pathIDs("string(provider", string(provider)); err != nil {
+	if err := pathIDs("provider", string(provider)); err != nil {
 		return nil, err
 	}
 	var out ProviderKey
@@ -333,7 +333,7 @@ func (s *ProviderKeysService) Put(ctx context.Context, provider ProviderSlug, bo
 
 // Delete removes the stored credential of a vendor (deleteProviderKey).
 func (s *ProviderKeysService) Delete(ctx context.Context, provider ProviderSlug, opts ...RequestOption) error {
-	if err := pathIDs("string(provider", string(provider)); err != nil {
+	if err := pathIDs("provider", string(provider)); err != nil {
 		return err
 	}
 	return s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
@@ -348,7 +348,7 @@ func (s *ProviderKeysService) Delete(ctx context.Context, provider ProviderSlug,
 // A provider with no stored credential gets 404. Needs the admin scope, or an
 // owner or admin.
 func (s *ProviderKeysService) Verify(ctx context.Context, provider ProviderSlug, opts ...RequestOption) (*ProviderKey, error) {
-	if err := pathIDs("string(provider", string(provider)); err != nil {
+	if err := pathIDs("provider", string(provider)); err != nil {
 		return nil, err
 	}
 	var out ProviderKey
