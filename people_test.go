@@ -504,6 +504,9 @@ func TestAnEmptySessionTokenIsNoCredential(t *testing.T) {
 	if _, err := NewClient(WithSessionToken("")); !errors.Is(err, ErrNoAPIKey) {
 		t.Fatalf("WithSessionToken(\"\") fell back to MEADOW_API_KEY: %v", err)
 	}
+	if _, err := NewClient(WithAPIKey("mdw_test_0000000000000008"), WithSessionToken("")); !errors.Is(err, ErrNoAPIKey) {
+		t.Fatalf("WithSessionToken(\"\") fell back to WithAPIKey: %v", err)
+	}
 }
 
 func TestARawIdempotencyKeyHeaderIsTheCallersKey(t *testing.T) {

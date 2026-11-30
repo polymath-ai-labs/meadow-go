@@ -245,8 +245,9 @@ func NewClient(opts ...Option) (*Client, error) {
 			return nil, errors.New("meadow: pass WithAPIKey or WithSessionToken, not both")
 		case c.sessionToken != "":
 			c.credential, c.sessionToken, c.session = c.sessionToken, "", true
-		case !c.apiKeySet:
-			// WithSessionToken("") never falls back to MEADOW_API_KEY.
+		default:
+			// WithSessionToken("") is no credential. It never falls back to
+			// MEADOW_API_KEY or to a WithAPIKey key, as in Python and Node.
 			c.credential = ""
 		}
 	}
