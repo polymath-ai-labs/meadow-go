@@ -327,6 +327,64 @@ func TestPaginationStopsOnError(t *testing.T) {
 	}
 }
 
+func TestPagesAndHasNextPage(t *testing.T) {
+	f, c := newFakeAPI(t, reply(200, string(fixture(t, "sandboxes_page1.json"))), reply(200, string(fixture(t, "sandboxes_page2.json"))))
+	first, err := c.Sandboxes.List(context.Background(), &ListSandboxesParams{Limit: Ptr(2)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !first.HasNextPage() {
+		t.Fatal("the first page has no next page")
+	}
+	var sizes []int
+	var last *Page[*Sandbox]
+	for page, err := range first.Pages(context.Background()) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		sizes = append(sizes, len(page.Data))
+		last = page
+	}
+	if fmt.Sprint(sizes) != "[2 1]" || len(f.calls) != 2 {
+		t.Fatalf("page sizes %v after %d calls", sizes, len(f.calls))
+	}
+	if last.HasNextPage() {
+		t.Fatal("the last page has a next page")
+	}
+	if (&Page[int]{HasMore: true}).HasNextPage() {
+		t.Fatal("a page with no cursor has a next page")
+	}
+}
+
+func TestPagesStopsEarlyAndOnError(t *testing.T) {
+	f, c := newFakeAPI(t, reply(200, string(fixture(t, "sandboxes_page1.json"))), reply(400, errBody))
+	first, err := c.Sandboxes.List(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, err := range first.Pages(context.Background()) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		break
+	}
+	if len(f.calls) != 1 {
+		t.Fatalf("breaking after the first page sent %d calls", len(f.calls))
+	}
+	var yields int
+	var last error
+	for page, err := range first.Pages(context.Background()) {
+		yields++
+		last = err
+		if err != nil && page != nil {
+			t.Fatal("an error came with a page")
+		}
+	}
+	if yields != 2 || !IsBadRequest(last) {
+		t.Fatalf("%d yields, last %v", yields, last)
+	}
+}
+
 func TestExecStream(t *testing.T) {
 	_, c := newFakeAPI(t, reply(200, string(fixture(t, "exec_stream.txt")), "Content-Type", "text/event-stream"))
 	st, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("x")})

@@ -11,7 +11,8 @@ import (
 // Page is one page of a list. Data holds its items. When HasMore is true,
 // NextCursor is set and [Page.NextPage] fetches the page after it.
 //
-// To read every item, from this page on, range over [Page.All]:
+// To read every item, from this page on, range over [Page.All]; to read
+// page by page, range over [Page.Pages] or loop on [Page.HasNextPage]:
 //
 //	page, err := client.Sandboxes.List(ctx, nil)
 //	for sandbox, err := range page.All(ctx) { ... }
@@ -36,13 +37,46 @@ func (p Page[T]) Format(f fmt.State, _ rune) {
 	_, _ = fmt.Fprintf(f, "meadow.Page{Data: %v, HasMore: %t, NextCursor: %s}", p.Data, p.HasMore, cursor)
 }
 
+// HasNextPage reports whether a page follows this one, so that
+// [Page.NextPage] fetches it. It is has_next_page in the Python SDK and
+// hasNextPage in the Node SDK.
+func (p *Page[T]) HasNextPage() bool {
+	return p.HasMore && p.NextCursor != nil && *p.NextCursor != "" && p.fetch != nil
+}
+
 // NextPage fetches the page after this one. It returns nil and no error on
 // the last page.
 func (p *Page[T]) NextPage(ctx context.Context) (*Page[T], error) {
-	if !p.HasMore || p.NextCursor == nil || *p.NextCursor == "" || p.fetch == nil {
+	if !p.HasNextPage() {
 		return nil, nil
 	}
 	return p.fetch(ctx, *p.NextCursor)
+}
+
+// Pages yields this page and each page after it, fetching the next one when
+// the loop asks for it, as iter_pages does in the Python SDK. It stops at the
+// first error, which it yields with a nil page.
+//
+//	for page, err := range first.Pages(ctx) {
+//		if err != nil {
+//			return err
+//		}
+//		fmt.Println(len(page.Data))
+//	}
+func (p *Page[T]) Pages(ctx context.Context) iter.Seq2[*Page[T], error] {
+	return func(yield func(*Page[T], error) bool) {
+		for page := p; page != nil; {
+			if !yield(page, nil) {
+				return
+			}
+			next, err := page.NextPage(ctx)
+			if err != nil {
+				yield(nil, err)
+				return
+			}
+			page = next
+		}
+	}
 }
 
 // All yields every item on this page and on the pages after it, fetching each
