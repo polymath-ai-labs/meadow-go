@@ -2,7 +2,7 @@
 
 The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: sandboxes, images, projects, keys, provider keys, usage, budgets, the audit log, and the people of an account. It has a method for every operation of the API outside the model routes.
 
-Preview, version 0.1.0. No version is tagged yet. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai).
+Preview, version 0.1.0. No version is tagged yet. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go) once a version is tagged.
 
 Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, OpenAI Responses and Anthropic Messages formats, so keep the official OpenAI and Anthropic Go SDKs for those and pass your Meadow key (see [Model calls](#model-calls)).
 
@@ -302,7 +302,15 @@ if errors.As(err, &apiErr) && apiErr.Code == "sandbox_not_running" {
 
 A missing code leaves only the status (`409: sandbox is not running`), and a missing request id leaves out the parenthesis.
 
-`meadow.IsNotFound(err)`, `IsConflict`, `IsRateLimited`, `IsPermissionDenied`, `IsAuthentication`, `IsBadRequest`, `IsUnprocessable` and `IsInternalServer` test the status. No response at all is a `*meadow.ConnectionError`, and a call that ran past its deadline is a `*meadow.TimeoutError`. When your own context ends the call, the error is the context's error. The message of a connection or timeout error is fixed: "connection failed" when no connection opened, "connection reset" when it was lost, "closing the connection failed" for a failed `Close`, and "request timed out". It never includes the cause, which a custom transport or a proxy can fill with a header or a key. `errors.Is` and `errors.As` still reach the raw cause through `Unwrap` and the `Err` field: do not log `Err` where a credential must not appear.
+`meadow.IsNotFound(err)`, `IsConflict`, `IsRateLimited`, `IsPermissionDenied`, `IsAuthentication`, `IsBadRequest`, `IsUnprocessable` and `IsInternalServer` (any 5xx) test the status. No response at all is a `*meadow.ConnectionError`, and a call that ran past its deadline is a `*meadow.TimeoutError`. When your own context ends the call, the error is the context's error. The message of a connection or timeout error is fixed: "connection failed" when no connection opened, "connection reset" when it was lost, "closing the connection failed" for a failed `Close`, and "request timed out". It never includes the cause, which a custom transport or a proxy can fill with a header or a key. `errors.Is` and `errors.As` still reach the raw cause through `Unwrap` and the `Err` field: do not log `Err` where a credential must not appear.
+
+Test for these errors with `errors.Is`:
+
+| Error | Returned when |
+| --- | --- |
+| `meadow.ErrNoAPIKey` | `NewClient` finds no API key and no session token. |
+| `meadow.ErrInvalidParam` | An id or a port that a method puts in the URL is not valid. No request is sent. |
+| `meadow.ErrResponseTooLarge` | A response or a download is larger than the client allows. |
 
 Quote the request id when you report a problem: `RequestID` on an error, and `meadow.WithRequestID(&id)` for a call that succeeded.
 
@@ -338,7 +346,6 @@ The context ends any call sooner.
 - Streams are bounded. A line over 1 MiB or an event over 4 MiB ends an `ExecStream` with a `*meadow.StreamError` and closes the connection. An error answer is read up to 1 MiB. An `exit` event must carry an `exit_code` that is an integer from 0 to 255: anything else ends the stream with a `*meadow.StreamError`, because the command's outcome is unknown. `Close`, or cancelling the context, ends the request.
 - Responses are bounded. A JSON response is read up to 32 MiB, counted after decompression (`meadow.WithMaxResponseBytes`). `DownloadFile` streams the file to you without holding it in memory, and stops at 2 GiB (`meadow.WithMaxDownloadBytes`). Past either limit the call returns an error wrapping `meadow.ErrResponseTooLarge` and closes the connection. `WithMaxResponseBytes` takes 1 byte to 1 GiB and `WithMaxDownloadBytes` 1 byte to 1 TiB (`meadow.MaxResponseBytesLimit`, `meadow.MaxDownloadBytesLimit`); a value outside makes `NewClient` return an error. A call with no response body (such as `Keys.Revoke`) still reads the body within the limit, and a read that fails or runs past the deadline is returned as an error. A read that fails during a download is a `*meadow.ConnectionError` or `*meadow.TimeoutError`. A `Close` of a download or a stream that fails returns the error that stopped it, when there was one, and otherwise a `*meadow.ConnectionError`.
 - `Retry-After` must be a finite number of seconds that is not negative, or an HTTP date. A value above 60 seconds is returned as the error.
-- A base URL with a path, such as `https://gateway.example/meadow`, keeps it: calls go to `https://gateway.example/meadow/v1/...`.
 
 ## Supported Go versions
 
