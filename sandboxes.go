@@ -146,7 +146,8 @@ func (s *SandboxesService) Exec(ctx context.Context, sandboxID string, req ExecR
 
 // ExecBackground starts a command and returns at once (execInSandbox with
 // background). Read its output with [SandboxesService.GetExec]. The call
-// carries an Idempotency-Key, so the server can tell a repeat apart.
+// carries an Idempotency-Key, so the server can tell a repeat apart, and it
+// is still sent once on a 5xx or a lost connection.
 func (s *SandboxesService) ExecBackground(ctx context.Context, sandboxID string, req ExecRequest, opts ...RequestOption) (*Exec, error) {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
@@ -188,8 +189,8 @@ func (s *SandboxesService) KillExec(ctx context.Context, sandboxID, execID strin
 }
 
 // WriteStdin sends data to the stdin of a background command started with
-// Stdin set, and closes it when close is true (writeExecStdin). It is sent
-// once.
+// Stdin set, and closes stdin when closeStdin is true (writeExecStdin). It is
+// sent once.
 func (s *SandboxesService) WriteStdin(ctx context.Context, sandboxID, execID, data string, closeStdin bool, opts ...RequestOption) error {
 	if err := pathIDs("sandboxID", sandboxID, "execID", execID); err != nil {
 		return err
@@ -245,8 +246,8 @@ func (s *SandboxesService) UploadFile(ctx context.Context, sandboxID, path strin
 // returns an error and closes the connection. The client's timeout bounds
 // the wait for the answer and then each wait inside a Read, so a large file
 // takes as long as it keeps arriving and time between reads does not count;
-// a stall longer than the timeout returns a [*TimeoutError] from Read. Bound the whole download
-// with ctx.
+// a stall longer than the timeout returns a [*TimeoutError] from Read. Bound
+// the whole download with ctx.
 func (s *SandboxesService) DownloadFile(ctx context.Context, sandboxID, path string, opts ...RequestOption) (io.ReadCloser, error) {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err

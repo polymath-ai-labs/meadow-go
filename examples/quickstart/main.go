@@ -1,3 +1,5 @@
+// Command quickstart creates a sandbox, runs a command in it, copies a file
+// in and out, then deletes the sandbox.
 package main
 
 import (

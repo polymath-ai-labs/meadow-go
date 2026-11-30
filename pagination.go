@@ -16,7 +16,7 @@ import (
 //	page, err := client.Sandboxes.List(ctx, nil)
 //	for sandbox, err := range page.All(ctx) { ... }
 type Page[T any] struct {
-	// Data holds the items on this page, newest first.
+	// Data holds the items on this page, in the order the API sent them.
 	Data []T `json:"data"`
 	// HasMore is true when another page follows.
 	HasMore bool `json:"has_more"`

@@ -234,6 +234,8 @@ func (e Error) MarshalJSON() ([]byte, error) {
 	return json.Marshal(safe{e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.RequestID, safeAttempts(e.Attempts, nil)})
 }
 
+// Error returns the status, the code, the message and the request id, such
+// as "404 sandbox_not_found: no such sandbox (request_id: req_123)".
 func (e *Error) Error() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%d", e.StatusCode)
@@ -334,8 +336,8 @@ const (
 // ConnectionError is returned when no response arrived: the connection could
 // not be opened ("connection failed") or was lost ("connection reset"), or
 // closing a response failed. Error and fmt print that fixed message only.
-// Err is the raw cause, unsanitized: errors.Is and errors.As reach it through
-// Unwrap. Do not log Err where a credential must not appear.
+// Err is the raw cause, unsanitized: [errors.Is] and [errors.As] reach it
+// through Unwrap. Do not log Err where a credential must not appear.
 type ConnectionError struct {
 	Err error
 	msg string
@@ -361,6 +363,7 @@ func connectFailed(err error) bool {
 		errors.As(err, &authorityEr) || errors.As(err, &hostnameErr)
 }
 
+// Error returns the fixed message, never the cause.
 func (e *ConnectionError) Error() string {
 	if e.msg == "" {
 		return msgConnectionFailed
@@ -379,10 +382,11 @@ func (e ConnectionError) MarshalJSON() ([]byte, error) {
 	return json.Marshal(map[string]string{"type": "connection_error", "message": e.Error()})
 }
 
-// TimeoutError is returned when a try took longer than the client's timeout,
-// from the request to the last byte of the response. Error and fmt print
-// "meadow: request timed out" only. Err is the raw cause, unsanitized, as for
-// [ConnectionError].
+// TimeoutError is returned when a call runs past its deadline
+// ([WithTimeout], [WithRequestTimeout]), which covers every try and the read
+// of the last byte of the response, and when a Read of a download waits
+// longer than the timeout. Error and fmt print "meadow: request timed out"
+// only. Err is the raw cause, unsanitized, as for [ConnectionError].
 type TimeoutError struct {
 	Err error
 }
@@ -391,6 +395,7 @@ func newTimeoutError(err error) *TimeoutError {
 	return &TimeoutError{Err: err}
 }
 
+// Error returns "meadow: request timed out", never the cause.
 func (e *TimeoutError) Error() string { return msgTimedOut }
 
 // Unwrap returns the raw cause.
@@ -416,11 +421,12 @@ type StreamError struct {
 // Format prints what Error returns, whatever the verb.
 func (e StreamError) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, e.Error()) }
 
-// MarshalJSON writes the message and the sanitized server error, if any.
+// MarshalJSON writes what Error returns, never the raw body of the event.
 func (e StreamError) MarshalJSON() ([]byte, error) {
 	return json.Marshal(map[string]string{"type": "stream_error", "message": e.Error()})
 }
 
+// Error returns the sanitized error the server sent, or the message.
 func (e *StreamError) Error() string {
 	if e.Err != nil {
 		return "meadow: exec stream: " + e.Err.Error()
@@ -428,7 +434,8 @@ func (e *StreamError) Error() string {
 	return "meadow: exec stream: " + e.Message
 }
 
-// Unwrap returns the error the server sent, when it sent one.
+// Unwrap returns the error the server sent, when it sent one. It returns a
+// nil error, not a nil *Error, when there is none.
 func (e *StreamError) Unwrap() error {
 	if e.Err == nil {
 		return nil

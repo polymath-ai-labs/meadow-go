@@ -1,22 +1,3 @@
-// Package meadow is the Go SDK for the Meadow API: sandboxes, images,
-// projects, keys, provider keys, usage, budgets, the audit log, and the
-// people of an account.
-//
-// Model calls are not in this SDK. Meadow speaks the OpenAI and Anthropic
-// formats, so use the official OpenAI and Anthropic Go SDKs with Meadow's base
-// URL for those.
-//
-// A client reads MEADOW_API_KEY and MEADOW_BASE_URL from the environment:
-//
-//	client, err := meadow.NewClient()
-//
-// The types of the API objects, such as [SandboxObject] and [SandboxCreate],
-// are generated from the OpenAPI file in this module. Optional fields are
-// pointers: [Ptr] makes one from a value. An optional field that also takes
-// null is a [Nullable], which an update sends only when you set it.
-//
-// Every method takes [RequestOption] values for one call, such as
-// [WithIdempotencyKey] and [WithRequestID].
 package meadow
 
 import (
@@ -103,7 +84,7 @@ type Client struct {
 	optErr           error
 }
 
-// Option configures a [Client].
+// Option configures a [Client]. Pass Options to [NewClient].
 type Option func(*Client)
 
 // WithAPIKey sets the API key. It overrides MEADOW_API_KEY.
@@ -143,8 +124,8 @@ func WithDefaultHeader(name, value string) Option {
 // base URL receives your key: set it only to a host you trust.
 func WithBaseURL(url string) Option { return func(c *Client) { c.baseURL = url } }
 
-// WithAllowInsecureHTTP allows an http base URL on a host that is not a loopback
-// address. The key then travels in clear text.
+// WithAllowInsecureHTTP allows an http base URL on a host that is not a
+// loopback address. The key then travels in clear text.
 func WithAllowInsecureHTTP() Option { return func(c *Client) { c.insecure = true } }
 
 // WithHTTPClient sets the HTTP client. The client uses a copy of it whose
@@ -177,8 +158,9 @@ func WithMaxRetries(n int) Option {
 // deadline of the SDK's own, as the command's timeout ends it, and
 // [SandboxesService.DownloadFile] uses the timeout as the most time one Read
 // may wait, so a large file can take as long as it keeps arriving.
-// [WithRequestTimeout] changes it for one call. Cancel the context to end any
-// call sooner.
+// [WithRequestTimeout] changes it for one call. 0 or less turns the default
+// deadline off, so only the context ends a call that has no deadline of its
+// own. Cancel the context to end any call sooner.
 func WithTimeout(d time.Duration) Option { return func(c *Client) { c.timeout = d } }
 
 // WithMaxResponseBytes sets the largest JSON response the client reads,
