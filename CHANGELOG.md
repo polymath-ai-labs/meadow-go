@@ -4,19 +4,40 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-11-29
+## [0.1.0] - YYYY-MM-DD
 
 The first release. It is generated from the Meadow API spec at commit `37a4e22ec4a205ecbcf9cb8c561349a63d669217`.
 
 ### Added
 
-- A method for every operation of the Meadow API outside the model routes: sandboxes (with the route preview `Sandboxes.PreviewRoute`), commands, files, ports, SSH, images, build contexts, projects and their members, keys (with rotation), provider keys (with `Verify`), usage, pricing, retention, budgets, the audit log, members, invites, the signed-in person (`Me`) and access requests. A test fails when an operation of `openapi.yaml` has no method.
+- A method for every operation of the Meadow API outside the model routes. A test fails when an operation of `openapi.yaml` has no method. The method names are the same in the Go, Python and Node SDKs, in each language's casing:
+
+  | Field | Methods |
+  | --- | --- |
+  | `Sandboxes` | `Create`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `WaitRunning` |
+  | `Images` | `Create`, `Get`, `List`, `Delete`, `CreateBuildContext` |
+  | `Projects` | `Create`, `Get`, `List`, `Update`, `Delete`, `ListMembers`, `AddMember`, `RemoveMember` |
+  | `Keys` | `Create`, `Get`, `GetCurrent`, `List`, `Update`, `Rotate`, `Revoke` |
+  | `ProviderKeys` | `List`, `Set`, `Delete`, `Verify` |
+  | `Usage` | `Get`, `ListRequests`, `GetGeneration`, `GetPricing`, `GetRetention` |
+  | `Budgets` | `Get`, `Set`, `Delete`, `GetProject`, `SetProject`, `DeleteProject` |
+  | `AuditLogs` | `List` |
+  | `Members` | `List`, `Update`, `Remove` |
+  | `Invites` | `List`, `Create`, `Revoke`, `Accept`, `GetLink` |
+  | `Me` | `Get`, `GetPreferences`, `SetPreferences` |
+  | `AccessRequests` | `Create` |
+
+- `Usage.GetGeneration` reads one model call by Meadow's request id or the provider's answer id, in OpenRouter's generation shape.
 - `WithSessionToken` for the people operations, which need a signed-in person's session token. A client has one credential: an API key or a session token. `NewClient` trims spaces, tabs and line breaks from both ends of it, and refuses one with a line break or a NUL character inside. `Usage.GetPricing`, `Invites.GetLink` and `AccessRequests.Create` send no credential.
-- The same method names as the Python and Node SDKs, in Go's casing.
-- Types generated from the Meadow OpenAPI file with oapi-codegen. Optional fields are pointers. Optional fields of request types that also take null are `meadow.Nullable[T]` (`meadow.Null[T]()`, `meadow.NullableValue(v)`), so an update sends only what you set. Response types use plain pointers.
+- Types generated from the Meadow OpenAPI file with oapi-codegen:
+  - Optional fields are pointers. Optional fields of request types that also take null are `meadow.Nullable[T]` (`meadow.Null[T]()`, `meadow.NullableValue(v)`), so an update sends only what you set. Response types use plain pointers.
+  - Every enum value starts with its type's name, such as `meadow.ImageStatusActive` and `meadow.ErrorRetrySafe`.
+  - Numbers, such as costs and usage figures, are `float64`. A date is a `meadow.Date`, which embeds `time.Time`. An email is a `string`.
+  - A `oneOf` has accessors named after its forms: `Command` has `FromShellCommand` and `FromArgvCommand` (`meadow.Shell` and `meadow.Argv` build one), and `ModelRoutingSort` has `FromModelRoutingSortBy` and `FromModelRoutingSortOptions`.
+  - A project's routing is `meadow.ProjectRouting`, with `ProjectModelRouting` for model calls (including `Sort` and `MaxPrice`, whose caps are `json.Number`) and `SandboxRouting` for sandboxes.
 - Retries with backoff that follow `retry-after` and `x-should-retry`, an `Idempotency-Key` reused across the retries of a sandbox, image, key or project create and a background command (none is sent automatically on a session token, which the server refuses it on), and one deadline per call that covers every try and the read of the response.
 - Options for one call on every method: `WithIdempotencyKey`, `WithHeader`, `WithRequestTimeout`, `WithRequestMaxRetries` and `WithRequestID`. Client options: `WithAPIKey`, `WithSessionToken`, `WithBaseURL`, `WithAllowInsecureHTTP`, `WithHTTPClient`, `WithMaxRetries`, `WithTimeout`, `WithDefaultHeader`, `WithMaxResponseBytes` and `WithMaxDownloadBytes`.
-- `*meadow.Error` with the fields of Meadow's error envelope. `Message` is the server's message; `Error()` prints `404 sandbox_not_found: no such sandbox (request_id: req_123)`, the same text as the Python and Node SDKs.
+- `*meadow.Error` with the fields of Meadow's error envelope. `Message` is the server's message; `Error()` prints `404 sandbox_not_found: no such sandbox (request_id: req_123)`, the same text as the Python and Node SDKs. `IsNotFound`, `IsRateLimited` and the other `Is...` helpers test the status.
 - Cursor pages with `Page.All` and `Page.NextPage`. `Sandboxes.List` yields `*meadow.Sandbox` handles, as `Get` returns.
 - A `Sandbox` handle that `Close` deletes, `WaitRunning` with a 5 minute wait and a 1 second poll by default (`WaitRunningParams`), and `ExecStream` for output as it is written.
 - Safety: redirects are refused; the base URL must be https (or a loopback http host) and keeps its path; ids are checked before a request; JSON responses are read up to 32 MiB and downloads up to 2 GiB; exec streams are bounded; every value a public function returns prints no key or session token, and the fields that hold a secret print as `[redacted]`; error fields are sanitized of what the request sent and of credential shapes.

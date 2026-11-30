@@ -2,7 +2,7 @@
 
 The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: sandboxes, images, projects, keys, provider keys, usage, budgets, the audit log, and the people of an account. It has a method for every operation of the API outside the model routes.
 
-Preview, version 0.1.0. No version is tagged yet. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go) once a version is tagged.
+Preview, version 0.1.0. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
 
 Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, OpenAI Responses and Anthropic Messages formats, so keep the official OpenAI and Anthropic Go SDKs for those and pass your Meadow key (see [Model calls](#model-calls)).
 
@@ -11,10 +11,8 @@ Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, Open
 Needs Go 1.26 or newer.
 
 ```bash
-go get github.com/polymath-ai-labs/meadow-go
+go get github.com/polymath-ai-labs/meadow-go@v0.1.0
 ```
-
-Until the first release is out, no version is tagged, so this installs the newest commit on `main`; pin a commit with `go get github.com/polymath-ai-labs/meadow-go@<commit>` for a build you can repeat.
 
 ## Set your key
 
