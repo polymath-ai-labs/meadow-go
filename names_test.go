@@ -85,3 +85,52 @@ func TestGeneratedMethodNames(t *testing.T) {
 		}
 	}
 }
+
+// TestEveryPublicParamsTypeIsTaken checks that each Params type in
+// types.gen.go is a parameter of an exported function. A Params type no
+// method takes belongs in internalOnly in internal/genaliases.
+func TestEveryPublicParamsTypeIsTaken(t *testing.T) {
+	fset := token.NewFileSet()
+	taken := map[string]bool{}
+	files, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		name := f.Name()
+		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") || name == "types.gen.go" {
+			continue
+		}
+		file, err := parser.ParseFile(fset, name, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || !fn.Name.IsExported() {
+				continue
+			}
+			ast.Inspect(fn.Type, func(n ast.Node) bool {
+				if id, ok := n.(*ast.Ident); ok {
+					taken[id.Name] = true
+				}
+				return true
+			})
+		}
+	}
+	file, err := parser.ParseFile(fset, "types.gen.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			if s, ok := spec.(*ast.TypeSpec); ok && strings.HasSuffix(s.Name.Name, "Params") && !taken[s.Name.Name] {
+				t.Errorf("public %s is a parameter of no exported function", s.Name.Name)
+			}
+		}
+	}
+}

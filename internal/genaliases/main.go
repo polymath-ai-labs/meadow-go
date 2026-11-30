@@ -40,13 +40,29 @@ var (
 	unionMember = regexp.MustCompile(`[a-z][0-9]+$`)
 )
 
+// internalOnly holds the parameter types of operations whose method takes
+// each parameter as an argument or sets it itself, so no public signature
+// names them. names_test.go fails when a public Params type is in no
+// signature.
+var internalOnly = map[string]string{
+	"CreateKeyParams":     "Keys.Create sets the Idempotency-Key",
+	"RotateKeyParams":     "Keys.Rotate sets the Idempotency-Key",
+	"CreateProjectParams": "Projects.Create sets the Idempotency-Key",
+	"ExecInSandboxParams": "the Exec methods set the Idempotency-Key",
+	"UploadFileParams":    "UploadFile takes the path",
+	"DownloadFileParams":  "DownloadFile takes the path",
+}
+
 // hidden reports whether the public package leaves a generated type out:
 // the inline response schemas, the request body aliases (each is the same
 // type as a named schema, such as KeyCreate), the numbered union members,
-// and the named error responses, which are all the same type as Error
-// (ErrorBody here).
+// the named error responses, which are all the same type as Error
+// (ErrorBody here), and the types in internalOnly.
 func hidden(s *ast.TypeSpec) bool {
 	name := s.Name.Name
+	if _, ok := internalOnly[name]; ok {
+		return true
+	}
 	if responseBody.MatchString(name) || unionMember.MatchString(name) ||
 		strings.HasSuffix(name, "JSONRequestBody") || strings.HasSuffix(name, "JSONBody") {
 		return true

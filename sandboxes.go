@@ -142,7 +142,7 @@ func (s *SandboxesService) Exec(ctx context.Context, sandboxID string, req ExecR
 	}
 	req.Stream, req.Background = nil, nil
 	return callJSON[ExecResult](ctx, s.c, call{opts: opts, timeout: execTimeout(req), build: func(server string) (*http.Request, error) {
-		return apigen.NewExecInSandboxRequest(server, sandboxID, &ExecInSandboxParams{}, req)
+		return apigen.NewExecInSandboxRequest(server, sandboxID, &apigen.ExecInSandboxParams{}, req)
 	}})
 }
 
@@ -156,7 +156,7 @@ func (s *SandboxesService) ExecStream(ctx context.Context, sandboxID string, req
 	}
 	req.Stream, req.Background = Ptr(true), nil
 	resp, err := s.c.send(ctx, call{opts: opts, timeout: noTimeout, accept: "text/event-stream", build: func(server string) (*http.Request, error) { //nolint:bodyclose // the returned ExecStream owns the body and closes it
-		return apigen.NewExecInSandboxRequest(server, sandboxID, &ExecInSandboxParams{}, req)
+		return apigen.NewExecInSandboxRequest(server, sandboxID, &apigen.ExecInSandboxParams{}, req)
 	}})
 	if err != nil {
 		return nil, err
@@ -176,7 +176,7 @@ func (s *SandboxesService) ExecBackground(ctx context.Context, sandboxID string,
 		return nil, err
 	}
 	req.Stream, req.Background = nil, Ptr(true)
-	params := &ExecInSandboxParams{IdempotencyKey: s.c.idempotencyKey(nil, opts)}
+	params := &apigen.ExecInSandboxParams{IdempotencyKey: s.c.idempotencyKey(nil, opts)}
 	return callJSON[Exec](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewExecInSandboxRequest(server, sandboxID, params, req)
 	}})
@@ -259,7 +259,7 @@ func (s *SandboxesService) UploadFile(ctx context.Context, sandboxID, path strin
 		return err
 	}
 	return s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
-		return apigen.NewUploadFileRequestWithBody(server, sandboxID, &UploadFileParams{Path: path}, "application/octet-stream", bytes.NewReader(content))
+		return apigen.NewUploadFileRequestWithBody(server, sandboxID, &apigen.UploadFileParams{Path: path}, "application/octet-stream", bytes.NewReader(content))
 	}}, nil)
 }
 
@@ -276,7 +276,7 @@ func (s *SandboxesService) DownloadFile(ctx context.Context, sandboxID, path str
 		return nil, err
 	}
 	resp, err := s.c.send(ctx, call{opts: opts, safe: true, idle: true, accept: "application/octet-stream", build: func(server string) (*http.Request, error) { //nolint:bodyclose // the caller closes the returned reader
-		return apigen.NewDownloadFileRequest(server, sandboxID, &DownloadFileParams{Path: path})
+		return apigen.NewDownloadFileRequest(server, sandboxID, &apigen.DownloadFileParams{Path: path})
 	}})
 	if err != nil {
 		return nil, err

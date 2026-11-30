@@ -236,17 +236,8 @@ type BuildContext = apigen.BuildContext
 // CreateImageParams holds the query and header parameters of createImage.
 type CreateImageParams = apigen.CreateImageParams
 
-// CreateKeyParams holds the query and header parameters of createKey.
-type CreateKeyParams = apigen.CreateKeyParams
-
-// CreateProjectParams holds the query and header parameters of createProject.
-type CreateProjectParams = apigen.CreateProjectParams
-
 // CreateSandboxParams holds the query and header parameters of createSandbox.
 type CreateSandboxParams = apigen.CreateSandboxParams
-
-// DownloadFileParams holds the query and header parameters of downloadFile.
-type DownloadFileParams = apigen.DownloadFileParams
 
 // ErrorBody is the Meadow API schema Error.
 //
@@ -382,9 +373,6 @@ const (
 	ExecFailureReasonSandboxLost         ExecFailureReason = apigen.ExecFailureReasonSandboxLost
 	ExecFailureReasonStateLost           ExecFailureReason = apigen.ExecFailureReasonStateLost
 )
-
-// ExecInSandboxParams holds the query and header parameters of execInSandbox.
-type ExecInSandboxParams = apigen.ExecInSandboxParams
 
 // ExecRequest is a Meadow API schema.
 type ExecRequest = apigen.ExecRequest
@@ -1013,9 +1001,6 @@ const (
 	RoleViewer Role = apigen.RoleViewer
 )
 
-// RotateKeyParams holds the query and header parameters of rotateKey.
-type RotateKeyParams = apigen.RotateKeyParams
-
 // SSHAccess is a Meadow API schema.
 //
 // What an SSH client needs to log in to a sandbox. Treat it as a credential.
@@ -1304,9 +1289,6 @@ const (
 	SkippedProviderProviderDaytona SkippedProviderProvider = apigen.SkippedProviderProviderDaytona
 	SkippedProviderProviderModal   SkippedProviderProvider = apigen.SkippedProviderProviderModal
 )
-
-// UploadFileParams holds the query and header parameters of uploadFile.
-type UploadFileParams = apigen.UploadFileParams
 
 // UsageKeyTotals is a Meadow API schema.
 //
