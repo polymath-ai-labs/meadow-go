@@ -55,10 +55,16 @@ func (s *Sandbox) UploadFile(ctx context.Context, path string, content []byte, o
 	return s.service.UploadFile(ctx, s.ID, path, content, opts...)
 }
 
-// DownloadFile reads the file at path in the sandbox. The caller closes the
-// reader.
+// DownloadFile reads the file at path in the sandbox as a stream. The caller
+// closes the reader. See [SandboxesService.DownloadFile].
 func (s *Sandbox) DownloadFile(ctx context.Context, path string, opts ...RequestOption) (io.ReadCloser, error) {
 	return s.service.DownloadFile(ctx, s.ID, path, opts...)
+}
+
+// DownloadFileBytes reads the file at path in the sandbox into memory, up to
+// the client's download limit. See [SandboxesService.DownloadFileBytes].
+func (s *Sandbox) DownloadFileBytes(ctx context.Context, path string, opts ...RequestOption) ([]byte, error) {
+	return s.service.DownloadFileBytes(ctx, s.ID, path, opts...)
 }
 
 // Refresh reads the sandbox again and updates its fields.

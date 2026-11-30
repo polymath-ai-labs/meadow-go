@@ -174,6 +174,12 @@ func publicCalls() []publicCall {
 		{covers: []string{"Sandbox.DownloadFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return download(handle(c).DownloadFile(ctx, "/tmp/f"))
 		}},
+		{covers: []string{"SandboxesService.DownloadFileBytes"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.DownloadFileBytes(ctx, fmtID, "/tmp/f"))
+		}},
+		{covers: []string{"Sandbox.DownloadFileBytes"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).DownloadFileBytes(ctx, "/tmp/f"))
+		}},
 		{covers: []string{"Sandbox.Refresh"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
 			return withHandle(h, h.Refresh(ctx))
@@ -405,6 +411,7 @@ var resultSkips = map[string]string{
 	"WithRequestTimeout":      "returns a RequestOption",
 	"WithRequestMaxRetries":   "returns a RequestOption",
 	"WithRequestID":           "returns a RequestOption",
+	"WithArchive":             "returns a RequestOption",
 	"redirectGuard.RoundTrip": "inside the client's own http.Client; no caller receives it",
 }
 
@@ -449,6 +456,9 @@ func checkFormats(t *testing.T, name string, v any) {
 		checkOne(t, name+" by value", rv.Elem().Interface())
 	case reflect.Slice:
 		checkOne(t, name, v)
+		if rv.Type().Elem().Kind() == reflect.Uint8 {
+			return // file content, checked whole above
+		}
 		for i := 0; i < rv.Len(); i++ {
 			checkFormats(t, fmt.Sprintf("%s[%d]", name, i), rv.Index(i).Interface())
 		}

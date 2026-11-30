@@ -45,7 +45,10 @@ type call struct {
 	// idle makes the timeout bound the wait for the answer and then each wait
 	// inside a Read of the body, instead of the whole call. It is for a download, which can take longer
 	// than any fixed deadline while its bytes keep coming.
-	idle   bool
+	idle bool
+	// files marks UploadFile and DownloadFile, the calls that take
+	// WithArchive.
+	files  bool
 	build  func(server string) (*http.Request, error)
 	accept string
 	opts   []RequestOption
@@ -109,6 +112,9 @@ func (c *Client) send(ctx context.Context, cl call) (*http.Response, error) {
 	cfg := resolveOptions(cl.opts)
 	if cfg.err != nil {
 		return nil, cfg.err
+	}
+	if cfg.archive != "" && !cl.files {
+		return nil, errors.New("meadow: WithArchive is only for UploadFile and DownloadFile")
 	}
 	timeout, maxRetries := c.limits(cl, cfg)
 	dead := newDeadline(ctx, timeout)

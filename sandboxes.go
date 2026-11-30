@@ -253,20 +253,26 @@ func (s *SandboxesService) CreateSSHAccess(ctx context.Context, sandboxID string
 }
 
 // UploadFile writes content to path in the sandbox, replacing any file there
-// (uploadFile).
+// (uploadFile). With [WithArchive]("tar"), content is an uncompressed tar,
+// and the sandbox unpacks it into the directory at path, creating it. A body
+// that is not a valid tar returns a 400 and writes nothing.
 func (s *SandboxesService) UploadFile(ctx context.Context, sandboxID, path string, content []byte, opts ...RequestOption) error {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return err
 	}
-	return s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
-		return apigen.NewUploadFileRequestWithBody(server, sandboxID, &apigen.UploadFileParams{Path: path}, "application/octet-stream", bytes.NewReader(content))
+	params := &apigen.UploadFileParams{Path: path, Archive: archive(opts)}
+	return s.c.doJSON(ctx, call{opts: opts, safe: true, files: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewUploadFileRequestWithBody(server, sandboxID, params, "application/octet-stream", bytes.NewReader(content))
 	}}, nil)
 }
 
-// DownloadFile reads the file at path in the sandbox (downloadFile). It
-// streams: nothing is held in memory. The caller closes the reader. Reading
-// past the client's download limit (2 GiB by default, [WithMaxDownloadBytes])
-// returns an error and closes the connection. The client's timeout bounds
+// DownloadFile reads the file at path in the sandbox (downloadFile). With
+// [WithArchive]("tar"), it reads the directory at path as an uncompressed
+// tar; a directory without it returns a 400. It streams: nothing is held in
+// memory ([SandboxesService.DownloadFileBytes] reads it all instead). The
+// caller closes the reader. Reading past the client's download limit (2 GiB
+// by default, [WithMaxDownloadBytes]) returns an error and closes the
+// connection. The client's timeout bounds
 // the wait for the answer and then each wait inside a Read, so a large file
 // takes as long as it keeps arriving and time between reads does not count;
 // a stall longer than the timeout returns a [*TimeoutError] from Read. Bound
@@ -275,13 +281,38 @@ func (s *SandboxesService) DownloadFile(ctx context.Context, sandboxID, path str
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
-	resp, err := s.c.send(ctx, call{opts: opts, safe: true, idle: true, accept: "application/octet-stream", build: func(server string) (*http.Request, error) { //nolint:bodyclose // the caller closes the returned reader
-		return apigen.NewDownloadFileRequest(server, sandboxID, &apigen.DownloadFileParams{Path: path})
+	params := &apigen.DownloadFileParams{Path: path, Archive: archive(opts)}
+	resp, err := s.c.send(ctx, call{opts: opts, safe: true, idle: true, files: true, accept: "application/octet-stream", build: func(server string) (*http.Request, error) { //nolint:bodyclose // the caller closes the returned reader
+		return apigen.NewDownloadFileRequest(server, sandboxID, params)
 	}})
 	if err != nil {
 		return nil, err
 	}
 	return newLimitedBody(resp.Body, s.c.maxDownloadBytes, "download"), nil
+}
+
+// DownloadFileBytes reads the file at path in the sandbox into memory, as
+// the Python and Node SDKs' downloadFile does. It reads at most the client's
+// download limit (2 GiB by default, [WithMaxDownloadBytes]): a larger file
+// returns an error that wraps [ErrResponseTooLarge]. It takes the same
+// options as [SandboxesService.DownloadFile], [WithArchive] included. For a
+// large file, use DownloadFile and copy the stream where it goes.
+func (s *SandboxesService) DownloadFileBytes(ctx context.Context, sandboxID, path string, opts ...RequestOption) ([]byte, error) {
+	if err := pathIDs("sandboxID", sandboxID); err != nil {
+		return nil, err
+	}
+	body, err := s.DownloadFile(ctx, sandboxID, path, opts...)
+	if err != nil {
+		return nil, err
+	}
+	data, err := readBounded(body, s.c.maxDownloadBytes)
+	if closeErr := body.Close(); err == nil && closeErr != nil {
+		err = closeErr
+	}
+	if err != nil {
+		return nil, err
+	}
+	return data, nil
 }
 
 // WaitRunningParams sets how long [SandboxesService.WaitRunning] and
