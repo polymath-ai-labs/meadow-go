@@ -33,6 +33,28 @@ func (k CreatedKey) String() string { return fmt.Sprint(k) }
 // GoString prints the key with its secret as [redacted].
 func (k CreatedKey) GoString() string { return fmt.Sprint(k) }
 
+// RotatedKey is a key as [KeysService.Rotate] returns it: the key and its
+// new secret, which is shown once. It has the fields of [CreatedKey].
+type RotatedKey struct {
+	Key
+	// Secret is the new key itself, starting with mdw_. Store it now: it is
+	// not returned again.
+	Secret *string `json:"secret,omitempty"`
+}
+
+// Format prints the key with its secret as [redacted]. encoding/json still
+// writes the secret.
+func (k RotatedKey) Format(f fmt.State, _ rune) {
+	type plain RotatedKey
+	apigen.FormatRedacted(f, "meadow.RotatedKey", plain(k), "secret")
+}
+
+// String prints the key with its secret as [redacted].
+func (k RotatedKey) String() string { return fmt.Sprint(k) }
+
+// GoString prints the key with its secret as [redacted].
+func (k RotatedKey) GoString() string { return fmt.Sprint(k) }
+
 // Create mints a key (createKey). It is sent once on a 5xx or a lost
 // connection: list the keys before you mint again.
 func (s *KeysService) Create(ctx context.Context, body KeyCreate, opts ...RequestOption) (*CreatedKey, error) {
@@ -89,12 +111,12 @@ func (s *KeysService) Revoke(ctx context.Context, keyID string, opts ...RequestO
 // one from [WithIdempotencyKey], else a random one, and none on a client with
 // a session token. It is still sent once on a 5xx or a lost connection, as a
 // repeat would rotate again: read the key before you rotate again.
-func (s *KeysService) Rotate(ctx context.Context, keyID string, body KeyRotate, opts ...RequestOption) (*CreatedKey, error) {
+func (s *KeysService) Rotate(ctx context.Context, keyID string, body KeyRotate, opts ...RequestOption) (*RotatedKey, error) {
 	if err := pathIDs("keyID", keyID); err != nil {
 		return nil, err
 	}
 	params := &apigen.RotateKeyParams{IdempotencyKey: s.c.idempotencyKey(nil, opts)}
-	return callJSON[CreatedKey](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
+	return callJSON[RotatedKey](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewRotateKeyRequest(server, keyID, params, body)
 	}})
 }

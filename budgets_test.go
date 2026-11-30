@@ -94,6 +94,7 @@ func TestRotateKeyIsSentOnce(t *testing.T) {
 		reply(429, `{"error":{"type":"rate_limited","message":"slow down"}}`, "Retry-After", "0"),
 		reply(200, `{"id":"key_0000000000000000000000k1","project_id":"prj_0000000000000000000000p1","created_at":"2026-01-01T00:00:00Z","secret":"mdw_test_0000000000000005"}`),
 	)
+	var key *RotatedKey // the type the Python and Node SDKs name too
 	key, err := c.Keys.Rotate(context.Background(), "key_0000000000000000000000k1", KeyRotate{GracePeriodSeconds: Ptr(3600)})
 	if err != nil || *key.Secret != "mdw_test_0000000000000005" || len(f.calls) != 2 {
 		t.Fatalf("a 429 is retried: %v %+v after %d sends", err, key, len(f.calls))
