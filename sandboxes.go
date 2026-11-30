@@ -28,29 +28,21 @@ type SandboxesService struct{ c *Client }
 // connection. Read Status: a sandbox that failed to start is returned, not
 // an error.
 func (s *SandboxesService) Create(ctx context.Context, body SandboxCreate, params *CreateSandboxParams, opts ...RequestOption) (*Sandbox, error) {
-	p := CreateSandboxParams{}
+	var p CreateSandboxParams
 	if params != nil {
 		p = *params
 	}
 	p.IdempotencyKey = s.c.idempotencyKey(p.IdempotencyKey, opts)
-	timeout := time.Duration(0)
-	if p.Wait != nil && *p.Wait {
-		wait := defaultWaitTimeout
-		if p.WaitTimeoutSeconds != nil {
-			wait = *p.WaitTimeoutSeconds
-		}
-		timeout = time.Duration(wait)*time.Second + waitMargin
-	}
-	var out SandboxObject
+	timeout := waitTimeout(p.Wait, p.WaitTimeoutSeconds, defaultWaitTimeout)
 	// The Idempotency-Key makes a retry safe. On a session token there is
 	// none unless the caller set one, and then the create is sent once.
-	err := s.c.doJSON(ctx, call{opts: opts, safe: p.IdempotencyKey != nil, timeout: timeout, build: func(server string) (*http.Request, error) {
+	obj, err := callJSON[SandboxObject](ctx, s.c, call{opts: opts, safe: p.IdempotencyKey != nil, timeout: timeout, build: func(server string) (*http.Request, error) {
 		return apigen.NewCreateSandboxRequest(server, &p, body)
-	}}, &out)
+	}})
 	if err != nil {
 		return nil, err
 	}
-	return s.handle(out), nil
+	return s.handle(*obj), nil
 }
 
 // Get reads a sandbox (getSandbox).
@@ -58,14 +50,13 @@ func (s *SandboxesService) Get(ctx context.Context, sandboxID string, opts ...Re
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
-	var out SandboxObject
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+	obj, err := callJSON[SandboxObject](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewGetSandboxRequest(server, sandboxID)
-	}}, &out)
+	}})
 	if err != nil {
 		return nil, err
 	}
-	return s.handle(out), nil
+	return s.handle(*obj), nil
 }
 
 // List returns the first page of sandboxes, newest first (listSandboxes).
@@ -73,27 +64,29 @@ func (s *SandboxesService) Get(ctx context.Context, sandboxID string, opts ...Re
 // is each item of [Page.NextPage] and [Page.All]. Range over [Page.All] to
 // read every sandbox.
 func (s *SandboxesService) List(ctx context.Context, params *ListSandboxesParams, opts ...RequestOption) (*Page[*Sandbox], error) {
-	p := ListSandboxesParams{}
-	if params != nil {
-		p = *params
-	}
-	var raw Page[SandboxObject]
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
-		return apigen.NewListSandboxesRequest(server, &p)
-	}}, &raw)
+	raw, err := getPage[SandboxObject](ctx, s.c, params, opts, apigen.NewListSandboxesRequest,
+		func(p *ListSandboxesParams, cursor *string) { p.Cursor = cursor })
 	if err != nil {
 		return nil, err
 	}
+	return s.handles(raw), nil
+}
+
+// handles turns a page of sandbox objects into a page of [Sandbox] handles,
+// whose NextPage returns handles too.
+func (s *SandboxesService) handles(raw *Page[SandboxObject]) *Page[*Sandbox] {
 	page := &Page[*Sandbox]{Data: make([]*Sandbox, 0, len(raw.Data)), HasMore: raw.HasMore, NextCursor: raw.NextCursor}
 	for _, obj := range raw.Data {
 		page.Data = append(page.Data, s.handle(obj))
 	}
 	page.fetch = func(ctx context.Context, cursor string) (*Page[*Sandbox], error) {
-		next := p
-		next.Cursor = &cursor
-		return s.List(ctx, &next, opts...)
+		next, err := raw.fetch(ctx, cursor)
+		if err != nil {
+			return nil, err
+		}
+		return s.handles(next), nil
 	}
-	return page, nil
+	return page
 }
 
 // Route shows where a create with body would go now (routeSandbox): the
@@ -102,11 +95,9 @@ func (s *SandboxesService) List(ctx context.Context, params *ListSandboxesParams
 // that the create would refuse gets the same error here. It is safe to send
 // again, so a 5xx is retried.
 func (s *SandboxesService) Route(ctx context.Context, body SandboxCreate, opts ...RequestOption) (*SandboxRoute, error) {
-	var out SandboxRoute
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+	return callJSON[SandboxRoute](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewRouteSandboxRequest(server, body)
-	}}, &out)
-	return result(&out, err)
+	}})
 }
 
 // Update replaces the network rules of a running sandbox (updateSandbox).
@@ -115,14 +106,13 @@ func (s *SandboxesService) Update(ctx context.Context, sandboxID string, body Sa
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
-	var out SandboxObject
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+	obj, err := callJSON[SandboxObject](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewUpdateSandboxRequest(server, sandboxID, body)
-	}}, &out)
+	}})
 	if err != nil {
 		return nil, err
 	}
-	return s.handle(out), nil
+	return s.handle(*obj), nil
 }
 
 // Delete deletes a sandbox (deleteSandbox). It returns nil when the sandbox
@@ -132,18 +122,13 @@ func (s *SandboxesService) Delete(ctx context.Context, sandboxID string, opts ..
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
-	resp, err := s.c.send(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) { //nolint:bodyclose // readJSON closes the body
+	obj, err := callMaybeJSON[SandboxObject](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewDeleteSandboxRequest(server, sandboxID)
 	}})
-	if err != nil {
+	if err != nil || obj == nil {
 		return nil, err
 	}
-	var out SandboxObject
-	decoded, err := s.c.readJSON(resp, &out)
-	if err != nil || !decoded {
-		return nil, err
-	}
-	return s.handle(out), nil
+	return s.handle(*obj), nil
 }
 
 // Exec runs a command and waits for it to end (execInSandbox, foreground).
@@ -154,14 +139,9 @@ func (s *SandboxesService) Exec(ctx context.Context, sandboxID string, req ExecR
 		return nil, err
 	}
 	req.Stream, req.Background = nil, nil
-	var out ExecResult
-	err := s.c.doJSON(ctx, call{opts: opts, timeout: execTimeout(req), build: func(server string) (*http.Request, error) {
+	return callJSON[ExecResult](ctx, s.c, call{opts: opts, timeout: execTimeout(req), build: func(server string) (*http.Request, error) {
 		return apigen.NewExecInSandboxRequest(server, sandboxID, &ExecInSandboxParams{}, req)
-	}}, &out)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
+	}})
 }
 
 // ExecBackground starts a command and returns at once (execInSandbox with
@@ -173,14 +153,9 @@ func (s *SandboxesService) ExecBackground(ctx context.Context, sandboxID string,
 	}
 	req.Stream, req.Background = nil, Ptr(true)
 	params := &ExecInSandboxParams{IdempotencyKey: s.c.idempotencyKey(nil, opts)}
-	var out Exec
-	err := s.c.doJSON(ctx, call{opts: opts, build: func(server string) (*http.Request, error) {
+	return callJSON[Exec](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewExecInSandboxRequest(server, sandboxID, params, req)
-	}}, &out)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
+	}})
 }
 
 // GetExec reads a background command and its output from the given offsets
@@ -189,7 +164,7 @@ func (s *SandboxesService) GetExec(ctx context.Context, sandboxID, execID string
 	if err := pathIDs("sandboxID", sandboxID, "execID", execID); err != nil {
 		return nil, err
 	}
-	p := GetExecParams{}
+	var p GetExecParams
 	if params != nil {
 		p = *params
 	}
@@ -197,14 +172,9 @@ func (s *SandboxesService) GetExec(ctx context.Context, sandboxID, execID string
 	if p.WaitSeconds != nil {
 		timeout = time.Duration(*p.WaitSeconds)*time.Second + waitMargin
 	}
-	var out Exec
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, timeout: timeout, build: func(server string) (*http.Request, error) {
+	return callJSON[Exec](ctx, s.c, call{opts: opts, safe: true, timeout: timeout, build: func(server string) (*http.Request, error) {
 		return apigen.NewGetExecRequest(server, sandboxID, execID, &p)
-	}}, &out)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
+	}})
 }
 
 // KillExec kills a background command (killExec).
@@ -212,14 +182,9 @@ func (s *SandboxesService) KillExec(ctx context.Context, sandboxID, execID strin
 	if err := pathIDs("sandboxID", sandboxID, "execID", execID); err != nil {
 		return nil, err
 	}
-	var out Exec
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+	return callJSON[Exec](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewKillExecRequest(server, sandboxID, execID)
-	}}, &out)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
+	}})
 }
 
 // WriteStdin sends data to the stdin of a background command started with
@@ -247,14 +212,9 @@ func (s *SandboxesService) GetPort(ctx context.Context, sandboxID string, port i
 	if err := pathPort(port); err != nil {
 		return nil, err
 	}
-	var out PortAccess
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+	return callJSON[PortAccess](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewGetPortRequest(server, sandboxID, port)
-	}}, &out)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
+	}})
 }
 
 // CreateSSHAccess returns SSH access to a sandbox created with SSH set
@@ -263,14 +223,9 @@ func (s *SandboxesService) CreateSSHAccess(ctx context.Context, sandboxID string
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
-	var out SSHAccess
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+	return callJSON[SSHAccess](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewCreateSSHAccessRequest(server, sandboxID)
-	}}, &out)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
+	}})
 }
 
 // UploadFile writes content to path in the sandbox, replacing any file there
@@ -375,6 +330,21 @@ func (s *SandboxesService) handle(obj SandboxObject) *Sandbox {
 	return &Sandbox{SandboxObject: obj, service: s}
 }
 
+// waitTimeout is the deadline of a create that can wait for its result: the
+// wait, or defaultSeconds when seconds is nil, plus waitMargin. It is 0, the
+// client's timeout, when the create does not wait.
+func waitTimeout(wait *bool, seconds *int, defaultSeconds int) time.Duration {
+	if wait == nil || !*wait {
+		return 0
+	}
+	if seconds != nil {
+		defaultSeconds = *seconds
+	}
+	return time.Duration(defaultSeconds)*time.Second + waitMargin
+}
+
+// execTimeout is the deadline of a blocking command: its timeout, 60
+// seconds by default, plus waitMargin.
 func execTimeout(req ExecRequest) time.Duration {
 	secs := defaultExecTimeout
 	if req.TimeoutSeconds != nil {

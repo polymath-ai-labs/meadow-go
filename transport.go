@@ -107,17 +107,7 @@ func (c *Client) send(ctx context.Context, cl call) (*http.Response, error) {
 	if cfg.err != nil {
 		return nil, cfg.err
 	}
-	timeout := cl.timeout
-	if timeout == 0 {
-		timeout = c.timeout
-	}
-	if cfg.timeoutSet {
-		timeout = cfg.timeout
-	}
-	maxRetries := c.maxRetries
-	if cfg.maxRetriesSet {
-		maxRetries = cfg.maxRetries
-	}
+	timeout, maxRetries := c.limits(cl, cfg)
 	dead := newDeadline(ctx, timeout)
 	fail := func(err error) (*http.Response, error) {
 		dead.stop()
@@ -130,7 +120,7 @@ func (c *Client) send(ctx context.Context, cl call) (*http.Response, error) {
 		return nil, err
 	}
 	for attempt := 0; ; attempt++ {
-		resp, req, err := c.try(dead, ctx, cl, cfg)
+		resp, req, err := c.try(ctx, dead, cl, cfg)
 		canRetry := attempt < maxRetries
 		var buildErr *buildError
 		if errors.As(err, &buildErr) {
@@ -153,14 +143,7 @@ func (c *Client) send(ctx context.Context, cl call) (*http.Response, error) {
 			}
 		}
 		if resp.StatusCode < 300 {
-			// The body read stays under the call's deadline. A download
-			// restarts it after each read.
-			body := &cancelOnClose{ReadCloser: resp.Body, cancel: dead.stop, timedOut: func() bool { return dead.timedOut(ctx) }}
-			if cl.idle {
-				body.arm, body.pause = dead.arm, dead.pause
-				dead.pause()
-			}
-			resp.Body = body
+			resp.Body = underDeadline(ctx, dead, resp.Body, cl.idle)
 			return resp, nil
 		}
 		apiErr := newError(resp, c.secrets(c.sentValues(req)))
@@ -186,6 +169,37 @@ func (c *Client) send(ctx context.Context, cl call) (*http.Response, error) {
 	}
 }
 
+// limits are the deadline and the retry count of one call: the call's own
+// timeout or the client's, then the options of the call.
+func (c *Client) limits(cl call, cfg requestConfig) (time.Duration, int) {
+	timeout := cl.timeout
+	if timeout == 0 {
+		timeout = c.timeout
+	}
+	if cfg.timeoutSet {
+		timeout = cfg.timeout
+	}
+	maxRetries := c.maxRetries
+	if cfg.maxRetriesSet {
+		maxRetries = cfg.maxRetries
+	}
+	return timeout, maxRetries
+}
+
+// underDeadline keeps the read of a success body under the call's deadline.
+// An idle call, a download, restarts the deadline at each Read instead.
+func underDeadline(parent context.Context, dead *deadline, body io.ReadCloser, idle bool) io.ReadCloser {
+	b := &cancelOnClose{ReadCloser: body, cancel: dead.stop, timedOut: func() bool { return dead.timedOut(parent) }}
+	if idle {
+		b.arm, b.pause = dead.arm, dead.pause
+		dead.pause()
+	}
+	return b
+}
+
+// retriesStatus reports whether an error answer may be sent again: a 429
+// always, a 5xx when the call is safe, and a 503 that says the server is
+// restarting for any call.
 func retriesStatus(safe bool, e *Error) bool {
 	if e.StatusCode == http.StatusTooManyRequests {
 		return true
@@ -203,7 +217,7 @@ func retriesStatus(safe bool, e *Error) bool {
 
 // try sends one request under the call's deadline. It returns the request it
 // sent, so an error answer can hide what the request held.
-func (c *Client) try(dead *deadline, parent context.Context, cl call, cfg requestConfig) (*http.Response, *http.Request, error) {
+func (c *Client) try(parent context.Context, dead *deadline, cl call, cfg requestConfig) (*http.Response, *http.Request, error) {
 	req, err := cl.build(c.baseURL + "/")
 	if err != nil {
 		return nil, nil, &buildError{err: err}
@@ -340,6 +354,40 @@ func sleep(ctx context.Context, d time.Duration) error {
 	}
 }
 
+// callJSON sends cl and returns its JSON answer as a new T.
+func callJSON[T any](ctx context.Context, c *Client, cl call) (*T, error) {
+	var out T
+	if err := c.doJSON(ctx, cl, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// callMaybeJSON is callJSON for an operation that answers either JSON or 204
+// No Content. It returns nil and no error on a 204.
+func callMaybeJSON[T any](ctx context.Context, c *Client, cl call) (*T, error) {
+	resp, err := c.send(ctx, cl) //nolint:bodyclose // readJSON closes the body
+	if err != nil {
+		return nil, err
+	}
+	var out T
+	decoded, err := c.readJSON(resp, &out)
+	if err != nil || !decoded {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// callList sends cl and returns the items of the {"data": [...]} list it
+// answers, for a list that has no pages.
+func callList[T any](ctx context.Context, c *Client, cl call) ([]T, error) {
+	var out listEnvelope[T]
+	err := c.doJSON(ctx, cl, &out)
+	return out.Data, err
+}
+
+// doJSON sends cl and decodes its JSON answer into out. A nil out reads and
+// drops the body.
 func (c *Client) doJSON(ctx context.Context, cl call, out any) error {
 	resp, err := c.send(ctx, cl) //nolint:bodyclose // readJSON closes the body
 	if err != nil {

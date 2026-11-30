@@ -615,6 +615,9 @@ func (s *scanner) idRules(key string, fn *ast.FuncDecl, add func(ast.Node, strin
 			if id, ok := call.Fun.(*ast.Ident); ok && (id.Name == "pathIDs" || id.Name == "pathPort") {
 				add(call, "id check", key+" calls "+id.Name+" without returning its error first")
 			}
+			if id := genericFunc(call.Fun); id != nil && sendHelpers[id.Name] {
+				sent = true
+			}
 			if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
 				x, _ := sel.X.(*ast.Ident)
 				if sel.Sel.Name == "send" || sel.Sel.Name == "doJSON" || sel.Sel.Name == "Do" || (x != nil && x.Name == "apigen") {
@@ -629,6 +632,24 @@ func (s *scanner) idRules(key string, fn *ast.FuncDecl, add func(ast.Node, strin
 			add(fn, "id check", key+" puts "+name+" in a path without pathIDs or pathPort")
 		}
 	}
+}
+
+// sendHelpers are the generic helpers that send a request, as doJSON does.
+var sendHelpers = map[string]bool{"callJSON": true, "callMaybeJSON": true, "callList": true, "getPage": true}
+
+// genericFunc is the function an instantiated generic call names, such as
+// callJSON in callJSON[Image](...), or nil.
+func genericFunc(fun ast.Expr) *ast.Ident {
+	switch v := fun.(type) {
+	case *ast.IndexExpr:
+		fun = v.X
+	case *ast.IndexListExpr:
+		fun = v.X
+	default:
+		return nil
+	}
+	id, _ := fun.(*ast.Ident)
+	return id
 }
 
 // idCheck matches `if err := pathIDs(...); err != nil { return ..., err }`
@@ -737,6 +758,7 @@ var plantedCases = []struct {
 	{"id check", "planted.go", plantedService("err := s.c.doJSON(ctx, call{}, nil)\n\tif err := pathIDs(\"thingID\", thingID); err != nil {\n\t\treturn err\n\t}\n\treturn err")},
 	{"id check", "planted.go", plantedService("if err := pathIDs(\"thingID\", thingID); err != nil {\n\t\t_ = err\n\t}\n\treturn s.c.doJSON(ctx, call{}, nil)")},
 	{"id check", "planted.go", plantedService("return s.c.doJSON(ctx, call{}, nil)")},
+	{"id check", "planted.go", plantedService("_, err := callJSON[Image](ctx, s.c, call{})\n\tif err := pathIDs(\"thingID\", thingID); err != nil {\n\t\treturn err\n\t}\n\treturn err")},
 }
 
 func plantedService(body string) string {
