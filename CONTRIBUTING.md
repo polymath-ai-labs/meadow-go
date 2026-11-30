@@ -52,10 +52,10 @@ make test            # or: scripts/test
 
 It runs `gofmt`, `go vet`, golangci-lint v2.15.0 and `go test -race`. golangci-lint's `godoclint` needs a doc comment on every exported name that starts with the name, with lines of at most 77 characters. CI runs the same on Go 1.26.0, the lowest version `go.mod` declares, and on Go 1.27.
 
-Unit tests never call a live Meadow, even with `MEADOW_API_KEY` set. The live test runs the README Quickstart against a real Meadow, only with the `contract` build tag and `MEADOW_CONTRACT_TEST=1`, and deletes its sandbox on every path, a failure included. It costs a few cents of the vendor's time:
+Unit tests never call a live Meadow, even with `MEADOW_API_KEY` set. The live contract tests in `contract_test.go` run the README Quickstart (`TestQuickstart`) and every operation (`TestLiveSandbox`, `TestLiveAccount`) against a real Meadow. They run only with the `contract` build tag and `MEADOW_CONTRACT_TEST=1`, and delete what they make on every path, a failure included. The key needs the `admin` and `sandboxes` scopes, and its account a sandbox vendor key. They cost a few cents of the vendor's time:
 
 ```bash
-MEADOW_CONTRACT_TEST=1 MEADOW_API_KEY=mdw_... go test -tags contract -run TestQuickstart -v .
+MEADOW_CONTRACT_TEST=1 MEADOW_API_KEY=mdw_... go test -tags contract -run 'TestQuickstart|TestLive' -v .
 ```
 
 The README Quickstart must stay the same as `examples/quickstart/main.go`. `readme_test.go` checks it.
