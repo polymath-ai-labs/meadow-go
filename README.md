@@ -320,7 +320,7 @@ Every method takes `meadow.RequestOption` values after its own arguments:
 | `WithRequestTimeout(d)` | Replaces the call's deadline. 0 or less leaves only the context. |
 | `WithRequestMaxRetries(n)` | Replaces `WithMaxRetries` for the call. Below 0, the call returns an error before any request. |
 | `WithRequestID(&id)` | Stores the `x-request-id` of the call's last response, on a success or an error. |
-| `WithArchive(format)` | `UploadFile` and `DownloadFile` only: move a directory as an archive (`"tar"`). See [Files](#files). |
+| `WithArchive(format)` | `UploadFile`, `DownloadFile` and `DownloadFileBytes` only: move a directory as an archive (`"tar"`). See [Files](#files). |
 
 ```go
 var requestID string

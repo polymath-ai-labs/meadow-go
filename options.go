@@ -98,9 +98,10 @@ func WithRequestID(dst *string) RequestOption {
 }
 
 // WithArchive sends or receives a directory as an archive, for
-// [SandboxesService.UploadFile] and [SandboxesService.DownloadFile] and the
-// same methods of [Sandbox]. The API takes "tar": an uncompressed tar whose
-// entries are relative to the path, with no top-level folder.
+// [SandboxesService.UploadFile], [SandboxesService.DownloadFile],
+// [SandboxesService.DownloadFileBytes] and the same methods of [Sandbox].
+// The API takes "tar": an uncompressed tar whose entries are relative to the
+// path, with no top-level folder.
 //
 //	err := client.Sandboxes.UploadFile(ctx, id, "/work", tarBytes, meadow.WithArchive("tar"))
 //
