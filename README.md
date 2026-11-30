@@ -223,7 +223,18 @@ for sandbox, err := range page.All(ctx) {
 }
 ```
 
-`page.Data`, `page.HasMore`, `page.NextCursor` and `page.NextPage(ctx)` read one page at a time. Each sandbox of a page is a `*meadow.Sandbox` handle, as `Get` returns, so `sandbox.Exec` and `sandbox.Delete` work on it. Projects, provider keys, members, invites and project members come in one list and return a slice.
+To read page by page, range over `page.Pages(ctx)`, which yields this page and each one after it, or loop on `page.HasNextPage()` and `page.NextPage(ctx)`. They match `iter_pages` and `has_next_page` in Python and `hasNextPage` and `getNextPage` in Node:
+
+```go
+for page, err := range first.Pages(ctx) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(len(page.Data), "on this page")
+}
+```
+
+`page.Data`, `page.HasMore` and `page.NextCursor` hold one page. Each sandbox of a page is a `*meadow.Sandbox` handle, as `Get` returns, so `sandbox.Exec` and `sandbox.Delete` work on it. Projects, provider keys, members, invites and project members come in one list and return a slice.
 
 ### People and sign-in
 

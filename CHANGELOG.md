@@ -10,6 +10,7 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 - `meadow.WithArchive("tar")` for `UploadFile`, `DownloadFile` and `DownloadFileBytes`: upload a directory as a tar, which the sandbox unpacks, or download one as a tar, as `archive="tar"` does in the Python and Node SDKs. Any other method returns an error when it is set.
 - `DownloadFileBytes` on `Sandboxes` and on a `Sandbox` reads a file into memory, up to the client's download limit, as `download_file` and `downloadFile` do in Python and Node. `DownloadFile` still streams.
+- `Page.HasNextPage()` and `Page.Pages(ctx)`, an iterator over this page and each one after it, as `has_next_page` and `iter_pages` do in the Python SDK.
 
 ### Changed
 

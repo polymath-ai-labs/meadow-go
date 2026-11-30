@@ -343,7 +343,7 @@ func publicCalls() []publicCall {
 		{covers: []string{"AccessRequestsService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.AccessRequests.Create(ctx, AccessRequestCreate{}))
 		}},
-		{covers: []string{"Page.NextPage", "Page.All"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Page.NextPage", "Page.All", "Page.Pages"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			page := &Page[*Sandbox]{Data: []*Sandbox{c.Sandboxes.handle(SandboxObject{ID: fmtID})}, HasMore: true, NextCursor: Ptr("cur_0000"),
 				fetch: func(ctx context.Context, cursor string) (*Page[*Sandbox], error) {
 					return c.Sandboxes.List(ctx, &ListSandboxesParams{Cursor: &cursor})
@@ -354,6 +354,14 @@ func publicCalls() []publicCall {
 				vals = append(vals, item)
 				if itemErr != nil {
 					err = itemErr
+				}
+			}
+			for p, pageErr := range page.Pages(ctx) {
+				if p != nil {
+					vals = append(vals, p)
+				}
+				if pageErr != nil {
+					err = pageErr
 				}
 			}
 			return vals, err
@@ -412,6 +420,7 @@ var resultSkips = map[string]string{
 	"WithRequestMaxRetries":   "returns a RequestOption",
 	"WithRequestID":           "returns a RequestOption",
 	"WithArchive":             "returns a RequestOption",
+	"Page.HasNextPage":        "returns a bool",
 	"redirectGuard.RoundTrip": "inside the client's own http.Client; no caller receives it",
 }
 
