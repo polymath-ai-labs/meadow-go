@@ -4,7 +4,7 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
-## [0.2.0] - YYYY-MM-DD
+## [0.2.0] - 2026-11-30
 
 Generated from the Meadow API spec at commit `f136951d787c7032b918db0ca98716c9fdd64c11`.
 
