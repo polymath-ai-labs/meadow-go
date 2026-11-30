@@ -5,9 +5,12 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // generatedName matches the parts of a generated name that say how it was
@@ -133,4 +136,66 @@ func TestEveryPublicParamsTypeIsTaken(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestOverlayBranchesMatchTheSpec checks the schemas that
+// internal/apigen/overlay.yaml repeats as components against openapi.yaml,
+// so a new enum value, branch or field in the spec fails here until the
+// overlay has it too.
+func TestOverlayBranchesMatchTheSpec(t *testing.T) {
+	data, err := os.ReadFile("openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec struct {
+		Components struct {
+			Schemas map[string]struct {
+				Properties map[string]overlaySchema `yaml:"properties"`
+			} `yaml:"schemas"`
+		} `yaml:"components"`
+	}
+	if err := yaml.Unmarshal(data, &spec); err != nil {
+		t.Fatal(err)
+	}
+	branches := func(schema, prop string) []overlaySchema {
+		return spec.Components.Schemas[schema].Properties[prop].OneOf
+	}
+	command := branches("ExecRequest", "command")
+	if len(command) != 2 || command[0].Type != "string" || command[1].Type != "array" || command[1].Items.Type != "string" {
+		t.Errorf("ExecRequest.command is no longer a string or an array of strings: %+v", command)
+	}
+	models := spec.Components.Schemas["ProjectWrite"].Properties["routing"].Properties["models"].AllOf
+	if len(models) != 2 || models[0].Ref != "#/components/schemas/ModelRouting" || len(models[1].Properties) != 1 ||
+		models[1].Properties["per_model"].Type != "object" {
+		t.Errorf("ProjectWrite.routing.models is no longer ModelRouting and per_model: %+v", models)
+	}
+	sort := branches("ModelRouting", "sort")
+	if len(sort) != 2 || sort[0].Type != "string" || sort[1].Type != "object" || len(sort[1].Properties) != 2 {
+		t.Fatalf("ModelRouting.sort is no longer a key or a {by, partition} object: %+v", sort)
+	}
+	by := []string{string(ModelRoutingSortByPrice), string(ModelRoutingSortByThroughput),
+		string(ModelRoutingSortByLatency), string(ModelRoutingSortByExacto)}
+	partition := []string{string(ModelRoutingSortPartitionModel), string(ModelRoutingSortPartitionNone)}
+	for _, tc := range []struct {
+		where     string
+		spec, got []string
+	}{
+		{"sort", sort[0].Enum, by},
+		{"sort.by", sort[1].Properties["by"].Enum, by},
+		{"sort.partition", sort[1].Properties["partition"].Enum, partition},
+	} {
+		if !reflect.DeepEqual(tc.spec, tc.got) {
+			t.Errorf("ModelRouting.%s: openapi.yaml has %v, the overlay %v", tc.where, tc.spec, tc.got)
+		}
+	}
+}
+
+type overlaySchema struct {
+	Ref        string                   `yaml:"$ref"`
+	AllOf      []overlaySchema          `yaml:"allOf"`
+	Type       any                      `yaml:"type"` // a name, or a list of names
+	Enum       []string                 `yaml:"enum"`
+	Items      *overlaySchema           `yaml:"items"`
+	OneOf      []overlaySchema          `yaml:"oneOf"`
+	Properties map[string]overlaySchema `yaml:"properties"`
 }

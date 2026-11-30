@@ -434,6 +434,36 @@ func (e ExecStatus) Valid() bool {
 	}
 }
 
+// Defines values for GenerationAPIType.
+const (
+	GenerationAPITypeCompletions GenerationAPIType = "completions"
+)
+
+// Valid indicates whether the value is a known member of the GenerationAPIType enum.
+func (e GenerationAPIType) Valid() bool {
+	switch e {
+	case GenerationAPITypeCompletions:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GenerationDataRegion.
+const (
+	GenerationDataRegionGlobal GenerationDataRegion = "global"
+)
+
+// Valid indicates whether the value is a known member of the GenerationDataRegion enum.
+func (e GenerationDataRegion) Valid() bool {
+	switch e {
+	case GenerationDataRegionGlobal:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImageStatus.
 const (
 	ImageStatusActive   ImageStatus = "active"
@@ -908,6 +938,48 @@ const (
 func (e MeObject) Valid() bool {
 	switch e {
 	case MeObjectMe:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelRoutingSortBy.
+const (
+	ModelRoutingSortByExacto     ModelRoutingSortBy = "exacto"
+	ModelRoutingSortByLatency    ModelRoutingSortBy = "latency"
+	ModelRoutingSortByPrice      ModelRoutingSortBy = "price"
+	ModelRoutingSortByThroughput ModelRoutingSortBy = "throughput"
+)
+
+// Valid indicates whether the value is a known member of the ModelRoutingSortBy enum.
+func (e ModelRoutingSortBy) Valid() bool {
+	switch e {
+	case ModelRoutingSortByExacto:
+		return true
+	case ModelRoutingSortByLatency:
+		return true
+	case ModelRoutingSortByPrice:
+		return true
+	case ModelRoutingSortByThroughput:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelRoutingSortPartition.
+const (
+	ModelRoutingSortPartitionModel ModelRoutingSortPartition = "model"
+	ModelRoutingSortPartitionNone  ModelRoutingSortPartition = "none"
+)
+
+// Valid indicates whether the value is a known member of the ModelRoutingSortPartition enum.
+func (e ModelRoutingSortPartition) Valid() bool {
+	switch e {
+	case ModelRoutingSortPartitionModel:
+		return true
+	case ModelRoutingSortPartitionNone:
 		return true
 	default:
 		return false
@@ -2077,7 +2149,7 @@ type AuditLog struct {
 	// Object Always `audit_log`.
 	Object AuditLogObject `json:"object"`
 
-	// ProjectID The project the change is about. Null for a change to the account
+	// ProjectID The project the change is about. Null for a change to the account, such as a provider key or the account budget.
 	ProjectID *string `json:"project_id"`
 
 	// RequestID The `x-request-id` of the request that made the change. Null when `actor.type` is `system`.
@@ -2092,7 +2164,7 @@ type AuditLog struct {
 	// | --- | --- |
 	// | `api_key.created` | A key was minted. |
 	// | `api_key.updated` | A key's name, limits, `limit_action` or `disabled` changed. |
-	// | `api_key.deleted` | A key was revoked, with every key minted from it. When a person's removal, lower role or lost project access revoked it, `details` holds `reason` (`member.removed`, `member.updated`, `access.revoked`, `project_member.removed` or `project.updated`) and the `user_id` of the person who minted it. |
+	// | `api_key.deleted` | A key was revoked, with every key minted from it. When a person's removal, lower role or lost project access revoked it, or its project was deleted, `details` holds `reason` (`member.removed`, `member.updated`, `access.revoked`, `project_member.removed`, `project.updated` or `project.deleted`) and the `user_id` of the person who minted it. |
 	// | `api_key.rotated` | A key's secret was replaced. `details` holds `grace_period_seconds` when the request sent it. Never a secret. |
 	// | `project.created` | A project was created. |
 	// | `project.updated` | A project's name, routing, webhook address or `restricted` changed, or its webhook secret was rotated. |
@@ -2148,11 +2220,13 @@ type Budget struct {
 
 	// HardLimit False, the default: the budget only alerts and never refuses a call. True
 	// makes `limit_usd` a ceiling for the window. The dollars counted are model
-	// spend as it happens, at list price, and sandbox spend once the vendor has
-	// reported it after the sandbox ended (Daytona; Modal reports none). Once
-	// they reach it, model calls and sandbox creates in its scope are refused
-	// with 402 `budget_exceeded`, and a call whose reserved estimate does not fit
-	// what is left is refused the same way. A key in the scope of a hard budget is
+	// spend as it happens, at list price, and sandbox spend: a sandbox create
+	// holds the most the sandbox can cost, and when it ends it is charged the
+	// provider's figure, or its list rate times the seconds it ran until the
+	// provider reports one. Once they reach it, model calls and sandbox creates
+	// in its scope are refused with 402 `budget_exceeded`, and a call or a
+	// sandbox whose held estimate does not fit what is left is refused the same
+	// way. A key in the scope of a hard budget is
 	// held to the rules of a key with a dollar `limit`: a model call must send an
 	// output cap, and a route that includes a provider with no price is refused
 	// with 403 `key_spend_price_unknown`.
@@ -2186,7 +2260,7 @@ type Budget struct {
 	// Object Always `budget`.
 	Object BudgetObject `json:"object"`
 
-	// ProjectID The project
+	// ProjectID The project, for a project budget. Null for the account budget.
 	ProjectID *string `json:"project_id,omitempty"`
 
 	// RemainingUsd `limit_usd` minus `spend_usd`. It can be negative: an alert-only budget does not stop spend, and one call may end above a hard limit.
@@ -2252,11 +2326,13 @@ type BudgetWrite struct {
 
 	// HardLimit False, the default: the budget only alerts and never refuses a call. True
 	// makes `limit_usd` a ceiling for the window. The dollars counted are model
-	// spend as it happens, at list price, and sandbox spend once the vendor has
-	// reported it after the sandbox ended (Daytona; Modal reports none). Once
-	// they reach it, model calls and sandbox creates in its scope are refused
-	// with 402 `budget_exceeded`, and a call whose reserved estimate does not fit
-	// what is left is refused the same way. A key in the scope of a hard budget is
+	// spend as it happens, at list price, and sandbox spend: a sandbox create
+	// holds the most the sandbox can cost, and when it ends it is charged the
+	// provider's figure, or its list rate times the seconds it ran until the
+	// provider reports one. Once they reach it, model calls and sandbox creates
+	// in its scope are refused with 402 `budget_exceeded`, and a call or a
+	// sandbox whose held estimate does not fit what is left is refused the same
+	// way. A key in the scope of a hard budget is
 	// held to the rules of a key with a dollar `limit`: a model call must send an
 	// output cap, and a route that includes a provider with no price is refused
 	// with 403 `key_spend_price_unknown`.
@@ -2623,6 +2699,265 @@ type ExecResult struct {
 	TimedOut *bool `json:"timed_out,omitempty"`
 }
 
+// Generation OpenRouter's generation fields, filled from Meadow's record of the call, then
+// Meadow's own fields. Each OpenRouter field keeps its name and type. A field Meadow
+// has no data for is `null`, and `origin` is `""`.
+type Generation struct {
+	// APIType Always `completions`. Meadow serves model calls only.
+	//
+	// Example: completions
+	APIType GenerationAPIType `json:"api_type"`
+
+	// AppID Always `null`. Meadow has no apps.
+	AppID *any `json:"app_id"`
+
+	// Attempts Meadow. Providers tried for the call.
+	//
+	// Example: 1
+	Attempts int `json:"attempts"`
+
+	// CacheDiscount Always `null`. Meadow prices cache reads at their own rate in `total_cost`.
+	CacheDiscount *float64 `json:"cache_discount"`
+
+	// Cancelled True when the caller left before the answer ended (Meadow logged status 499).
+	//
+	// Example: false
+	Cancelled *bool `json:"cancelled"`
+
+	// CostReason Meadow. Why the cost is unknown or an estimate, as on `GET /v1/usage/requests`.
+	CostReason *string `json:"cost_reason"`
+
+	// CostStatus Meadow. How the cost was found, as on `GET /v1/usage/requests`: `price_table`, `provider_reported`, `price_estimated`, `price_unknown` and so on.
+	//
+	// Example: price_table
+	CostStatus *string `json:"cost_status"`
+
+	// CreatedAt When Meadow received the call.
+	//
+	// Example: 2026-01-01T00:31:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// DataRegion Always `global`. Meadow has no regional routing.
+	//
+	// Example: global
+	DataRegion GenerationDataRegion `json:"data_region"`
+
+	// ErrorCode Meadow. The `error.code` Meadow answered with when it refused or failed the call, such as `key_request_limit_exceeded` or `budget_exceeded`. `null` for a served call, for a provider error passed through as written, and for calls before 2026-11-30.
+	ErrorCode *string `json:"error_code"`
+
+	// ExternalUser Always `null`. Meadow does not store the request's `user`.
+	ExternalUser *any `json:"external_user"`
+
+	// FellBack Meadow. True when an earlier provider failed and this one answered.
+	//
+	// Example: false
+	FellBack *bool `json:"fell_back"`
+
+	// FinishReason Why the answer ended, in OpenRouter's set: `stop`, `length`, `tool_calls`, `content_filter` or `error`. A reason outside the set is passed on as the provider wrote it, as OpenRouter does. `null` when the provider gave none, such as on a failed call or a stream that was cut.
+	//
+	// Example: stop
+	FinishReason *string `json:"finish_reason"`
+
+	// FirstByteMs Meadow. Milliseconds from the call arriving to the first byte of the answer.
+	//
+	// Example: 600
+	FirstByteMs *int `json:"first_byte_ms"`
+
+	// CallFormat Meadow. `chat_completions`, `messages`, `responses` or `generate_content`.
+	//
+	// Example: messages
+	CallFormat string `json:"format"`
+
+	// GenerationTime Milliseconds from the first byte of the answer to the last. `null` when no answer came.
+	//
+	// Example: 1000
+	GenerationTime *float64 `json:"generation_time"`
+
+	// HTTPReferer Always `null`.
+	HTTPReferer *any `json:"http_referer"`
+
+	// ID Meadow's request id for the call, the `x-request-id` it returned.
+	//
+	// Example: req_000000000000000000000138
+	ID string `json:"id"`
+
+	// IsByok Always `true`. Every call uses your own provider key.
+	//
+	// Example: true
+	IsByok bool `json:"is_byok"`
+
+	// KeyID Meadow. The key that made the call.
+	//
+	// Example: key_00009946
+	KeyID string `json:"key_id"`
+
+	// Latency Milliseconds from the call arriving to the last byte sent.
+	//
+	// Example: 2000
+	Latency *float64 `json:"latency"`
+
+	// Model The model the request named, as Meadow resolved it. `provider_model_id` is the id sent to the provider.
+	//
+	// Example: claude-haiku-4-5-20251001
+	Model string `json:"model"`
+
+	// ModerationLatency Always `null`. Meadow does no moderation.
+	ModerationLatency *any `json:"moderation_latency"`
+
+	// NativeFinishReason Why the answer ended, as the provider wrote it: `finish_reason` on Chat Completions, `stop_reason` on Messages, `status` or `incomplete_details.reason` on Responses, `finishReason` or `blockReason` on Gemini.
+	//
+	// Example: end_turn
+	NativeFinishReason *string `json:"native_finish_reason"`
+
+	// NativeTokensCached The part of `tokens_prompt` read from a prompt cache.
+	//
+	// Example: 1000
+	NativeTokensCached *int `json:"native_tokens_cached"`
+
+	// NativeTokensCompletion The same as `tokens_completion`.
+	//
+	// Example: 200
+	NativeTokensCompletion *int `json:"native_tokens_completion"`
+
+	// NativeTokensCompletionImages Always `null`. Meadow does not count image output tokens.
+	NativeTokensCompletionImages *any `json:"native_tokens_completion_images"`
+
+	// NativeTokensPrompt The same as `tokens_prompt`. Meadow's counts are the provider's own.
+	//
+	// Example: 2000
+	NativeTokensPrompt *int `json:"native_tokens_prompt"`
+
+	// NativeTokensReasoning The part of `tokens_completion` that was reasoning.
+	NativeTokensReasoning *int `json:"native_tokens_reasoning"`
+
+	// NumFetches Always `null`.
+	NumFetches *any `json:"num_fetches"`
+
+	// NumInputAudioPrompt Always `null`.
+	NumInputAudioPrompt *any `json:"num_input_audio_prompt"`
+
+	// NumMediaCompletion Always `null`.
+	NumMediaCompletion *any `json:"num_media_completion"`
+
+	// NumMediaPrompt Always `null`. Meadow stores nothing about the prompt's content.
+	NumMediaPrompt *any `json:"num_media_prompt"`
+
+	// NumSearchResults Web searches the provider ran for the call and reported. `null` when none were reported.
+	NumSearchResults *int `json:"num_search_results"`
+
+	// Origin Always `""`. Meadow does not store the `Origin` header.
+	//
+	// Example:
+	Origin string `json:"origin"`
+
+	// PresetID Always `null`. Meadow has no presets yet.
+	PresetID *any `json:"preset_id"`
+
+	// ProjectID Meadow. The project of the key that made the call.
+	//
+	// Example: prj_0000223e
+	ProjectID string `json:"project_id"`
+
+	// ProviderModelID Meadow. The model id Meadow sent to the provider.
+	//
+	// Example: claude-haiku-4-5-20251001
+	ProviderModelID string `json:"provider_model_id"`
+
+	// ProviderName The Meadow provider that answered, or the last one tried: `anthropic`, `openai`, `google`, `bedrock` and so on. OpenRouter writes a display name here. `null` when no provider was reached.
+	//
+	// Example: anthropic
+	ProviderName *string `json:"provider_name"`
+
+	// ProviderResponses Always `null`. `attempts` and `fell_back` say whether a provider failed first.
+	ProviderResponses *any `json:"provider_responses"`
+
+	// RequestID The same as `id`.
+	//
+	// Example: req_000000000000000000000138
+	RequestID string `json:"request_id"`
+
+	// ResponseCacheSourceID Always `null`. Meadow caches no responses.
+	ResponseCacheSourceID *any `json:"response_cache_source_id"`
+
+	// Router Always `null`.
+	Router *any `json:"router"`
+
+	// ServiceTier The service tier the provider reported serving the call on.
+	//
+	// Example: standard
+	ServiceTier *string `json:"service_tier"`
+
+	// SessionID Always `null`.
+	SessionID *any `json:"session_id"`
+
+	// Status Meadow. The HTTP status Meadow returned. 499 when the caller left first.
+	//
+	// Example: 200
+	Status *int `json:"status"`
+
+	// Streamed Example: true
+	Streamed *bool `json:"streamed"`
+
+	// TokensCompletion Tokens billed at the output price, reasoning included. The same as `output_tokens` on `GET /v1/usage/requests`.
+	//
+	// Example: 200
+	TokensCompletion *int `json:"tokens_completion"`
+
+	// TokensPrompt Prompt tokens, cache reads and writes included. The same as `input_tokens` on `GET /v1/usage/requests`.
+	//
+	// Example: 2000
+	TokensPrompt *int `json:"tokens_prompt"`
+
+	// TotalCost US dollars: what the call cost at the provider, the same as `upstream_inference_cost`, since Meadow adds no fee. `null` when the cost is unknown. OpenRouter never returns `null` here.
+	//
+	// Example: 0.002
+	TotalCost *float64 `json:"total_cost"`
+
+	// UpstreamID The `id` in the provider's answer. `null` when no provider answered.
+	//
+	// Example: msg_000000000000000000000139
+	UpstreamID *string `json:"upstream_id"`
+
+	// UpstreamInferenceCost US dollars the provider charges for the call, as Meadow measured or estimated it: `cost_status` says which. `null` when unknown.
+	//
+	// Example: 0.002
+	UpstreamInferenceCost *float64 `json:"upstream_inference_cost"`
+
+	// Usage US dollars Meadow charged for the call: always 0. Meadow does no billing. The provider bills you directly; see `upstream_inference_cost`.
+	//
+	// Example: 0
+	Usage float64 `json:"usage"`
+
+	// UserAgent Always `null`. Meadow does not store request headers.
+	UserAgent *any `json:"user_agent"`
+
+	// WebSearchEngine Always `null`. Meadow runs no search of its own.
+	WebSearchEngine *any `json:"web_search_engine"`
+
+	// WorkspaceID The project of the key that made the call. A Meadow project is the closest thing to an OpenRouter workspace.
+	//
+	// Example: prj_0000223e
+	WorkspaceID string `json:"workspace_id"`
+}
+
+// GenerationAPIType Always `completions`. Meadow serves model calls only.
+//
+// Example: completions
+type GenerationAPIType string
+
+// GenerationDataRegion Always `global`. Meadow has no regional routing.
+//
+// Example: global
+type GenerationDataRegion string
+
+// GenerationResponse One model call in OpenRouter's generation shape, under `data`.
+type GenerationResponse struct {
+	// Data OpenRouter's generation fields, filled from Meadow's record of the call, then
+	// Meadow's own fields. Each OpenRouter field keeps its name and type. A field Meadow
+	// has no data for is `null`, and `origin` is `""`.
+	Data Generation `json:"data"`
+}
+
 // Image defines model for Image.
 type Image struct {
 	// Builds One entry per provider the image has been built on, or is building on.
@@ -2747,7 +3082,7 @@ type ImageCreateBuildOn string
 type Invite struct {
 	CreatedAt time.Time `json:"created_at"`
 
-	// Email The invited address
+	// Email The invited address, lowercased.
 	Email string `json:"email"`
 
 	// ExpiresAt 7 days after `created_at`.
@@ -2899,18 +3234,30 @@ type Key struct {
 	// binary float, so `0.1` is one tenth exactly. A value with more decimal
 	// places returns 400.
 	//
-	// It counts model spend only, at list price, of this key and of every key
-	// minted from it. Sandbox dollars never count toward it. Once it is spent, new
+	// It counts the spend of this key and of every key minted from it, at list
+	// price: model calls and sandboxes. A sandbox create holds the most the
+	// sandbox can cost, its list rate for `timeout_seconds` plus the create
+	// allowance, and is refused with 402 `key_spend_limit_exceeded` before any
+	// provider is called when that does not fit. When the sandbox ends the hold is
+	// released and the key is charged what it cost: the provider's own figure, or
+	// the list rate times the seconds it ran until the provider reports one. Once
+	// it is spent, new
 	// model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
 	// cost (its estimated tokens at the model's highest price) and refuses the
 	// call with 402 `key_spend_limit_exceeded` when that does not fit. After the
 	// call it charges what the call cost. One call can end above the limit, and
-	// every later call is refused until the limit resets or is raised.
+	// every later call is refused until the limit resets or is raised. For
+	// sandboxes the limit counts as spent from the first model call it refuses
+	// with 402, also while `usage` is below `limit`: sandbox creates are then
+	// refused until the limit resets or is raised above what it was at that
+	// refusal.
 	//
 	// A key with this limit, or under a key with one, must send an output cap on
 	// every model request. It can only call models Meadow holds a price for at
 	// the provider that serves them: a route that includes any other provider
-	// returns 403 `key_spend_price_unknown`. See the Spend limits guide.
+	// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
+	// price for the size asked is left out of the route, and a create with no
+	// priced provider left returns the same 403. See the Spend limits guide.
 	//
 	// A minted key does not need a `limit` of its own. It spends from what the
 	// keys above it have left. When it has one, it cannot be higher than the
@@ -2921,11 +3268,15 @@ type Key struct {
 	Limit *float64 `json:"limit,omitempty"`
 
 	// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
-	// `limit` counts model spend only, so only model calls can spend it. Null
+	// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 	// or left out, the default, leaves them running: only new sandboxes and
 	// model calls are refused. `stop_sandboxes` also deletes every running
 	// sandbox made with this key or with a key minted from it, within about a
-	// minute of model calls spending the limit. It is the same delete as
+	// minute of the `limit` being spent or of the first model call this key's
+	// `limit` refuses with 402, also
+	// while `usage` is below `limit`. One such refusal is enough, also one for a
+	// single request with a large output cap. Stopped sandboxes are not
+	// restarted when the limit resets or is raised. It is the same delete as
 	// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 	// `sandbox.terminated` webhook event is sent, and work in it is lost.
 	//
@@ -2990,7 +3341,7 @@ type Key struct {
 	// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
 	MaxTokens *int `json:"max_tokens,omitempty"`
 
-	// Name A label for people. Absent from responses when not given.
+	// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
 	Name *string `json:"name,omitempty"`
 
 	// ParentKeyID The key that minted this one. Null for a key no other key minted, such as
@@ -3001,7 +3352,7 @@ type Key struct {
 	// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
 	PreviousSecretExpiresAt *time.Time `json:"previous_secret_expires_at,omitempty"`
 
-	// ProjectID The project the key belongs to. It can be any project of the account.
+	// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
 	ProjectID string `json:"project_id"`
 
 	// RequestsRemaining `max_requests` minus `requests_used`, never below 0. Null when the key has
@@ -3021,7 +3372,7 @@ type Key struct {
 	// daily totals Meadow keeps.
 	RequestsUsed *int `json:"requests_used,omitempty"`
 
-	// RevokedAt When the key was revoked. Null while it is live.
+	// RevokedAt When the key was revoked, by a revoke or by the delete of its project. Null while it is live.
 	RevokedAt *time.Time `json:"revoked_at,omitempty"`
 
 	// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
@@ -3063,11 +3414,15 @@ type KeyAllowedProviders string
 type KeyAllowedSandboxProviders string
 
 // KeyLimitAction What happens to running sandboxes when this key's `limit` is spent. The
-// `limit` counts model spend only, so only model calls can spend it. Null
+// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 // or left out, the default, leaves them running: only new sandboxes and
 // model calls are refused. `stop_sandboxes` also deletes every running
 // sandbox made with this key or with a key minted from it, within about a
-// minute of model calls spending the limit. It is the same delete as
+// minute of the `limit` being spent or of the first model call this key's
+// `limit` refuses with 402, also
+// while `usage` is below `limit`. One such refusal is enough, also one for a
+// single request with a large output cap. Stopped sandboxes are not
+// restarted when the limit resets or is raised. It is the same delete as
 // `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 // `sandbox.terminated` webhook event is sent, and work in it is lost.
 //
@@ -3172,18 +3527,30 @@ type KeyCreate struct {
 	// binary float, so `0.1` is one tenth exactly. A value with more decimal
 	// places returns 400.
 	//
-	// It counts model spend only, at list price, of this key and of every key
-	// minted from it. Sandbox dollars never count toward it. Once it is spent, new
+	// It counts the spend of this key and of every key minted from it, at list
+	// price: model calls and sandboxes. A sandbox create holds the most the
+	// sandbox can cost, its list rate for `timeout_seconds` plus the create
+	// allowance, and is refused with 402 `key_spend_limit_exceeded` before any
+	// provider is called when that does not fit. When the sandbox ends the hold is
+	// released and the key is charged what it cost: the provider's own figure, or
+	// the list rate times the seconds it ran until the provider reports one. Once
+	// it is spent, new
 	// model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
 	// cost (its estimated tokens at the model's highest price) and refuses the
 	// call with 402 `key_spend_limit_exceeded` when that does not fit. After the
 	// call it charges what the call cost. One call can end above the limit, and
-	// every later call is refused until the limit resets or is raised.
+	// every later call is refused until the limit resets or is raised. For
+	// sandboxes the limit counts as spent from the first model call it refuses
+	// with 402, also while `usage` is below `limit`: sandbox creates are then
+	// refused until the limit resets or is raised above what it was at that
+	// refusal.
 	//
 	// A key with this limit, or under a key with one, must send an output cap on
 	// every model request. It can only call models Meadow holds a price for at
 	// the provider that serves them: a route that includes any other provider
-	// returns 403 `key_spend_price_unknown`. See the Spend limits guide.
+	// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
+	// price for the size asked is left out of the route, and a create with no
+	// priced provider left returns the same 403. See the Spend limits guide.
 	//
 	// A minted key does not need a `limit` of its own. It spends from what the
 	// keys above it have left. When it has one, it cannot be higher than the
@@ -3194,11 +3561,15 @@ type KeyCreate struct {
 	Limit nullable.Nullable[float64] `json:"limit,omitempty"`
 
 	// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
-	// `limit` counts model spend only, so only model calls can spend it. Null
+	// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 	// or left out, the default, leaves them running: only new sandboxes and
 	// model calls are refused. `stop_sandboxes` also deletes every running
 	// sandbox made with this key or with a key minted from it, within about a
-	// minute of model calls spending the limit. It is the same delete as
+	// minute of the `limit` being spent or of the first model call this key's
+	// `limit` refuses with 402, also
+	// while `usage` is below `limit`. One such refusal is enough, also one for a
+	// single request with a large output cap. Stopped sandboxes are not
+	// restarted when the limit resets or is raised. It is the same delete as
 	// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 	// `sandbox.terminated` webhook event is sent, and work in it is lost.
 	//
@@ -3248,10 +3619,10 @@ type KeyCreate struct {
 	// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
 	MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
-	// Name A label for people. Absent from responses when not given.
+	// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
 	Name *string `json:"name,omitempty"`
 
-	// ProjectID The project the key belongs to. It can be any project of the account.
+	// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
 	ProjectID string `json:"project_id"`
 
 	// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
@@ -3269,11 +3640,15 @@ type KeyCreateAllowedProviders string
 type KeyCreateAllowedSandboxProviders string
 
 // KeyCreateLimitAction What happens to running sandboxes when this key's `limit` is spent. The
-// `limit` counts model spend only, so only model calls can spend it. Null
+// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 // or left out, the default, leaves them running: only new sandboxes and
 // model calls are refused. `stop_sandboxes` also deletes every running
 // sandbox made with this key or with a key minted from it, within about a
-// minute of model calls spending the limit. It is the same delete as
+// minute of the `limit` being spent or of the first model call this key's
+// `limit` refuses with 402, also
+// while `usage` is below `limit`. One such refusal is enough, also one for a
+// single request with a large output cap. Stopped sandboxes are not
+// restarted when the limit resets or is raised. It is the same delete as
 // `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 // `sandbox.terminated` webhook event is sent, and work in it is lost.
 //
@@ -3352,7 +3727,7 @@ type KeyUpdate struct {
 	// MaxTokens The new token limit. Null removes the limit. It cannot be higher than the limit of the key that minted this key.
 	MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
-	// Name A label for people. Null clears it.
+	// Name A label for people, at most 128 characters after trimming. Null, or only spaces, clears it.
 	Name nullable.Nullable[string] `json:"name,omitempty"`
 }
 
@@ -3400,7 +3775,7 @@ type Member struct {
 	// InvitedBy The user id of the person who sent the invite. Null for the first owner.
 	InvitedBy *string `json:"invited_by"`
 
-	// LastSeenAt The person's last request
+	// LastSeenAt The person's last request, written at most every 5 minutes.
 	LastSeenAt time.Time `json:"last_seen_at"`
 
 	// Role A person's role in the account. `owner`: everything, and people. `admin`:
@@ -3437,15 +3812,31 @@ type Membership struct {
 // field names follow OpenRouter's `provider` object. A field set on the request
 // replaces the same field from the project. Fields the request leaves out keep
 // the project's value. Every entry must be a model provider. An unknown field
-// returns 400.
+// returns 400 with `param` naming it, such as `provider.quantizations`: OpenRouter's
+// `require_parameters`, `data_collection`, `zdr`, `enforce_distillable_text`,
+// `quantizations`, `preferred_min_throughput`, `preferred_max_latency` and
+// `options` are not supported yet, and say why.
 //
-// Examples: {"allow_fallbacks":true,"order":["openrouter","google"]}
+// Examples: {"allow_fallbacks":true,"order":["openrouter","google"]}, {"max_price":{"completion":4,"prompt":1},"sort":"price"}
 type ModelRouting struct {
 	// AllowFallbacks When false, only the first provider is tried, and the ids in `models` are not tried.
 	AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
 
 	// Ignore Never use these providers.
 	Ignore *[]ProviderSlug `json:"ignore,omitempty"`
+
+	// MaxPrice The highest list price a provider may charge for the model, in US dollars per
+	// million tokens, as OpenRouter's `max_price` does
+	// (https://openrouter.ai/docs/guides/routing/provider-selection.md#max-price).
+	// A provider above either cap is skipped, and so is a provider with no list
+	// price in `GET /v1/pricing` (OpenRouter's own provider among them), since
+	// Meadow cannot tell it is under the cap. It filters by unit price and does not
+	// cap what the whole call costs: use a key's `limit` for that.
+	//
+	// When no provider is left, the call returns 404 `no_provider_under_max_price`
+	// and no provider is called. OpenRouter's `request`, `image` and `audio` caps
+	// return 400 naming the field: Meadow has no such prices.
+	MaxPrice *ModelRoutingMaxPrice `json:"max_price,omitempty"`
 
 	// Only Use only these providers. Others are never tried.
 	Only *[]ProviderSlug `json:"only,omitempty"`
@@ -3456,7 +3847,90 @@ type ModelRouting struct {
 	// `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
 	// has no key for are skipped.
 	Order *[]ProviderSlug `json:"order,omitempty"`
+
+	// Sort Order the providers by list price, cheapest first, as OpenRouter's `sort`
+	// does (https://openrouter.ai/docs/guides/routing/provider-selection.md). Send
+	// `"price"`, or the object form `{"by": "price", "partition": "model"}`. The
+	// price of a provider is the sum of its input and output list prices per million
+	// tokens for the model, from `GET /v1/pricing`. A provider with no list price
+	// goes last. Ties keep the default order.
+	//
+	// `partition` `model` (the default) sorts each model's providers and keeps the
+	// ids in `models` after the first model. `none` sorts the providers of every
+	// model together, so a cheaper fallback model can go first.
+	//
+	// As on OpenRouter, `sort` applies when `order` is not set. An `order` on the
+	// request drops any `sort`. An `order` on the project drops the project's
+	// `sort`, and a `sort` on the request still applies.
+	//
+	// `throughput`, `latency` and `exacto` return 400 with `param`
+	// `provider.sort`: Meadow holds no throughput, latency or tool-quality figures.
+	//
+	//
+	// Example: price
+	Sort *ModelRoutingSort `json:"sort,omitempty"`
 }
+
+// ModelRoutingMaxPrice The highest list price a provider may charge for the model, in US dollars per
+// million tokens, as OpenRouter's `max_price` does
+// (https://openrouter.ai/docs/guides/routing/provider-selection.md#max-price).
+// A provider above either cap is skipped, and so is a provider with no list
+// price in `GET /v1/pricing` (OpenRouter's own provider among them), since
+// Meadow cannot tell it is under the cap. It filters by unit price and does not
+// cap what the whole call costs: use a key's `limit` for that.
+//
+// When no provider is left, the call returns 404 `no_provider_under_max_price`
+// and no provider is called. OpenRouter's `request`, `image` and `audio` caps
+// return 400 naming the field: Meadow has no such prices.
+type ModelRoutingMaxPrice struct {
+	// Completion Highest output price, US dollars per million tokens. A number, or a string holding one.
+	//
+	// Example: 2
+	Completion *json.Number `json:"completion,omitempty"`
+
+	// Prompt Highest input price, US dollars per million tokens. A number, or a string holding one, as OpenRouter accepts both.
+	//
+	// Example: 1
+	Prompt *json.Number `json:"prompt,omitempty"`
+}
+
+// ModelRoutingSort Order the providers by list price, cheapest first, as OpenRouter's `sort`
+// does (https://openrouter.ai/docs/guides/routing/provider-selection.md). Send
+// `"price"`, or the object form `{"by": "price", "partition": "model"}`. The
+// price of a provider is the sum of its input and output list prices per million
+// tokens for the model, from `GET /v1/pricing`. A provider with no list price
+// goes last. Ties keep the default order.
+//
+// `partition` `model` (the default) sorts each model's providers and keeps the
+// ids in `models` after the first model. `none` sorts the providers of every
+// model together, so a cheaper fallback model can go first.
+//
+// As on OpenRouter, `sort` applies when `order` is not set. An `order` on the
+// request drops any `sort`. An `order` on the project drops the project's
+// `sort`, and a `sort` on the request still applies.
+//
+// `throughput`, `latency` and `exacto` return 400 with `param`
+// `provider.sort`: Meadow holds no throughput, latency or tool-quality figures.
+//
+// Example: price
+type ModelRoutingSort struct {
+	union json.RawMessage
+}
+
+// ModelRoutingSortBy What to order the providers by. Meadow supports `price`; the others return 400.
+type ModelRoutingSortBy string
+
+// ModelRoutingSortOptions The object form of `sort`.
+type ModelRoutingSortOptions struct {
+	// By What to order the providers by. Meadow supports `price`; the others return 400.
+	By *ModelRoutingSortBy `json:"by,omitempty"`
+
+	// Partition `model` (the default) sorts each model's providers. `none` sorts the providers of every model together.
+	Partition *ModelRoutingSortPartition `json:"partition,omitempty"`
+}
+
+// ModelRoutingSortPartition `model` (the default) sorts each model's providers. `none` sorts the providers of every model together.
+type ModelRoutingSortPartition string
 
 // NetworkRules Outbound network rules. With `block_all` false and both lists empty, outbound
 // traffic is open. `block_all` cannot be combined with the allow lists.
@@ -3704,7 +4178,7 @@ type PricingTable struct {
 	StaleVendors []string      `json:"stale_vendors"`
 	Tools        []PricingTool `json:"tools"`
 
-	// Unit The unit of the prices
+	// Unit The unit of the prices, in words.
 	Unit string `json:"unit"`
 
 	// UnpricedProviders Model providers whose calls Meadow stores with no cost on purpose, and why. A call through one has `cost_status` `price_unknown` with this `reason` as `cost_reason`, and a key with a dollar limit refuses a route that includes it.
@@ -3800,58 +4274,42 @@ type Project struct {
 	// Examples: 200
 	MaxSandboxes *int `json:"max_sandboxes,omitempty"`
 
-	// Name A name for people. Required on create. Must not be empty. It need not be unique.
+	// Name A name for people. Required on create. Must not be empty, and at most 128 characters after trimming. It need not be unique.
 	Name string `json:"name"`
 
 	// Restricted When true, a `member` or `viewer` sees the project only after `addProjectMember`. Owners, admins and keys are not affected.
 	Restricted bool `json:"restricted"`
 
 	// Routing Defaults for every request made with this project's keys. On update it is replaced as a whole.
-	Routing *struct {
-		// Lock When true, requests cannot override these defaults. A model request that
-		// sends `provider` or a prefixed model id, a sandbox create that sends
-		// routing fields in `provider`, and an image create that sends `build_on`
-		// all return 403.
-		Lock *bool `json:"lock,omitempty"`
-
-		// Models Defaults for model calls.
-		Models *struct {
-			// AllowFallbacks When false, only the first provider is tried, and the ids in `models` are not tried.
-			AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
-
-			// Ignore Never use these providers.
-			Ignore *[]ProviderSlug `json:"ignore,omitempty"`
-
-			// Only Use only these providers. Others are never tried.
-			Only *[]ProviderSlug `json:"only,omitempty"`
-
-			// Order Providers to try first, in this order. Providers not named are still tried
-			// afterwards, in the default order. When neither the request nor the project
-			// sets it, Meadow uses the model's own vendor, then hosts (`azure`,
-			// `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
-			// has no key for are skipped.
-			Order *[]ProviderSlug `json:"order,omitempty"`
-
-			// PerModel Overrides for one model, keyed by model id. A field set here replaces the same project-wide field for that model.
-			PerModel *map[string]ModelRouting `json:"per_model,omitempty"`
-		} `json:"models,omitempty"`
-
-		// Sandboxes Which sandbox providers may host a sandbox, and in what order. Send it as
-		// `provider` on `POST /v1/sandboxes`, or store it on a project as
-		// `routing.sandboxes`. A field set on the request replaces the same field from the
-		// project. A provider that cannot meet the request (GPU type, lifetime, network
-		// rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
-		//
-		//
-		// Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
-		Sandboxes *SandboxRouting `json:"sandboxes,omitempty"`
-	} `json:"routing,omitempty"`
+	Routing *ProjectRouting `json:"routing,omitempty"`
 
 	// WebhookSecret The secret that signs webhook deliveries, starting with `whsec_`. Returned on create and when `rotate_webhook_secret` is true. Absent otherwise.
 	WebhookSecret *string `json:"webhook_secret,omitempty"`
 
 	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https` and resolve to a public address. `null` removes it.
 	WebhookURL *string `json:"webhook_url,omitempty"`
+}
+
+// ProjectRouting Defaults for every request made with this project's keys. On update it is replaced as a whole.
+type ProjectRouting struct {
+	// Lock When true, requests cannot override these defaults. A model request that
+	// sends `provider` or a prefixed model id, a sandbox create that sends
+	// routing fields in `provider`, and an image create that sends `build_on`
+	// all return 403.
+	Lock *bool `json:"lock,omitempty"`
+
+	// Models Defaults for model calls.
+	Models *ProjectModelRouting `json:"models,omitempty"`
+
+	// Sandboxes Which sandbox providers may host a sandbox, and in what order. Send it as
+	// `provider` on `POST /v1/sandboxes`, or store it on a project as
+	// `routing.sandboxes`. A field set on the request replaces the same field from the
+	// project. A provider that cannot meet the request (GPU type, lifetime, network
+	// rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
+	//
+	//
+	// Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
+	Sandboxes *SandboxRouting `json:"sandboxes,omitempty"`
 }
 
 // ProjectCreate The body of `createProject`. `name` is required here. On `updateProject` every field is optional.
@@ -3867,49 +4325,11 @@ type ProjectCreate struct {
 	// Examples: 200
 	MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
 
-	// Name A name for people. Required on create. Must not be empty. It need not be unique.
+	// Name A name for people. Required on create. Must not be empty, and at most 128 characters after trimming. It need not be unique.
 	Name string `json:"name"`
 
 	// Routing Defaults for every request made with this project's keys. On update it is replaced as a whole.
-	Routing *struct {
-		// Lock When true, requests cannot override these defaults. A model request that
-		// sends `provider` or a prefixed model id, a sandbox create that sends
-		// routing fields in `provider`, and an image create that sends `build_on`
-		// all return 403.
-		Lock *bool `json:"lock,omitempty"`
-
-		// Models Defaults for model calls.
-		Models *struct {
-			// AllowFallbacks When false, only the first provider is tried, and the ids in `models` are not tried.
-			AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
-
-			// Ignore Never use these providers.
-			Ignore *[]ProviderSlug `json:"ignore,omitempty"`
-
-			// Only Use only these providers. Others are never tried.
-			Only *[]ProviderSlug `json:"only,omitempty"`
-
-			// Order Providers to try first, in this order. Providers not named are still tried
-			// afterwards, in the default order. When neither the request nor the project
-			// sets it, Meadow uses the model's own vendor, then hosts (`azure`,
-			// `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
-			// has no key for are skipped.
-			Order *[]ProviderSlug `json:"order,omitempty"`
-
-			// PerModel Overrides for one model, keyed by model id. A field set here replaces the same project-wide field for that model.
-			PerModel *map[string]ModelRouting `json:"per_model,omitempty"`
-		} `json:"models,omitempty"`
-
-		// Sandboxes Which sandbox providers may host a sandbox, and in what order. Send it as
-		// `provider` on `POST /v1/sandboxes`, or store it on a project as
-		// `routing.sandboxes`. A field set on the request replaces the same field from the
-		// project. A provider that cannot meet the request (GPU type, lifetime, network
-		// rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
-		//
-		//
-		// Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
-		Sandboxes *SandboxRouting `json:"sandboxes,omitempty"`
-	} `json:"routing,omitempty"`
+	Routing *ProjectRouting `json:"routing,omitempty"`
 
 	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https` and resolve to a public address. `null` removes it.
 	WebhookURL nullable.Nullable[string] `json:"webhook_url,omitempty"`
@@ -3927,6 +4347,63 @@ type ProjectMember struct {
 	UserID string `json:"user_id"`
 }
 
+// ProjectModelRouting A project's defaults for model calls.
+type ProjectModelRouting struct {
+	// AllowFallbacks When false, only the first provider is tried, and the ids in `models` are not tried.
+	AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
+
+	// Ignore Never use these providers.
+	Ignore *[]ProviderSlug `json:"ignore,omitempty"`
+
+	// MaxPrice The highest list price a provider may charge for the model, in US dollars per
+	// million tokens, as OpenRouter's `max_price` does
+	// (https://openrouter.ai/docs/guides/routing/provider-selection.md#max-price).
+	// A provider above either cap is skipped, and so is a provider with no list
+	// price in `GET /v1/pricing` (OpenRouter's own provider among them), since
+	// Meadow cannot tell it is under the cap. It filters by unit price and does not
+	// cap what the whole call costs: use a key's `limit` for that.
+	//
+	// When no provider is left, the call returns 404 `no_provider_under_max_price`
+	// and no provider is called. OpenRouter's `request`, `image` and `audio` caps
+	// return 400 naming the field: Meadow has no such prices.
+	MaxPrice *ModelRoutingMaxPrice `json:"max_price,omitempty"`
+
+	// Only Use only these providers. Others are never tried.
+	Only *[]ProviderSlug `json:"only,omitempty"`
+
+	// Order Providers to try first, in this order. Providers not named are still tried
+	// afterwards, in the default order. When neither the request nor the project
+	// sets it, Meadow uses the model's own vendor, then hosts (`azure`,
+	// `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
+	// has no key for are skipped.
+	Order *[]ProviderSlug `json:"order,omitempty"`
+
+	// PerModel Overrides for one model, keyed by model id. A field set here replaces the same project-wide field for that model.
+	PerModel *map[string]ModelRouting `json:"per_model,omitempty"`
+
+	// Sort Order the providers by list price, cheapest first, as OpenRouter's `sort`
+	// does (https://openrouter.ai/docs/guides/routing/provider-selection.md). Send
+	// `"price"`, or the object form `{"by": "price", "partition": "model"}`. The
+	// price of a provider is the sum of its input and output list prices per million
+	// tokens for the model, from `GET /v1/pricing`. A provider with no list price
+	// goes last. Ties keep the default order.
+	//
+	// `partition` `model` (the default) sorts each model's providers and keeps the
+	// ids in `models` after the first model. `none` sorts the providers of every
+	// model together, so a cheaper fallback model can go first.
+	//
+	// As on OpenRouter, `sort` applies when `order` is not set. An `order` on the
+	// request drops any `sort`. An `order` on the project drops the project's
+	// `sort`, and a `sort` on the request still applies.
+	//
+	// `throughput`, `latency` and `exacto` return 400 with `param`
+	// `provider.sort`: Meadow holds no throughput, latency or tool-quality figures.
+	//
+	//
+	// Example: price
+	Sort *ModelRoutingSort `json:"sort,omitempty"`
+}
+
 // ProjectUpdate defines model for ProjectUpdate.
 type ProjectUpdate struct {
 	// MaxSandboxes The most sandboxes of this project that may be alive at once, whichever key
@@ -3940,7 +4417,7 @@ type ProjectUpdate struct {
 	// Examples: 200
 	MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
 
-	// Name A name for people. Required on create. Must not be empty. It need not be unique.
+	// Name A name for people. Required on create. Must not be empty, and at most 128 characters after trimming. It need not be unique.
 	Name *string `json:"name,omitempty"`
 
 	// Restricted When true, only owners, admins and the people added with `addProjectMember` see the project.
@@ -3953,45 +4430,7 @@ type ProjectUpdate struct {
 	RotateWebhookSecret *bool `json:"rotate_webhook_secret,omitempty"`
 
 	// Routing Defaults for every request made with this project's keys. On update it is replaced as a whole.
-	Routing *struct {
-		// Lock When true, requests cannot override these defaults. A model request that
-		// sends `provider` or a prefixed model id, a sandbox create that sends
-		// routing fields in `provider`, and an image create that sends `build_on`
-		// all return 403.
-		Lock *bool `json:"lock,omitempty"`
-
-		// Models Defaults for model calls.
-		Models *struct {
-			// AllowFallbacks When false, only the first provider is tried, and the ids in `models` are not tried.
-			AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
-
-			// Ignore Never use these providers.
-			Ignore *[]ProviderSlug `json:"ignore,omitempty"`
-
-			// Only Use only these providers. Others are never tried.
-			Only *[]ProviderSlug `json:"only,omitempty"`
-
-			// Order Providers to try first, in this order. Providers not named are still tried
-			// afterwards, in the default order. When neither the request nor the project
-			// sets it, Meadow uses the model's own vendor, then hosts (`azure`,
-			// `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
-			// has no key for are skipped.
-			Order *[]ProviderSlug `json:"order,omitempty"`
-
-			// PerModel Overrides for one model, keyed by model id. A field set here replaces the same project-wide field for that model.
-			PerModel *map[string]ModelRouting `json:"per_model,omitempty"`
-		} `json:"models,omitempty"`
-
-		// Sandboxes Which sandbox providers may host a sandbox, and in what order. Send it as
-		// `provider` on `POST /v1/sandboxes`, or store it on a project as
-		// `routing.sandboxes`. A field set on the request replaces the same field from the
-		// project. A provider that cannot meet the request (GPU type, lifetime, network
-		// rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
-		//
-		//
-		// Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
-		Sandboxes *SandboxRouting `json:"sandboxes,omitempty"`
-	} `json:"routing,omitempty"`
+	Routing *ProjectRouting `json:"routing,omitempty"`
 
 	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https` and resolve to a public address. `null` removes it.
 	WebhookURL nullable.Nullable[string] `json:"webhook_url,omitempty"`
@@ -4010,49 +4449,11 @@ type ProjectWrite struct {
 	// Examples: 200
 	MaxSandboxes *int `json:"max_sandboxes,omitempty"`
 
-	// Name A name for people. Required on create. Must not be empty. It need not be unique.
+	// Name A name for people. Required on create. Must not be empty, and at most 128 characters after trimming. It need not be unique.
 	Name *string `json:"name,omitempty"`
 
 	// Routing Defaults for every request made with this project's keys. On update it is replaced as a whole.
-	Routing *struct {
-		// Lock When true, requests cannot override these defaults. A model request that
-		// sends `provider` or a prefixed model id, a sandbox create that sends
-		// routing fields in `provider`, and an image create that sends `build_on`
-		// all return 403.
-		Lock *bool `json:"lock,omitempty"`
-
-		// Models Defaults for model calls.
-		Models *struct {
-			// AllowFallbacks When false, only the first provider is tried, and the ids in `models` are not tried.
-			AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
-
-			// Ignore Never use these providers.
-			Ignore *[]ProviderSlug `json:"ignore,omitempty"`
-
-			// Only Use only these providers. Others are never tried.
-			Only *[]ProviderSlug `json:"only,omitempty"`
-
-			// Order Providers to try first, in this order. Providers not named are still tried
-			// afterwards, in the default order. When neither the request nor the project
-			// sets it, Meadow uses the model's own vendor, then hosts (`azure`,
-			// `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
-			// has no key for are skipped.
-			Order *[]ProviderSlug `json:"order,omitempty"`
-
-			// PerModel Overrides for one model, keyed by model id. A field set here replaces the same project-wide field for that model.
-			PerModel *map[string]ModelRouting `json:"per_model,omitempty"`
-		} `json:"models,omitempty"`
-
-		// Sandboxes Which sandbox providers may host a sandbox, and in what order. Send it as
-		// `provider` on `POST /v1/sandboxes`, or store it on a project as
-		// `routing.sandboxes`. A field set on the request replaces the same field from the
-		// project. A provider that cannot meet the request (GPU type, lifetime, network
-		// rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
-		//
-		//
-		// Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
-		Sandboxes *SandboxRouting `json:"sandboxes,omitempty"`
-	} `json:"routing,omitempty"`
+	Routing *ProjectRouting `json:"routing,omitempty"`
 
 	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https` and resolve to a public address. `null` removes it.
 	WebhookURL *string `json:"webhook_url,omitempty"`
@@ -4066,7 +4467,7 @@ type ProviderKey struct {
 	// Last4 The last four characters of the stored key (for `modal`, of the token id).
 	Last4 *string `json:"last4,omitempty"`
 
-	// ProjectIds The projects that may use the credential. Null means every project.
+	// ProjectIds The projects that may use the credential. Null means every project. An empty list means no project may use it: every project it was limited to has been deleted. Store it again with `project_ids` or `null` to use it.
 	ProjectIds []string `json:"project_ids,omitempty"`
 
 	// Provider The name of a vendor. Model providers and sandbox providers share one list.
@@ -4131,7 +4532,8 @@ type ProviderKeyWrite struct {
 	// - `daytona`: `{api_key}`, and optionally `organization_id`.
 	// - `modal`: `{token_id, token_secret}`, and optionally `environment`.
 	//
-	// Any other field returns 400.
+	// Any other field returns 400. A string field longer than 8192 bytes returns
+	// 400 `parameter_invalid` naming it, before any call to the vendor.
 	//
 	// Each credential is checked when it is stored: one read call for the API key
 	// providers and Azure (its model list), STS `GetCallerIdentity` for `bedrock`,
@@ -4141,7 +4543,7 @@ type ProviderKeyWrite struct {
 	// invoke models.
 	Credentials *map[string]any `json:"credentials,omitempty"`
 
-	// ProjectIds Limit the credential to these projects. Null or left out means every project.
+	// ProjectIds Limit the credential to these projects. Null or left out means every project. An empty list returns 400.
 	ProjectIds nullable.Nullable[[]string] `json:"project_ids,omitempty"`
 }
 
@@ -4237,17 +4639,17 @@ type Sandbox struct {
 	// for a sandbox: no list price times time, and nothing while the sandbox runs.
 	//
 	// - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-	//   the vendor after the sandbox ended. Daytona reports dollars per sandbox.
-	//   `cost_reason` is `vendor_never_started` when the vendor billed nothing
+	//   the vendor after the sandbox ended. Daytona and Modal report dollars per
+	//   sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
 	//   because no sandbox started there.
 	// - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
 	//   says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
-	//   ended and Meadow has not yet read the vendor's figure: Daytona's is usually
-	//   readable within minutes), `vendor_window_unavailable` (it has ended and
+	//   ended and Meadow has not yet read the vendor's figure: Daytona's and
+	//   Modal's are usually readable within minutes), `vendor_window_unavailable` (it has ended and
 	//   Meadow can no longer read the vendor's figure: the account stores no key for
 	//   the vendor, or the sandbox ended more than 4 days ago),
 	//   `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per
-	//   sandbox: Modal), or `not_recorded` (no usage
+	//   sandbox: no current vendor), or `not_recorded` (no usage
 	//   record exists yet, or the create never reached a vendor). When one vendor
 	//   sandbox of the create has no cost, `cost` is null for the whole sandbox.
 	Cost *SandboxCost `json:"cost,omitempty"`
@@ -4356,17 +4758,17 @@ type SandboxProvider string
 // for a sandbox: no list price times time, and nothing while the sandbox runs.
 //
 //   - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-//     the vendor after the sandbox ended. Daytona reports dollars per sandbox.
-//     `cost_reason` is `vendor_never_started` when the vendor billed nothing
+//     the vendor after the sandbox ended. Daytona and Modal report dollars per
+//     sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
 //     because no sandbox started there.
 //   - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
 //     says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
-//     ended and Meadow has not yet read the vendor's figure: Daytona's is usually
-//     readable within minutes), `vendor_window_unavailable` (it has ended and
+//     ended and Meadow has not yet read the vendor's figure: Daytona's and
+//     Modal's are usually readable within minutes), `vendor_window_unavailable` (it has ended and
 //     Meadow can no longer read the vendor's figure: the account stores no key for
 //     the vendor, or the sandbox ended more than 4 days ago),
 //     `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per
-//     sandbox: Modal), or `not_recorded` (no usage
+//     sandbox: no current vendor), or `not_recorded` (no usage
 //     record exists yet, or the create never reached a vendor). When one vendor
 //     sandbox of the create has no cost, `cost` is null for the whole sandbox.
 type SandboxCost struct {
@@ -4657,7 +5059,7 @@ type SandboxRouteCandidateProvider string
 
 // SandboxRouteExclusion defines model for SandboxRouteExclusion.
 type SandboxRouteExclusion struct {
-	// Detail What the vendor cannot meet
+	// Detail What the vendor cannot meet, for `unsupported`.
 	Detail   *string                       `json:"detail,omitempty"`
 	Provider SandboxRouteExclusionProvider `json:"provider"`
 
@@ -4918,7 +5320,7 @@ type UsageKeyTotals struct {
 	// Example: 40
 	RequestsServed int `json:"requests_served"`
 
-	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona reports dollars per sandbox. A Modal sandbox and a sandbox still running add nothing here. A create attempt the vendor reports no usage for costs 0.
+	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona and Modal report dollars per sandbox. A sandbox still running adds nothing here. A create attempt the vendor reports no usage for costs 0.
 	//
 	// Example: 0.2
 	SandboxCost float64 `json:"sandbox_cost"`
@@ -4933,7 +5335,7 @@ type UsageKeyTotals struct {
 	// Example: 3
 	Sandboxes int `json:"sandboxes"`
 
-	// UnknownCostRecords Records with no cost: served model calls with no price or no measured tokens, unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (every Modal sandbox, and a Daytona sandbox whose figure Meadow has not read yet). When this is above 0, `cost` is lower than what you were billed.
+	// UnknownCostRecords Records with no cost: served model calls with no price or no measured tokens, unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (a sandbox whose figure Meadow has not read yet). When this is above 0, `cost` is lower than what you were billed.
 	//
 	// Example: 2
 	UnknownCostRecords int `json:"unknown_cost_records"`
@@ -5057,7 +5459,7 @@ type UsageModelStats struct {
 	// Example: 40
 	RequestsServed int `json:"requests_served"`
 
-	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona reports dollars per sandbox. A Modal sandbox and a sandbox still running add nothing here. A create attempt the vendor reports no usage for costs 0.
+	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona and Modal report dollars per sandbox. A sandbox still running adds nothing here. A create attempt the vendor reports no usage for costs 0.
 	//
 	// Example: 0.2
 	SandboxCost float64 `json:"sandbox_cost"`
@@ -5072,7 +5474,7 @@ type UsageModelStats struct {
 	// Example: 3
 	Sandboxes int `json:"sandboxes"`
 
-	// UnknownCostRecords Records with no cost: served model calls with no price or no measured tokens, unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (every Modal sandbox, and a Daytona sandbox whose figure Meadow has not read yet). When this is above 0, `cost` is lower than what you were billed.
+	// UnknownCostRecords Records with no cost: served model calls with no price or no measured tokens, unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (a sandbox whose figure Meadow has not read yet). When this is above 0, `cost` is lower than what you were billed.
 	//
 	// Example: 2
 	UnknownCostRecords int `json:"unknown_cost_records"`
@@ -5178,7 +5580,7 @@ type UsagePoint struct {
 	// Example: 40
 	RequestsServed int `json:"requests_served"`
 
-	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona reports dollars per sandbox. A Modal sandbox and a sandbox still running add nothing here. A create attempt the vendor reports no usage for costs 0.
+	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona and Modal report dollars per sandbox. A sandbox still running adds nothing here. A create attempt the vendor reports no usage for costs 0.
 	//
 	// Example: 0.2
 	SandboxCost float64 `json:"sandbox_cost"`
@@ -5198,7 +5600,7 @@ type UsagePoint struct {
 	// Example: 2026-01-01T00:28:00Z
 	Start time.Time `json:"start"`
 
-	// UnknownCostRecords Records with no cost: served model calls with no price or no measured tokens, unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (every Modal sandbox, and a Daytona sandbox whose figure Meadow has not read yet). When this is above 0, `cost` is lower than what you were billed.
+	// UnknownCostRecords Records with no cost: served model calls with no price or no measured tokens, unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (a sandbox whose figure Meadow has not read yet). When this is above 0, `cost` is lower than what you were billed.
 	//
 	// Example: 2
 	UnknownCostRecords int `json:"unknown_cost_records"`
@@ -5302,6 +5704,11 @@ type UsageRequest struct {
 	//
 	// Example: 2000
 	DurationMs *int `json:"duration_ms,omitempty"`
+
+	// ErrorCode The `error.code` Meadow answered with when it refused or failed the call, the same code as in the error body: for example `key_request_limit_exceeded` (the key reached `max_requests`), `key_token_limit_exceeded`, `key_spend_limit_exceeded`, `budget_exceeded`, `no_provider_key` or `all_providers_failed`. The codes are listed in the errors guide. `null` for a served call, for a provider error passed through as written (read `status`), on an `abandoned_attempt`, and on records written before 2026-11-30.
+	//
+	// Example: key_request_limit_exceeded
+	ErrorCode *string `json:"error_code,omitempty"`
 
 	// FellBack True when an earlier provider failed and this one answered.
 	//
@@ -5579,7 +5986,7 @@ type UsageTotals struct {
 	// Example: 40
 	RequestsServed int `json:"requests_served"`
 
-	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona reports dollars per sandbox. A Modal sandbox and a sandbox still running add nothing here. A create attempt the vendor reports no usage for costs 0.
+	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona and Modal report dollars per sandbox. A sandbox still running adds nothing here. A create attempt the vendor reports no usage for costs 0.
 	//
 	// Example: 0.2
 	SandboxCost float64 `json:"sandbox_cost"`
@@ -5594,7 +6001,7 @@ type UsageTotals struct {
 	// Example: 3
 	Sandboxes int `json:"sandboxes"`
 
-	// UnknownCostRecords Records with no cost: served model calls with no price or no measured tokens, unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (every Modal sandbox, and a Daytona sandbox whose figure Meadow has not read yet). When this is above 0, `cost` is lower than what you were billed.
+	// UnknownCostRecords Records with no cost: served model calls with no price or no measured tokens, unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (a sandbox whose figure Meadow has not read yet). When this is above 0, `cost` is lower than what you were billed.
 	//
 	// Example: 2
 	UnknownCostRecords int `json:"unknown_cost_records"`
@@ -5757,6 +6164,12 @@ type ListAuditLogsParams struct {
 
 // ListAuditLogs200JSONResponseBodyObject defines model for ListAuditLogs200JSONResponseBody.Object.
 type ListAuditLogs200JSONResponseBodyObject string
+
+// GetGenerationParams defines parameters for GetGeneration.
+type GetGenerationParams struct {
+	// ID Meadow's request id (`req_...`) or the `id` of the provider's answer. At most 128 characters.
+	ID string `form:"id" json:"id"`
+}
 
 // ListImagesParams defines parameters for ListImages.
 type ListImagesParams struct {
@@ -6211,6 +6624,68 @@ func (t ExecRequest_Command) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ExecRequest_Command) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsModelRoutingSortBy returns the union data inside the ModelRoutingSort as a ModelRoutingSortBy
+func (t ModelRoutingSort) AsModelRoutingSortBy() (ModelRoutingSortBy, error) {
+	var body ModelRoutingSortBy
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromModelRoutingSortBy overwrites any union data inside the ModelRoutingSort as the provided ModelRoutingSortBy
+func (t *ModelRoutingSort) FromModelRoutingSortBy(v ModelRoutingSortBy) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeModelRoutingSortBy performs a merge with any union data inside the ModelRoutingSort, using the provided ModelRoutingSortBy
+func (t *ModelRoutingSort) MergeModelRoutingSortBy(v ModelRoutingSortBy) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsModelRoutingSortOptions returns the union data inside the ModelRoutingSort as a ModelRoutingSortOptions
+func (t ModelRoutingSort) AsModelRoutingSortOptions() (ModelRoutingSortOptions, error) {
+	var body ModelRoutingSortOptions
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromModelRoutingSortOptions overwrites any union data inside the ModelRoutingSort as the provided ModelRoutingSortOptions
+func (t *ModelRoutingSort) FromModelRoutingSortOptions(v ModelRoutingSortOptions) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeModelRoutingSortOptions performs a merge with any union data inside the ModelRoutingSort, using the provided ModelRoutingSortOptions
+func (t *ModelRoutingSort) MergeModelRoutingSortOptions(v ModelRoutingSortOptions) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ModelRoutingSort) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ModelRoutingSort) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

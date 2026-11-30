@@ -6,7 +6,7 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [0.1.0] - 2026-11-29
 
-The first release. It is generated from the Meadow API spec at commit `dbceaeff887ccff0b3a421f200caecee9851d2a4`.
+The first release. It is generated from the Meadow API spec at commit `37a4e22ec4a205ecbcf9cb8c561349a63d669217`.
 
 ### Added
 

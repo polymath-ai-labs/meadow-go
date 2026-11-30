@@ -9,6 +9,9 @@ actions:
   - target: $.components.schemas.UsageRequest.properties.format
     update:
       x-go-name: CallFormat
+  - target: $.components.schemas.Generation.properties.format
+    update:
+      x-go-name: CallFormat
   # The enums inside Error.error. Their generated names repeat "Error"
   # (ErrorErrorOutcome).
   - target: $.components.schemas.Error.properties.error.properties.outcome
@@ -41,3 +44,72 @@ actions:
         items:
           type: string
         description: A command run as given, with no shell. Its first entry must not be empty.
+  # ModelRouting.sort takes a sort key, or a key and a partition. The two
+  # forms get component names, as Command's do. names_test.go checks that
+  # the enums match openapi.yaml.
+  - target: $.components.schemas.ModelRouting.properties.sort.oneOf
+    remove: true
+  - target: $.components.schemas.ModelRouting.properties.sort
+    update:
+      x-go-type-name: ModelRoutingSort
+      oneOf:
+        - $ref: '#/components/schemas/ModelRoutingSortBy'
+        - $ref: '#/components/schemas/ModelRoutingSortOptions'
+  - target: $.components.schemas
+    update:
+      ModelRoutingSortBy:
+        type: string
+        description: What to order the providers by. Meadow supports `price`; the others return 400.
+        enum: [price, throughput, latency, exacto]
+      ModelRoutingSortOptions:
+        type: object
+        description: The object form of `sort`.
+        properties:
+          by:
+            $ref: '#/components/schemas/ModelRoutingSortBy'
+          partition:
+            type: string
+            description: "`model` (the default) sorts each model's providers. `none` sorts the providers of every model together."
+            enum: [model, none]
+            x-go-type-name: ModelRoutingSortPartition
+  # ModelRouting.max_price takes a number or a decimal string for each cap.
+  # json.Number holds either form exactly and writes it as a JSON number.
+  - target: $.components.schemas.ModelRouting.properties.max_price
+    update:
+      x-go-type-name: ModelRoutingMaxPrice
+  - target: $.components.schemas.ModelRouting.properties.max_price.properties.prompt
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
+  - target: $.components.schemas.ModelRouting.properties.max_price.properties.completion
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
+  # A project's routing, which Project, ProjectCreate and ProjectUpdate take
+  # from ProjectWrite. Named, so a caller can build it without spelling an
+  # anonymous struct, and a new field does not change the field's type.
+  - target: $.components.schemas.ProjectWrite.properties.routing
+    update:
+      x-go-type-name: ProjectRouting
+  # routing.models is an allOf, which loses an x-go-type-name, so it
+  # becomes a component. names_test.go checks it against openapi.yaml.
+  - target: $.components.schemas.ProjectWrite.properties.routing.properties.models.allOf
+    remove: true
+  - target: $.components.schemas.ProjectWrite.properties.routing.properties.models
+    update:
+      $ref: '#/components/schemas/ProjectModelRouting'
+  - target: $.components.schemas
+    update:
+      ProjectModelRouting:
+        description: A project's defaults for model calls.
+        allOf:
+          - $ref: '#/components/schemas/ModelRouting'
+          - type: object
+            properties:
+              per_model:
+                type: object
+                description: Overrides for one model, keyed by model id. A field set here replaces the same project-wide field for that model.
+                additionalProperties:
+                  $ref: '#/components/schemas/ModelRouting'
