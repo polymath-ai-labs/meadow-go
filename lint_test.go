@@ -120,6 +120,9 @@ var formatters = map[string]string{
 	"keys.go:CreatedKey.Format":                "secret redacted",
 	"keys.go:CreatedKey.String":                "calls Format",
 	"keys.go:CreatedKey.GoString":              "calls Format",
+	"keys.go:RotatedKey.Format":                "secret redacted",
+	"keys.go:RotatedKey.String":                "calls Format",
+	"keys.go:RotatedKey.GoString":              "calls Format",
 	"internal/apigen/date.go:Date.String":      "the day only",
 	"internal/apigen/date.go:Date.MarshalJSON": "the day only",
 }
