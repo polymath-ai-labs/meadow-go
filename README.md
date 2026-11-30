@@ -22,6 +22,8 @@ Until the first release is out, no version is tagged, so this installs the newes
 export MEADOW_API_KEY="mdw_..."
 ```
 
+`meadow.NewClient` trims spaces, tabs and line breaks from both ends of the key, so a key read from a file works as it is. A key of only whitespace counts as none (`meadow.ErrNoAPIKey`), and a key with a line break or a NUL character inside is an error whose text never holds the key.
+
 `MEADOW_BASE_URL` is optional. Without it the client calls `https://api.usemeadow.ai`. `meadow.WithAPIKey` and `meadow.WithBaseURL` set both in code. The people operations take a signed-in person's session token instead: see [People and sign-in](#people-and-sign-in).
 
 The account needs a stored key for a sandbox vendor (Daytona or Modal) before it can create a sandbox. See the Quickstart in the [Meadow docs](https://docs.usemeadow.ai), step 2.
