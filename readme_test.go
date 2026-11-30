@@ -36,3 +36,18 @@ func TestReadmeQuickstartIsTheExample(t *testing.T) {
 		t.Fatal("the README Quickstart differs from examples/quickstart/main.go; copy one to the other")
 	}
 }
+
+// TestContractCommandAgrees checks that CONTRIBUTING.md gives the same
+// command for the live contract tests as the header of contract_test.go.
+func TestContractCommandAgrees(t *testing.T) {
+	const command = "go test -tags contract -run 'TestQuickstart|TestLive' -v ."
+	for _, name := range []string{"contract_test.go", "CONTRIBUTING.md"} {
+		text, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(text), "MEADOW_CONTRACT_TEST=1 MEADOW_API_KEY=mdw_... "+command) {
+			t.Errorf("%s does not give the contract test command %q", name, command)
+		}
+	}
+}
