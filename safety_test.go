@@ -195,6 +195,16 @@ func TestPathParametersAreChecked(t *testing.T) {
 	if err := c.ProviderKeys.Delete(ctx, ProviderSlug("../keys")); !errors.Is(err, ErrInvalidParam) {
 		t.Errorf("ProviderKeys.Delete: %v", err)
 	}
+	// The error names the parameter as the method's signature does.
+	for name, err := range map[string]error{
+		"Put":    func() error { _, err := c.ProviderKeys.Put(ctx, "", ProviderKeyWrite{}); return err }(),
+		"Delete": c.ProviderKeys.Delete(ctx, ""),
+		"Verify": func() error { _, err := c.ProviderKeys.Verify(ctx, ""); return err }(),
+	} {
+		if err == nil || !strings.HasPrefix(err.Error(), "meadow: invalid path parameter: provider must be") {
+			t.Errorf("ProviderKeys.%s: %v", name, err)
+		}
+	}
 	for _, port := range []int{0, -1, 65536} {
 		if _, err := c.Sandboxes.GetPort(ctx, "sbx_0000000000000000000000a1", port); !errors.Is(err, ErrInvalidParam) {
 			t.Errorf("GetPort(%d): %v", port, err)
