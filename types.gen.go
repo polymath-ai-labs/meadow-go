@@ -515,7 +515,7 @@ type ExecResult = apigen.ExecResult
 
 // ExecStatus is a Meadow API enum.
 //
-// - `running`: still going.
+//   - `running`: still going.
 //   - `exited`: ended on its own. Read `exit_code`.
 //   - `killed`: ended by the kill call. `killed` with a null `exit_code` means
 //     the sandbox was deleted or timed out before the command ended.
@@ -642,7 +642,7 @@ type ImageNotFound = apigen.ImageNotFound
 
 // ImageStatus is a Meadow API enum.
 //
-// - `active`: the image can be used.
+//   - `active`: the image can be used.
 //   - `deleting`: `DELETE /v1/images/{image_id}` was called and a vendor image is
 //     still being removed. A `deleting` image cannot start a sandbox. Posting the
 //     same Dockerfile again builds a new image with a new `id`.
@@ -1630,7 +1630,7 @@ const (
 
 // SandboxStatus is a Meadow API enum.
 //
-// - `creating`: accepted. Meadow is trying vendors.
+//   - `creating`: accepted. Meadow is trying vendors.
 //   - `running`: ready for exec, file, port, and SSH calls.
 //   - `terminating`: delete was asked for and the vendor has not confirmed yet.
 //   - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by

@@ -166,9 +166,36 @@ func docText(name string, groups ...*ast.CommentGroup) string {
 		if text == "" || boilerplate.MatchString(text) {
 			return ""
 		}
-		return strings.ToUpper(text[:1]) + text[1:]
+		return indentFirstItem(strings.ToUpper(text[:1]) + text[1:])
 	}
 	return ""
+}
+
+// listItem matches the start of a list item in a doc comment.
+var listItem = regexp.MustCompile(`^([-*+•]|[0-9]+[.)]) `)
+
+// indentFirstItem indents a description that starts with a list item.
+// oapi-codegen writes the first item after the type's name and gofmt indents
+// the others, so once the name is gone the first item sits at the margin,
+// where go doc reads it as a paragraph. It takes the indent of the next
+// item, or two spaces.
+func indentFirstItem(text string) string {
+	first, rest, _ := strings.Cut(text, "\n")
+	if !listItem.MatchString(first) {
+		return text
+	}
+	indent := "  "
+	for _, line := range strings.Split(rest, "\n") {
+		trimmed := strings.TrimLeft(line, " \t")
+		if trimmed != line && listItem.MatchString(trimmed) {
+			indent = line[:len(line)-len(trimmed)]
+			break
+		}
+	}
+	if rest == "" {
+		return indent + first
+	}
+	return indent + first + "\n" + rest
 }
 
 // comment writes the summary as a wrapped first paragraph, then the schema's
