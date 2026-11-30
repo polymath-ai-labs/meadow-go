@@ -26,8 +26,13 @@ const (
 	maxRetryDelay           = 60 * time.Second
 )
 
+// credentialSpace is what [NewClient] trims from both ends of an API key or
+// session token.
+const credentialSpace = " \t\r\n"
+
 // ErrNoAPIKey is returned by [NewClient] when no credential is set: no API key
-// and no session token.
+// and no session token. A key or token of only spaces, tabs and line breaks
+// counts as none.
 var ErrNoAPIKey = errors.New("meadow: no API key: set MEADOW_API_KEY, or pass meadow.WithAPIKey or meadow.WithSessionToken")
 
 // Client calls the Meadow API. It is safe for concurrent use. It holds no
@@ -207,6 +212,8 @@ const (
 
 // NewClient returns a client. It needs one credential: an API key, from
 // [WithAPIKey] or MEADOW_API_KEY, or a session token from [WithSessionToken].
+// It trims spaces, tabs and line breaks from both ends of the credential, and
+// returns an error for one with a line break or a NUL character inside.
 // The base URL comes from [WithBaseURL] or MEADOW_BASE_URL, and is
 // [DefaultBaseURL] when neither is set.
 func NewClient(opts ...Option) (*Client, error) {
@@ -229,6 +236,9 @@ func NewClient(opts ...Option) (*Client, error) {
 	if c.optErr != nil {
 		return nil, c.optErr
 	}
+	// A key copied from a file or a terminal often ends in a line break.
+	c.credential = strings.Trim(c.credential, credentialSpace)
+	c.sessionToken = strings.Trim(c.sessionToken, credentialSpace)
 	if c.sessionSet {
 		switch {
 		case c.sessionToken != "" && c.apiKeySet && c.credential != "":
@@ -243,6 +253,13 @@ func NewClient(opts ...Option) (*Client, error) {
 	}
 	if c.credential == "" {
 		return nil, ErrNoAPIKey
+	}
+	if strings.ContainsAny(c.credential, "\r\n\x00") {
+		// The message never holds the credential.
+		if c.session {
+			return nil, errors.New("meadow: the session token has a line break or a NUL character inside it")
+		}
+		return nil, errors.New("meadow: the API key has a line break or a NUL character inside it")
 	}
 	if c.baseURL == "" {
 		c.baseURL = DefaultBaseURL
