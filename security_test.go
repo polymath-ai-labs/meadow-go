@@ -115,13 +115,14 @@ func TestSecretsPrintRedacted(t *testing.T) {
 		Username *string `json:"username,omitempty"`
 	}{Password: Ptr(secret), Username: Ptr("robot")}
 	values := map[string]any{
-		"CreatedKey":       CreatedKey{Key: Key{ID: "key_0000000000000000000000k1"}, Secret: Ptr(secret)},
-		"RotatedKey":       RotatedKey{Key: Key{ID: "key_0000000000000000000000k1"}, Secret: Ptr(secret)},
-		"Project":          Project{ID: "prj_0000000000000000000000p1", WebhookSecret: Ptr(secret)},
-		"SSHAccess":        SSHAccess{Host: "ssh.example", PrivateKey: Ptr(secret)},
-		"ProviderKeyWrite": ProviderKeyWrite{Credentials: &map[string]any{"api_key": secret}},
-		"SandboxCreate":    SandboxCreate{Image: Ptr("private.example/app"), RegistryAuth: registry},
-		"ImageCreate":      ImageCreate{Dockerfile: "FROM private.example/app", RegistryAuth: registry},
+		"CreatedKey":            CreatedKey{Key: Key{ID: "key_0000000000000000000000k1"}, Secret: Ptr(secret)},
+		"RotatedKey":            RotatedKey{Key: Key{ID: "key_0000000000000000000000k1"}, Secret: Ptr(secret)},
+		"Project":               Project{ID: "prj_0000000000000000000000p1", WebhookSecret: Ptr(secret)},
+		"SSHAccess":             SSHAccess{Host: "ssh.example", PrivateKey: Ptr(secret)},
+		"ProviderKeyWrite":      ProviderKeyWrite{Credentials: &map[string]any{"api_key": secret}},
+		"NamedProviderKeyWrite": NamedProviderKeyWrite{Credentials: &map[string]any{"api_key": secret}},
+		"SandboxCreate":         SandboxCreate{Image: Ptr("private.example/app"), RegistryAuth: registry},
+		"ImageCreate":           ImageCreate{Dockerfile: "FROM private.example/app", RegistryAuth: registry},
 	}
 	for name, v := range values {
 		t.Run(name, func(t *testing.T) {

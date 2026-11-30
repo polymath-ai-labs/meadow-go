@@ -872,7 +872,10 @@ type Membership = apigen.Membership
 // `provider` on a model request, or store it on a project as `routing.models`. The
 // field names follow OpenRouter's `provider` object. A field set on the request
 // replaces the same field from the project. Fields the request leaves out keep
-// the project's value. Every entry must be a model provider. An unknown field
+// the project's value. Every entry must be a model provider, or one stored key
+// of it written `provider:key`. A provider's keys are tried in their order
+// (`GET /v1/provider-keys`), and a rate limit or an error before any output moves
+// the call to the next key, as OpenRouter does with your keys. An unknown field
 // returns 400 with `param` naming it, such as `provider.quantizations`: OpenRouter's
 // `require_parameters`, `data_collection`, `zdr`, `enforce_distillable_text`,
 // `quantizations`, `preferred_min_throughput`, `preferred_max_latency` and
@@ -947,6 +950,13 @@ const (
 	ModelRoutingSortPartitionModel ModelRoutingSortPartition = apigen.ModelRoutingSortPartitionModel
 	ModelRoutingSortPartitionNone  ModelRoutingSortPartition = apigen.ModelRoutingSortPartitionNone
 )
+
+// NamedProviderKeyWrite is a Meadow API schema.
+//
+// A credential to store under a key name, with its settings. The fields are
+// those of `ProviderKeyWrite`, plus the settings below. On a replace, a setting
+// left out keeps its value.
+type NamedProviderKeyWrite = apigen.NamedProviderKeyWrite
 
 // NetworkRules is a Meadow API schema.
 //
@@ -1057,11 +1067,31 @@ type ProjectWrite = apigen.ProjectWrite
 
 // ProviderKey is a Meadow API schema.
 //
-// A stored vendor credential, without its secret.
+// A stored vendor credential, without its secret. A model provider holds up to
+// 10 keys, each with a fixed `id` and a `name`. The keys of one provider are
+// tried in `position` order on a model call.
 type ProviderKey = apigen.ProviderKey
+
+// ProviderKeyUpdate is a Meadow API schema.
+//
+// A change to a named key that needs no credential. A field left out is left as it is.
+type ProviderKeyUpdate = apigen.ProviderKeyUpdate
 
 // ProviderKeyWrite is a Meadow API schema.
 type ProviderKeyWrite = apigen.ProviderKeyWrite
+
+// ProviderRef is a Meadow API schema.
+//
+// A model provider (`anthropic`), or one stored key of it written
+// `provider:key` (`anthropic:batch`), where `key` is the key's name. A provider
+// alone stands for all of its usable keys, as a provider slug does on
+// OpenRouter. OpenRouter has no way to name one of your keys in a request, so
+// Meadow uses `provider:key`. In stored project routing Meadow keeps the key's id
+// (`pk_...`), so renaming a key does not change the route, and it shows the
+// current name when you read the project back.
+//
+// Examples: anthropic, anthropic:batch
+type ProviderRef = apigen.ProviderRef
 
 // ProviderSlug is a Meadow API enum.
 //

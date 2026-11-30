@@ -1886,6 +1886,21 @@ func (e ListProviderKeys200JSONResponseBodyObject) Valid() bool {
 	}
 }
 
+// Defines values for ReorderProviderKeys200JSONResponseBodyObject.
+const (
+	ReorderProviderKeys200JSONResponseBodyObjectList ReorderProviderKeys200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ReorderProviderKeys200JSONResponseBodyObject enum.
+func (e ReorderProviderKeys200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case ReorderProviderKeys200JSONResponseBodyObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListSandboxes200JSONResponseBodyObject.
 const (
 	ListSandboxes200JSONResponseBodyObjectList ListSandboxes200JSONResponseBodyObject = "list"
@@ -2050,6 +2065,14 @@ type Attempt struct {
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
 	// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
 	Provider ProviderSlug `json:"provider"`
+
+	// ProviderKey The name of the stored key this try used. Present on a model call when the
+	// provider has more than one usable key, because each key is tried in turn
+	// (`GET /v1/provider-keys`).
+	//
+	//
+	// Examples: batch
+	ProviderKey *string `json:"provider_key,omitempty"`
 
 	// Reason A stable code for why the try ended as it did. It is narrower than
 	// `outcome`, and it is the code to branch on or to count. More values can be
@@ -3811,7 +3834,10 @@ type Membership struct {
 // `provider` on a model request, or store it on a project as `routing.models`. The
 // field names follow OpenRouter's `provider` object. A field set on the request
 // replaces the same field from the project. Fields the request leaves out keep
-// the project's value. Every entry must be a model provider. An unknown field
+// the project's value. Every entry must be a model provider, or one stored key
+// of it written `provider:key`. A provider's keys are tried in their order
+// (`GET /v1/provider-keys`), and a rate limit or an error before any output moves
+// the call to the next key, as OpenRouter does with your keys. An unknown field
 // returns 400 with `param` naming it, such as `provider.quantizations`: OpenRouter's
 // `require_parameters`, `data_collection`, `zdr`, `enforce_distillable_text`,
 // `quantizations`, `preferred_min_throughput`, `preferred_max_latency` and
@@ -3822,8 +3848,8 @@ type ModelRouting struct {
 	// AllowFallbacks When false, only the first provider is tried, and the ids in `models` are not tried.
 	AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
 
-	// Ignore Never use these providers.
-	Ignore *[]ProviderSlug `json:"ignore,omitempty"`
+	// Ignore Never use these providers. An entry `provider:key` skips that key alone.
+	Ignore *[]ProviderRef `json:"ignore,omitempty"`
 
 	// MaxPrice The highest list price a provider may charge for the model, in US dollars per
 	// million tokens, as OpenRouter's `max_price` does
@@ -3838,15 +3864,18 @@ type ModelRouting struct {
 	// return 400 naming the field: Meadow has no such prices.
 	MaxPrice *ModelRoutingMaxPrice `json:"max_price,omitempty"`
 
-	// Only Use only these providers. Others are never tried.
-	Only *[]ProviderSlug `json:"only,omitempty"`
+	// Only Use only these providers. Others are never tried. When the list names keys of
+	// a provider (`provider:key`) and not the provider alone, only those keys of it
+	// are used.
+	Only *[]ProviderRef `json:"only,omitempty"`
 
-	// Order Providers to try first, in this order. Providers not named are still tried
+	// Order Providers to try first, in this order. An entry `provider:key` puts that key
+	// of the provider first among its keys. Providers not named are still tried
 	// afterwards, in the default order. When neither the request nor the project
 	// sets it, Meadow uses the model's own vendor, then hosts (`azure`,
 	// `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
 	// has no key for are skipped.
-	Order *[]ProviderSlug `json:"order,omitempty"`
+	Order *[]ProviderRef `json:"order,omitempty"`
 
 	// Sort Order the providers by list price, cheapest first, as OpenRouter's `sort`
 	// does (https://openrouter.ai/docs/guides/routing/provider-selection.md). Send
@@ -3931,6 +3960,26 @@ type ModelRoutingSortOptions struct {
 
 // ModelRoutingSortPartition `model` (the default) sorts each model's providers. `none` sorts the providers of every model together.
 type ModelRoutingSortPartition string
+
+// NamedProviderKeyWrite A credential to store under a key name, with its settings. The fields are
+// those of `ProviderKeyWrite`, plus the settings below. On a replace, a setting
+// left out keeps its value.
+type NamedProviderKeyWrite struct {
+	// AllowedModels The models the key may serve. Null means every model. Left out keeps the value on a replace and means every model on a create.
+	AllowedModels nullable.Nullable[[]string] `json:"allowed_models,omitempty"`
+
+	// Credentials The vendor credential. Its fields depend on the provider, as on `PUT /v1/provider-keys/{provider}`.
+	Credentials *map[string]any `json:"credentials,omitempty"`
+
+	// Disabled True stores the key switched off.
+	Disabled *bool `json:"disabled,omitempty"`
+
+	// Position Where to put the key among its provider's keys. A new key goes last when this is left out.
+	Position *int `json:"position,omitempty"`
+
+	// ProjectIds Limit the key to these projects. Null or left out means every project.
+	ProjectIds nullable.Nullable[[]string] `json:"project_ids,omitempty"`
+}
 
 // NetworkRules Outbound network rules. With `block_all` false and both lists empty, outbound
 // traffic is open. `block_all` cannot be combined with the allow lists.
@@ -4352,8 +4401,8 @@ type ProjectModelRouting struct {
 	// AllowFallbacks When false, only the first provider is tried, and the ids in `models` are not tried.
 	AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
 
-	// Ignore Never use these providers.
-	Ignore *[]ProviderSlug `json:"ignore,omitempty"`
+	// Ignore Never use these providers. An entry `provider:key` skips that key alone.
+	Ignore *[]ProviderRef `json:"ignore,omitempty"`
 
 	// MaxPrice The highest list price a provider may charge for the model, in US dollars per
 	// million tokens, as OpenRouter's `max_price` does
@@ -4368,15 +4417,18 @@ type ProjectModelRouting struct {
 	// return 400 naming the field: Meadow has no such prices.
 	MaxPrice *ModelRoutingMaxPrice `json:"max_price,omitempty"`
 
-	// Only Use only these providers. Others are never tried.
-	Only *[]ProviderSlug `json:"only,omitempty"`
+	// Only Use only these providers. Others are never tried. When the list names keys of
+	// a provider (`provider:key`) and not the provider alone, only those keys of it
+	// are used.
+	Only *[]ProviderRef `json:"only,omitempty"`
 
-	// Order Providers to try first, in this order. Providers not named are still tried
+	// Order Providers to try first, in this order. An entry `provider:key` puts that key
+	// of the provider first among its keys. Providers not named are still tried
 	// afterwards, in the default order. When neither the request nor the project
 	// sets it, Meadow uses the model's own vendor, then hosts (`azure`,
 	// `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
 	// has no key for are skipped.
-	Order *[]ProviderSlug `json:"order,omitempty"`
+	Order *[]ProviderRef `json:"order,omitempty"`
 
 	// PerModel Overrides for one model, keyed by model id. A field set here replaces the same project-wide field for that model.
 	PerModel *map[string]ModelRouting `json:"per_model,omitempty"`
@@ -4459,13 +4511,34 @@ type ProjectWrite struct {
 	WebhookURL *string `json:"webhook_url,omitempty"`
 }
 
-// ProviderKey A stored vendor credential, without its secret.
+// ProviderKey A stored vendor credential, without its secret. A model provider holds up to
+// 10 keys, each with a fixed `id` and a `name`. The keys of one provider are
+// tried in `position` order on a model call.
 type ProviderKey struct {
+	// AllowedModels The models the key may serve, written as in a Meadow key's `allowed_models`. Null means every model.
+	AllowedModels []string `json:"allowed_models,omitempty"`
+
 	// CreatedAt When a credential for this provider was first stored. Replacing it does not change this.
 	CreatedAt time.Time `json:"created_at"`
 
+	// Disabled A disabled key serves no call.
+	Disabled *bool `json:"disabled,omitempty"`
+
+	// ID The key's fixed id. A rename does not change it. Project routing stores it.
+	//
+	// Examples: pk_0000000000000000000000000000f5b9
+	ID *string `json:"id,omitempty"`
+
 	// Last4 The last four characters of the stored key (for `modal`, of the token id).
 	Last4 *string `json:"last4,omitempty"`
+
+	// Name The key's name, unique in its provider: 1 to 64 of `a-z`, `0-9`, `_` and `-`. The key every account had before keys were named is `default`. Name a key in routing as `provider:name`.
+	//
+	// Examples: default
+	Name *string `json:"name,omitempty"`
+
+	// Position Where the key comes among its provider's keys, from 1. Keys are tried in this order. The provider-level routes (`PUT`, `DELETE` and `POST .../verify` on `/v1/provider-keys/{provider}`) act on the key at position 1.
+	Position *int `json:"position,omitempty"`
 
 	// ProjectIds The projects that may use the credential. Null means every project. An empty list means no project may use it: every project it was limited to has been deleted. Store it again with `project_ids` or `null` to use it.
 	ProjectIds []string `json:"project_ids,omitempty"`
@@ -4490,6 +4563,26 @@ type ProviderKey struct {
 
 	// VerifiedAt When Meadow last checked the credential against the vendor.
 	VerifiedAt *time.Time `json:"verified_at,omitempty"`
+}
+
+// ProviderKeyOrder defines model for ProviderKeyOrder.
+type ProviderKeyOrder struct {
+	// Order Every key name of the provider, once each, in the order to try them.
+	Order []string `json:"order"`
+}
+
+// ProviderKeyUpdate A change to a named key that needs no credential. A field left out is left as it is.
+type ProviderKeyUpdate struct {
+	// AllowedModels Null lets the key serve every model.
+	AllowedModels nullable.Nullable[[]string] `json:"allowed_models,omitempty"`
+	Disabled      *bool                       `json:"disabled,omitempty"`
+
+	// Name A new name. Routing keeps working, since projects store the key's id.
+	Name     *string `json:"name,omitempty"`
+	Position *int    `json:"position,omitempty"`
+
+	// ProjectIds Null lets every project use the key.
+	ProjectIds nullable.Nullable[[]string] `json:"project_ids,omitempty"`
 }
 
 // ProviderKeyWrite defines model for ProviderKeyWrite.
@@ -4546,6 +4639,17 @@ type ProviderKeyWrite struct {
 	// ProjectIds Limit the credential to these projects. Null or left out means every project. An empty list returns 400.
 	ProjectIds nullable.Nullable[[]string] `json:"project_ids,omitempty"`
 }
+
+// ProviderRef A model provider (`anthropic`), or one stored key of it written
+// `provider:key` (`anthropic:batch`), where `key` is the key's name. A provider
+// alone stands for all of its usable keys, as a provider slug does on
+// OpenRouter. OpenRouter has no way to name one of your keys in a request, so
+// Meadow uses `provider:key`. In stored project routing Meadow keeps the key's id
+// (`pk_...`), so renaming a key does not change the route, and it shows the
+// current name when you read the project back.
+//
+// Examples: anthropic, anthropic:batch
+type ProviderRef = string
 
 // ProviderSlug The name of a vendor. Model providers and sandbox providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
@@ -6322,6 +6426,9 @@ type ListProjectMembers200JSONResponseBodyObject string
 // ListProviderKeys200JSONResponseBodyObject defines model for ListProviderKeys200JSONResponseBody.Object.
 type ListProviderKeys200JSONResponseBodyObject string
 
+// ReorderProviderKeys200JSONResponseBodyObject defines model for ReorderProviderKeys200JSONResponseBody.Object.
+type ReorderProviderKeys200JSONResponseBodyObject string
+
 // ListSandboxesParams defines parameters for ListSandboxes.
 type ListSandboxesParams struct {
 	// Status Return only sandboxes with this status. An unknown value returns 400.
@@ -6544,6 +6651,15 @@ type PutProjectBudgetJSONRequestBody = BudgetWrite
 
 // PutProviderKeyJSONRequestBody defines body for PutProviderKey for application/json ContentType.
 type PutProviderKeyJSONRequestBody = ProviderKeyWrite
+
+// UpdateNamedProviderKeyJSONRequestBody defines body for UpdateNamedProviderKey for application/json ContentType.
+type UpdateNamedProviderKeyJSONRequestBody = ProviderKeyUpdate
+
+// PutNamedProviderKeyJSONRequestBody defines body for PutNamedProviderKey for application/json ContentType.
+type PutNamedProviderKeyJSONRequestBody = NamedProviderKeyWrite
+
+// ReorderProviderKeysJSONRequestBody defines body for ReorderProviderKeys for application/json ContentType.
+type ReorderProviderKeysJSONRequestBody = ProviderKeyOrder
 
 // CreateSandboxJSONRequestBody defines body for CreateSandbox for application/json ContentType.
 type CreateSandboxJSONRequestBody = SandboxCreate

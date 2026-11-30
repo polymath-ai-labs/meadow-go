@@ -103,7 +103,7 @@ func TestProjectRoutingSendsSortAndMaxPrice(t *testing.T) {
 		Routing: &ProjectRouting{Models: &ProjectModelRouting{
 			Sort:     &byPrice,
 			MaxPrice: &ModelRoutingMaxPrice{Prompt: Ptr(json.Number("0.25"))},
-			PerModel: &map[string]ModelRouting{"gpt-5": {Only: &[]ProviderSlug{ProviderSlugOpenai}}},
+			PerModel: &map[string]ModelRouting{"gpt-5": {Only: &[]ProviderRef{"openai"}}},
 		}},
 	})
 	if err != nil {

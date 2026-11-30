@@ -42,8 +42,9 @@ var (
 
 // internalOnly holds generated types that no public signature names: the
 // parameters of operations whose method takes each one as an argument or
-// sets it itself, and a response envelope the method unwraps. names_test.go
-// fails when a public Params type is in no signature.
+// sets it itself, a request body a method builds from its arguments, and a
+// response envelope the method unwraps. names_test.go fails when a public
+// Params type is in no signature.
 var internalOnly = map[string]string{
 	"CreateKeyParams":     "Keys.Create sets the Idempotency-Key",
 	"RotateKeyParams":     "Keys.Rotate sets the Idempotency-Key",
@@ -53,6 +54,7 @@ var internalOnly = map[string]string{
 	"DownloadFileParams":  "DownloadFile takes the path",
 	"GetGenerationParams": "Usage.GetGeneration takes the id",
 	"GenerationResponse":  "Usage.GetGeneration returns its Data",
+	"ProviderKeyOrder":    "ProviderKeys.Reorder takes the names",
 }
 
 // hidden reports whether the public package leaves a generated type out:
