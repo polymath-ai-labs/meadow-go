@@ -74,6 +74,7 @@ type Client struct {
 	httpClient   *http.Client
 	maxRetries   int
 	timeout      time.Duration
+	timeoutSet   bool
 	userAgent    string
 	baseDelay    time.Duration
 	maxDelay     time.Duration
@@ -142,11 +143,14 @@ func WithHTTPClient(hc *http.Client) Option {
 
 // WithMaxRetries sets how many times a call is retried after the first try.
 // The default is 2, so a call is sent at most 3 times. 0 turns retries off.
+// A value below 0 makes [NewClient] return an error.
 func WithMaxRetries(n int) Option {
 	return func(c *Client) {
-		if n >= 0 {
-			c.maxRetries = n
+		if n < 0 {
+			c.optErr = errors.New("meadow: WithMaxRetries must be 0 or more")
+			return
 		}
+		c.maxRetries = n
 	}
 }
 
@@ -154,14 +158,18 @@ func WithMaxRetries(n int) Option {
 // deadline covers the whole call: every try, the waits between retries and
 // the read of the last byte of the response. A blocking command waits its
 // own timeout plus 30 seconds, and a create with Wait its wait plus 30
-// seconds. Two calls are the exceptions: [SandboxesService.ExecStream] has no
+// seconds. [ImagesService.CreateBuildContext] waits 10 minutes when
+// WithTimeout is not given, and the timeout set here otherwise. Two calls
+// are the exceptions: [SandboxesService.ExecStream] has no
 // deadline of the SDK's own, as the command's timeout ends it, and
 // [SandboxesService.DownloadFile] uses the timeout as the most time one Read
 // may wait, so a large file can take as long as it keeps arriving.
 // [WithRequestTimeout] changes it for one call. 0 or less turns the default
 // deadline off, so only the context ends a call that has no deadline of its
 // own. Cancel the context to end any call sooner.
-func WithTimeout(d time.Duration) Option { return func(c *Client) { c.timeout = d } }
+func WithTimeout(d time.Duration) Option {
+	return func(c *Client) { c.timeout, c.timeoutSet = d, true }
+}
 
 // WithMaxResponseBytes sets the largest JSON response the client reads,
 // counted after decompression: 32 MiB by default, at most 1 GiB. A larger

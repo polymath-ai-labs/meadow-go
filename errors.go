@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -31,7 +32,8 @@ var ErrResponseTooLarge = errors.New("meadow: response too large")
 //	var apiErr *meadow.Error
 //	if errors.As(err, &apiErr) && apiErr.Code == "sandbox_not_running" { ... }
 type Error struct {
-	// StatusCode is the HTTP status.
+	// StatusCode is the HTTP status. It is 0 on the error of an exec
+	// stream's error event, which has no status of its own.
 	StatusCode int `json:"status_code"`
 	// Type is the class of the failure, such as "not_found" or "rate_limited".
 	Type string `json:"type,omitempty"`
@@ -235,18 +237,25 @@ func (e Error) MarshalJSON() ([]byte, error) {
 }
 
 // Error returns the status, the code, the message and the request id, such
-// as "404 sandbox_not_found: no such sandbox (request_id: req_123)".
+// as "404 sandbox_not_found: no such sandbox (request_id: req_123)". An error
+// with no status, from an exec stream's error event, starts at the code.
 func (e *Error) Error() string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "%d", e.StatusCode)
+	var head []string
+	if e.StatusCode != 0 {
+		head = append(head, strconv.Itoa(e.StatusCode))
+	}
 	if e.Code != "" {
-		b.WriteString(" " + e.Code)
+		head = append(head, e.Code)
 	}
 	message := e.Message
 	if message == "" {
 		message = "(no message)"
 	}
-	b.WriteString(": " + message)
+	var b strings.Builder
+	if len(head) > 0 {
+		b.WriteString(strings.Join(head, " ") + ": ")
+	}
+	b.WriteString(message)
 	if e.RequestID != "" {
 		b.WriteString(" (request_id: " + e.RequestID + ")")
 	}
@@ -411,6 +420,10 @@ func (e TimeoutError) MarshalJSON() ([]byte, error) {
 
 // StreamError is returned by [ExecStream.Err] when a stream ends with an
 // error event, or ends with no exit event.
+//
+// The stream's response was a 200, and an error event carries no status of
+// its own, so Err.StatusCode is 0 and [IsInternalServer], [IsNotFound] and
+// the other status helpers report false. Branch on Err.Type and Err.Code.
 type StreamError struct {
 	// Message says what happened.
 	Message string

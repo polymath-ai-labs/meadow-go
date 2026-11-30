@@ -76,12 +76,15 @@ func WithRequestTimeout(d time.Duration) RequestOption {
 
 // WithRequestMaxRetries replaces [WithMaxRetries] for the call. 0 sends it
 // once. A call the SDK sends once anyway, such as running a command, is not
-// retried after a 5xx or a timeout whatever n is.
+// retried after a 5xx or a timeout whatever n is. A value below 0 makes the
+// call return an error before any request.
 func WithRequestMaxRetries(n int) RequestOption {
 	return func(c *requestConfig) {
-		if n >= 0 {
-			c.maxRetries, c.maxRetriesSet = n, true
+		if n < 0 {
+			c.err = errors.New("meadow: WithRequestMaxRetries must be 0 or more")
+			return
 		}
+		c.maxRetries, c.maxRetriesSet = n, true
 	}
 }
 

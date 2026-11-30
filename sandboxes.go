@@ -163,7 +163,7 @@ func (s *SandboxesService) ExecStream(ctx context.Context, sandboxID string, req
 	}
 	sent, _ := json.Marshal(req)
 	return &ExecStream{
-		body: resp.Body, reader: bufio.NewReaderSize(resp.Body, 64<<10), client: s.c, sent: s.c.jsonValues(sent),
+		body: resp.Body, reader: bufio.NewReaderSize(resp.Body, 64<<10), client: s.c, sent: s.c.jsonValues(sent), header: resp.Header,
 	}, nil
 }
 

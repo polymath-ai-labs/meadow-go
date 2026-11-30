@@ -258,7 +258,7 @@ anthropicClient := anthropic.NewClient(
 | `WithBaseURL(url)` | `MEADOW_BASE_URL`, else `https://api.usemeadow.ai` | The address of the API, with no `/v1`. |
 | `WithAllowInsecureHTTP()` | off | Allows `http` on a host that is not loopback. The key then travels in clear text. |
 | `WithHTTPClient(hc)` | a new `http.Client` | The HTTP client. Its transport, timeout and cookie jar are kept; redirects are refused. |
-| `WithMaxRetries(n)` | 2 | Retries after the first try. 0 turns them off. |
+| `WithMaxRetries(n)` | 2 | Retries after the first try. 0 turns them off. Below 0, `NewClient` returns an error. |
 | `WithTimeout(d)` | 60 seconds | The deadline of a call. See [Timeouts](#timeouts). |
 | `WithMaxResponseBytes(n)` | 32 MiB | The largest JSON response read. |
 | `WithMaxDownloadBytes(n)` | 2 GiB | The largest file `DownloadFile` reads. |
@@ -274,7 +274,7 @@ Every method takes `meadow.RequestOption` values after its own arguments:
 | `WithIdempotencyKey(key)` | Sets the `Idempotency-Key` header. Send a create again with the same key after an error, and the server makes no second key, project, image, sandbox or background command. |
 | `WithHeader(name, value)` | Adds a header, replacing a `WithDefaultHeader` or SDK value of the same name. It cannot set `Authorization`. An `Idempotency-Key` header counts as your key, as `WithIdempotencyKey` does, and `WithIdempotencyKey` wins when both are set. |
 | `WithRequestTimeout(d)` | Replaces the call's deadline. 0 or less leaves only the context. |
-| `WithRequestMaxRetries(n)` | Replaces `WithMaxRetries` for the call. |
+| `WithRequestMaxRetries(n)` | Replaces `WithMaxRetries` for the call. Below 0, the call returns an error before any request. |
 | `WithRequestID(&id)` | Stores the `x-request-id` of the call's last response, on a success or an error. |
 
 ```go
@@ -304,6 +304,8 @@ if errors.As(err, &apiErr) && apiErr.Code == "sandbox_not_running" {
 
 A missing code leaves only the status (`409: sandbox is not running`), and a missing request id leaves out the parenthesis.
 
+An `error` event of an `ExecStream` ends it with a `*meadow.StreamError`, whose `Err` is a `*meadow.Error` with no status: `StatusCode` is 0. Its text starts at the code (`server_restarting: restart (request_id: req_7)`), and the status helpers below report false for it. Branch on `Err.Type` and `Err.Code`. `RequestID` is the stream's `x-request-id` when the event names none.
+
 `meadow.IsNotFound(err)`, `IsConflict`, `IsRateLimited`, `IsPermissionDenied`, `IsAuthentication`, `IsBadRequest`, `IsUnprocessable` and `IsInternalServer` (any 5xx) test the status. No response at all is a `*meadow.ConnectionError`, and a call that ran past its deadline is a `*meadow.TimeoutError`. When your own context ends the call, the error is the context's error. The message of a connection or timeout error is fixed: "connection failed" when no connection opened, "connection reset" when it was lost, "closing the connection failed" for a failed `Close`, and "request timed out". It never includes the cause, which a custom transport or a proxy can fill with a header or a key. `errors.Is` and `errors.As` still reach the raw cause through `Unwrap` and the `Err` field: do not log `Err` where a credential must not appear.
 
 Test for these errors with `errors.Is`:
@@ -329,7 +331,7 @@ Sandbox and image creates carry one `Idempotency-Key` across their retries, so a
 
 ## Timeouts
 
-One deadline covers a whole call: every try, the waits between retries, and the read of the last byte of the response. It is 60 seconds by default (`meadow.WithTimeout`), and `meadow.WithRequestTimeout` changes it for one call. A blocking command gets its own `TimeoutSeconds` plus 30 seconds, and a create with `Wait` gets its `WaitTimeoutSeconds` plus 30 seconds.
+One deadline covers a whole call: every try, the waits between retries, and the read of the last byte of the response. It is 60 seconds by default (`meadow.WithTimeout`), and `meadow.WithRequestTimeout` changes it for one call. A blocking command gets its own `TimeoutSeconds` plus 30 seconds, and a create with `Wait` gets its `WaitTimeoutSeconds` plus 30 seconds. `Images.CreateBuildContext` gets 10 minutes, unless `WithTimeout` or `WithRequestTimeout` sets a deadline.
 
 Two calls stream, and work differently:
 

@@ -11,6 +11,10 @@ import (
 
 const defaultImageWaitTimeout = 600
 
+// buildContextTimeout is the deadline of an upload of a build context when
+// the client has no WithTimeout.
+const buildContextTimeout = 10 * time.Minute
+
 // ImagesService holds the image and build context operations. Get it from
 // [Client].
 type ImagesService struct{ c *Client }
@@ -62,9 +66,10 @@ func (s *ImagesService) Delete(ctx context.Context, imageID string, opts ...Requ
 
 // CreateBuildContext uploads a gzipped tar of the files a Dockerfile copies
 // (createBuildContext). Pass the returned id as BuildContextID to
-// [ImagesService.Create].
+// [ImagesService.Create]. Its deadline is 10 minutes, unless [WithTimeout]
+// or [WithRequestTimeout] sets one.
 func (s *ImagesService) CreateBuildContext(ctx context.Context, tarGzip []byte, opts ...RequestOption) (*BuildContext, error) {
-	return callJSON[BuildContext](ctx, s.c, call{opts: opts, safe: true, timeout: 10 * time.Minute, build: func(server string) (*http.Request, error) {
+	return callJSON[BuildContext](ctx, s.c, call{opts: opts, safe: true, ownDefault: buildContextTimeout, build: func(server string) (*http.Request, error) {
 		return apigen.NewCreateBuildContextRequestWithBody(server, "application/gzip", bytes.NewReader(tarGzip))
 	}})
 }

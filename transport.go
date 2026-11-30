@@ -39,6 +39,9 @@ type call struct {
 	// timeout is the deadline of the whole call: 0 is the client's timeout,
 	// noTimeout is none. WithRequestTimeout replaces it.
 	timeout time.Duration
+	// ownDefault, when set, replaces the client's default deadline for this
+	// call. WithTimeout and WithRequestTimeout replace it.
+	ownDefault time.Duration
 	// idle makes the timeout bound the wait for the answer and then each wait
 	// inside a Read of the body, instead of the whole call. It is for a download, which can take longer
 	// than any fixed deadline while its bytes keep coming.
@@ -175,6 +178,9 @@ func (c *Client) limits(cl call, cfg requestConfig) (time.Duration, int) {
 	timeout := cl.timeout
 	if timeout == 0 {
 		timeout = c.timeout
+		if cl.ownDefault != 0 && !c.timeoutSet {
+			timeout = cl.ownDefault
+		}
 	}
 	if cfg.timeoutSet {
 		timeout = cfg.timeout
