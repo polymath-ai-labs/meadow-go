@@ -5,3 +5,20 @@ generate:
 output-options:
   name-normalizer: ToCamelCaseWithInitialisms
   nullable-type: true
+  # The same type mapping as types.cfg.yaml.
+  type-mapping:
+    number:
+      default:
+        type: float64
+      formats:
+        float:
+          type: float64
+    string:
+      formats:
+        date:
+          type: Date
+        email:
+          type: string
+compatibility:
+  # Every enum constant carries its type's name: KeyStatusActive, never Active.
+  always-prefix-enum-values: true

@@ -91,12 +91,12 @@ func (s *SandboxesService) handles(raw *Page[SandboxObject]) *Page[*Sandbox] {
 	return page
 }
 
-// Route shows where a create with body would go now (routeSandbox): the
+// PreviewRoute shows where a create with body would go now (routeSandbox): the
 // vendors it would try, in order, and the ones it would leave out, with the
 // reason. It creates and reserves nothing, and no vendor is called. A body
 // that the create would refuse gets the same error here. It is safe to send
 // again, so a 5xx is retried.
-func (s *SandboxesService) Route(ctx context.Context, body SandboxCreate, opts ...RequestOption) (*SandboxRoute, error) {
+func (s *SandboxesService) PreviewRoute(ctx context.Context, body SandboxCreate, opts ...RequestOption) (*SandboxRoute, error) {
 	return callJSON[SandboxRoute](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewRouteSandboxRequest(server, body)
 	}})
@@ -227,9 +227,9 @@ func (s *SandboxesService) WriteStdin(ctx context.Context, sandboxID, execID, da
 	}}, nil)
 }
 
-// GetPort returns the address and headers that reach a port the sandbox
+// GetPortAccess returns the address and headers that reach a port the sandbox
 // exposes (getPort).
-func (s *SandboxesService) GetPort(ctx context.Context, sandboxID string, port int, opts ...RequestOption) (*PortAccess, error) {
+func (s *SandboxesService) GetPortAccess(ctx context.Context, sandboxID string, port int, opts ...RequestOption) (*PortAccess, error) {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}

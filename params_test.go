@@ -53,7 +53,7 @@ func pathMethods() []pathMethod {
 		two("Sandboxes.GetExec", func(c *Client, a, b string) error { return ignore(c.Sandboxes.GetExec(ctx, a, b, nil)) }),
 		two("Sandboxes.KillExec", func(c *Client, a, b string) error { return ignore(c.Sandboxes.KillExec(ctx, a, b)) }),
 		two("Sandboxes.WriteStdin", func(c *Client, a, b string) error { return c.Sandboxes.WriteStdin(ctx, a, b, "x", false) }),
-		one("Sandboxes.GetPort", func(c *Client, a string) error { return ignore(c.Sandboxes.GetPort(ctx, a, 8080)) }),
+		one("Sandboxes.GetPortAccess", func(c *Client, a string) error { return ignore(c.Sandboxes.GetPortAccess(ctx, a, 8080)) }),
 		one("Sandboxes.CreateSSHAccess", func(c *Client, a string) error { return ignore(c.Sandboxes.CreateSSHAccess(ctx, a)) }),
 		one("Sandboxes.UploadFile", func(c *Client, a string) error { return c.Sandboxes.UploadFile(ctx, a, "/tmp/f", []byte("x")) }),
 		one("Sandboxes.DownloadFile", func(c *Client, a string) error {
@@ -79,8 +79,8 @@ func pathMethods() []pathMethod {
 		one("Keys.Update", func(c *Client, a string) error { return ignore(c.Keys.Update(ctx, a, KeyUpdate{})) }),
 		one("Keys.Rotate", func(c *Client, a string) error { return ignore(c.Keys.Rotate(ctx, a, KeyRotate{})) }),
 		one("Keys.Revoke", func(c *Client, a string) error { return c.Keys.Revoke(ctx, a) }),
-		one("ProviderKeys.Put", func(c *Client, a string) error {
-			return ignore(c.ProviderKeys.Put(ctx, ProviderSlug(a), ProviderKeyWrite{}))
+		one("ProviderKeys.Set", func(c *Client, a string) error {
+			return ignore(c.ProviderKeys.Set(ctx, ProviderSlug(a), ProviderKeyWrite{}))
 		}),
 		one("ProviderKeys.Delete", func(c *Client, a string) error { return c.ProviderKeys.Delete(ctx, ProviderSlug(a)) }),
 		one("Projects.ListMembers", func(c *Client, a string) error { return ignore(c.Projects.ListMembers(ctx, a)) }),
@@ -93,7 +93,7 @@ func pathMethods() []pathMethod {
 		one("Invites.Accept", func(c *Client, a string) error { return ignore(c.Invites.Accept(ctx, a)) }),
 		one("Invites.GetLink", func(c *Client, a string) error { return ignore(c.Invites.GetLink(ctx, a)) }),
 		one("Budgets.GetProject", func(c *Client, a string) error { return ignore(c.Budgets.GetProject(ctx, a)) }),
-		one("Budgets.PutProject", func(c *Client, a string) error { return ignore(c.Budgets.PutProject(ctx, a, BudgetWrite{})) }),
+		one("Budgets.SetProject", func(c *Client, a string) error { return ignore(c.Budgets.SetProject(ctx, a, BudgetWrite{})) }),
 		one("Budgets.DeleteProject", func(c *Client, a string) error { return c.Budgets.DeleteProject(ctx, a) }),
 	}
 }
@@ -165,13 +165,13 @@ func TestValidPathParametersAreEncodedOnce(t *testing.T) {
 func TestPortIsChecked(t *testing.T) {
 	for _, port := range []int{0, -1, 65536} {
 		c, paths := countingClient(t)
-		if _, err := c.Sandboxes.GetPort(context.Background(), "sbx_0000000000000000000000a1", port); !errors.Is(err, ErrInvalidParam) || len(*paths) != 0 {
+		if _, err := c.Sandboxes.GetPortAccess(context.Background(), "sbx_0000000000000000000000a1", port); !errors.Is(err, ErrInvalidParam) || len(*paths) != 0 {
 			t.Errorf("port %d: %v after %d requests", port, err, len(*paths))
 		}
 	}
 	for _, port := range []int{1, 65535} {
 		c, paths := countingClient(t)
-		if _, err := c.Sandboxes.GetPort(context.Background(), "sbx_0000000000000000000000a1", port); errors.Is(err, ErrInvalidParam) || len(*paths) != 1 {
+		if _, err := c.Sandboxes.GetPortAccess(context.Background(), "sbx_0000000000000000000000a1", port); errors.Is(err, ErrInvalidParam) || len(*paths) != 1 {
 			t.Errorf("port %d: %v after %d requests", port, err, len(*paths))
 		}
 	}

@@ -7,3 +7,22 @@ output-options:
   overlay:
     path: internal/apigen/overlay.yaml
   nullable-type: true
+  # Money and usage figures are float64 (oapi-codegen's default for a plain
+  # number is float32). A date is a Date (date.go) and an email a string, so
+  # no public field has a type from a third-party package.
+  type-mapping:
+    number:
+      default:
+        type: float64
+      formats:
+        float:
+          type: float64
+    string:
+      formats:
+        date:
+          type: Date
+        email:
+          type: string
+compatibility:
+  # Every enum constant carries its type's name: KeyStatusActive, never Active.
+  always-prefix-enum-values: true

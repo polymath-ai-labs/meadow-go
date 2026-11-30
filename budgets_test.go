@@ -18,13 +18,13 @@ func TestBudgets(t *testing.T) {
 	if _, err := c.Budgets.Get(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Budgets.Put(ctx, write); err != nil {
+	if _, err := c.Budgets.Set(ctx, write); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.Budgets.Delete(ctx); err != nil {
 		t.Fatal(err)
 	}
-	b, err := c.Budgets.PutProject(ctx, "prj_0000000000000000000000p1", write)
+	b, err := c.Budgets.SetProject(ctx, "prj_0000000000000000000000p1", write)
 	if err != nil {
 		t.Fatal(err)
 	}

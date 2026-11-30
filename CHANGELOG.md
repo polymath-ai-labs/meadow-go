@@ -10,7 +10,7 @@ The first release. It is generated from the Meadow API spec at commit `dbceaeff8
 
 ### Added
 
-- A method for every operation of the Meadow API outside the model routes: sandboxes (with the route preview `Sandboxes.Route`), commands, files, ports, SSH, images, build contexts, projects and their members, keys (with rotation), provider keys (with `Verify`), usage, pricing, retention, budgets, the audit log, members, invites, the signed-in person (`Me`) and access requests. A test fails when an operation of `openapi.yaml` has no method.
+- A method for every operation of the Meadow API outside the model routes: sandboxes (with the route preview `Sandboxes.PreviewRoute`), commands, files, ports, SSH, images, build contexts, projects and their members, keys (with rotation), provider keys (with `Verify`), usage, pricing, retention, budgets, the audit log, members, invites, the signed-in person (`Me`) and access requests. A test fails when an operation of `openapi.yaml` has no method.
 - `WithSessionToken` for the people operations, which need a signed-in person's session token. A client has one credential: an API key or a session token. `Usage.GetPricing`, `Invites.GetLink` and `AccessRequests.Create` send no credential.
 - The same method names as the Python and Node SDKs, in Go's casing.
 - Types generated from the Meadow OpenAPI file with oapi-codegen. Optional fields are pointers. Optional fields of request types that also take null are `meadow.Nullable[T]` (`meadow.Null[T]()`, `meadow.NullableValue(v)`), so an update sends only what you set. Response types use plain pointers.

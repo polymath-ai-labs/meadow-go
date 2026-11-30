@@ -197,7 +197,7 @@ func TestPathParametersAreChecked(t *testing.T) {
 	}
 	// The error names the parameter as the method's signature does.
 	for name, err := range map[string]error{
-		"Put":    func() error { _, err := c.ProviderKeys.Put(ctx, "", ProviderKeyWrite{}); return err }(),
+		"Set":    func() error { _, err := c.ProviderKeys.Set(ctx, "", ProviderKeyWrite{}); return err }(),
 		"Delete": c.ProviderKeys.Delete(ctx, ""),
 		"Verify": func() error { _, err := c.ProviderKeys.Verify(ctx, ""); return err }(),
 	} {
@@ -206,8 +206,8 @@ func TestPathParametersAreChecked(t *testing.T) {
 		}
 	}
 	for _, port := range []int{0, -1, 65536} {
-		if _, err := c.Sandboxes.GetPort(ctx, "sbx_0000000000000000000000a1", port); !errors.Is(err, ErrInvalidParam) {
-			t.Errorf("GetPort(%d): %v", port, err)
+		if _, err := c.Sandboxes.GetPortAccess(ctx, "sbx_0000000000000000000000a1", port); !errors.Is(err, ErrInvalidParam) {
+			t.Errorf("GetPortAccess(%d): %v", port, err)
 		}
 	}
 	if err := pathIDs("a", "sbx_0000000000000000000000a1", "b", "prj.a:b-c_d", "c", strings.Repeat("a", 256)); err != nil {

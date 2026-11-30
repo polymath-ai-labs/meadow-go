@@ -134,8 +134,8 @@ func publicCalls() []publicCall {
 		{covers: []string{"SandboxesService.WriteStdin"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return none(c.Sandboxes.WriteStdin(ctx, fmtID, fmtID, "data", true))
 		}},
-		{covers: []string{"SandboxesService.GetPort"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.GetPort(ctx, fmtID, 8080))
+		{covers: []string{"SandboxesService.GetPortAccess"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.GetPortAccess(ctx, fmtID, 8080))
 		}},
 		{covers: []string{"SandboxesService.CreateSSHAccess"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Sandboxes.CreateSSHAccess(ctx, fmtID))
@@ -239,8 +239,8 @@ func publicCalls() []publicCall {
 		{covers: []string{"ProviderKeysService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.ProviderKeys.List(ctx))
 		}},
-		{covers: []string{"ProviderKeysService.Put"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.ProviderKeys.Put(ctx, ProviderSlug("modal"), ProviderKeyWrite{}))
+		{covers: []string{"ProviderKeysService.Set"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.ProviderKeys.Set(ctx, ProviderSlug("modal"), ProviderKeyWrite{}))
 		}},
 		{covers: []string{"ProviderKeysService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return none(c.ProviderKeys.Delete(ctx, ProviderSlug("modal")))
@@ -254,8 +254,8 @@ func publicCalls() []publicCall {
 		{covers: []string{"BudgetsService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Budgets.Get(ctx))
 		}},
-		{covers: []string{"BudgetsService.Put"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Budgets.Put(ctx, BudgetWrite{}))
+		{covers: []string{"BudgetsService.Set"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Budgets.Set(ctx, BudgetWrite{}))
 		}},
 		{covers: []string{"BudgetsService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return none(c.Budgets.Delete(ctx))
@@ -263,8 +263,8 @@ func publicCalls() []publicCall {
 		{covers: []string{"BudgetsService.GetProject"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Budgets.GetProject(ctx, fmtID))
 		}},
-		{covers: []string{"BudgetsService.PutProject"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Budgets.PutProject(ctx, fmtID, BudgetWrite{}))
+		{covers: []string{"BudgetsService.SetProject"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Budgets.SetProject(ctx, fmtID, BudgetWrite{}))
 		}},
 		{covers: []string{"BudgetsService.DeleteProject"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return none(c.Budgets.DeleteProject(ctx, fmtID))
@@ -272,8 +272,8 @@ func publicCalls() []publicCall {
 		{covers: []string{"AuditLogsService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.AuditLogs.List(ctx, nil))
 		}},
-		{covers: []string{"SandboxesService.Route"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.Route(ctx, SandboxCreate{}))
+		{covers: []string{"SandboxesService.PreviewRoute"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.PreviewRoute(ctx, SandboxCreate{}))
 		}},
 		{covers: []string{"ProviderKeysService.Verify"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.ProviderKeys.Verify(ctx, ProviderSlugModal))
@@ -323,8 +323,8 @@ func publicCalls() []publicCall {
 		{covers: []string{"MeService.GetPreferences"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Me.GetPreferences(ctx))
 		}},
-		{covers: []string{"MeService.PutPreferences"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Me.PutPreferences(ctx, UserPreferencesWrite{HomeLayout: map[string]any{}}))
+		{covers: []string{"MeService.SetPreferences"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Me.SetPreferences(ctx, UserPreferencesWrite{HomeLayout: map[string]any{}}))
 		}},
 		{covers: []string{"AccessRequestsService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.AccessRequests.Create(ctx, AccessRequestCreate{}))

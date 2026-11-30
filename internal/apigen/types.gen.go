@@ -9,7 +9,6 @@ import (
 
 	"github.com/oapi-codegen/nullable"
 	"github.com/oapi-codegen/runtime"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Defines values for AccessRequestCreateNeeds.
@@ -35,13 +34,13 @@ func (e AccessRequestCreateNeeds) Valid() bool {
 
 // Defines values for AccessRequestReceivedStatus.
 const (
-	Received AccessRequestReceivedStatus = "received"
+	AccessRequestReceivedStatusReceived AccessRequestReceivedStatus = "received"
 )
 
 // Valid indicates whether the value is a known member of the AccessRequestReceivedStatus enum.
 func (e AccessRequestReceivedStatus) Valid() bool {
 	switch e {
-	case Received:
+	case AccessRequestReceivedStatusReceived:
 		return true
 	default:
 		return false
@@ -137,19 +136,19 @@ func (e AttemptReason) Valid() bool {
 
 // Defines values for AuditLogActorType.
 const (
-	APIKey  AuditLogActorType = "api_key"
-	Session AuditLogActorType = "session"
-	System  AuditLogActorType = "system"
+	AuditLogActorTypeAPIKey  AuditLogActorType = "api_key"
+	AuditLogActorTypeSession AuditLogActorType = "session"
+	AuditLogActorTypeSystem  AuditLogActorType = "system"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogActorType enum.
 func (e AuditLogActorType) Valid() bool {
 	switch e {
-	case APIKey:
+	case AuditLogActorTypeAPIKey:
 		return true
-	case Session:
+	case AuditLogActorTypeSession:
 		return true
-	case System:
+	case AuditLogActorTypeSystem:
 		return true
 	default:
 		return false
@@ -242,13 +241,13 @@ func (e BudgetScope) Valid() bool {
 
 // Defines values for BudgetEventType.
 const (
-	BudgetThresholdCrossed BudgetEventType = "budget.threshold_crossed"
+	BudgetEventTypeBudgetThresholdCrossed BudgetEventType = "budget.threshold_crossed"
 )
 
 // Valid indicates whether the value is a known member of the BudgetEventType enum.
 func (e BudgetEventType) Valid() bool {
 	switch e {
-	case BudgetThresholdCrossed:
+	case BudgetEventTypeBudgetThresholdCrossed:
 		return true
 	default:
 		return false
@@ -291,96 +290,96 @@ func (e BudgetWriteResetInterval) Valid() bool {
 	}
 }
 
-// Defines values for ErrorErrorOutcome.
+// Defines values for ErrorOutcome.
 const (
-	Completed  ErrorErrorOutcome = "completed"
-	NotStarted ErrorErrorOutcome = "not_started"
-	Partial    ErrorErrorOutcome = "partial"
-	Unknown    ErrorErrorOutcome = "unknown"
+	ErrorOutcomeCompleted  ErrorOutcome = "completed"
+	ErrorOutcomeNotStarted ErrorOutcome = "not_started"
+	ErrorOutcomePartial    ErrorOutcome = "partial"
+	ErrorOutcomeUnknown    ErrorOutcome = "unknown"
 )
 
-// Valid indicates whether the value is a known member of the ErrorErrorOutcome enum.
-func (e ErrorErrorOutcome) Valid() bool {
+// Valid indicates whether the value is a known member of the ErrorOutcome enum.
+func (e ErrorOutcome) Valid() bool {
 	switch e {
-	case Completed:
+	case ErrorOutcomeCompleted:
 		return true
-	case NotStarted:
+	case ErrorOutcomeNotStarted:
 		return true
-	case Partial:
+	case ErrorOutcomePartial:
 		return true
-	case Unknown:
+	case ErrorOutcomeUnknown:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for ErrorErrorRetry.
+// Defines values for ErrorRetry.
 const (
-	AfterFix     ErrorErrorRetry = "after_fix"
-	CheckOutcome ErrorErrorRetry = "check_outcome"
-	Never        ErrorErrorRetry = "never"
-	Safe         ErrorErrorRetry = "safe"
+	ErrorRetryAfterFix     ErrorRetry = "after_fix"
+	ErrorRetryCheckOutcome ErrorRetry = "check_outcome"
+	ErrorRetryNever        ErrorRetry = "never"
+	ErrorRetrySafe         ErrorRetry = "safe"
 )
 
-// Valid indicates whether the value is a known member of the ErrorErrorRetry enum.
-func (e ErrorErrorRetry) Valid() bool {
+// Valid indicates whether the value is a known member of the ErrorRetry enum.
+func (e ErrorRetry) Valid() bool {
 	switch e {
-	case AfterFix:
+	case ErrorRetryAfterFix:
 		return true
-	case CheckOutcome:
+	case ErrorRetryCheckOutcome:
 		return true
-	case Never:
+	case ErrorRetryNever:
 		return true
-	case Safe:
+	case ErrorRetrySafe:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for ErrorErrorType.
+// Defines values for ErrorType.
 const (
-	ErrorErrorTypeAllProvidersFailed ErrorErrorType = "all_providers_failed"
-	ErrorErrorTypeConflict           ErrorErrorType = "conflict"
-	ErrorErrorTypeForbidden          ErrorErrorType = "forbidden"
-	ErrorErrorTypeInsufficientQuota  ErrorErrorType = "insufficient_quota"
-	ErrorErrorTypeInternal           ErrorErrorType = "internal"
-	ErrorErrorTypeInvalidRequest     ErrorErrorType = "invalid_request"
-	ErrorErrorTypeNoProviderKey      ErrorErrorType = "no_provider_key"
-	ErrorErrorTypeNotFound           ErrorErrorType = "not_found"
-	ErrorErrorTypeProviderError      ErrorErrorType = "provider_error"
-	ErrorErrorTypeRateLimited        ErrorErrorType = "rate_limited"
-	ErrorErrorTypeUnauthorized       ErrorErrorType = "unauthorized"
-	ErrorErrorTypeUnavailable        ErrorErrorType = "unavailable"
+	ErrorTypeAllProvidersFailed ErrorType = "all_providers_failed"
+	ErrorTypeConflict           ErrorType = "conflict"
+	ErrorTypeForbidden          ErrorType = "forbidden"
+	ErrorTypeInsufficientQuota  ErrorType = "insufficient_quota"
+	ErrorTypeInternal           ErrorType = "internal"
+	ErrorTypeInvalidRequest     ErrorType = "invalid_request"
+	ErrorTypeNoProviderKey      ErrorType = "no_provider_key"
+	ErrorTypeNotFound           ErrorType = "not_found"
+	ErrorTypeProviderError      ErrorType = "provider_error"
+	ErrorTypeRateLimited        ErrorType = "rate_limited"
+	ErrorTypeUnauthorized       ErrorType = "unauthorized"
+	ErrorTypeUnavailable        ErrorType = "unavailable"
 )
 
-// Valid indicates whether the value is a known member of the ErrorErrorType enum.
-func (e ErrorErrorType) Valid() bool {
+// Valid indicates whether the value is a known member of the ErrorType enum.
+func (e ErrorType) Valid() bool {
 	switch e {
-	case ErrorErrorTypeAllProvidersFailed:
+	case ErrorTypeAllProvidersFailed:
 		return true
-	case ErrorErrorTypeConflict:
+	case ErrorTypeConflict:
 		return true
-	case ErrorErrorTypeForbidden:
+	case ErrorTypeForbidden:
 		return true
-	case ErrorErrorTypeInsufficientQuota:
+	case ErrorTypeInsufficientQuota:
 		return true
-	case ErrorErrorTypeInternal:
+	case ErrorTypeInternal:
 		return true
-	case ErrorErrorTypeInvalidRequest:
+	case ErrorTypeInvalidRequest:
 		return true
-	case ErrorErrorTypeNoProviderKey:
+	case ErrorTypeNoProviderKey:
 		return true
-	case ErrorErrorTypeNotFound:
+	case ErrorTypeNotFound:
 		return true
-	case ErrorErrorTypeProviderError:
+	case ErrorTypeProviderError:
 		return true
-	case ErrorErrorTypeRateLimited:
+	case ErrorTypeRateLimited:
 		return true
-	case ErrorErrorTypeUnauthorized:
+	case ErrorTypeUnauthorized:
 		return true
-	case ErrorErrorTypeUnavailable:
+	case ErrorTypeUnavailable:
 		return true
 	default:
 		return false
@@ -437,19 +436,19 @@ func (e ExecStatus) Valid() bool {
 
 // Defines values for ImageStatus.
 const (
-	Active   ImageStatus = "active"
-	Deleted  ImageStatus = "deleted"
-	Deleting ImageStatus = "deleting"
+	ImageStatusActive   ImageStatus = "active"
+	ImageStatusDeleted  ImageStatus = "deleted"
+	ImageStatusDeleting ImageStatus = "deleting"
 )
 
 // Valid indicates whether the value is a known member of the ImageStatus enum.
 func (e ImageStatus) Valid() bool {
 	switch e {
-	case Active:
+	case ImageStatusActive:
 		return true
-	case Deleted:
+	case ImageStatusDeleted:
 		return true
-	case Deleting:
+	case ImageStatusDeleting:
 		return true
 	default:
 		return false
@@ -917,13 +916,13 @@ func (e MeObject) Valid() bool {
 
 // Defines values for PricingModelEndpoint.
 const (
-	Regional PricingModelEndpoint = "regional"
+	PricingModelEndpointRegional PricingModelEndpoint = "regional"
 )
 
 // Valid indicates whether the value is a known member of the PricingModelEndpoint enum.
 func (e PricingModelEndpoint) Valid() bool {
 	switch e {
-	case Regional:
+	case PricingModelEndpointRegional:
 		return true
 	default:
 		return false
@@ -932,13 +931,13 @@ func (e PricingModelEndpoint) Valid() bool {
 
 // Defines values for PricingTableCurrency.
 const (
-	USD PricingTableCurrency = "USD"
+	PricingTableCurrencyUSD PricingTableCurrency = "USD"
 )
 
 // Valid indicates whether the value is a known member of the PricingTableCurrency enum.
 func (e PricingTableCurrency) Valid() bool {
 	switch e {
-	case USD:
+	case PricingTableCurrencyUSD:
 		return true
 	default:
 		return false
@@ -1082,16 +1081,16 @@ func (e SandboxProvider) Valid() bool {
 
 // Defines values for SandboxCostCostStatus.
 const (
-	PriceUnknown     SandboxCostCostStatus = "price_unknown"
-	ProviderReported SandboxCostCostStatus = "provider_reported"
+	SandboxCostCostStatusPriceUnknown     SandboxCostCostStatus = "price_unknown"
+	SandboxCostCostStatusProviderReported SandboxCostCostStatus = "provider_reported"
 )
 
 // Valid indicates whether the value is a known member of the SandboxCostCostStatus enum.
 func (e SandboxCostCostStatus) Valid() bool {
 	switch e {
-	case PriceUnknown:
+	case SandboxCostCostStatusPriceUnknown:
 		return true
-	case ProviderReported:
+	case SandboxCostCostStatusProviderReported:
 		return true
 	default:
 		return false
@@ -1100,25 +1099,25 @@ func (e SandboxCostCostStatus) Valid() bool {
 
 // Defines values for SandboxEventType.
 const (
-	SandboxCreating       SandboxEventType = "sandbox.creating"
-	SandboxFailed         SandboxEventType = "sandbox.failed"
-	SandboxProviderFailed SandboxEventType = "sandbox.provider_failed"
-	SandboxRunning        SandboxEventType = "sandbox.running"
-	SandboxTerminated     SandboxEventType = "sandbox.terminated"
+	SandboxEventTypeSandboxCreating       SandboxEventType = "sandbox.creating"
+	SandboxEventTypeSandboxFailed         SandboxEventType = "sandbox.failed"
+	SandboxEventTypeSandboxProviderFailed SandboxEventType = "sandbox.provider_failed"
+	SandboxEventTypeSandboxRunning        SandboxEventType = "sandbox.running"
+	SandboxEventTypeSandboxTerminated     SandboxEventType = "sandbox.terminated"
 )
 
 // Valid indicates whether the value is a known member of the SandboxEventType enum.
 func (e SandboxEventType) Valid() bool {
 	switch e {
-	case SandboxCreating:
+	case SandboxEventTypeSandboxCreating:
 		return true
-	case SandboxFailed:
+	case SandboxEventTypeSandboxFailed:
 		return true
-	case SandboxProviderFailed:
+	case SandboxEventTypeSandboxProviderFailed:
 		return true
-	case SandboxRunning:
+	case SandboxEventTypeSandboxRunning:
 		return true
-	case SandboxTerminated:
+	case SandboxEventTypeSandboxTerminated:
 		return true
 	default:
 		return false
@@ -1127,19 +1126,19 @@ func (e SandboxEventType) Valid() bool {
 
 // Defines values for SandboxProviderHealthState.
 const (
-	Closed   SandboxProviderHealthState = "closed"
-	HalfOpen SandboxProviderHealthState = "half_open"
-	Open     SandboxProviderHealthState = "open"
+	SandboxProviderHealthStateClosed   SandboxProviderHealthState = "closed"
+	SandboxProviderHealthStateHalfOpen SandboxProviderHealthState = "half_open"
+	SandboxProviderHealthStateOpen     SandboxProviderHealthState = "open"
 )
 
 // Valid indicates whether the value is a known member of the SandboxProviderHealthState enum.
 func (e SandboxProviderHealthState) Valid() bool {
 	switch e {
-	case Closed:
+	case SandboxProviderHealthStateClosed:
 		return true
-	case HalfOpen:
+	case SandboxProviderHealthStateHalfOpen:
 		return true
-	case Open:
+	case SandboxProviderHealthStateOpen:
 		return true
 	default:
 		return false
@@ -1163,28 +1162,28 @@ func (e SandboxRouteObject) Valid() bool {
 
 // Defines values for SandboxRouteRouteSource.
 const (
-	Automatic      SandboxRouteRouteSource = "automatic"
-	ProjectDefault SandboxRouteRouteSource = "project_default"
-	ProjectSort    SandboxRouteRouteSource = "project_sort"
-	RequestOnly    SandboxRouteRouteSource = "request_only"
-	RequestOrder   SandboxRouteRouteSource = "request_order"
-	RequestSort    SandboxRouteRouteSource = "request_sort"
+	SandboxRouteRouteSourceAutomatic      SandboxRouteRouteSource = "automatic"
+	SandboxRouteRouteSourceProjectDefault SandboxRouteRouteSource = "project_default"
+	SandboxRouteRouteSourceProjectSort    SandboxRouteRouteSource = "project_sort"
+	SandboxRouteRouteSourceRequestOnly    SandboxRouteRouteSource = "request_only"
+	SandboxRouteRouteSourceRequestOrder   SandboxRouteRouteSource = "request_order"
+	SandboxRouteRouteSourceRequestSort    SandboxRouteRouteSource = "request_sort"
 )
 
 // Valid indicates whether the value is a known member of the SandboxRouteRouteSource enum.
 func (e SandboxRouteRouteSource) Valid() bool {
 	switch e {
-	case Automatic:
+	case SandboxRouteRouteSourceAutomatic:
 		return true
-	case ProjectDefault:
+	case SandboxRouteRouteSourceProjectDefault:
 		return true
-	case ProjectSort:
+	case SandboxRouteRouteSourceProjectSort:
 		return true
-	case RequestOnly:
+	case SandboxRouteRouteSourceRequestOnly:
 		return true
-	case RequestOrder:
+	case SandboxRouteRouteSourceRequestOrder:
 		return true
-	case RequestSort:
+	case SandboxRouteRouteSourceRequestSort:
 		return true
 	default:
 		return false
@@ -1391,13 +1390,13 @@ func (e UsageReportGroupBy) Valid() bool {
 
 // Defines values for UsageReportObject.
 const (
-	Usage UsageReportObject = "usage"
+	UsageReportObjectUsage UsageReportObject = "usage"
 )
 
 // Valid indicates whether the value is a known member of the UsageReportObject enum.
 func (e UsageReportObject) Valid() bool {
 	switch e {
-	case Usage:
+	case UsageReportObjectUsage:
 		return true
 	default:
 		return false
@@ -1406,16 +1405,16 @@ func (e UsageReportObject) Valid() bool {
 
 // Defines values for UsageRequestKind.
 const (
-	AbandonedAttempt UsageRequestKind = "abandoned_attempt"
-	Call             UsageRequestKind = "call"
+	UsageRequestKindAbandonedAttempt UsageRequestKind = "abandoned_attempt"
+	UsageRequestKindCall             UsageRequestKind = "call"
 )
 
 // Valid indicates whether the value is a known member of the UsageRequestKind enum.
 func (e UsageRequestKind) Valid() bool {
 	switch e {
-	case AbandonedAttempt:
+	case UsageRequestKindAbandonedAttempt:
 		return true
-	case Call:
+	case UsageRequestKindCall:
 		return true
 	default:
 		return false
@@ -2175,7 +2174,7 @@ type Budget struct {
 	// NotificationChannel Where alert emails go, shaped as on OpenAI spend alerts. Null or left out sends no email. Webhook events are sent either way.
 	NotificationChannel *struct {
 		// Recipients Addresses that get the alert. At most 20.
-		Recipients []openapi_types.Email `json:"recipients"`
+		Recipients []string `json:"recipients"`
 
 		// Type Always `email`.
 		Type BudgetNotificationChannelType `json:"type"`
@@ -2276,7 +2275,7 @@ type BudgetWrite struct {
 	// NotificationChannel Where alert emails go, shaped as on OpenAI spend alerts. Null or left out sends no email. Webhook events are sent either way.
 	NotificationChannel nullable.Nullable[struct {
 		// Recipients Addresses that get the alert. At most 20.
-		Recipients []openapi_types.Email `json:"recipients"`
+		Recipients []string `json:"recipients"`
 
 		// Type Always `email`.
 		Type BudgetWriteNotificationChannelType `json:"type"`
@@ -2349,7 +2348,7 @@ type Error struct {
 		// A sandbox create that fails after Meadow accepted it is not an error
 		// response: the create returns 202, and the sandbox later has `status`
 		// `failed` and a `failure_reason`.
-		Outcome *ErrorErrorOutcome `json:"outcome,omitempty"`
+		Outcome *ErrorOutcome `json:"outcome,omitempty"`
 
 		// Param The request field, query parameter or header the error is about, when
 		// there is one. A nested field is written with dots, such as
@@ -2377,7 +2376,7 @@ type Error struct {
 		//
 		// When the response has `x-should-retry`, `retry` is `safe` exactly when the
 		// header is `true`.
-		Retry *ErrorErrorRetry `json:"retry,omitempty"`
+		Retry *ErrorRetry `json:"retry,omitempty"`
 
 		// Type The class of the failure.
 		//
@@ -2397,7 +2396,7 @@ type Error struct {
 		//   it, is spent (402). The name is OpenAI's.
 		// - `unavailable`: a dependency Meadow needs is not set up (503).
 		// - `internal`: Meadow failed (500), or the feature is not set up (501).
-		Type ErrorErrorType `json:"type"`
+		Type ErrorType `json:"type"`
 	} `json:"error"`
 
 	// RequestID The same id as the `x-request-id` response header. Quote it when you report a problem.
@@ -2406,7 +2405,7 @@ type Error struct {
 	RequestID *string `json:"request_id,omitempty"`
 }
 
-// ErrorErrorOutcome What happened to the work. Set on routes under `/v1/sandboxes` only. The
+// ErrorOutcome What happened to the work. Set on routes under `/v1/sandboxes` only. The
 // values are BoxRouter's (https://boxrouter.ai/docs/error-codes).
 //
 //   - `not_started`: nothing was changed. Every 4xx, a 501, and a 502
@@ -2418,9 +2417,9 @@ type Error struct {
 // A sandbox create that fails after Meadow accepted it is not an error
 // response: the create returns 202, and the sandbox later has `status`
 // `failed` and a `failure_reason`.
-type ErrorErrorOutcome string
+type ErrorOutcome string
 
-// ErrorErrorRetry Whether to send the same request again. Set on routes under
+// ErrorRetry Whether to send the same request again. Set on routes under
 // `/v1/sandboxes` only. The values are BoxRouter's
 // (https://boxrouter.ai/docs/error-codes).
 //
@@ -2438,9 +2437,9 @@ type ErrorErrorOutcome string
 //
 // When the response has `x-should-retry`, `retry` is `safe` exactly when the
 // header is `true`.
-type ErrorErrorRetry string
+type ErrorRetry string
 
-// ErrorErrorType The class of the failure.
+// ErrorType The class of the failure.
 //
 //   - `invalid_request`: the request is malformed or breaks a rule (400), or
 //     is too large (413).
@@ -2458,7 +2457,7 @@ type ErrorErrorRetry string
 //     it, is spent (402). The name is OpenAI's.
 //   - `unavailable`: a dependency Meadow needs is not set up (503).
 //   - `internal`: Meadow failed (500), or the feature is not set up (501).
-type ErrorErrorType string
+type ErrorType string
 
 // Exec The state of a background command, with output from the requested offsets onward.
 type Exec struct {
@@ -3525,8 +3524,8 @@ type PortAccess struct {
 
 // PricingGpu One GPU type's price per hour. A price the vendor does not sell is left out.
 type PricingGpu struct {
-	Checked   openapi_types.Date `json:"checked"`
-	Confirmed bool               `json:"confirmed"`
+	Checked   Date `json:"checked"`
+	Confirmed bool `json:"confirmed"`
 
 	// OnDemandConfirmed Set when only the on-demand price is confirmed and `confirmed` is false for the spot price.
 	OnDemandConfirmed *bool `json:"on_demand_confirmed,omitempty"`
@@ -3558,7 +3557,7 @@ type PricingModel struct {
 	CacheWriteLong *string `json:"cache_write_long,omitempty"`
 
 	// Checked The day the entry was read from that page.
-	Checked openapi_types.Date `json:"checked"`
+	Checked Date `json:"checked"`
 
 	// Confirmed False when no call has been compared with the vendor's bill.
 	Confirmed bool `json:"confirmed"`
@@ -3570,7 +3569,7 @@ type PricingModel struct {
 	Fast *PricingRates `json:"fast,omitempty"`
 
 	// From The price applies from this day.
-	From *openapi_types.Date `json:"from,omitempty"`
+	From *Date `json:"from,omitempty"`
 
 	// Input Example: 1
 	Input *string `json:"input,omitempty"`
@@ -3590,7 +3589,7 @@ type PricingModel struct {
 	Tiers  *[]PricingTier `json:"tiers,omitempty"`
 
 	// Until The price applies until this day.
-	Until *openapi_types.Date `json:"until,omitempty"`
+	Until *Date `json:"until,omitempty"`
 }
 
 // PricingModelEndpoint Set to `regional` on a Bedrock price for a model id with a geographic or regional inference profile (`us.`, `eu.` and the like). Left out on the price for a `global.` model id and on every other vendor.
@@ -3598,8 +3597,8 @@ type PricingModelEndpoint string
 
 // PricingModifier A multiplier on every token price when a call sets `field` to `value`.
 type PricingModifier struct {
-	Checked   openapi_types.Date `json:"checked"`
-	Confirmed bool               `json:"confirmed"`
+	Checked   Date `json:"checked"`
+	Confirmed bool `json:"confirmed"`
 
 	// Field Example: inference_geo
 	Field string `json:"field"`
@@ -3639,8 +3638,8 @@ type PricingRates struct {
 
 // PricingSandbox A sandbox vendor's prices, in US dollars per hour.
 type PricingSandbox struct {
-	Checked   openapi_types.Date `json:"checked"`
-	Confirmed bool               `json:"confirmed"`
+	Checked   Date `json:"checked"`
+	Confirmed bool `json:"confirmed"`
 
 	// CPUHour One vCPU for one hour.
 	//
@@ -3696,8 +3695,8 @@ type PricingTable struct {
 	// PricesAsOf For each vendor, the day (`YYYY-MM-DD`) every one of its entries was last compared with its pricing page.
 	//
 	// Example: {"anthropic":"2026-11-28","daytona":"2026-11-28"}
-	PricesAsOf map[string]openapi_types.Date `json:"prices_as_of"`
-	Sandboxes  []PricingSandbox              `json:"sandboxes"`
+	PricesAsOf map[string]Date  `json:"prices_as_of"`
+	Sandboxes  []PricingSandbox `json:"sandboxes"`
 
 	// StaleAfterDays The age in days after which a vendor's `prices_as_of` counts as stale.
 	//
@@ -3750,8 +3749,8 @@ type PricingTier struct {
 
 // PricingTool The price of one request to a vendor's server tool, in US dollars.
 type PricingTool struct {
-	Checked   openapi_types.Date `json:"checked"`
-	Confirmed bool               `json:"confirmed"`
+	Checked   Date `json:"checked"`
+	Confirmed bool `json:"confirmed"`
 
 	// PerRequest Example: 0.01
 	PerRequest string `json:"per_request"`
@@ -3767,7 +3766,7 @@ type PricingTool struct {
 // PricingUnpricedProvider defines model for PricingUnpricedProvider.
 type PricingUnpricedProvider struct {
 	// Checked Example: 2026-11-28
-	Checked openapi_types.Date `json:"checked"`
+	Checked Date `json:"checked"`
 
 	// Provider Example: deepseek
 	Provider string `json:"provider"`
@@ -4164,7 +4163,7 @@ type Resources struct {
 	// virtual CPUs each, and takes fractions. Modal also reserves this amount. Size
 	// `cpu` for the vendor that will serve. With
 	// `provider.options.modal.burst: true` it is only a floor on Modal.
-	CPU *float32 `json:"cpu,omitempty"`
+	CPU *float64 `json:"cpu,omitempty"`
 
 	// DiskMb Disk in MB, at least 1. Daytona rounds up to a whole GiB and gives 3 GiB
 	// when this is left out. Modal has no disk setting: every sandbox gets 512
@@ -4857,7 +4856,7 @@ type UsageKeyTotals struct {
 	// Cost `model_cost` plus `sandbox_cost`.
 	//
 	// Example: 0.4
-	Cost float32 `json:"cost"`
+	Cost float64 `json:"cost"`
 
 	// EstimatedInputTokens Meadow's estimate of the input tokens of those calls, from the size of the request. Not in `input_tokens`.
 	//
@@ -4877,7 +4876,7 @@ type UsageKeyTotals struct {
 	// GpuSeconds Seconds times GPUs, for sandboxes with a GPU.
 	//
 	// Example: 0
-	GpuSeconds float32 `json:"gpu_seconds"`
+	GpuSeconds float64 `json:"gpu_seconds"`
 
 	// InputTokens Input tokens of measured calls, as the vendors reported them. Includes tokens read from and written to a prompt cache.
 	//
@@ -4892,7 +4891,7 @@ type UsageKeyTotals struct {
 	// ModelCost Cost of the model calls with a known cost, at list price: tokens times the price table, or the cost the vendor reported (OpenRouter).
 	//
 	// Example: 0.1
-	ModelCost float32 `json:"model_cost"`
+	ModelCost float64 `json:"model_cost"`
 
 	// OutputTokens Output tokens of measured calls: every token billed at the output price, reasoning included. When a vendor leaves reasoning out of its output count and shows it only in its total (Gemini does), Meadow adds the difference here.
 	//
@@ -4922,12 +4921,12 @@ type UsageKeyTotals struct {
 	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona reports dollars per sandbox. A Modal sandbox and a sandbox still running add nothing here. A create attempt the vendor reports no usage for costs 0.
 	//
 	// Example: 0.2
-	SandboxCost float32 `json:"sandbox_cost"`
+	SandboxCost float64 `json:"sandbox_cost"`
 
 	// SandboxSeconds Seconds sandboxes were alive at a vendor inside the range by Meadow's own clock, from the create call to the confirmed delete. A sandbox that fell back from one provider to another counts on both while both held it. `sandbox_cost` can cover fewer seconds: see there.
 	//
 	// Example: 5000
-	SandboxSeconds float32 `json:"sandbox_seconds"`
+	SandboxSeconds float64 `json:"sandbox_seconds"`
 
 	// Sandboxes Sandboxes that were alive at a vendor at any time in the range.
 	//
@@ -4950,7 +4949,7 @@ type UsageModelStats struct {
 	// CacheReadShare `cache_read_tokens` divided by `input_tokens`: the share of measured input that came from a prompt cache.
 	//
 	// Example: 0.6
-	CacheReadShare float32 `json:"cache_read_share"`
+	CacheReadShare float64 `json:"cache_read_share"`
 
 	// CacheReadTokens The part of `input_tokens` read from a prompt cache.
 	//
@@ -4965,12 +4964,12 @@ type UsageModelStats struct {
 	// Cost `model_cost` plus `sandbox_cost`.
 	//
 	// Example: 0.4
-	Cost float32 `json:"cost"`
+	Cost float64 `json:"cost"`
 
 	// ErrorRate `requests_failed` divided by `requests`, from 0 to 1.
 	//
 	// Example: 0.05
-	ErrorRate float32 `json:"error_rate"`
+	ErrorRate float64 `json:"error_rate"`
 
 	// EstimatedInputTokens Meadow's estimate of the input tokens of those calls, from the size of the request. Not in `input_tokens`.
 	//
@@ -4990,7 +4989,7 @@ type UsageModelStats struct {
 	// FallbackRate `fell_back` divided by `requests_served`.
 	//
 	// Example: 0
-	FallbackRate float32 `json:"fallback_rate"`
+	FallbackRate float64 `json:"fallback_rate"`
 
 	// FallbackReasons Why the first provider in the route failed, by reason code, with the number of calls. The codes are the ones in `error.attempts[].reason`.
 	//
@@ -5008,7 +5007,7 @@ type UsageModelStats struct {
 	// GpuSeconds Seconds times GPUs, for sandboxes with a GPU.
 	//
 	// Example: 0
-	GpuSeconds float32 `json:"gpu_seconds"`
+	GpuSeconds float64 `json:"gpu_seconds"`
 
 	// InputTokens Input tokens of measured calls, as the vendors reported them. Includes tokens read from and written to a prompt cache.
 	//
@@ -5026,7 +5025,7 @@ type UsageModelStats struct {
 	// ModelCost Cost of the model calls with a known cost, at list price: tokens times the price table, or the cost the vendor reported (OpenRouter).
 	//
 	// Example: 0.1
-	ModelCost float32 `json:"model_cost"`
+	ModelCost float64 `json:"model_cost"`
 
 	// OutputTokens Output tokens of measured calls: every token billed at the output price, reasoning included. When a vendor leaves reasoning out of its output count and shows it only in its total (Gemini does), Meadow adds the difference here.
 	//
@@ -5061,12 +5060,12 @@ type UsageModelStats struct {
 	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona reports dollars per sandbox. A Modal sandbox and a sandbox still running add nothing here. A create attempt the vendor reports no usage for costs 0.
 	//
 	// Example: 0.2
-	SandboxCost float32 `json:"sandbox_cost"`
+	SandboxCost float64 `json:"sandbox_cost"`
 
 	// SandboxSeconds Seconds sandboxes were alive at a vendor inside the range by Meadow's own clock, from the create call to the confirmed delete. A sandbox that fell back from one provider to another counts on both while both held it. `sandbox_cost` can cover fewer seconds: see there.
 	//
 	// Example: 5000
-	SandboxSeconds float32 `json:"sandbox_seconds"`
+	SandboxSeconds float64 `json:"sandbox_seconds"`
 
 	// Sandboxes Sandboxes that were alive at a vendor at any time in the range.
 	//
@@ -5089,17 +5088,17 @@ type UsagePercentiles struct {
 	// P50 Half of the calls were at or under this.
 	//
 	// Example: 2000
-	P50 float32 `json:"p50"`
+	P50 float64 `json:"p50"`
 
 	// P95 95 in 100 calls were at or under this.
 	//
 	// Example: 6000
-	P95 float32 `json:"p95"`
+	P95 float64 `json:"p95"`
 
 	// P99 99 in 100 calls were at or under this.
 	//
 	// Example: 9000
-	P99 float32 `json:"p99"`
+	P99 float64 `json:"p99"`
 }
 
 // UsagePoint One bucket of the time series, for one value of the `group_by` field.
@@ -5117,7 +5116,7 @@ type UsagePoint struct {
 	// Cost `model_cost` plus `sandbox_cost`.
 	//
 	// Example: 0.4
-	Cost float32 `json:"cost"`
+	Cost float64 `json:"cost"`
 
 	// EstimatedInputTokens Meadow's estimate of the input tokens of those calls, from the size of the request. Not in `input_tokens`.
 	//
@@ -5137,7 +5136,7 @@ type UsagePoint struct {
 	// GpuSeconds Seconds times GPUs, for sandboxes with a GPU.
 	//
 	// Example: 0
-	GpuSeconds float32 `json:"gpu_seconds"`
+	GpuSeconds float64 `json:"gpu_seconds"`
 
 	// Group The value of the `group_by` field for this point: a project id, key id, provider or model. Empty when `group_by` is `none`.
 	//
@@ -5152,7 +5151,7 @@ type UsagePoint struct {
 	// ModelCost Cost of the model calls with a known cost, at list price: tokens times the price table, or the cost the vendor reported (OpenRouter).
 	//
 	// Example: 0.1
-	ModelCost float32 `json:"model_cost"`
+	ModelCost float64 `json:"model_cost"`
 
 	// OutputTokens Output tokens of measured calls: every token billed at the output price, reasoning included. When a vendor leaves reasoning out of its output count and shows it only in its total (Gemini does), Meadow adds the difference here.
 	//
@@ -5182,12 +5181,12 @@ type UsagePoint struct {
 	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona reports dollars per sandbox. A Modal sandbox and a sandbox still running add nothing here. A create attempt the vendor reports no usage for costs 0.
 	//
 	// Example: 0.2
-	SandboxCost float32 `json:"sandbox_cost"`
+	SandboxCost float64 `json:"sandbox_cost"`
 
 	// SandboxSeconds Seconds sandboxes were alive at a vendor inside the range by Meadow's own clock, from the create call to the confirmed delete. A sandbox that fell back from one provider to another counts on both while both held it. `sandbox_cost` can cover fewer seconds: see there.
 	//
 	// Example: 5000
-	SandboxSeconds float32 `json:"sandbox_seconds"`
+	SandboxSeconds float64 `json:"sandbox_seconds"`
 
 	// Sandboxes Sandboxes that were alive at a vendor at any time in the range.
 	//
@@ -5289,7 +5288,7 @@ type UsageRequest struct {
 	// Cost US dollars. `null` when the cost is unknown.
 	//
 	// Example: 0.002
-	Cost *float32 `json:"cost,omitempty"`
+	Cost *float64 `json:"cost,omitempty"`
 
 	// CostReason Why the cost is unknown or an estimate. With `price_unknown`: `unknown_model`, `service_tier_unconfirmed` (the request asked for a `service_tier` other than the list price and the vendor did not say which tier served it), `served_model_unknown` (the answer names a model other than the one sent, and Meadow holds no price for it), `provider_not_priced`, `time_of_day_price` (the vendor's price depends on the hour of the call, which Meadow does not price: every `deepseek` call), `deployment_type_unknown` (an Azure deployment with no type stored in `deployment_types`), `deployment_type_unpriced` (an Azure deployment type Meadow does not price: Data Zone, Standard, Batch or Developer), `provisioned_throughput` (an Azure provisioned deployment, billed per hour, not per call), `region_unknown` (a Vertex call with no stored region, such as one made before Vertex had prices), `pricing_modifier` (a service tier, speed or inference region Meadow holds no price for, or audio), `server_tool`, `no_cache_rate`, `out_of_range`, or `cache_split_unknown` (a record written before token classes were stored, on a model with a cache price). With `price_estimated` or `tokens_estimated`: `stream_cut` (the stream ended before the vendor sent its counts, so the tokens are estimated from the text sent) or `usage_not_reported` (the answer carried no counts). With `price_estimated` only: `repriced_no_token_classes` (priced after the fact from list prices, for a record written before token classes were stored). With `provider_reported`: `vendor_lookup` (a cut stream read back from the vendor's own record). `repriced`: priced after the fact with nothing assumed. `interrupted`: on an `abandoned_attempt`, the Meadow server stopped while the call was at the vendor, so nothing is known of its tokens or cost. `null` otherwise.
 	CostReason *string `json:"cost_reason,omitempty"`
@@ -5323,7 +5322,7 @@ type UsageRequest struct {
 	HeldTokens *int `json:"held_tokens,omitempty"`
 
 	// HeldUsd US dollars the call held against the key's dollar limit and the hard budgets. Set only on an `abandoned_attempt` with `cost_reason` `interrupted`, whose cost is unknown: Meadow charges this amount to those limits when the hold ends, 10 minutes after the call started or 2 hours after a stream's first byte. `null` on every other record and when the call held nothing.
-	HeldUsd *float32 `json:"held_usd,omitempty"`
+	HeldUsd *float64 `json:"held_usd,omitempty"`
 
 	// ID The call's `x-request-id`.
 	//
@@ -5426,12 +5425,12 @@ type UsageSandboxGpu struct {
 	// Cost What the provider reported billing for the sandboxes of this class that ended inside the range, CPU, memory and disk included.
 	//
 	// Example: 8
-	Cost float32 `json:"cost"`
+	Cost float64 `json:"cost"`
 
 	// GpuSeconds Seconds times GPUs. Divide by 3600 for GPU hours.
 	//
 	// Example: 7000
-	GpuSeconds float32 `json:"gpu_seconds"`
+	GpuSeconds float64 `json:"gpu_seconds"`
 
 	// GpuType The GPU class the provider served.
 	//
@@ -5452,12 +5451,12 @@ type UsageSandboxProvider struct {
 	// Cost What this provider reported billing for the sandboxes that ended inside the range.
 	//
 	// Example: 0.2
-	Cost float32 `json:"cost"`
+	Cost float64 `json:"cost"`
 
 	// CPUSeconds Seconds times CPUs, at the size the provider granted. A CPU is one vCPU on Daytona and one physical core on Modal.
 	//
 	// Example: 10000
-	CPUSeconds float32 `json:"cpu_seconds"`
+	CPUSeconds float64 `json:"cpu_seconds"`
 
 	// CreateMs The median, the 95th and the 99th percentile of a duration in milliseconds. All three are 0 when no call had the duration recorded.
 	CreateMs UsagePercentiles `json:"create_ms"`
@@ -5465,17 +5464,17 @@ type UsageSandboxProvider struct {
 	// DiskGibSeconds Seconds times GiB of disk granted. 0 where the provider did not report a disk size.
 	//
 	// Example: 20000
-	DiskGibSeconds float32 `json:"disk_gib_seconds"`
+	DiskGibSeconds float64 `json:"disk_gib_seconds"`
 
 	// GpuSeconds Seconds times GPUs.
 	//
 	// Example: 0
-	GpuSeconds float32 `json:"gpu_seconds"`
+	GpuSeconds float64 `json:"gpu_seconds"`
 
 	// MemoryGibSeconds Seconds times GiB of memory granted.
 	//
 	// Example: 20000
-	MemoryGibSeconds float32 `json:"memory_gib_seconds"`
+	MemoryGibSeconds float64 `json:"memory_gib_seconds"`
 
 	// Provider Example: daytona
 	Provider string `json:"provider"`
@@ -5483,7 +5482,7 @@ type UsageSandboxProvider struct {
 	// SandboxSeconds Seconds alive at this provider inside the range.
 	//
 	// Example: 5000
-	SandboxSeconds float32 `json:"sandbox_seconds"`
+	SandboxSeconds float64 `json:"sandbox_seconds"`
 
 	// Sandboxes Sandboxes alive at this provider at any time in the range.
 	//
@@ -5523,7 +5522,7 @@ type UsageTotals struct {
 	// Cost `model_cost` plus `sandbox_cost`.
 	//
 	// Example: 0.4
-	Cost float32 `json:"cost"`
+	Cost float64 `json:"cost"`
 
 	// EstimatedInputTokens Meadow's estimate of the input tokens of those calls, from the size of the request. Not in `input_tokens`.
 	//
@@ -5543,7 +5542,7 @@ type UsageTotals struct {
 	// GpuSeconds Seconds times GPUs, for sandboxes with a GPU.
 	//
 	// Example: 0
-	GpuSeconds float32 `json:"gpu_seconds"`
+	GpuSeconds float64 `json:"gpu_seconds"`
 
 	// InputTokens Input tokens of measured calls, as the vendors reported them. Includes tokens read from and written to a prompt cache.
 	//
@@ -5553,7 +5552,7 @@ type UsageTotals struct {
 	// ModelCost Cost of the model calls with a known cost, at list price: tokens times the price table, or the cost the vendor reported (OpenRouter).
 	//
 	// Example: 0.1
-	ModelCost float32 `json:"model_cost"`
+	ModelCost float64 `json:"model_cost"`
 
 	// OutputTokens Output tokens of measured calls: every token billed at the output price, reasoning included. When a vendor leaves reasoning out of its output count and shows it only in its total (Gemini does), Meadow adds the difference here.
 	//
@@ -5583,12 +5582,12 @@ type UsageTotals struct {
 	// SandboxCost What the vendors reported billing for the sandboxes that ended inside the range, each counted whole in the range that holds its end. Daytona reports dollars per sandbox. A Modal sandbox and a sandbox still running add nothing here. A create attempt the vendor reports no usage for costs 0.
 	//
 	// Example: 0.2
-	SandboxCost float32 `json:"sandbox_cost"`
+	SandboxCost float64 `json:"sandbox_cost"`
 
 	// SandboxSeconds Seconds sandboxes were alive at a vendor inside the range by Meadow's own clock, from the create call to the confirmed delete. A sandbox that fell back from one provider to another counts on both while both held it. `sandbox_cost` can cover fewer seconds: see there.
 	//
 	// Example: 5000
-	SandboxSeconds float32 `json:"sandbox_seconds"`
+	SandboxSeconds float64 `json:"sandbox_seconds"`
 
 	// Sandboxes Sandboxes that were alive at a vendor at any time in the range.
 	//

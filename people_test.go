@@ -34,11 +34,11 @@ const (
 func newCalls() []newCall {
 	return []newCall{
 		{
-			name: "Sandboxes.Route", method: "POST", path: "/v1/sandboxes/route", body: `{"image":"python:3.12-slim"}`,
+			name: "Sandboxes.PreviewRoute", method: "POST", path: "/v1/sandboxes/route", body: `{"image":"python:3.12-slim"}`,
 			status: 200, answer: `{"object":"sandbox_route","route_source":"automatic","order_configured":false,"allow_fallbacks":true,"candidates":[{"provider":"modal"}],"excluded":[]}`,
 			safe: true,
 			run: func(ctx context.Context, c *Client) (any, error) {
-				return c.Sandboxes.Route(ctx, SandboxCreate{Image: Ptr("python:3.12-slim")})
+				return c.Sandboxes.PreviewRoute(ctx, SandboxCreate{Image: Ptr("python:3.12-slim")})
 			},
 			check: func(t *testing.T, got any) {
 				r := got.(*SandboxRoute)
@@ -216,11 +216,11 @@ func newCalls() []newCall {
 			},
 		},
 		{
-			name: "Me.PutPreferences", method: "PUT", path: "/v1/me/preferences", body: `{"home_layout":{"modules":[]}}`,
+			name: "Me.SetPreferences", method: "PUT", path: "/v1/me/preferences", body: `{"home_layout":{"modules":[]}}`,
 			status: 200, answer: `{"object":"user_preferences","home_layout":{"modules":[]},"updated_at":"2026-01-01T00:00:00Z"}`,
 			safe: true,
 			run: func(ctx context.Context, c *Client) (any, error) {
-				return c.Me.PutPreferences(ctx, UserPreferencesWrite{HomeLayout: map[string]any{"modules": []any{}}})
+				return c.Me.SetPreferences(ctx, UserPreferencesWrite{HomeLayout: map[string]any{"modules": []any{}}})
 			},
 			check: func(t *testing.T, got any) {
 				if p := got.(*UserPreferences); p.UpdatedAt == nil {
