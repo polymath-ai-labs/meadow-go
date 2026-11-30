@@ -134,7 +134,7 @@ The client has one field per group of operations:
 | `Me` | `Get`, `GetPreferences`, `SetPreferences` (session token only) |
 | `AccessRequests` | `Create` (no key) |
 
-The method names are the same in the Go, Python and Node SDKs, in each language's casing: `client.Sandboxes.CreateSSHAccess` here is `client.sandboxes.create_ssh_access` in Python and `client.sandboxes.createSshAccess` in Node.
+The method names are the same in the Go, Python and Node SDKs, in each language's casing: `client.Sandboxes.CreateSSHAccess` here is `client.sandboxes.create_ssh_access` in Python and `client.sandboxes.createSSHAccess` in Node.
 
 `Sandboxes.PreviewRoute` takes the body of a create and returns the vendors that create would try, in order, and the ones it would leave out, with the reason. It creates nothing and calls no vendor.
 
