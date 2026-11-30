@@ -1,8 +1,10 @@
 package meadow
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"time"
@@ -142,6 +144,27 @@ func (s *SandboxesService) Exec(ctx context.Context, sandboxID string, req ExecR
 	return callJSON[ExecResult](ctx, s.c, call{opts: opts, timeout: execTimeout(req), build: func(server string) (*http.Request, error) {
 		return apigen.NewExecInSandboxRequest(server, sandboxID, &ExecInSandboxParams{}, req)
 	}})
+}
+
+// ExecStream runs a command and returns its output as it is written
+// (execInSandbox with stream). The stream has no deadline of the SDK's own:
+// the command's TimeoutSeconds ends it, and ctx or Close ends it sooner. It
+// is sent once.
+func (s *SandboxesService) ExecStream(ctx context.Context, sandboxID string, req ExecRequest, opts ...RequestOption) (*ExecStream, error) {
+	if err := pathIDs("sandboxID", sandboxID); err != nil {
+		return nil, err
+	}
+	req.Stream, req.Background = Ptr(true), nil
+	resp, err := s.c.send(ctx, call{opts: opts, timeout: noTimeout, accept: "text/event-stream", build: func(server string) (*http.Request, error) { //nolint:bodyclose // the returned ExecStream owns the body and closes it
+		return apigen.NewExecInSandboxRequest(server, sandboxID, &ExecInSandboxParams{}, req)
+	}})
+	if err != nil {
+		return nil, err
+	}
+	sent, _ := json.Marshal(req)
+	return &ExecStream{
+		body: resp.Body, reader: bufio.NewReaderSize(resp.Body, 64<<10), client: s.c, sent: s.c.jsonValues(sent),
+	}, nil
 }
 
 // ExecBackground starts a command and returns at once (execInSandbox with

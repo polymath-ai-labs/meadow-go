@@ -13,7 +13,11 @@ Thank you for helping with the Meadow Go SDK. Open an issue before a large chang
 | `internal/apigen/redact.go` | Written by hand: how the generated types print without their secrets. |
 | `doc.go` | The package overview that `go doc` and pkg.go.dev show first. |
 | `example*_test.go` | The `Example` functions that pkg.go.dev shows beside each name. The ones with an `// Output:` comment run in `go test`. |
-| everything else at the root | The hand-written client: transport, retries, errors, pages, the sandbox handle and streams. |
+| `client.go`, `options.go` | `NewClient`, the client options and the options of one call. |
+| `sandboxes.go`, `images.go`, `projects.go`, `keys.go`, `providerkeys.go`, `usage.go`, `budgets.go`, `auditlogs.go`, `members.go`, `invites.go`, `me.go`, `accessrequests.go` | One file per service of `Client`, with its methods. `services.go` holds how every service prints. |
+| `sandbox.go`, `execstream.go` | The `Sandbox` handle, and the `ExecStream` reader of a command's output. |
+| `transport.go`, `pagination.go`, `errors.go`, `secrets.go`, `params.go` | Sending a call with retries and one deadline, pages, the error types, hiding sent values in errors, and the id checks. |
+| `nullable.go`, `version.go`, `generate.go` | `Nullable`, the SDK version sent in the User-Agent, and the `go generate` line. |
 | `scripts/` | `generate`, `test`, `update-spec` and `prepare_spec.py`. |
 
 ## Regenerate
