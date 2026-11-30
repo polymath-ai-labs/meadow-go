@@ -126,6 +126,7 @@ var formatters = map[string]string{
 var serviceTypes = map[string]bool{
 	"SandboxesService": true, "ImagesService": true, "ProjectsService": true, "KeysService": true,
 	"ProviderKeysService": true, "UsageService": true, "BudgetsService": true, "AuditLogsService": true,
+	"MembersService": true, "InvitesService": true, "MeService": true, "AccessRequestsService": true,
 }
 
 // redactTypes are the generated types whose formatters, in redact.go, all go
@@ -134,7 +135,9 @@ var redactTypes = map[string]bool{
 	"Project": true, "SSHAccess": true, "PortAccess": true, "ProviderKeyWrite": true, "ImageCreate": true,
 	"SandboxCreate": true, "ExecRequest": true, "ExecResult": true, "Exec": true, "Sandbox": true, "Image": true,
 	"BuildContext": true, "Key": true, "ProviderKey": true, "UsageReport": true, "UsageRequest": true,
-	"Budget": true, "AuditLog": true, "ExecRequest_Command": true,
+	"Budget": true, "AuditLog": true, "ExecRequest_Command": true, "SandboxRoute": true, "PricingTable": true,
+	"Retention": true, "ProjectMember": true, "Member": true, "Invite": true, "InviteLink": true, "Me": true,
+	"Membership": true, "UserPreferences": true, "AccessRequestReceived": true,
 }
 
 // unformattedResults are the named types an exported function may return

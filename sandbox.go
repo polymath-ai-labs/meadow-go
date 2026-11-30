@@ -78,9 +78,11 @@ func (s *Sandbox) Refresh(ctx context.Context, opts ...RequestOption) error {
 }
 
 // WaitRunning polls until the sandbox runs, and updates its fields. It
-// returns an error when the sandbox ends as failed or terminated.
-func (s *Sandbox) WaitRunning(ctx context.Context, opts ...RequestOption) error {
-	fresh, err := s.service.WaitRunning(ctx, s.ID, opts...)
+// returns an error when the sandbox ends as failed or terminated, or when
+// the wait ends while it is still creating. nil params wait 5 minutes and
+// poll every second (see [WaitRunningParams]).
+func (s *Sandbox) WaitRunning(ctx context.Context, params *WaitRunningParams, opts ...RequestOption) error {
+	fresh, err := s.service.WaitRunning(ctx, s.ID, params, opts...)
 	if fresh != nil {
 		s.SandboxObject = fresh.SandboxObject
 	}

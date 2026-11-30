@@ -11,6 +11,7 @@ import (
 	"math/big"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -32,6 +33,9 @@ type call struct {
 	// safe marks an operation that may be sent again after a 5xx or a lost
 	// connection. A call past its deadline is never sent again.
 	safe bool
+	// public marks an operation that needs no credential: the request
+	// carries no Authorization header.
+	public bool
 	// timeout is the deadline of the whole call: 0 is the client's timeout,
 	// noTimeout is none. WithRequestTimeout replaces it.
 	timeout time.Duration
@@ -205,21 +209,35 @@ func (c *Client) try(dead *deadline, parent context.Context, cl call, cfg reques
 		return nil, nil, &buildError{err: err}
 	}
 	req = req.WithContext(dead.ctx)
+	// The builder set the Idempotency-Key of a create from its params, which
+	// already include WithIdempotencyKey. A typed option wins over a header
+	// of the same name.
+	idempotency := req.Header.Get("Idempotency-Key")
+	if idempotency == "" {
+		idempotency = cfg.idempotencyKey
+	}
+	// Client headers, then call headers: each replaces what came before.
+	for name, values := range c.header {
+		req.Header[name] = slices.Clone(values)
+	}
 	for name, values := range cfg.header {
 		req.Header[name] = values
 	}
-	if cfg.idempotencyKey != "" && req.Header.Get("Idempotency-Key") == "" {
-		req.Header.Set("Idempotency-Key", cfg.idempotencyKey)
+	if idempotency != "" {
+		req.Header.Set("Idempotency-Key", idempotency)
 	}
-	req.Header.Set("Authorization", "Bearer "+c.apiKey)
-	if cfg.header.Get("User-Agent") == "" {
+	req.Header.Del("Authorization")
+	if !cl.public {
+		req.Header.Set("Authorization", "Bearer "+c.credential)
+	}
+	if req.Header.Get("User-Agent") == "" {
 		req.Header.Set("User-Agent", c.userAgent)
 	}
 	accept := cl.accept
 	if accept == "" {
 		accept = "application/json"
 	}
-	if cfg.header.Get("Accept") == "" {
+	if req.Header.Get("Accept") == "" {
 		req.Header.Set("Accept", accept)
 	}
 	resp, err := c.httpClient.Do(req)

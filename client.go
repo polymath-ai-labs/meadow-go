@@ -1,5 +1,6 @@
 // Package meadow is the Go SDK for the Meadow API: sandboxes, images,
-// projects, keys, provider keys, usage, budgets and the audit log.
+// projects, keys, provider keys, usage, budgets, the audit log, and the
+// people of an account.
 //
 // Model calls are not in this SDK. Meadow speaks the OpenAI and Anthropic
 // formats, so use the official OpenAI and Anthropic Go SDKs with Meadow's base
@@ -44,8 +45,9 @@ const (
 	maxRetryDelay           = 60 * time.Second
 )
 
-// ErrNoAPIKey is returned by [NewClient] when no API key is set.
-var ErrNoAPIKey = errors.New("meadow: no API key: set MEADOW_API_KEY or pass meadow.WithAPIKey")
+// ErrNoAPIKey is returned by [NewClient] when no credential is set: no API key
+// and no session token.
+var ErrNoAPIKey = errors.New("meadow: no API key: set MEADOW_API_KEY, or pass meadow.WithAPIKey or meadow.WithSessionToken")
 
 // Client calls the Meadow API. It is safe for concurrent use. It holds no
 // resources of its own beyond its [http.Client], so it needs no Close.
@@ -67,16 +69,33 @@ type Client struct {
 	Budgets *BudgetsService
 	// AuditLogs reads the audit log of the account.
 	AuditLogs *AuditLogsService
+	// Members lists the people of the account, changes their roles and
+	// removes them. It needs a session token.
+	Members *MembersService
+	// Invites invites people to the account and accepts invites. Most of it
+	// needs a session token.
+	Invites *InvitesService
+	// Me reads the signed-in person and their preferences. It needs a session
+	// token.
+	Me *MeService
+	// AccessRequests asks for access to the private beta. It needs no key.
+	AccessRequests *AccessRequestsService
 
-	apiKey     string
-	baseURL    string
-	httpClient *http.Client
-	maxRetries int
-	timeout    time.Duration
-	userAgent  string
-	baseDelay  time.Duration
-	maxDelay   time.Duration
-	insecure   bool
+	// credential is what the client sends as its bearer token: the API key, or
+	// the session token of [WithSessionToken].
+	credential   string
+	apiKeySet    bool
+	sessionToken string
+	session      bool
+	header       http.Header
+	baseURL      string
+	httpClient   *http.Client
+	maxRetries   int
+	timeout      time.Duration
+	userAgent    string
+	baseDelay    time.Duration
+	maxDelay     time.Duration
+	insecure     bool
 
 	maxResponseBytes int64
 	maxDownloadBytes int64
@@ -87,7 +106,32 @@ type Client struct {
 type Option func(*Client)
 
 // WithAPIKey sets the API key. It overrides MEADOW_API_KEY.
-func WithAPIKey(key string) Option { return func(c *Client) { c.apiKey = key } }
+func WithAPIKey(key string) Option { return func(c *Client) { c.credential, c.apiKeySet = key, true } }
+
+// WithSessionToken makes the client call as a signed-in person: it sends the
+// session token in place of an API key, in the same Authorization header. The
+// people operations ([Client.Members], most of [Client.Invites] and
+// [Client.Me]) need one: an API key gets 403 scope_missing there. With a
+// session token MEADOW_API_KEY is not read. [NewClient] returns an error when
+// [WithAPIKey] is passed too.
+func WithSessionToken(token string) Option { return func(c *Client) { c.sessionToken = token } }
+
+// WithDefaultHeader adds a header to every call. A header set on the call
+// with [WithHeader] replaces it, and it replaces any value the SDK would send
+// itself, such as User-Agent. It cannot set Authorization: [NewClient] then
+// returns an error.
+func WithDefaultHeader(name, value string) Option {
+	return func(c *Client) {
+		if strings.EqualFold(strings.TrimSpace(name), "Authorization") {
+			c.optErr = errors.New("meadow: WithDefaultHeader cannot set Authorization; the client sends its own key")
+			return
+		}
+		if c.header == nil {
+			c.header = http.Header{}
+		}
+		c.header.Set(name, value)
+	}
+}
 
 // WithBaseURL sets the address of the API, with no /v1. It overrides
 // MEADOW_BASE_URL. It must use https, except for a loopback host or with
@@ -167,12 +211,13 @@ const (
 	MaxDownloadBytesLimit int64 = 1 << 40
 )
 
-// NewClient returns a client. The API key comes from [WithAPIKey] or
-// MEADOW_API_KEY and is required. The base URL comes from [WithBaseURL] or
-// MEADOW_BASE_URL, and is [DefaultBaseURL] when neither is set.
+// NewClient returns a client. It needs one credential: an API key, from
+// [WithAPIKey] or MEADOW_API_KEY, or a session token from [WithSessionToken].
+// The base URL comes from [WithBaseURL] or MEADOW_BASE_URL, and is
+// [DefaultBaseURL] when neither is set.
 func NewClient(opts ...Option) (*Client, error) {
 	c := &Client{
-		apiKey:     os.Getenv("MEADOW_API_KEY"),
+		credential: os.Getenv("MEADOW_API_KEY"),
 		baseURL:    os.Getenv("MEADOW_BASE_URL"),
 		httpClient: &http.Client{},
 		maxRetries: defaultMaxRetries,
@@ -190,7 +235,13 @@ func NewClient(opts ...Option) (*Client, error) {
 	if c.optErr != nil {
 		return nil, c.optErr
 	}
-	if c.apiKey == "" {
+	if c.sessionToken != "" {
+		if c.apiKeySet && c.credential != "" {
+			return nil, errors.New("meadow: pass WithAPIKey or WithSessionToken, not both")
+		}
+		c.credential, c.sessionToken, c.session = c.sessionToken, "", true
+	}
+	if c.credential == "" {
 		return nil, ErrNoAPIKey
 	}
 	if c.baseURL == "" {
@@ -213,6 +264,10 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.Usage = &UsageService{c: c}
 	c.Budgets = &BudgetsService{c: c}
 	c.AuditLogs = &AuditLogsService{c: c}
+	c.Members = &MembersService{c: c}
+	c.Invites = &InvitesService{c: c}
+	c.Me = &MeService{c: c}
+	c.AccessRequests = &AccessRequestsService{c: c}
 	return c, nil
 }
 

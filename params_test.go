@@ -64,7 +64,7 @@ func pathMethods() []pathMethod {
 			return err
 		}),
 		one("Sandboxes.WaitRunning", func(c *Client, a string) error {
-			_, err := c.Sandboxes.WaitRunning(ctx, a)
+			_, err := c.Sandboxes.WaitRunning(ctx, a, nil)
 			if errors.Is(err, ErrInvalidParam) {
 				return err
 			}
@@ -83,6 +83,15 @@ func pathMethods() []pathMethod {
 			return ignore(c.ProviderKeys.Put(ctx, ProviderSlug(a), ProviderKeyWrite{}))
 		}),
 		one("ProviderKeys.Delete", func(c *Client, a string) error { return c.ProviderKeys.Delete(ctx, ProviderSlug(a)) }),
+		one("Projects.ListMembers", func(c *Client, a string) error { return ignore(c.Projects.ListMembers(ctx, a)) }),
+		two("Projects.AddMember", func(c *Client, a, b string) error { return ignore(c.Projects.AddMember(ctx, a, b)) }),
+		two("Projects.RemoveMember", func(c *Client, a, b string) error { return c.Projects.RemoveMember(ctx, a, b) }),
+		one("ProviderKeys.Verify", func(c *Client, a string) error { return ignore(c.ProviderKeys.Verify(ctx, ProviderSlug(a))) }),
+		one("Members.Update", func(c *Client, a string) error { return ignore(c.Members.Update(ctx, a, MemberUpdate{})) }),
+		one("Members.Remove", func(c *Client, a string) error { return c.Members.Remove(ctx, a) }),
+		one("Invites.Revoke", func(c *Client, a string) error { return c.Invites.Revoke(ctx, a) }),
+		one("Invites.Accept", func(c *Client, a string) error { return ignore(c.Invites.Accept(ctx, a)) }),
+		one("Invites.GetLink", func(c *Client, a string) error { return ignore(c.Invites.GetLink(ctx, a)) }),
 		one("Budgets.GetProject", func(c *Client, a string) error { return ignore(c.Budgets.GetProject(ctx, a)) }),
 		one("Budgets.PutProject", func(c *Client, a string) error { return ignore(c.Budgets.PutProject(ctx, a, BudgetWrite{})) }),
 		one("Budgets.DeleteProject", func(c *Client, a string) error { return c.Budgets.DeleteProject(ctx, a) }),

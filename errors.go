@@ -104,6 +104,12 @@ func sandboxEnded(status SandboxStatus, reason *SandboxFailureReason, secrets []
 	return fmt.Errorf("meadow: %s", sanitize(text, secrets, maxMessageRune))
 }
 
+// sandboxWaitEnded is the error of a wait for a sandbox to run that ended
+// while the sandbox was still creating.
+func sandboxWaitEnded() error {
+	return errors.New("meadow: the sandbox was still creating when the wait ended")
+}
+
 // readError translates a failed read of a response body: past the call's
 // deadline it is a [*TimeoutError], otherwise a [*ConnectionError]. Both
 // print a fixed message; the raw cause is reached only through Unwrap.

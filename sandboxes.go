@@ -23,14 +23,16 @@ type SandboxesService struct{ c *Client }
 // Create creates a sandbox (createSandbox). Pass params with Wait set to hold
 // the call until the sandbox is running or failed. The call carries one
 // Idempotency-Key across its retries, so a retry cannot start a second
-// sandbox. Read Status: a sandbox that failed to start is returned, not an
-// error.
+// sandbox. A client with a session token sends no Idempotency-Key unless you
+// set one, and without one its create is sent once on a 5xx or a lost
+// connection. Read Status: a sandbox that failed to start is returned, not
+// an error.
 func (s *SandboxesService) Create(ctx context.Context, body SandboxCreate, params *CreateSandboxParams, opts ...RequestOption) (*Sandbox, error) {
 	p := CreateSandboxParams{}
 	if params != nil {
 		p = *params
 	}
-	p.IdempotencyKey = idempotencyKey(p.IdempotencyKey, opts)
+	p.IdempotencyKey = s.c.idempotencyKey(p.IdempotencyKey, opts)
 	timeout := time.Duration(0)
 	if p.Wait != nil && *p.Wait {
 		wait := defaultWaitTimeout
@@ -40,7 +42,9 @@ func (s *SandboxesService) Create(ctx context.Context, body SandboxCreate, param
 		timeout = time.Duration(wait)*time.Second + waitMargin
 	}
 	var out SandboxObject
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, timeout: timeout, build: func(server string) (*http.Request, error) {
+	// The Idempotency-Key makes a retry safe. On a session token there is
+	// none unless the caller set one, and then the create is sent once.
+	err := s.c.doJSON(ctx, call{opts: opts, safe: p.IdempotencyKey != nil, timeout: timeout, build: func(server string) (*http.Request, error) {
 		return apigen.NewCreateSandboxRequest(server, &p, body)
 	}}, &out)
 	if err != nil {
@@ -65,25 +69,44 @@ func (s *SandboxesService) Get(ctx context.Context, sandboxID string, opts ...Re
 }
 
 // List returns the first page of sandboxes, newest first (listSandboxes).
-// Range over [Page.All] to read every sandbox.
-func (s *SandboxesService) List(ctx context.Context, params *ListSandboxesParams, opts ...RequestOption) (*Page[SandboxObject], error) {
+// Each item is a [Sandbox] handle, as [SandboxesService.Get] returns, and so
+// is each item of [Page.NextPage] and [Page.All]. Range over [Page.All] to
+// read every sandbox.
+func (s *SandboxesService) List(ctx context.Context, params *ListSandboxesParams, opts ...RequestOption) (*Page[*Sandbox], error) {
 	p := ListSandboxesParams{}
 	if params != nil {
 		p = *params
 	}
-	page := &Page[SandboxObject]{}
+	var raw Page[SandboxObject]
 	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewListSandboxesRequest(server, &p)
-	}}, page)
+	}}, &raw)
 	if err != nil {
 		return nil, err
 	}
-	page.fetch = func(ctx context.Context, cursor string) (*Page[SandboxObject], error) {
+	page := &Page[*Sandbox]{Data: make([]*Sandbox, 0, len(raw.Data)), HasMore: raw.HasMore, NextCursor: raw.NextCursor}
+	for _, obj := range raw.Data {
+		page.Data = append(page.Data, s.handle(obj))
+	}
+	page.fetch = func(ctx context.Context, cursor string) (*Page[*Sandbox], error) {
 		next := p
 		next.Cursor = &cursor
 		return s.List(ctx, &next, opts...)
 	}
 	return page, nil
+}
+
+// Route shows where a create with body would go now (routeSandbox): the
+// vendors it would try, in order, and the ones it would leave out, with the
+// reason. It creates and reserves nothing, and no vendor is called. A body
+// that the create would refuse gets the same error here. It is safe to send
+// again, so a 5xx is retried.
+func (s *SandboxesService) Route(ctx context.Context, body SandboxCreate, opts ...RequestOption) (*SandboxRoute, error) {
+	var out SandboxRoute
+	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewRouteSandboxRequest(server, body)
+	}}, &out)
+	return result(&out, err)
 }
 
 // Update replaces the network rules of a running sandbox (updateSandbox).
@@ -149,7 +172,7 @@ func (s *SandboxesService) ExecBackground(ctx context.Context, sandboxID string,
 		return nil, err
 	}
 	req.Stream, req.Background = nil, Ptr(true)
-	params := &ExecInSandboxParams{IdempotencyKey: idempotencyKey(nil, opts)}
+	params := &ExecInSandboxParams{IdempotencyKey: s.c.idempotencyKey(nil, opts)}
 	var out Exec
 	err := s.c.doJSON(ctx, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewExecInSandboxRequest(server, sandboxID, params, req)
@@ -282,16 +305,42 @@ func (s *SandboxesService) DownloadFile(ctx context.Context, sandboxID, path str
 	return newLimitedBody(resp.Body, s.c.maxDownloadBytes, "download"), nil
 }
 
+// WaitRunningParams sets how long [SandboxesService.WaitRunning] and
+// [Sandbox.WaitRunning] wait. The zero value, or nil, waits 5 minutes and
+// polls every second, as the Python and Node SDKs do.
+type WaitRunningParams struct {
+	// Timeout is the most time the whole wait takes, 5 minutes when 0. No
+	// poll or pause runs past it. A deadline on ctx ends the wait sooner.
+	Timeout time.Duration
+	// Interval is the pause between two reads of the sandbox, 1 second when 0.
+	Interval time.Duration
+}
+
 // WaitRunning polls the sandbox until it leaves "creating". It returns the
 // sandbox when it runs, and an error when it ends as failed, terminating or
-// terminated.
-func (s *SandboxesService) WaitRunning(ctx context.Context, sandboxID string, opts ...RequestOption) (*Sandbox, error) {
+// terminated, or when params.Timeout passes while it is still creating.
+func (s *SandboxesService) WaitRunning(ctx context.Context, sandboxID string, params *WaitRunningParams, opts ...RequestOption) (*Sandbox, error) {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
+	timeout, interval := defaultWaitTimeout*time.Second, pollInterval
+	if params != nil {
+		if params.Timeout > 0 {
+			timeout = params.Timeout
+		}
+		if params.Interval > 0 {
+			interval = params.Interval
+		}
+	}
+	end := time.Now().Add(timeout)
+	wctx, cancel := context.WithDeadline(ctx, end)
+	defer cancel()
 	for {
-		sb, err := s.Get(ctx, sandboxID, opts...)
+		sb, err := s.Get(wctx, sandboxID, opts...)
 		if err != nil {
+			if ctx.Err() == nil && !time.Now().Before(end) {
+				return nil, sandboxWaitEnded()
+			}
 			return nil, err
 		}
 		switch sb.Status {
@@ -301,7 +350,18 @@ func (s *SandboxesService) WaitRunning(ctx context.Context, sandboxID string, op
 		default:
 			return sb, sandboxEnded(sb.Status, sb.FailureReason, s.c.secrets(nil))
 		}
-		if err := sleep(ctx, pollInterval); err != nil {
+		rest := time.Until(end)
+		if rest <= 0 {
+			return nil, sandboxWaitEnded()
+		}
+		if interval >= rest {
+			// The pause runs to the end of the wait: no poll after it.
+			if err := sleep(ctx, rest); err != nil {
+				return nil, err
+			}
+			return nil, sandboxWaitEnded()
+		}
+		if err := sleep(ctx, interval); err != nil {
 			return nil, err
 		}
 	}

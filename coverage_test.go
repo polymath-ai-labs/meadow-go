@@ -1,0 +1,133 @@
+package meadow
+
+import (
+	"os"
+	"reflect"
+	"sort"
+	"strings"
+	"testing"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// operationMethods maps every operation id of openapi.yaml to the method that
+// sends it, as Service.Method on [Client]. The Python and Node SDKs have the
+// same table, with their own casing.
+var operationMethods = map[string]string{
+	"createSandbox":       "Sandboxes.Create",
+	"listSandboxes":       "Sandboxes.List",
+	"routeSandbox":        "Sandboxes.Route",
+	"getSandbox":          "Sandboxes.Get",
+	"updateSandbox":       "Sandboxes.Update",
+	"deleteSandbox":       "Sandboxes.Delete",
+	"execInSandbox":       "Sandboxes.Exec",
+	"getExec":             "Sandboxes.GetExec",
+	"killExec":            "Sandboxes.KillExec",
+	"writeExecStdin":      "Sandboxes.WriteStdin",
+	"getPort":             "Sandboxes.GetPort",
+	"createSshAccess":     "Sandboxes.CreateSSHAccess",
+	"uploadFile":          "Sandboxes.UploadFile",
+	"downloadFile":        "Sandboxes.DownloadFile",
+	"createImage":         "Images.Create",
+	"listImages":          "Images.List",
+	"getImage":            "Images.Get",
+	"deleteImage":         "Images.Delete",
+	"createBuildContext":  "Images.CreateBuildContext",
+	"createProject":       "Projects.Create",
+	"listProjects":        "Projects.List",
+	"getProject":          "Projects.Get",
+	"updateProject":       "Projects.Update",
+	"deleteProject":       "Projects.Delete",
+	"listProjectMembers":  "Projects.ListMembers",
+	"addProjectMember":    "Projects.AddMember",
+	"removeProjectMember": "Projects.RemoveMember",
+	"getProjectBudget":    "Budgets.GetProject",
+	"putProjectBudget":    "Budgets.PutProject",
+	"deleteProjectBudget": "Budgets.DeleteProject",
+	"getAccountBudget":    "Budgets.Get",
+	"putAccountBudget":    "Budgets.Put",
+	"deleteAccountBudget": "Budgets.Delete",
+	"createKey":           "Keys.Create",
+	"listKeys":            "Keys.List",
+	"getCurrentKey":       "Keys.GetCurrent",
+	"getKey":              "Keys.Get",
+	"updateKey":           "Keys.Update",
+	"revokeKey":           "Keys.Revoke",
+	"rotateKey":           "Keys.Rotate",
+	"listProviderKeys":    "ProviderKeys.List",
+	"putProviderKey":      "ProviderKeys.Put",
+	"deleteProviderKey":   "ProviderKeys.Delete",
+	"verifyProviderKey":   "ProviderKeys.Verify",
+	"listAuditLogs":       "AuditLogs.List",
+	"getUsage":            "Usage.Get",
+	"listUsageRequests":   "Usage.ListRequests",
+	"getPricing":          "Usage.GetPricing",
+	"getRetention":        "Usage.GetRetention",
+	"createAccessRequest": "AccessRequests.Create",
+	"getInviteLink":       "Invites.GetLink",
+	"listInvites":         "Invites.List",
+	"createInvite":        "Invites.Create",
+	"revokeInvite":        "Invites.Revoke",
+	"acceptInvite":        "Invites.Accept",
+	"getMe":               "Me.Get",
+	"getMyPreferences":    "Me.GetPreferences",
+	"putMyPreferences":    "Me.PutPreferences",
+	"listMembers":         "Members.List",
+	"updateMember":        "Members.Update",
+	"removeMember":        "Members.Remove",
+}
+
+// TestEveryOperationHasAMethod reads every operation id in openapi.yaml and
+// checks that each has a method on the client. The list of operations with
+// no method must be empty.
+func TestEveryOperationHasAMethod(t *testing.T) {
+	raw, err := os.ReadFile("openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec struct {
+		Paths map[string]map[string]any `yaml:"paths"`
+	}
+	if err := yaml.Unmarshal(raw, &spec); err != nil {
+		t.Fatal(err)
+	}
+	c, err := NewClient(WithAPIKey(testKey))
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := reflect.ValueOf(c).Elem()
+	inSpec := map[string]bool{}
+	var unwrapped []string
+	for _, item := range spec.Paths {
+		for _, value := range item {
+			op, _ := value.(map[string]any)
+			id, _ := op["operationId"].(string)
+			if id == "" {
+				continue
+			}
+			inSpec[id] = true
+			name, ok := operationMethods[id]
+			if !ok {
+				unwrapped = append(unwrapped, id)
+				continue
+			}
+			service, fn, _ := strings.Cut(name, ".")
+			field := client.FieldByName(service)
+			if !field.IsValid() || field.IsNil() || !field.MethodByName(fn).IsValid() {
+				t.Errorf("%s maps to %s, which the client does not have", id, name)
+			}
+		}
+	}
+	sort.Strings(unwrapped)
+	if len(unwrapped) != 0 {
+		t.Errorf("operations with no method: %v", unwrapped)
+	}
+	for id := range operationMethods {
+		if !inSpec[id] {
+			t.Errorf("%s is in operationMethods but not in openapi.yaml", id)
+		}
+	}
+	if len(inSpec) != 61 {
+		t.Errorf("openapi.yaml has %d operations; update this count and operationMethods together", len(inSpec))
+	}
+}

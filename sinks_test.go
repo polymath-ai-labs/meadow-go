@@ -174,7 +174,7 @@ func TestErrorsNeverEchoIDs(t *testing.T) {
 	}
 	failed := strings.Replace(string(fixture(t, "sandbox_running.json")), `"status":"running"`, `"status":"failed"`, 1)
 	_, c = newFakeAPI(t, reply(200, failed))
-	_, err = c.Sandboxes.WaitRunning(context.Background(), "sbx_0000000000000000000000a1")
+	_, err = c.Sandboxes.WaitRunning(context.Background(), "sbx_0000000000000000000000a1", nil)
 	if err == nil || strings.Contains(err.Error(), "sbx_") || !strings.Contains(err.Error(), "the sandbox is failed") {
 		t.Fatalf("got %v", err)
 	}

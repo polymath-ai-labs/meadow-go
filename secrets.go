@@ -114,7 +114,7 @@ func (c *Client) jsonValues(data []byte) requestValues {
 }
 
 func (c *Client) keep(out requestValues, v string, floor int) requestValues {
-	if len(v) < floor || (c.apiKey != "" && strings.Contains(v, c.apiKey)) {
+	if len(v) < floor || (c.credential != "" && strings.Contains(v, c.credential)) {
 		return out
 	}
 	return append(out, v)
@@ -126,7 +126,7 @@ func (c *Client) keep(out requestValues, v string, floor int) requestValues {
 func (c *Client) secrets(sent requestValues) []string {
 	out := make([]string, 0, len(sent)+1)
 	out = append(out, sent...)
-	out = append(out, c.apiKey)
+	out = append(out, c.credential)
 	slices.SortStableFunc(out, func(a, b string) int { return len(b) - len(a) })
 	return out
 }

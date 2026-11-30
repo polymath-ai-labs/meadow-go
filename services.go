@@ -27,7 +27,7 @@ func (s *ImagesService) Create(ctx context.Context, body ImageCreate, params *Cr
 	if params != nil {
 		p = *params
 	}
-	p.IdempotencyKey = idempotencyKey(p.IdempotencyKey, opts)
+	p.IdempotencyKey = s.c.idempotencyKey(p.IdempotencyKey, opts)
 	timeout := time.Duration(0)
 	if p.Wait != nil && *p.Wait {
 		wait := defaultImageWaitTimeout
@@ -113,7 +113,7 @@ type ProjectsService struct{ c *Client }
 // Create creates a project (createProject). It is sent once on a 5xx or a
 // lost connection: list the projects before you create it again.
 func (s *ProjectsService) Create(ctx context.Context, body ProjectCreate, opts ...RequestOption) (*Project, error) {
-	params := &CreateProjectParams{IdempotencyKey: idempotencyKey(nil, opts)}
+	params := &CreateProjectParams{IdempotencyKey: s.c.idempotencyKey(nil, opts)}
 	var out Project
 	err := s.c.doJSON(ctx, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewCreateProjectRequest(server, params, body)
@@ -165,6 +165,49 @@ func (s *ProjectsService) Delete(ctx context.Context, projectID string, opts ...
 	}}, nil)
 }
 
+// ListMembers returns the people added to a project, oldest first
+// (listProjectMembers). On a restricted project they are the members and
+// viewers who can see it. Needs the admin scope, or an owner or admin.
+func (s *ProjectsService) ListMembers(ctx context.Context, projectID string, opts ...RequestOption) ([]ProjectMember, error) {
+	if err := pathIDs("projectID", projectID); err != nil {
+		return nil, err
+	}
+	var out listEnvelope[ProjectMember]
+	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewListProjectMembersRequest(server, projectID)
+	}}, &out)
+	return out.Data, err
+}
+
+// AddMember adds a person of the account to a project, so they see it while
+// it is restricted (addProjectMember). Adding a person who is already there
+// returns their row and changes nothing. A user id that is not a person in
+// the account gets 404 member_not_found. Needs the admin scope, or an owner
+// or admin.
+func (s *ProjectsService) AddMember(ctx context.Context, projectID, userID string, opts ...RequestOption) (*ProjectMember, error) {
+	if err := pathIDs("projectID", projectID, "userID", userID); err != nil {
+		return nil, err
+	}
+	var out ProjectMember
+	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewAddProjectMemberRequest(server, projectID, userID)
+	}}, &out)
+	return result(&out, err)
+}
+
+// RemoveMember removes a person from a project, and revokes the keys they
+// minted in it as a member or viewer (removeProjectMember). A person who was
+// not added gets 404 member_not_found. Needs the admin scope, or an owner or
+// admin.
+func (s *ProjectsService) RemoveMember(ctx context.Context, projectID, userID string, opts ...RequestOption) error {
+	if err := pathIDs("projectID", projectID, "userID", userID); err != nil {
+		return err
+	}
+	return s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewRemoveProjectMemberRequest(server, projectID, userID)
+	}}, nil)
+}
+
 // KeysService holds the API key operations. Get it from [Client].
 type KeysService struct{ c *Client }
 
@@ -193,7 +236,7 @@ func (k CreatedKey) GoString() string { return fmt.Sprint(k) }
 // Create mints a key (createKey). It is sent once on a 5xx or a lost
 // connection: list the keys before you mint again.
 func (s *KeysService) Create(ctx context.Context, body KeyCreate, opts ...RequestOption) (*CreatedKey, error) {
-	params := &CreateKeyParams{IdempotencyKey: idempotencyKey(nil, opts)}
+	params := &CreateKeyParams{IdempotencyKey: s.c.idempotencyKey(nil, opts)}
 	var out CreatedKey
 	err := s.c.doJSON(ctx, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewCreateKeyRequest(server, params, body)
@@ -298,6 +341,23 @@ func (s *ProviderKeysService) Delete(ctx context.Context, provider ProviderSlug,
 	}}, nil)
 }
 
+// Verify checks the stored credential of a vendor again, as Put does, so you
+// need not send it again (verifyProviderKey). When the vendor accepts it,
+// VerifiedAt is set to now. When it refuses it, the call returns 400
+// provider_credentials_rejected and the stored credential is left as it was.
+// A provider with no stored credential gets 404. Needs the admin scope, or an
+// owner or admin.
+func (s *ProviderKeysService) Verify(ctx context.Context, provider ProviderSlug, opts ...RequestOption) (*ProviderKey, error) {
+	if err := pathIDs("string(provider", string(provider)); err != nil {
+		return nil, err
+	}
+	var out ProviderKey
+	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewVerifyProviderKeyRequest(server, provider)
+	}}, &out)
+	return result(&out, err)
+}
+
 // UsageService holds the usage operations. Get it from [Client].
 type UsageService struct{ c *Client }
 
@@ -336,6 +396,24 @@ func (s *UsageService) ListRequests(ctx context.Context, params *ListUsageReques
 	return page, nil
 }
 
+// GetPricing returns the list prices Meadow holds, for models per million
+// tokens and for sandboxes per hour, as decimal strings in US dollars
+// (getPricing). They are list prices, not a bill. Needs no key; the client
+// sends none on this call.
+func (s *UsageService) GetPricing(ctx context.Context, opts ...RequestOption) (*PricingTable, error) {
+	var out PricingTable
+	err := s.c.doJSON(ctx, call{opts: opts, safe: true, public: true, build: apigen.NewGetPricingRequest}, &out)
+	return result(&out, err)
+}
+
+// GetRetention returns how many days Meadow keeps usage records and audit
+// log entries (getRetention). A nil field means kept with no limit.
+func (s *UsageService) GetRetention(ctx context.Context, opts ...RequestOption) (*Retention, error) {
+	var out Retention
+	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: apigen.NewGetRetentionRequest}, &out)
+	return result(&out, err)
+}
+
 func result[T any](out *T, err error) (*T, error) {
 	if err != nil {
 		return nil, err
@@ -370,3 +448,17 @@ func (BudgetsService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow
 
 // Format prints "meadow.AuditLogsService".
 func (AuditLogsService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.AuditLogsService") }
+
+// Format prints "meadow.MembersService".
+func (MembersService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.MembersService") }
+
+// Format prints "meadow.InvitesService".
+func (InvitesService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.InvitesService") }
+
+// Format prints "meadow.MeService".
+func (MeService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.MeService") }
+
+// Format prints "meadow.AccessRequestsService".
+func (AccessRequestsService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.AccessRequestsService")
+}
