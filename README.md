@@ -1,6 +1,6 @@
 # Meadow Go SDK
 
-The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: sandboxes, images, projects, keys, provider keys, usage, budgets and the audit log.
+The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: sandboxes, images, projects, keys, provider keys, usage, budgets, the audit log, and the people of an account. It has a method for every operation of the API outside the model routes.
 
 Preview, version 0.1.0. No version is tagged yet. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai).
 
@@ -10,23 +10,11 @@ Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, Open
 
 Needs Go 1.26 or newer.
 
-The module is not on a public registry yet: no version is tagged, so the Go module proxy and pkg.go.dev list no release. Install it from GitHub at a branch or a commit.
-
-While this repository is private, Go must fetch it directly from GitHub with your own git credentials, and must not ask the public checksum database about it. Set this once, first:
-
 ```bash
-go env -w GOPRIVATE='github.com/polymath-ai-labs/*'
+go get github.com/polymath-ai-labs/meadow-go
 ```
 
-Then add the module:
-
-```bash
-go get github.com/polymath-ai-labs/meadow-go@main
-```
-
-Go fetches over HTTPS, so git needs a credential for github.com, such as the one `gh auth setup-git` stores. If you use SSH keys instead, add `git config --global url."git@github.com:".insteadOf "https://github.com/"`.
-
-`GOPRIVATE` stops being needed once the repository is public. Pin a commit for a build you can repeat: `go get github.com/polymath-ai-labs/meadow-go@<commit>`. Once `v0.1.0` is tagged this becomes `go get github.com/polymath-ai-labs/meadow-go@v0.1.0`.
+Until the first release is out, no version is tagged, so this installs the newest commit on `main`; pin a commit with `go get github.com/polymath-ai-labs/meadow-go@<commit>` for a build you can repeat.
 
 ## Set your key
 
@@ -34,17 +22,17 @@ Go fetches over HTTPS, so git needs a credential for github.com, such as the one
 export MEADOW_API_KEY="mdw_..."
 ```
 
-`MEADOW_BASE_URL` is optional. Without it the client calls `https://api.usemeadow.ai`. `meadow.WithAPIKey` and `meadow.WithBaseURL` set both in code.
+`MEADOW_BASE_URL` is optional. Without it the client calls `https://api.usemeadow.ai`. `meadow.WithAPIKey` and `meadow.WithBaseURL` set both in code. The people operations take a signed-in person's session token instead: see [People and sign-in](#people-and-sign-in).
 
 The account needs a stored key for a sandbox vendor (Daytona or Modal) before it can create a sandbox. See the Quickstart in the [Meadow docs](https://docs.usemeadow.ai), step 2.
 
 ## Quickstart
 
-Create a sandbox, run a command, copy a file in and out, then delete the sandbox. In a new folder, with `GOPRIVATE` set as in [Install](#install) while the repository is private:
+Create a sandbox, run a command, copy a file in and out, then delete the sandbox. In a new folder:
 
 ```bash
 go mod init example.com/hello
-go get github.com/polymath-ai-labs/meadow-go@main
+go get github.com/polymath-ai-labs/meadow-go
 ```
 
 Save this as `main.go` and run `go run .`:
@@ -131,14 +119,24 @@ The client has one field per group of operations:
 
 | Field | Methods |
 | --- | --- |
-| `Sandboxes` | `Create`, `Get`, `List`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPort`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `WaitRunning` |
+| `Sandboxes` | `Create`, `Get`, `List`, `Route`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPort`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `WaitRunning` |
 | `Images` | `Create`, `Get`, `List`, `Delete`, `CreateBuildContext` |
-| `Projects` | `Create`, `Get`, `List`, `Update`, `Delete` |
+| `Projects` | `Create`, `Get`, `List`, `Update`, `Delete`, `ListMembers`, `AddMember`, `RemoveMember` |
 | `Keys` | `Create`, `Get`, `GetCurrent`, `List`, `Update`, `Rotate`, `Revoke` |
-| `ProviderKeys` | `List`, `Put`, `Delete` |
-| `Usage` | `Get`, `ListRequests` |
+| `ProviderKeys` | `List`, `Put`, `Delete`, `Verify` |
+| `Usage` | `Get`, `ListRequests`, `GetPricing`, `GetRetention` |
 | `Budgets` | `Get`, `Put`, `Delete` for the account, `GetProject`, `PutProject`, `DeleteProject` for a project |
 | `AuditLogs` | `List` |
+| `Members` | `List`, `Update`, `Remove` (session token only) |
+| `Invites` | `List`, `Create`, `Revoke`, `Accept` (session token only), `GetLink` (no key) |
+| `Me` | `Get`, `GetPreferences`, `PutPreferences` (session token only) |
+| `AccessRequests` | `Create` (no key) |
+
+The method names are the same in the Go, Python and Node SDKs, in each language's casing: `client.Sandboxes.CreateSSHAccess` here is `client.sandboxes.create_ssh_access` in Python and `client.sandboxes.createSshAccess` in Node.
+
+`Sandboxes.Route` takes the body of a create and returns the vendors that create would try, in order, and the ones it would leave out, with the reason. It creates nothing and calls no vendor.
+
+`Sandboxes.WaitRunning` and `sandbox.WaitRunning` poll until the sandbox runs. They wait at most 5 minutes and poll every second, as the Python and Node SDKs do; `&meadow.WaitRunningParams{Timeout: ..., Interval: ...}` changes both, and a deadline on the context ends the wait sooner.
 
 The request and response types, such as `meadow.SandboxCreate` and `meadow.SandboxObject`, are generated from `openapi.yaml`. Optional fields are pointers: `meadow.Ptr(v)` makes one.
 
@@ -204,7 +202,22 @@ for sandbox, err := range page.All(ctx) {
 }
 ```
 
-`page.Data`, `page.HasMore`, `page.NextCursor` and `page.NextPage(ctx)` read one page at a time. Projects and provider keys come in one list and return a slice.
+`page.Data`, `page.HasMore`, `page.NextCursor` and `page.NextPage(ctx)` read one page at a time. Each sandbox of a page is a `*meadow.Sandbox` handle, as `Get` returns, so `sandbox.Exec` and `sandbox.Delete` work on it. Projects, provider keys, members, invites and project members come in one list and return a slice.
+
+### People and sign-in
+
+The people operations act for a signed-in person, so they need that person's session token instead of an API key. Pass it with `meadow.WithSessionToken`:
+
+```go
+client, err := meadow.NewClient(meadow.WithSessionToken(sessionToken))
+me, err := client.Me.Get(ctx)
+```
+
+- Session token only: `Members.List`, `Members.Update`, `Members.Remove`, `Invites.List`, `Invites.Create`, `Invites.Revoke`, `Invites.Accept`, `Me.Get`, `Me.GetPreferences` and `Me.PutPreferences`. An API key gets 403 `scope_missing`.
+- No key at all: `Usage.GetPricing`, `Invites.GetLink` and `AccessRequests.Create`. The client still needs a credential to start, and it sends none on these calls.
+- Every other method takes an API key or a session token. The project member methods and `ProviderKeys.Verify` need the `admin` scope, or a person who is an owner or admin.
+
+A client has one credential: `NewClient` returns an error when it gets both `WithAPIKey` and `WithSessionToken`, and with a session token it does not read `MEADOW_API_KEY`. The session token is hidden in printing and in errors the same way as the key. The server refuses `Idempotency-Key` on a session (400 `header_invalid`), so a client with a session token sends no automatic one: a key you pass with `WithIdempotencyKey` is still sent as given, and a sandbox create with no key is sent once on a 5xx or a lost connection. Person sign-in is a server setting: a server that has it off refuses a session token as an unknown key.
 
 ### Model calls
 
@@ -231,39 +244,15 @@ anthropicClient := anthropic.NewClient(
 
 [Use your existing tools](https://docs.usemeadow.ai/call-models/use-your-existing-tools) in the Meadow docs lists the model ids and the other tools.
 
-## Not covered yet
-
-These API operations have no method in this SDK yet. Call them with any HTTP client and your key, as the [API reference](https://docs.usemeadow.ai) shows.
-
-| Operation | Method and path |
-| --- | --- |
-| `routeSandbox` (route preview) | `POST /v1/sandboxes/route` |
-| `verifyProviderKey` | `POST /v1/provider-keys/{provider}/verify` |
-| `getPricing` | `GET /v1/pricing` |
-| `getRetention` | `GET /v1/retention` |
-| `listProjectMembers` | `GET /v1/projects/{project_id}/members` |
-| `addProjectMember` | `PUT /v1/projects/{project_id}/members/{user_id}` |
-| `removeProjectMember` | `DELETE /v1/projects/{project_id}/members/{user_id}` |
-| `getMe` | `GET /v1/me` |
-| `getMyPreferences` | `GET /v1/me/preferences` |
-| `putMyPreferences` | `PUT /v1/me/preferences` |
-| `listMembers` | `GET /v1/members` |
-| `updateMember` | `PATCH /v1/members/{user_id}` |
-| `removeMember` | `DELETE /v1/members/{user_id}` |
-| `listInvites` | `GET /v1/invites` |
-| `createInvite` | `POST /v1/invites` |
-| `revokeInvite` | `DELETE /v1/invites/{invite_id}` |
-| `acceptInvite` | `POST /v1/invites/{invite_id}/accept` |
-| `getInviteLink` | `GET /v1/invite-links/{token}` |
-| `createAccessRequest` | `POST /v1/access-requests` |
-
 ## Configuration
 
 `meadow.NewClient` takes options:
 
 | Option | Default | What it sets |
 | --- | --- | --- |
-| `WithAPIKey(key)` | `MEADOW_API_KEY` | The key. Required. |
+| `WithAPIKey(key)` | `MEADOW_API_KEY` | The key. A client needs this or `WithSessionToken`. |
+| `WithSessionToken(token)` | none | A signed-in person's session token, sent in place of a key. See [People and sign-in](#people-and-sign-in). |
+| `WithDefaultHeader(name, value)` | none | A header on every call. `WithHeader` on a call replaces it. It cannot set `Authorization`. |
 | `WithBaseURL(url)` | `MEADOW_BASE_URL`, else `https://api.usemeadow.ai` | The address of the API, with no `/v1`. |
 | `WithAllowInsecureHTTP()` | off | Allows `http` on a host that is not loopback. The key then travels in clear text. |
 | `WithHTTPClient(hc)` | a new `http.Client` | The HTTP client. Its transport, timeout and cookie jar are kept; redirects are refused. |
@@ -281,7 +270,7 @@ Every method takes `meadow.RequestOption` values after its own arguments:
 | Option | What it does |
 | --- | --- |
 | `WithIdempotencyKey(key)` | Sets the `Idempotency-Key` header. Send a create again with the same key after an error, and the server makes no second key, project, image, sandbox or background command. |
-| `WithHeader(name, value)` | Adds a header. It cannot set `Authorization`. |
+| `WithHeader(name, value)` | Adds a header, replacing a `WithDefaultHeader` or SDK value of the same name. It cannot set `Authorization`. `WithIdempotencyKey` wins over an `Idempotency-Key` header. |
 | `WithRequestTimeout(d)` | Replaces the call's deadline. 0 or less leaves only the context. |
 | `WithRequestMaxRetries(n)` | Replaces `WithMaxRetries` for the call. |
 | `WithRequestID(&id)` | Stores the `x-request-id` of the call's last response, on a success or an error. |
@@ -305,7 +294,7 @@ if errors.As(err, &apiErr) && apiErr.Code == "sandbox_not_running" {
 }
 ```
 
-`err.Error()` gives the status, the error code, the message and the request id, the same text as the Python and Node SDKs:
+`Message` is the server's message alone. `err.Error()` gives the status, the error code, the message and the request id, the same text as the Python and Node SDKs:
 
 ```text
 404 sandbox_not_found: no such sandbox (request_id: req_123)
@@ -322,11 +311,11 @@ Quote the request id when you report a problem: `RequestID` on an error, and `me
 A call is sent at most 3 times: the first try and 2 retries. `meadow.WithMaxRetries(n)` changes that for the client and `meadow.WithRequestMaxRetries(n)` for one call.
 
 - A 429 is retried for every call, after the seconds in `retry-after`, or with exponential backoff and jitter when there is none. A `retry-after` above 60 seconds is returned as the error.
-- A 5xx or a lost connection is retried for calls that are safe to repeat. A call that ran past its deadline is not retried, because one deadline covers every try. These are sent once: running a command, writing stdin, creating a project, creating an image, minting a key, and a project update that rotates the webhook secret.
+- A 5xx or a lost connection is retried for calls that are safe to repeat. A call that ran past its deadline is not retried, because one deadline covers every try. These are sent once: running a command, writing stdin, creating a project, creating an image, minting a key, rotating a key, a project update that rotates the webhook secret, creating or accepting an invite, and asking for access.
 - A 503 `server_restarting` or `database_unavailable` with `x-should-retry: true` is retried for every call.
 - A connection that could not be opened is retried for every call.
 
-Sandbox and image creates and key rotations carry one `Idempotency-Key` across their retries, so a retry cannot start a second sandbox. A retried rotation gives the key one more new secret; the old secret stays as the first try left it. An image create is still sent once on a 5xx, because the server does not save a failed create for replay: list the images before you create it again. To send a create again yourself, pass the same `meadow.WithIdempotencyKey`.
+Sandbox and image creates carry one `Idempotency-Key` across their retries, so a retry cannot start a second sandbox. An image create is still sent once on a 5xx, because the server does not save a failed create for replay: list the images before you create it again. To send a create again yourself, pass the same `meadow.WithIdempotencyKey`.
 
 ## Timeouts
 
