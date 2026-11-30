@@ -39,7 +39,9 @@ func resolveOptions(opts []RequestOption) requestConfig {
 // server does not make a second key, project, image, sandbox or background
 // command. The SDK keeps the key the same across its own retries. On
 // [SandboxesService.Create] and [ImagesService.Create], IdempotencyKey in the
-// params wins when both are set. Without either, a create gets a random key.
+// params wins when both are set. It wins over an Idempotency-Key set with
+// [WithHeader], which otherwise counts as your key in the same way. Without either, a create gets a random key,
+// except on a client with a session token, which sends none.
 func WithIdempotencyKey(key string) RequestOption {
 	return func(c *requestConfig) { c.idempotencyKey = key }
 }
@@ -90,13 +92,24 @@ func WithRequestID(dst *string) RequestOption {
 }
 
 // idempotencyKey picks the Idempotency-Key of a create: the params value,
-// then WithIdempotencyKey, then a random one.
-func idempotencyKey(fromParams *string, opts []RequestOption) *string {
+// then WithIdempotencyKey, then an Idempotency-Key set with WithHeader, then a
+// random one. A client with a session token
+// gets no random one, because the server refuses Idempotency-Key on a
+// session (400 header_invalid): it returns nil, and a key the caller set is
+// still sent as given.
+func (c *Client) idempotencyKey(fromParams *string, opts []RequestOption) *string {
 	if fromParams != nil {
 		return fromParams
 	}
-	if k := resolveOptions(opts).idempotencyKey; k != "" {
+	cfg := resolveOptions(opts)
+	if k := cfg.idempotencyKey; k != "" {
 		return &k
+	}
+	if k := cfg.header.Get("Idempotency-Key"); k != "" {
+		return &k
+	}
+	if c.session {
+		return nil
 	}
 	return Ptr(newIdempotencyKey())
 }

@@ -86,6 +86,9 @@ func TestRotateKeyIsSentOnce(t *testing.T) {
 	if _, err := c.Keys.Rotate(context.Background(), "key_0000000000000000000000k1", KeyRotate{}); !IsInternalServer(err) || len(f.calls) != 1 {
 		t.Fatalf("a 5xx: %v after %d sends", err, len(f.calls))
 	}
+	if got := f.calls[0].Header.Get("Idempotency-Key"); got == "" {
+		t.Fatal("a rotation with an API key sent no Idempotency-Key")
+	}
 
 	f, c = newFakeAPI(t,
 		reply(429, `{"error":{"type":"rate_limited","message":"slow down"}}`, "Retry-After", "0"),

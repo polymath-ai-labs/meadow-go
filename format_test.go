@@ -99,7 +99,7 @@ func publicCalls() []publicCall {
 	handle := func(c *Client) *Sandbox { return c.Sandboxes.handle(SandboxObject{ID: fmtID}) }
 	return []publicCall{
 		{covers: []string{"NewClient", "Client.BaseURL"}, local: true, run: func(_ context.Context, c *Client) ([]any, error) {
-			return []any{c, c.BaseURL(), c.Sandboxes, c.Images, c.Projects, c.Keys, c.ProviderKeys, c.Usage, c.Budgets, c.AuditLogs}, nil
+			return []any{c, c.BaseURL(), c.Sandboxes, c.Images, c.Projects, c.Keys, c.ProviderKeys, c.Usage, c.Budgets, c.AuditLogs, c.Members, c.Invites, c.Me, c.AccessRequests}, nil
 		}},
 		{covers: []string{"Shell", "Argv"}, local: true, run: func(context.Context, *Client) ([]any, error) {
 			return []any{Shell("echo hi"), Argv("echo", "hi")}, nil
@@ -147,7 +147,7 @@ func publicCalls() []publicCall {
 			return download(c.Sandboxes.DownloadFile(ctx, fmtID, "/tmp/f"))
 		}},
 		{covers: []string{"SandboxesService.WaitRunning"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.WaitRunning(ctx, fmtID))
+			return one(c.Sandboxes.WaitRunning(ctx, fmtID, nil))
 		}},
 		{covers: []string{"SandboxesService.ExecStream", "ExecStream.Next", "ExecStream.Event", "ExecStream.Err", "ExecStream.Close"},
 			run: func(ctx context.Context, c *Client) ([]any, error) {
@@ -175,7 +175,7 @@ func publicCalls() []publicCall {
 		}},
 		{covers: []string{"Sandbox.WaitRunning"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
-			return withHandle(h, h.WaitRunning(ctx))
+			return withHandle(h, h.WaitRunning(ctx, nil))
 		}},
 		{covers: []string{"Sandbox.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
@@ -201,7 +201,7 @@ func publicCalls() []publicCall {
 			return one(c.Images.CreateBuildContext(ctx, []byte("x")))
 		}},
 		{covers: []string{"ProjectsService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Projects.Create(ctx, ProjectWrite{}))
+			return one(c.Projects.Create(ctx, ProjectCreate{}))
 		}},
 		{covers: []string{"ProjectsService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Projects.Get(ctx, fmtID))
@@ -272,9 +272,66 @@ func publicCalls() []publicCall {
 		{covers: []string{"AuditLogsService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.AuditLogs.List(ctx, nil))
 		}},
+		{covers: []string{"SandboxesService.Route"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.Route(ctx, SandboxCreate{}))
+		}},
+		{covers: []string{"ProviderKeysService.Verify"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.ProviderKeys.Verify(ctx, ProviderSlugModal))
+		}},
+		{covers: []string{"UsageService.GetPricing"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Usage.GetPricing(ctx))
+		}},
+		{covers: []string{"UsageService.GetRetention"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Usage.GetRetention(ctx))
+		}},
+		{covers: []string{"ProjectsService.ListMembers"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Projects.ListMembers(ctx, fmtID))
+		}},
+		{covers: []string{"ProjectsService.AddMember"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Projects.AddMember(ctx, fmtID, fmtID))
+		}},
+		{covers: []string{"ProjectsService.RemoveMember"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Projects.RemoveMember(ctx, fmtID, fmtID))
+		}},
+		{covers: []string{"MembersService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Members.List(ctx))
+		}},
+		{covers: []string{"MembersService.Update"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Members.Update(ctx, fmtID, MemberUpdate{Role: RoleAdmin}))
+		}},
+		{covers: []string{"MembersService.Remove"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Members.Remove(ctx, fmtID))
+		}},
+		{covers: []string{"InvitesService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Invites.List(ctx))
+		}},
+		{covers: []string{"InvitesService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Invites.Create(ctx, InviteCreate{Email: "grace@example.com", Role: RoleMember}))
+		}},
+		{covers: []string{"InvitesService.Revoke"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Invites.Revoke(ctx, fmtID))
+		}},
+		{covers: []string{"InvitesService.Accept"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Invites.Accept(ctx, fmtID))
+		}},
+		{covers: []string{"InvitesService.GetLink"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Invites.GetLink(ctx, fmtID))
+		}},
+		{covers: []string{"MeService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Me.Get(ctx))
+		}},
+		{covers: []string{"MeService.GetPreferences"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Me.GetPreferences(ctx))
+		}},
+		{covers: []string{"MeService.PutPreferences"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Me.PutPreferences(ctx, UserPreferencesWrite{HomeLayout: map[string]any{}}))
+		}},
+		{covers: []string{"AccessRequestsService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.AccessRequests.Create(ctx, AccessRequestCreate{}))
+		}},
 		{covers: []string{"Page.NextPage", "Page.All"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			page := &Page[SandboxObject]{Data: []SandboxObject{{ID: fmtID}}, HasMore: true, NextCursor: Ptr("cur_0000"),
-				fetch: func(ctx context.Context, cursor string) (*Page[SandboxObject], error) {
+			page := &Page[*Sandbox]{Data: []*Sandbox{c.Sandboxes.handle(SandboxObject{ID: fmtID})}, HasMore: true, NextCursor: Ptr("cur_0000"),
+				fetch: func(ctx context.Context, cursor string) (*Page[*Sandbox], error) {
 					return c.Sandboxes.List(ctx, &ListSandboxesParams{Cursor: &cursor})
 				}}
 			next, err := page.NextPage(ctx)
@@ -327,6 +384,8 @@ var resultSkips = map[string]string{
 	"WithTimeout":             "returns an Option",
 	"WithMaxResponseBytes":    "returns an Option",
 	"WithMaxDownloadBytes":    "returns an Option",
+	"WithSessionToken":        "returns an Option",
+	"WithDefaultHeader":       "returns an Option",
 	"ConnectionError.Unwrap":  "returns the raw cause on purpose; the README says not to log it",
 	"TimeoutError.Unwrap":     "returns the raw cause on purpose; the README says not to log it",
 	"StreamError.Unwrap":      "returns the sanitized *Error; TestEveryErrorTypePrintsAndMarshalsSafely prints it",

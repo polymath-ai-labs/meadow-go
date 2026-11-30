@@ -199,22 +199,25 @@ func TestExitEventNeedsAnExitCode(t *testing.T) {
 }
 
 // TestErrorTextFormat pins the error text every Meadow SDK prints for a
-// status error: status, error code, message, request id.
+// status error: status, error code, message, request id. The same four cases
+// are in the Python and Node SDKs' tests. Message is the server's text alone
+// in every SDK; Error() is the whole text.
 func TestErrorTextFormat(t *testing.T) {
 	cases := []struct {
-		status int
-		body   string
-		header string
-		want   string
+		status  int
+		body    string
+		header  string
+		message string
+		want    string
 	}{
 		{404, `{"error":{"type":"not_found","code":"sandbox_not_found","message":"no such sandbox"},"request_id":"req_123"}`, "",
-			"404 sandbox_not_found: no such sandbox (request_id: req_123)"},
+			"no such sandbox", "404 sandbox_not_found: no such sandbox (request_id: req_123)"},
 		{409, `{"error":{"type":"conflict","message":"sandbox is not running"}}`, "req_9",
-			"409: sandbox is not running (request_id: req_9)"},
+			"sandbox is not running", "409: sandbox is not running (request_id: req_9)"},
 		{500, `{"error":{"type":"api_error","code":"internal_error","message":"boom"}}`, "",
-			"500 internal_error: boom"},
+			"boom", "500 internal_error: boom"},
 		{502, `{"error":{"type":"api_error"}}`, "",
-			"502: (no message)"},
+			"", "502: (no message)"},
 	}
 	for _, tc := range cases {
 		var headers []string
@@ -230,6 +233,9 @@ func TestErrorTextFormat(t *testing.T) {
 		}
 		if got := apiErr.Error(); got != tc.want {
 			t.Errorf("%d: got %q, want %q", tc.status, got, tc.want)
+		}
+		if apiErr.Message != tc.message {
+			t.Errorf("%d: Message %q, want %q", tc.status, apiErr.Message, tc.message)
 		}
 	}
 }

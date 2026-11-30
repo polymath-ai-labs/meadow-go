@@ -305,6 +305,138 @@ func (a AuditLog) String() string { return fmt.Sprint(a) }
 // GoString prints the audit log entry with the values of details hidden.
 func (a AuditLog) GoString() string { return fmt.Sprint(a) }
 
+// Format prints the sandbox route.
+func (s SandboxRoute) Format(f fmt.State, _ rune) {
+	type plain SandboxRoute
+	FormatRedacted(f, "meadow.SandboxRoute", plain(s))
+}
+
+// String prints the sandbox route.
+func (s SandboxRoute) String() string { return fmt.Sprint(s) }
+
+// GoString prints the sandbox route.
+func (s SandboxRoute) GoString() string { return fmt.Sprint(s) }
+
+// Format prints the price table.
+func (p PricingTable) Format(f fmt.State, _ rune) {
+	type plain PricingTable
+	FormatRedacted(f, "meadow.PricingTable", plain(p))
+}
+
+// String prints the price table.
+func (p PricingTable) String() string { return fmt.Sprint(p) }
+
+// GoString prints the price table.
+func (p PricingTable) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the retention settings.
+func (r Retention) Format(f fmt.State, _ rune) {
+	type plain Retention
+	FormatRedacted(f, "meadow.Retention", plain(r))
+}
+
+// String prints the retention settings.
+func (r Retention) String() string { return fmt.Sprint(r) }
+
+// GoString prints the retention settings.
+func (r Retention) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the project member.
+func (m ProjectMember) Format(f fmt.State, _ rune) {
+	type plain ProjectMember
+	FormatRedacted(f, "meadow.ProjectMember", plain(m))
+}
+
+// String prints the project member.
+func (m ProjectMember) String() string { return fmt.Sprint(m) }
+
+// GoString prints the project member.
+func (m ProjectMember) GoString() string { return fmt.Sprint(m) }
+
+// Format prints the member.
+func (m Member) Format(f fmt.State, _ rune) {
+	type plain Member
+	FormatRedacted(f, "meadow.Member", plain(m))
+}
+
+// String prints the member.
+func (m Member) String() string { return fmt.Sprint(m) }
+
+// GoString prints the member.
+func (m Member) GoString() string { return fmt.Sprint(m) }
+
+// Format prints the invite.
+func (i Invite) Format(f fmt.State, _ rune) {
+	type plain Invite
+	FormatRedacted(f, "meadow.Invite", plain(i))
+}
+
+// String prints the invite.
+func (i Invite) String() string { return fmt.Sprint(i) }
+
+// GoString prints the invite.
+func (i Invite) GoString() string { return fmt.Sprint(i) }
+
+// Format prints the invite link.
+func (l InviteLink) Format(f fmt.State, _ rune) {
+	type plain InviteLink
+	FormatRedacted(f, "meadow.InviteLink", plain(l))
+}
+
+// String prints the invite link.
+func (l InviteLink) String() string { return fmt.Sprint(l) }
+
+// GoString prints the invite link.
+func (l InviteLink) GoString() string { return fmt.Sprint(l) }
+
+// Format prints the signed-in person.
+func (m Me) Format(f fmt.State, _ rune) {
+	type plain Me
+	FormatRedacted(f, "meadow.Me", plain(m))
+}
+
+// String prints the signed-in person.
+func (m Me) String() string { return fmt.Sprint(m) }
+
+// GoString prints the signed-in person.
+func (m Me) GoString() string { return fmt.Sprint(m) }
+
+// Format prints the membership.
+func (m Membership) Format(f fmt.State, _ rune) {
+	type plain Membership
+	FormatRedacted(f, "meadow.Membership", plain(m))
+}
+
+// String prints the membership.
+func (m Membership) String() string { return fmt.Sprint(m) }
+
+// GoString prints the membership.
+func (m Membership) GoString() string { return fmt.Sprint(m) }
+
+// Format prints the preferences.
+func (p UserPreferences) Format(f fmt.State, _ rune) {
+	type plain UserPreferences
+	FormatRedacted(f, "meadow.UserPreferences", plain(p))
+}
+
+// String prints the preferences.
+func (p UserPreferences) String() string { return fmt.Sprint(p) }
+
+// GoString prints the preferences.
+func (p UserPreferences) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the access request answer.
+func (a AccessRequestReceived) Format(f fmt.State, _ rune) {
+	type plain AccessRequestReceived
+	FormatRedacted(f, "meadow.AccessRequestReceived", plain(a))
+}
+
+// String prints the access request answer.
+func (a AccessRequestReceived) String() string { return fmt.Sprint(a) }
+
+// GoString prints the access request answer.
+func (a AccessRequestReceived) GoString() string { return fmt.Sprint(a) }
+
 // Format prints the command as its JSON: a string for a shell command, a list
 // for an argv. The union has no other fields.
 func (c ExecRequest_Command) Format(f fmt.State, _ rune) {

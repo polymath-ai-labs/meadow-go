@@ -211,12 +211,12 @@ type ErrorErrorOutcome = apigen.ErrorErrorOutcome
 // (https://boxrouter.ai/docs/error-codes). - `safe`: send the same request again, after
 // `retry-after` seconds when the response has that header. A 429, a 409 `exec_start_in_progress` or
 // `idempotency_request_in_progress`, a 502 `sandbox_unreachable`, and a 5xx on a `GET`, `PUT` or
-// `DELETE`, on `POST /v1/sandboxes/route`, or on a sandbox create or background command start sent
-// with `Idempotency-Key`. - `after_fix`: change the request, the key or the account first. Any
-// other 4xx. - `check_outcome`: read the sandbox or the command before you send it again, because
-// the work may have happened. A 5xx on any other `POST`, which includes a blocking command. -
-// `never`: do not send it again. A 501. When the response has `x-should-retry`, `retry` is `safe`
-// exactly when the header is `true`.
+// `DELETE`, on `POST /v1/sandboxes/route`, or on a sandbox create, background command start or key
+// rotation sent with `Idempotency-Key`. - `after_fix`: change the request, the key or the account
+// first. Any other 4xx. - `check_outcome`: read the sandbox or the command before you send it
+// again, because the work may have happened. A 5xx on any other `POST`, which includes a blocking
+// command. - `never`: do not send it again. A 501. When the response has `x-should-retry`, `retry`
+// is `safe` exactly when the header is `true`.
 type ErrorErrorRetry = apigen.ErrorErrorRetry
 
 // ErrorErrorType is the API schema ErrorErrorType. The class of the failure. - `invalid_request`:
@@ -648,6 +648,10 @@ type PricingUnpricedProvider = apigen.PricingUnpricedProvider
 // Project is the API schema Project. defines model for Project.
 type Project = apigen.Project
 
+// ProjectCreate is the API schema ProjectCreate. The body of `createProject`. `name` is required
+// here. On `updateProject` every field is optional.
+type ProjectCreate = apigen.ProjectCreate
+
 // ProjectMember is the API schema ProjectMember. defines model for ProjectMember.
 type ProjectMember = apigen.ProjectMember
 
@@ -743,6 +747,9 @@ type RotateKey200JSONResponseBodyScopes = apigen.RotateKey200JSONResponseBodySco
 // RotateKeyJSONRequestBody is the API schema RotateKeyJSONRequestBody. defines body for RotateKey
 // for application/json ContentType.
 type RotateKeyJSONRequestBody = apigen.RotateKeyJSONRequestBody
+
+// RotateKeyParams is the API schema RotateKeyParams. defines parameters for RotateKey.
+type RotateKeyParams = apigen.RotateKeyParams
 
 // RouteSandboxJSONRequestBody is the API schema RouteSandboxJSONRequestBody. defines body for
 // RouteSandbox for application/json ContentType.

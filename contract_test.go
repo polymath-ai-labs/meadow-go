@@ -62,14 +62,14 @@ func ledger(t *testing.T, kind, id, state string) {
 	}
 }
 
-// step runs one live call. On a failure it logs the request id of the
-// call's last response.
+// step runs one live call. It logs the request id of the call's last
+// response, on a pass and on a failure.
 func step(t *testing.T, name string, fn func(t *testing.T, rid RequestOption)) {
 	t.Helper()
 	var id string
 	ok := t.Run(name, func(t *testing.T) { fn(t, WithRequestID(&id)) })
 	if ok {
-		t.Logf("PASS %s", name)
+		t.Logf("PASS %s (request_id %q)", name, id)
 	} else {
 		t.Logf("FAIL %s (request_id %q)", name, id)
 	}
@@ -170,7 +170,7 @@ func TestLiveSandbox(t *testing.T) {
 	step(t, "Sandboxes.WaitRunning", func(t *testing.T, rid RequestOption) {
 		wctx, wcancel := context.WithTimeout(ctx, 5*time.Minute)
 		defer wcancel()
-		sb, err := client.Sandboxes.WaitRunning(wctx, sandbox.ID, rid)
+		sb, err := client.Sandboxes.WaitRunning(wctx, sandbox.ID, nil, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -318,9 +318,15 @@ func TestLiveSandbox(t *testing.T) {
 	})
 }
 
-// TestLiveAccount covers keys, projects, budgets, usage, the audit log,
-// provider keys, images, build contexts and the error text. It makes no
-// sandbox and never changes the key it calls with.
+// TestLiveAccount covers keys, projects, project members, budgets, usage,
+// pricing, retention, the audit log, provider keys, images, build contexts,
+// the sandbox route preview, the invite link, and the error text. It makes no
+// sandbox and never changes the key it calls with. It never verifies a stored
+// provider key, never asks for access and sends no people write: those need a
+// session token or change state the test cannot undo.
+// MEADOW_CONTRACT_USER_ID, when set, names a person of the account to add to
+// and remove from the test project; without it the test checks the 404 of an
+// unknown person.
 func TestLiveAccount(t *testing.T) {
 	client := liveClient(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
@@ -341,7 +347,7 @@ func TestLiveAccount(t *testing.T) {
 	var project *Project
 	step(t, "Projects.Create", func(t *testing.T, rid RequestOption) {
 		var err error
-		project, err = client.Projects.Create(ctx, ProjectWrite{Name: Ptr(liveName)}, rid)
+		project, err = client.Projects.Create(ctx, ProjectCreate{Name: liveName}, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -400,6 +406,115 @@ func TestLiveAccount(t *testing.T) {
 		}
 		if _, err := client.Budgets.GetProject(ctx, project.ID, rid); !IsNotFound(err) {
 			t.Fatalf("after delete: %v", err)
+		}
+	})
+
+	step(t, "Projects.ListMembers", func(t *testing.T, rid RequestOption) {
+		members, err := client.Projects.ListMembers(ctx, project.ID, rid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(members) != 0 {
+			t.Fatalf("a new project has %d members", len(members))
+		}
+	})
+	if userID := os.Getenv("MEADOW_CONTRACT_USER_ID"); userID != "" {
+		step(t, "Projects.AddMember + RemoveMember", func(t *testing.T, rid RequestOption) {
+			added, err := client.Projects.AddMember(ctx, project.ID, userID, rid)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if added.UserID != userID {
+				t.Fatal("the added member has another user id")
+			}
+			members, err := client.Projects.ListMembers(ctx, project.ID, rid)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.ContainsFunc(members, func(m ProjectMember) bool { return m.UserID == userID }) {
+				t.Fatal("the added member is not listed")
+			}
+			if err := client.Projects.RemoveMember(ctx, project.ID, userID, rid); err != nil {
+				t.Fatal(err)
+			}
+			members, err = client.Projects.ListMembers(ctx, project.ID, rid)
+			if err != nil || len(members) != 0 {
+				t.Fatalf("after remove: %d members, %v", len(members), err)
+			}
+		})
+	} else {
+		step(t, "Projects.AddMember of an unknown person", func(t *testing.T, rid RequestOption) {
+			_, err := client.Projects.AddMember(ctx, project.ID, "00000000-0000-0000-0000-000000000000", rid)
+			var apiErr *Error
+			if !errors.As(err, &apiErr) || apiErr.StatusCode != 404 || apiErr.Code != "member_not_found" {
+				t.Fatalf("got %v", err)
+			}
+		})
+	}
+
+	step(t, "Sandboxes.Route", func(t *testing.T, rid RequestOption) {
+		route, err := client.Sandboxes.Route(ctx, SandboxCreate{
+			Image:     Ptr("python:3.12-slim"),
+			Resources: &Resources{CPU: Ptr(float32(1)), MemoryMb: Ptr(1024)},
+		}, rid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if route.Object != "sandbox_route" || route.Candidates == nil {
+			t.Fatalf("route %v", route)
+		}
+		t.Logf("route: source %s, %d candidates, %d excluded", route.RouteSource, len(route.Candidates), len(route.Excluded))
+	})
+	step(t, "Usage.GetPricing + GetRetention", func(t *testing.T, rid RequestOption) {
+		prices, err := client.Usage.GetPricing(ctx, rid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if prices.Version == "" {
+			t.Fatal("the price table has no version")
+		}
+		retention, err := client.Usage.GetRetention(ctx, rid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if retention.Object != "retention" {
+			t.Fatalf("retention object %q", retention.Object)
+		}
+	})
+	step(t, "Invites.GetLink of an unknown token", func(t *testing.T, rid RequestOption) {
+		_, err := client.Invites.GetLink(ctx, "inv_"+strings.Repeat("0", 26), rid)
+		var apiErr *Error
+		if !errors.As(err, &apiErr) || apiErr.StatusCode != 404 || apiErr.Code != "invite_not_found" {
+			t.Fatalf("got %v", err)
+		}
+	})
+	step(t, "ProviderKeys.Verify of a provider with no stored key", func(t *testing.T, rid RequestOption) {
+		stored, err := client.ProviderKeys.List(ctx, rid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var unused ProviderSlug
+		for _, slug := range []ProviderSlug{ProviderSlugXai, ProviderSlugDeepseek, ProviderSlugFireworks, ProviderSlugAzure, ProviderSlugBedrock} {
+			if !slices.ContainsFunc(stored, func(k ProviderKey) bool { return k.Provider == slug }) {
+				unused = slug
+				break
+			}
+		}
+		if unused == "" {
+			t.Skip("every candidate provider has a stored key; the test never verifies a stored key")
+		}
+		_, err = client.ProviderKeys.Verify(ctx, unused, rid)
+		var apiErr *Error
+		if !errors.As(err, &apiErr) || apiErr.StatusCode != 404 {
+			t.Fatalf("verify %s: got %v", unused, err)
+		}
+		t.Logf("verify %s: %s", unused, apiErr.Error())
+	})
+	step(t, "Members.List with an API key (wiring check)", func(t *testing.T, rid RequestOption) {
+		_, err := client.Members.List(ctx, rid)
+		var apiErr *Error
+		if !errors.As(err, &apiErr) || apiErr.StatusCode != 403 || apiErr.Code != "scope_missing" {
+			t.Fatalf("got %v", err)
 		}
 	})
 

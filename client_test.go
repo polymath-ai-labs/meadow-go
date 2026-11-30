@@ -88,8 +88,8 @@ func TestNewClientReadsTheEnvironment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.BaseURL() != DefaultBaseURL || c.apiKey != "mdw_test_0000000000000001" {
-		t.Fatalf("defaults: base %q key %q", c.BaseURL(), c.apiKey)
+	if c.BaseURL() != DefaultBaseURL || c.credential != "mdw_test_0000000000000001" {
+		t.Fatalf("defaults: base %q key %q", c.BaseURL(), c.credential)
 	}
 	t.Setenv("MEADOW_BASE_URL", "http://localhost:9999/")
 	c, _ = NewClient()
@@ -97,7 +97,7 @@ func TestNewClientReadsTheEnvironment(t *testing.T) {
 		t.Fatalf("base URL from env: %q", c.BaseURL())
 	}
 	c, _ = NewClient(WithBaseURL("https://meadow.example"), WithAPIKey("mdw_test_0000000000000002"))
-	if c.BaseURL() != "https://meadow.example" || c.apiKey != "mdw_test_0000000000000002" {
+	if c.BaseURL() != "https://meadow.example" || c.credential != "mdw_test_0000000000000002" {
 		t.Fatal("options do not override the environment")
 	}
 }
@@ -438,10 +438,10 @@ func TestWaitRunning(t *testing.T) {
 	failed := strings.Replace(creating, `"status":"creating"`, `"status":"failed"`, 1)
 	_, c := newFakeAPI(t, reply(200, creating), reply(200, string(fixture(t, "sandbox_running.json"))), reply(200, failed))
 	sb := c.Sandboxes.handle(SandboxObject{ID: "sbx_0000000000000000000000a1"})
-	if err := sb.WaitRunning(context.Background()); err != nil || sb.Status != SandboxStatusRunning {
+	if err := sb.WaitRunning(context.Background(), &WaitRunningParams{Interval: time.Millisecond}); err != nil || sb.Status != SandboxStatusRunning {
 		t.Fatalf("wait %v %s", err, sb.Status)
 	}
-	if err := sb.WaitRunning(context.Background()); err == nil || sb.Status != SandboxStatusFailed {
+	if err := sb.WaitRunning(context.Background(), nil); err == nil || sb.Status != SandboxStatusFailed {
 		t.Fatalf("a failed sandbox: %v %s", err, sb.Status)
 	}
 }
