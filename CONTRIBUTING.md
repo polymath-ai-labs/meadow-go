@@ -66,4 +66,4 @@ Every place that turns an error into text, reads a response body, prints the cli
 
 Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org/) form, such as `fix: retry a 429 on uploads`.
 
-A release is a git tag `v<version>` on a commit of `main`, made by a maintainer: update `CHANGELOG.md` and `Version` in `version.go`, merge, then tag the merged commit. `.github/workflows/release.yml` checks that the tag is on `main` and matches `version.go`. A pushed tag is public at once and cannot be taken back, so never push one from a branch.
+A release is a git tag `v<version>` on a commit of `main`, made by a maintainer: update `CHANGELOG.md` and `Version` in `version.go`, merge, then tag the merged commit. `.github/workflows/release.yml` checks that the tag is on `main` and matches `version.go`, runs the tests, asks the Go module proxy for the version, and creates the GitHub release with the version's `CHANGELOG.md` entry as its notes. A pushed tag is public at once and cannot be taken back, so never push one from a branch.
