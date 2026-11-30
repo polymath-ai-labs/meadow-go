@@ -86,6 +86,7 @@ type Client struct {
 	credential   string
 	apiKeySet    bool
 	sessionToken string
+	sessionSet   bool
 	session      bool
 	header       http.Header
 	baseURL      string
@@ -113,8 +114,11 @@ func WithAPIKey(key string) Option { return func(c *Client) { c.credential, c.ap
 // people operations ([Client.Members], most of [Client.Invites] and
 // [Client.Me]) need one: an API key gets 403 scope_missing there. With a
 // session token MEADOW_API_KEY is not read. [NewClient] returns an error when
-// [WithAPIKey] is passed too.
-func WithSessionToken(token string) Option { return func(c *Client) { c.sessionToken = token } }
+// [WithAPIKey] is passed too. An empty token passed here is no credential:
+// MEADOW_API_KEY is still not read.
+func WithSessionToken(token string) Option {
+	return func(c *Client) { c.sessionToken, c.sessionSet = token, true }
+}
 
 // WithDefaultHeader adds a header to every call. A header set on the call
 // with [WithHeader] replaces it, and it replaces any value the SDK would send
@@ -235,11 +239,16 @@ func NewClient(opts ...Option) (*Client, error) {
 	if c.optErr != nil {
 		return nil, c.optErr
 	}
-	if c.sessionToken != "" {
-		if c.apiKeySet && c.credential != "" {
+	if c.sessionSet {
+		switch {
+		case c.sessionToken != "" && c.apiKeySet && c.credential != "":
 			return nil, errors.New("meadow: pass WithAPIKey or WithSessionToken, not both")
+		case c.sessionToken != "":
+			c.credential, c.sessionToken, c.session = c.sessionToken, "", true
+		case !c.apiKeySet:
+			// WithSessionToken("") never falls back to MEADOW_API_KEY.
+			c.credential = ""
 		}
-		c.credential, c.sessionToken, c.session = c.sessionToken, "", true
 	}
 	if c.credential == "" {
 		return nil, ErrNoAPIKey

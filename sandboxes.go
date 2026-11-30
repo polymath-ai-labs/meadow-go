@@ -354,15 +354,19 @@ func (s *SandboxesService) WaitRunning(ctx context.Context, sandboxID string, pa
 		if rest <= 0 {
 			return nil, sandboxWaitEnded()
 		}
+		// Both pauses run under the wait's deadline, so neither outlasts it.
 		if interval >= rest {
 			// The pause runs to the end of the wait: no poll after it.
-			if err := sleep(ctx, rest); err != nil {
+			if err := sleep(wctx, rest); err != nil && ctx.Err() != nil {
 				return nil, err
 			}
 			return nil, sandboxWaitEnded()
 		}
-		if err := sleep(ctx, interval); err != nil {
-			return nil, err
+		if err := sleep(wctx, interval); err != nil {
+			if ctx.Err() != nil {
+				return nil, err
+			}
+			return nil, sandboxWaitEnded()
 		}
 	}
 }

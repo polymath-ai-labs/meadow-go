@@ -498,3 +498,50 @@ func TestASessionTokenSendsNoAutomaticIdempotencyKey(t *testing.T) {
 		}
 	}
 }
+
+func TestAnEmptySessionTokenIsNoCredential(t *testing.T) {
+	t.Setenv("MEADOW_API_KEY", "mdw_test_0000000000000009")
+	if _, err := NewClient(WithSessionToken("")); !errors.Is(err, ErrNoAPIKey) {
+		t.Fatalf("WithSessionToken(\"\") fell back to MEADOW_API_KEY: %v", err)
+	}
+}
+
+func TestARawIdempotencyKeyHeaderIsTheCallersKey(t *testing.T) {
+	running := string(fixture(t, "sandbox_running.json"))
+	f, c := newFakeAPI(t, reply(503, errBody), reply(202, running))
+	if _, err := c.Sandboxes.Create(context.Background(), SandboxCreate{}, nil, WithHeader("Idempotency-Key", "operation-0001")); err != nil {
+		t.Fatal(err)
+	}
+	for i, call := range f.calls {
+		if got := call.Header.Values("Idempotency-Key"); len(got) != 1 || got[0] != "operation-0001" {
+			t.Fatalf("try %d sent %q", i+1, got)
+		}
+	}
+
+	// On a session a raw header makes the create safe to retry, as WithIdempotencyKey does.
+	f, base := newFakeAPI(t, reply(503, errBody), reply(202, running))
+	sc, err := NewClient(WithSessionToken("eyJhbGciOiJFUzI1NiJ9.session-token-0003.signature"), WithBaseURL(base.BaseURL()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sc.baseDelay = time.Millisecond
+	if _, err := sc.Sandboxes.Create(context.Background(), SandboxCreate{}, nil, WithHeader("Idempotency-Key", "operation-0002")); err != nil || len(f.calls) != 2 {
+		t.Fatalf("%v after %d sends", err, len(f.calls))
+	}
+}
+
+func TestWaitRunningPausesEndWithTheWait(t *testing.T) {
+	creating := strings.Replace(string(fixture(t, "sandbox_running.json")), `"status":"running"`, `"status":"creating"`, 1)
+	_, c := newFakeAPI(t, reply(200, creating), reply(200, creating), reply(200, creating))
+	start := time.Now()
+	// The pauses and polls all run under the budget: the wait ends with it,
+	// with the wait-ended error.
+	_, err := c.Sandboxes.WaitRunning(context.Background(), "sbx_0000000000000000000000a1",
+		&WaitRunningParams{Timeout: 100 * time.Millisecond, Interval: 90 * time.Millisecond})
+	if err == nil || !strings.Contains(err.Error(), "still creating") {
+		t.Fatalf("got %v", err)
+	}
+	if took := time.Since(start); took > time.Second {
+		t.Fatalf("waited %s", took)
+	}
+}

@@ -270,7 +270,7 @@ Every method takes `meadow.RequestOption` values after its own arguments:
 | Option | What it does |
 | --- | --- |
 | `WithIdempotencyKey(key)` | Sets the `Idempotency-Key` header. Send a create again with the same key after an error, and the server makes no second key, project, image, sandbox or background command. |
-| `WithHeader(name, value)` | Adds a header, replacing a `WithDefaultHeader` or SDK value of the same name. It cannot set `Authorization`. `WithIdempotencyKey` wins over an `Idempotency-Key` header. |
+| `WithHeader(name, value)` | Adds a header, replacing a `WithDefaultHeader` or SDK value of the same name. It cannot set `Authorization`. An `Idempotency-Key` header counts as your key, as `WithIdempotencyKey` does, and `WithIdempotencyKey` wins when both are set. |
 | `WithRequestTimeout(d)` | Replaces the call's deadline. 0 or less leaves only the context. |
 | `WithRequestMaxRetries(n)` | Replaces `WithMaxRetries` for the call. |
 | `WithRequestID(&id)` | Stores the `x-request-id` of the call's last response, on a success or an error. |
