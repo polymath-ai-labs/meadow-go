@@ -2,8 +2,10 @@ package meadow
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"time"
 )
 
@@ -81,11 +83,14 @@ func (s *Sandbox) WaitRunning(ctx context.Context, params *WaitRunningParams, op
 	return err
 }
 
-// Delete deletes the sandbox. A sandbox that is already gone is not an
-// error.
+// Delete deletes the sandbox. A sandbox that is already gone, a 404 with
+// the code sandbox_not_found, is not an error: its Status becomes
+// terminated. Any other 404, such as one from a wrong base URL, is returned.
 func (s *Sandbox) Delete(ctx context.Context, opts ...RequestOption) error {
 	left, err := s.service.Delete(ctx, s.ID, opts...)
-	if IsNotFound(err) {
+	var apiErr *Error
+	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound && apiErr.Code == "sandbox_not_found" {
+		s.Status = SandboxStatusTerminated
 		return nil
 	}
 	if err != nil {

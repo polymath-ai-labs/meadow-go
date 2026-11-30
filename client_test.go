@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -471,5 +472,80 @@ func TestOtherServices(t *testing.T) {
 	}
 	if f.calls[1].Header.Get("Idempotency-Key") == "" || f.calls[2].Method != "DELETE" || f.calls[2].Path != "/v1/keys/key_0000000000000000000000k1" {
 		t.Fatalf("calls %+v", f.calls)
+	}
+}
+
+// An error event has no HTTP status of its own. Its error prints no status,
+// takes the request id of the stream's response when the event has none,
+// and the status helpers report false for it.
+func TestExecStreamErrorEventHasNoStatus(t *testing.T) {
+	cases := map[string]struct{ data, want string }{
+		"with a code": {`{"error":{"type":"unavailable","code":"server_restarting","message":"restart"}}`,
+			"meadow: exec stream: server_restarting: restart (request_id: req_7)"},
+		"without a code": {`{"error":{"type":"provider_error","message":"sandbox provider exec request failed","retry":"check_outcome","outcome":"unknown"}}`,
+			"meadow: exec stream: sandbox provider exec request failed (request_id: req_7)"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, c := newFakeAPI(t, reply(200, "event: error\ndata: "+tc.data+"\n\n", "X-Request-Id", "req_7"))
+			st, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for st.Next() {
+			}
+			err = st.Err()
+			if err == nil || err.Error() != tc.want {
+				t.Fatalf("got %v, want %s", err, tc.want)
+			}
+			var apiErr *Error
+			if !errors.As(err, &apiErr) || apiErr.StatusCode != 0 || apiErr.RequestID != "req_7" {
+				t.Fatalf("server error %+v", apiErr)
+			}
+			if got, want := fmt.Sprint(apiErr), strings.TrimPrefix(tc.want, "meadow: exec stream: "); got != want {
+				t.Fatalf("fmt prints %q, want %q", got, want)
+			}
+			if IsInternalServer(err) || IsNotFound(err) || IsBadRequest(err) {
+				t.Fatal("a status helper matched an error event")
+			}
+		})
+	}
+}
+
+// Sandbox.Delete treats a 404 as gone only when the code says the sandbox
+// is not found. Any other 404, such as a wrong base URL path, is an error.
+func TestSandboxDeleteNotFound(t *testing.T) {
+	running := string(fixture(t, "sandbox_running.json"))
+	t.Run("sandbox_not_found", func(t *testing.T) {
+		_, c := newFakeAPI(t, reply(200, running), reply(404, `{"error":{"type":"not_found","code":"sandbox_not_found","message":"sandbox not found"}}`))
+		sandbox, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := sandbox.Delete(context.Background()); err != nil {
+			t.Fatalf("a deleted sandbox gave %v", err)
+		}
+		if sandbox.Status != SandboxStatusTerminated {
+			t.Fatalf("status %q after delete", sandbox.Status)
+		}
+	})
+	for name, body := range map[string]string{
+		"another code": `{"error":{"type":"not_found","code":"project_not_found","message":"project not found"}}`,
+		"no code":      `{"error":{"type":"not_found","message":"no route"}}`,
+		"no envelope":  `404 page not found`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, c := newFakeAPI(t, reply(200, running), reply(404, body))
+			sandbox, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := sandbox.Delete(context.Background()); !IsNotFound(err) {
+				t.Fatalf("got %v, want the 404", err)
+			}
+			if sandbox.Status != SandboxStatusRunning {
+				t.Fatalf("status %q after a failed delete", sandbox.Status)
+			}
+		})
 	}
 }

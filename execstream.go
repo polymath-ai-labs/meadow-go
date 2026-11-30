@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"strconv"
 	"strings"
 )
@@ -56,7 +57,9 @@ type ExecStream struct {
 	client *Client
 	// sent are the values of the request, hidden in an error event. They
 	// never hold the key.
-	sent   requestValues
+	sent requestValues
+	// header holds the headers of the response that opened the stream.
+	header http.Header
 	event  ExecEvent
 	exited bool
 	closed bool
@@ -185,7 +188,7 @@ func (st *ExecStream) dispatch(name, data string) bool {
 		st.exited = true
 		return true
 	case "error":
-		st.err = &StreamError{Message: "the server ended the stream with an error", Err: streamError(data, st.client.secrets(st.sent))}
+		st.err = &StreamError{Message: "the server ended the stream with an error", Err: streamError(data, st.header, st.client.secrets(st.sent))}
 		return false
 	default:
 		return false
@@ -224,12 +227,14 @@ func parseExit(data string) (int, bool, bool) {
 
 // streamError reads an error event through the same sanitizer as an error
 // answer, with the same secrets. Body keeps at most 1 MiB of the raw data.
-func streamError(data string, secrets []string) *Error {
+// The event has no status, so StatusCode stays 0. Header and, when the event
+// names none, RequestID come from the response that opened the stream.
+func streamError(data string, header http.Header, secrets []string) *Error {
 	raw := []byte(data)
 	if len(raw) > maxErrorBody {
 		raw = raw[:maxErrorBody]
 	}
-	e := &Error{Body: raw}
+	e := &Error{Body: raw, Header: header}
 	e.errorFields(raw, secrets)
 	if e.Message == "" {
 		var inner map[string]json.RawMessage
@@ -240,6 +245,9 @@ func streamError(data string, secrets []string) *Error {
 	}
 	if e.Message == "" {
 		e.Message = sanitize(data, secrets, maxMessageRune)
+	}
+	if e.RequestID == "" {
+		e.RequestID = sanitize(header.Get("X-Request-Id"), secrets, maxFieldRune)
 	}
 	return e
 }

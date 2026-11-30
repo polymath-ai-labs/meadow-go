@@ -274,3 +274,74 @@ func TestDownloadTimeoutIsPerRead(t *testing.T) {
 		t.Fatalf("a stalled download gave %T %v", err, err)
 	}
 }
+
+// CreateBuildContext keeps 10 minutes as its own deadline only when the
+// client has no WithTimeout.
+func TestCreateBuildContextHonoursWithTimeout(t *testing.T) {
+	c, _ := hangingAPI(t, 2*time.Second, func(w http.ResponseWriter) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":"bctx_0000000000000000000000c1"}`)
+	})
+	_, err := c.Images.CreateBuildContext(context.Background(), []byte("x"))
+	var timeoutErr *TimeoutError
+	if !errors.As(err, &timeoutErr) {
+		t.Fatalf("a 150ms WithTimeout gave %T %v", err, err)
+	}
+}
+
+// With no WithTimeout, CreateBuildContext waits its own 10 minutes, not the
+// client's default.
+func TestCreateBuildContextKeepsItsOwnDefault(t *testing.T) {
+	c, _ := hangingAPI(t, 300*time.Millisecond, func(w http.ResponseWriter) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":"bctx_0000000000000000000000c1"}`)
+	})
+	c.timeout, c.timeoutSet = 50*time.Millisecond, false // a short default that no WithTimeout set
+	if _, err := c.Images.CreateBuildContext(context.Background(), []byte("x")); err != nil {
+		t.Fatalf("the client's default replaced the 10 minutes: %v", err)
+	}
+	if err := getSandbox(c); err == nil {
+		t.Fatal("the short default did not apply to another call")
+	}
+}
+
+// A negative retry count is an error, as other out-of-range options are.
+func TestNegativeRetriesAreAnError(t *testing.T) {
+	if _, err := NewClient(WithAPIKey("mdw_test_0000000000000000"), WithMaxRetries(-1)); err == nil {
+		t.Fatal("WithMaxRetries(-1) was accepted")
+	}
+	f, c := newFakeAPI(t)
+	if _, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithRequestMaxRetries(-1)); err == nil {
+		t.Fatal("WithRequestMaxRetries(-1) was accepted")
+	}
+	if len(f.calls) != 0 {
+		t.Fatalf("%d requests sent", len(f.calls))
+	}
+}
+
+// A call's own default deadline holds only while the client has no
+// WithTimeout. WithTimeout(0) turns it off, as it turns off the client's.
+func TestOwnDefaultDeadline(t *testing.T) {
+	cl := call{ownDefault: buildContextTimeout}
+	cases := []struct {
+		name string
+		opts []Option
+		req  []RequestOption
+		want time.Duration
+	}{
+		{"no WithTimeout", nil, nil, buildContextTimeout},
+		{"WithTimeout(0)", []Option{WithTimeout(0)}, nil, 0},
+		{"WithTimeout(30m)", []Option{WithTimeout(30 * time.Minute)}, nil, 30 * time.Minute},
+		{"WithRequestTimeout(5s)", nil, []RequestOption{WithRequestTimeout(5 * time.Second)}, 5 * time.Second},
+	}
+	for _, tc := range cases {
+		c, err := NewClient(append([]Option{WithAPIKey("mdw_test_0000000000000000")}, tc.opts...)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cl.opts = tc.req
+		if got, _ := c.limits(cl, resolveOptions(cl.opts)); got != tc.want {
+			t.Errorf("%s: deadline %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
