@@ -38,6 +38,8 @@ go get github.com/polymath-ai-labs/meadow-go
 Save this as `main.go` and run `go run .`:
 
 ```go
+// Command quickstart creates a sandbox, runs a command in it, copies a file
+// in and out, then deletes the sandbox.
 package main
 
 import (

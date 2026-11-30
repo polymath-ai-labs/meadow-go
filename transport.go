@@ -23,7 +23,7 @@ const (
 	codeDatabaseUnavailable = "database_unavailable"
 	noTimeout               = time.Duration(-1)
 	// maxRetryAfterSeconds bounds a Retry-After before it becomes a
-	// time.Duration. Any value above the client's 60 second ceiling is
+	// [time.Duration]. Any value above the client's 60 second ceiling is
 	// returned as the error, so the bound only has to be finite.
 	maxRetryAfterSeconds = 86400
 )
@@ -273,7 +273,7 @@ func (e *buildError) Unwrap() error { return e.err }
 // cancelOnClose ends the call's deadline when the body is closed. For a
 // download, the idle deadline runs only while a Read waits: arm starts it
 // and pause stops it. A read that fails after the deadline fired returns
-// context.DeadlineExceeded, so the reader reports a timeout.
+// [context.DeadlineExceeded], so the reader reports a timeout.
 type cancelOnClose struct {
 	io.ReadCloser
 	cancel   context.CancelFunc

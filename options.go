@@ -37,11 +37,12 @@ func resolveOptions(opts []RequestOption) requestConfig {
 // WithIdempotencyKey sets the Idempotency-Key header of the call. Use it to
 // send a create again yourself after an error, with the same key, so the
 // server does not make a second key, project, image, sandbox or background
-// command. The SDK keeps the key the same across its own retries. On
-// [SandboxesService.Create] and [ImagesService.Create], IdempotencyKey in the
-// params wins when both are set. It wins over an Idempotency-Key set with
-// [WithHeader], which otherwise counts as your key in the same way. Without either, a create gets a random key,
-// except on a client with a session token, which sends none.
+// command. The SDK keeps the key the same across its own retries.
+//
+// A create takes the first key set of: IdempotencyKey in the params of
+// [SandboxesService.Create] and [ImagesService.Create], this option, and an
+// Idempotency-Key header set with [WithHeader]. With none, it gets a random
+// key, except on a client with a session token, which sends none.
 func WithIdempotencyKey(key string) RequestOption {
 	return func(c *requestConfig) { c.idempotencyKey = key }
 }
@@ -66,8 +67,9 @@ func WithHeader(name, value string) RequestOption {
 // calls, and the longer deadline a blocking command or a create with Wait
 // gets. The deadline covers the whole call, every try, the waits between
 // them and the read of the response. 0 or less means no deadline of the
-// SDK's own: only the context ends the call. For [SandboxesService.DownloadFile]
-// it is the most time one Read of the file may wait.
+// SDK's own: only the context ends the call. For
+// [SandboxesService.DownloadFile] it is the most time one Read of the file
+// may wait.
 func WithRequestTimeout(d time.Duration) RequestOption {
 	return func(c *requestConfig) { c.timeout, c.timeoutSet = d, true }
 }
@@ -93,10 +95,9 @@ func WithRequestID(dst *string) RequestOption {
 
 // idempotencyKey picks the Idempotency-Key of a create: the params value,
 // then WithIdempotencyKey, then an Idempotency-Key set with WithHeader, then a
-// random one. A client with a session token
-// gets no random one, because the server refuses Idempotency-Key on a
-// session (400 header_invalid): it returns nil, and a key the caller set is
-// still sent as given.
+// random one. A client with a session token gets no random one, because the
+// server refuses Idempotency-Key on a session (400 header_invalid): it
+// returns nil, and a key the caller set is still sent as given.
 func (c *Client) idempotencyKey(fromParams *string, opts []RequestOption) *string {
 	if fromParams != nil {
 		return fromParams

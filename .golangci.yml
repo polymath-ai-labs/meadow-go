@@ -6,6 +6,7 @@ linters:
     - bodyclose
     - errorlint
     - gocritic
+    - godoclint
     - misspell
     - revive
   settings:
@@ -15,6 +16,11 @@ linters:
         - (*github.com/polymath-ai-labs/meadow-go.ExecStream).Close
         - (io.Closer).Close
         - (io.ReadCloser).Close
+    godoclint:
+      # Every rule: a package comment, a comment on every exported name that
+      # starts with the name, lines of at most 77 characters, and doc links
+      # to the standard library.
+      default: all
     revive:
       rules:
         - name: exported
@@ -22,6 +28,11 @@ linters:
     generated: lax
     paths:
       - internal/apigen
+    rules:
+      # Test functions explain themselves by name.
+      - path: _test\.go
+        linters:
+          - godoclint
 
 formatters:
   enable:
