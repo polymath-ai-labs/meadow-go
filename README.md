@@ -322,11 +322,11 @@ Quote the request id when you report a problem: `RequestID` on an error, and `me
 A call is sent at most 3 times: the first try and 2 retries. `meadow.WithMaxRetries(n)` changes that for the client and `meadow.WithRequestMaxRetries(n)` for one call.
 
 - A 429 is retried for every call, after the seconds in `retry-after`, or with exponential backoff and jitter when there is none. A `retry-after` above 60 seconds is returned as the error.
-- A 5xx or a lost connection is retried for calls that are safe to repeat. A call that ran past its deadline is not retried, because one deadline covers every try. These are sent once: running a command, writing stdin, creating a project, creating an image, minting a key, rotating a key, and a project update that rotates the webhook secret.
+- A 5xx or a lost connection is retried for calls that are safe to repeat. A call that ran past its deadline is not retried, because one deadline covers every try. These are sent once: running a command, writing stdin, creating a project, creating an image, minting a key, and a project update that rotates the webhook secret.
 - A 503 `server_restarting` or `database_unavailable` with `x-should-retry: true` is retried for every call.
 - A connection that could not be opened is retried for every call.
 
-Sandbox and image creates carry one `Idempotency-Key` across their retries, so a retry cannot start a second sandbox. An image create is still sent once on a 5xx, because the server does not save a failed create for replay: list the images before you create it again. To send a create again yourself, pass the same `meadow.WithIdempotencyKey`.
+Sandbox and image creates and key rotations carry one `Idempotency-Key` across their retries, so a retry cannot start a second sandbox. A retried rotation gives the key one more new secret; the old secret stays as the first try left it. An image create is still sent once on a 5xx, because the server does not save a failed create for replay: list the images before you create it again. To send a create again yourself, pass the same `meadow.WithIdempotencyKey`.
 
 ## Timeouts
 

@@ -19,7 +19,11 @@ func TestWithIdempotencyKeyReachesEveryCreate(t *testing.T) {
 			return err
 		},
 		"Projects.Create": func(c *Client) error {
-			_, err := c.Projects.Create(ctx, ProjectWrite{Name: Ptr("p")}, WithIdempotencyKey("chosen-0001"))
+			_, err := c.Projects.Create(ctx, ProjectCreate{Name: "p"}, WithIdempotencyKey("chosen-0001"))
+			return err
+		},
+		"Keys.Rotate": func(c *Client) error {
+			_, err := c.Keys.Rotate(ctx, "key_0000000000000000000000k1", KeyRotate{}, WithIdempotencyKey("chosen-0001"))
 			return err
 		},
 		"Sandboxes.ExecBackground": func(c *Client) error {

@@ -152,8 +152,10 @@ type ClientInterface interface {
 	//
 	// Returns the record of changes made through the API to keys, projects, provider
 	// keys and budgets, newest first: who made the change (the API key), what
-	// changed, when, and the id of the request. An entry is written when the change
-	// succeeds. Reads and model or sandbox calls are not recorded here.
+	// changed, when, and the id of the request. An entry is written in the same
+	// transaction as its change: a change that stands always has its entry, and a
+	// change whose entry cannot be written is not made and returns 500. Reads and
+	// model or sandbox calls are not recorded here.
 	//
 	// An entry never holds a key secret, a vendor credential, a webhook secret or a
 	// webhook address. `details.fields` names what the request set, and
@@ -706,7 +708,13 @@ type ClientInterface interface {
 	// neither revoked nor expired. That counts the admin keys below this one, which
 	// would be revoked with it. Mint another admin key from a key that stays first.
 	//
-	// Scope: `admin`.
+	// Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
+	// itself, the keys minted from it at any depth, and another key only when the
+	// calling key has no limit of its own and the other key holds no scope, model
+	// or provider the calling key lacks, expires no later, and is below every key
+	// with a limit above the calling key. Otherwise the call returns 403
+	// `key_grant_exceeds_parent` and nothing is revoked. A signed-in person revokes
+	// by role.
 	//
 	// Corresponds with DELETE /v1/keys/{key_id} (the `RevokeKey` operationId).
 	RevokeKey(ctx context.Context, keyID string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -728,7 +736,8 @@ type ClientInterface interface {
 
 	// UpdateKeyWithBody Update an API key
 	//
-	// Changes a key's name, its limits, its reset period, or switches it off and on.
+	// Changes a key's name, its limits, its reset period, its model and provider
+	// lists, or switches it off and on.
 	// Only the fields you send change. Send `null` for `name`, `max_requests`,
 	// `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
 	// kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -745,10 +754,24 @@ type ClientInterface interface {
 	//   use still counts against this key, so a lowered limit holds for them too.
 	// - The usage counters do not change. A limit set below what is already used
 	//   refuses the next call.
-	// - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-	//   a new key for those. Sending one of them returns 400, as any unknown field
-	//   does.
+	// - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+	//   those. Sending one of them returns 400, as any unknown field does.
+	// - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+	//   changed. A new list must stay within the lists of the keys above this key and
+	//   of the calling key. Send `null` to remove a list, which those lists must also
+	//   allow.
 	// - A revoked key cannot be updated. The call returns 409.
+	// - A key can change itself and the keys minted from it at any depth. It can
+	//   change another key only when it has no limit of its own (`max_requests`,
+	//   `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+	//   tree, and when the other key, as it is after the change, holds no scope,
+	//   model or provider the calling key lacks, expires no later, and is below
+	//   every key with a limit above the calling key. Narrowing another key into the
+	//   calling key's own lists is allowed. Every limit the request sends must also
+	//   be within the calling key's own, so a key cannot raise or remove its own
+	//   limit or give itself a `limit_reset` its own limits do not have. The call
+	//   returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+	//   this rule: their role decides, as for minting.
 	//
 	// Scope: `admin`.
 	//
@@ -766,7 +789,8 @@ type ClientInterface interface {
 
 	// UpdateKey Update an API key
 	//
-	// Changes a key's name, its limits, its reset period, or switches it off and on.
+	// Changes a key's name, its limits, its reset period, its model and provider
+	// lists, or switches it off and on.
 	// Only the fields you send change. Send `null` for `name`, `max_requests`,
 	// `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
 	// kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -783,10 +807,24 @@ type ClientInterface interface {
 	//   use still counts against this key, so a lowered limit holds for them too.
 	// - The usage counters do not change. A limit set below what is already used
 	//   refuses the next call.
-	// - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-	//   a new key for those. Sending one of them returns 400, as any unknown field
-	//   does.
+	// - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+	//   those. Sending one of them returns 400, as any unknown field does.
+	// - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+	//   changed. A new list must stay within the lists of the keys above this key and
+	//   of the calling key. Send `null` to remove a list, which those lists must also
+	//   allow.
 	// - A revoked key cannot be updated. The call returns 409.
+	// - A key can change itself and the keys minted from it at any depth. It can
+	//   change another key only when it has no limit of its own (`max_requests`,
+	//   `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+	//   tree, and when the other key, as it is after the change, holds no scope,
+	//   model or provider the calling key lacks, expires no later, and is below
+	//   every key with a limit above the calling key. Narrowing another key into the
+	//   calling key's own lists is allowed. Every limit the request sends must also
+	//   be within the calling key's own, so a key cannot raise or remove its own
+	//   limit or give itself a `limit_reset` its own limits do not have. The call
+	//   returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+	//   this rule: their role decides, as for minting.
 	//
 	// Scope: `admin`.
 	//
@@ -819,16 +857,31 @@ type ClientInterface interface {
 	// or expired key is refused through either one, and both count against the same
 	// limits.
 	//
-	// This route does not take `Idempotency-Key`. Send it once. If the response is
-	// lost, rotate again: with a grace period, the secret you still hold keeps
-	// working until you have the new one.
+	// Send `Idempotency-Key` so a lost response can be retried. A retry within one
+	// hour by the same caller with the same value and grace period gives the key
+	// another new secret and leaves the old secret as the first call left it: with a
+	// grace period it keeps working until the same end. The response carries
+	// `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+	// once. Meadow stores only hashes, so it cannot return the first secret again.
+	// Without the header, a second rotation inside a grace period ends the old
+	// secret at once. A key that rotates itself with no grace period cannot retry:
+	// its old secret stopped with the first call. Use a grace period, or another
+	// admin key.
 	//
-	// Scope: `admin`. An admin key may rotate itself.
+	// Scope: `admin`. The new secret carries the key's authority, so a key can
+	// rotate itself and the keys minted from it at any depth. It can rotate another
+	// key only when it has no limit of its own (`max_requests`, `max_tokens`,
+	// `max_sandboxes`, `limit`), because those count only its own tree, and when the
+	// other key holds no scope, model or provider the calling key lacks, expires no
+	// later, and is below every key with a limit above the calling key. Otherwise
+	// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+	// signed-in person rotates by role: `owner` and `admin` any key, `member` the
+	// keys they minted.
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /v1/keys/{key_id}/rotate (the `RotateKey` operationId).
-	RotateKeyWithBody(ctx context.Context, keyID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	RotateKeyWithBody(ctx context.Context, keyID string, params *RotateKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RotateKey Give a key a new secret
 	//
@@ -847,16 +900,31 @@ type ClientInterface interface {
 	// or expired key is refused through either one, and both count against the same
 	// limits.
 	//
-	// This route does not take `Idempotency-Key`. Send it once. If the response is
-	// lost, rotate again: with a grace period, the secret you still hold keeps
-	// working until you have the new one.
+	// Send `Idempotency-Key` so a lost response can be retried. A retry within one
+	// hour by the same caller with the same value and grace period gives the key
+	// another new secret and leaves the old secret as the first call left it: with a
+	// grace period it keeps working until the same end. The response carries
+	// `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+	// once. Meadow stores only hashes, so it cannot return the first secret again.
+	// Without the header, a second rotation inside a grace period ends the old
+	// secret at once. A key that rotates itself with no grace period cannot retry:
+	// its old secret stopped with the first call. Use a grace period, or another
+	// admin key.
 	//
-	// Scope: `admin`. An admin key may rotate itself.
+	// Scope: `admin`. The new secret carries the key's authority, so a key can
+	// rotate itself and the keys minted from it at any depth. It can rotate another
+	// key only when it has no limit of its own (`max_requests`, `max_tokens`,
+	// `max_sandboxes`, `limit`), because those count only its own tree, and when the
+	// other key holds no scope, model or provider the calling key lacks, expires no
+	// later, and is below every key with a limit above the calling key. Otherwise
+	// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+	// signed-in person rotates by role: `owner` and `admin` any key, `member` the
+	// keys they minted.
 	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /v1/keys/{key_id}/rotate (the `RotateKey` operationId).
-	RotateKey(ctx context.Context, keyID string, body RotateKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	RotateKey(ctx context.Context, keyID string, params *RotateKeyParams, body RotateKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetMe Get the signed-in person, their account and the invites they can accept
 	//
@@ -2297,9 +2365,10 @@ type ClientInterface interface {
 	// The URL and headers together are a credential: anyone holding them can reach
 	// the port until `expires_at`. Do not log them. Call this again for a fresh one.
 	//
-	// The vendors differ. Daytona returns a token header and a null `expires_at`.
-	// Modal returns an `Authorization` bearer header and an `expires_at` about 24
-	// hours ahead.
+	// The URL and headers open this one port only. The vendors differ. Daytona
+	// returns a signed link with the token in the URL, no headers, and an
+	// `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
+	// an `expires_at` about 24 hours ahead.
 	//
 	// Scope: `sandboxes`.
 	//
@@ -2321,7 +2390,8 @@ type ClientInterface interface {
 	// (`ssh -L`) reaches any port in the sandbox.
 	//
 	// The response is a credential: anyone holding it can log in until `expires_at`.
-	// Do not log it. Each call returns a new credential.
+	// Do not log it. Each call returns a new credential, and the credential from the
+	// previous call stops working on both vendors.
 	//
 	// The vendors differ:
 	//
@@ -2330,8 +2400,9 @@ type ClientInterface interface {
 	//   `expires_at` is the token's expiry, about one hour ahead.
 	// - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 	//   is the server's public key. `port` is not 22. `expires_at` is the sandbox's
-	//   own `expires_at`: the key works until the sandbox ends, and there is no revoke
-	//   call. Meadow starts `sshd` in the sandbox. An image without `sshd` needs
+	//   own `expires_at`: the key works until the sandbox ends or the next call.
+	//   Keys already in the image's `/root/.ssh/authorized_keys` are kept. Meadow
+	//   starts `sshd` in the sandbox. An image without `sshd` needs
 	//   `apt-get` and network access to install it. Put `openssh-server` in the image
 	//   when an allow list blocks the package mirror. Modal cannot serve SSH with
 	//   `network.block_all`, and is skipped at create for that combination.
@@ -2486,8 +2557,10 @@ func (c *Client) CreateAccessRequest(ctx context.Context, body CreateAccessReque
 //
 // Returns the record of changes made through the API to keys, projects, provider
 // keys and budgets, newest first: who made the change (the API key), what
-// changed, when, and the id of the request. An entry is written when the change
-// succeeds. Reads and model or sandbox calls are not recorded here.
+// changed, when, and the id of the request. An entry is written in the same
+// transaction as its change: a change that stands always has its entry, and a
+// change whose entry cannot be written is not made and returns 500. Reads and
+// model or sandbox calls are not recorded here.
 //
 // An entry never holds a key secret, a vendor credential, a webhook secret or a
 // webhook address. `details.fields` names what the request set, and
@@ -3264,7 +3337,13 @@ func (c *Client) CreateKey(ctx context.Context, params *CreateKeyParams, body Cr
 // neither revoked nor expired. That counts the admin keys below this one, which
 // would be revoked with it. Mint another admin key from a key that stays first.
 //
-// Scope: `admin`.
+// Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
+// itself, the keys minted from it at any depth, and another key only when the
+// calling key has no limit of its own and the other key holds no scope, model
+// or provider the calling key lacks, expires no later, and is below every key
+// with a limit above the calling key. Otherwise the call returns 403
+// `key_grant_exceeds_parent` and nothing is revoked. A signed-in person revokes
+// by role.
 //
 // Corresponds with DELETE /v1/keys/{key_id} (the `RevokeKey` operationId).
 func (c *Client) RevokeKey(ctx context.Context, keyID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -3306,7 +3385,8 @@ func (c *Client) GetKey(ctx context.Context, keyID string, reqEditors ...Request
 
 // UpdateKeyWithBody Update an API key
 //
-// Changes a key's name, its limits, its reset period, or switches it off and on.
+// Changes a key's name, its limits, its reset period, its model and provider
+// lists, or switches it off and on.
 // Only the fields you send change. Send `null` for `name`, `max_requests`,
 // `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
 // kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -3323,10 +3403,24 @@ func (c *Client) GetKey(ctx context.Context, keyID string, reqEditors ...Request
 //     use still counts against this key, so a lowered limit holds for them too.
 //   - The usage counters do not change. A limit set below what is already used
 //     refuses the next call.
-//   - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-//     a new key for those. Sending one of them returns 400, as any unknown field
-//     does.
+//   - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+//     those. Sending one of them returns 400, as any unknown field does.
+//   - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+//     changed. A new list must stay within the lists of the keys above this key and
+//     of the calling key. Send `null` to remove a list, which those lists must also
+//     allow.
 //   - A revoked key cannot be updated. The call returns 409.
+//   - A key can change itself and the keys minted from it at any depth. It can
+//     change another key only when it has no limit of its own (`max_requests`,
+//     `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+//     tree, and when the other key, as it is after the change, holds no scope,
+//     model or provider the calling key lacks, expires no later, and is below
+//     every key with a limit above the calling key. Narrowing another key into the
+//     calling key's own lists is allowed. Every limit the request sends must also
+//     be within the calling key's own, so a key cannot raise or remove its own
+//     limit or give itself a `limit_reset` its own limits do not have. The call
+//     returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+//     this rule: their role decides, as for minting.
 //
 // Scope: `admin`.
 //
@@ -3356,7 +3450,8 @@ func (c *Client) UpdateKeyWithBody(ctx context.Context, keyID string, contentTyp
 
 // UpdateKey Update an API key
 //
-// Changes a key's name, its limits, its reset period, or switches it off and on.
+// Changes a key's name, its limits, its reset period, its model and provider
+// lists, or switches it off and on.
 // Only the fields you send change. Send `null` for `name`, `max_requests`,
 // `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
 // kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -3373,10 +3468,24 @@ func (c *Client) UpdateKeyWithBody(ctx context.Context, keyID string, contentTyp
 //     use still counts against this key, so a lowered limit holds for them too.
 //   - The usage counters do not change. A limit set below what is already used
 //     refuses the next call.
-//   - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-//     a new key for those. Sending one of them returns 400, as any unknown field
-//     does.
+//   - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+//     those. Sending one of them returns 400, as any unknown field does.
+//   - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+//     changed. A new list must stay within the lists of the keys above this key and
+//     of the calling key. Send `null` to remove a list, which those lists must also
+//     allow.
 //   - A revoked key cannot be updated. The call returns 409.
+//   - A key can change itself and the keys minted from it at any depth. It can
+//     change another key only when it has no limit of its own (`max_requests`,
+//     `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+//     tree, and when the other key, as it is after the change, holds no scope,
+//     model or provider the calling key lacks, expires no later, and is below
+//     every key with a limit above the calling key. Narrowing another key into the
+//     calling key's own lists is allowed. Every limit the request sends must also
+//     be within the calling key's own, so a key cannot raise or remove its own
+//     limit or give itself a `limit_reset` its own limits do not have. The call
+//     returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+//     this rule: their role decides, as for minting.
 //
 // Scope: `admin`.
 //
@@ -3421,17 +3530,32 @@ func (c *Client) UpdateKey(ctx context.Context, keyID string, body UpdateKeyJSON
 // or expired key is refused through either one, and both count against the same
 // limits.
 //
-// This route does not take `Idempotency-Key`. Send it once. If the response is
-// lost, rotate again: with a grace period, the secret you still hold keeps
-// working until you have the new one.
+// Send `Idempotency-Key` so a lost response can be retried. A retry within one
+// hour by the same caller with the same value and grace period gives the key
+// another new secret and leaves the old secret as the first call left it: with a
+// grace period it keeps working until the same end. The response carries
+// `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+// once. Meadow stores only hashes, so it cannot return the first secret again.
+// Without the header, a second rotation inside a grace period ends the old
+// secret at once. A key that rotates itself with no grace period cannot retry:
+// its old secret stopped with the first call. Use a grace period, or another
+// admin key.
 //
-// Scope: `admin`. An admin key may rotate itself.
+// Scope: `admin`. The new secret carries the key's authority, so a key can
+// rotate itself and the keys minted from it at any depth. It can rotate another
+// key only when it has no limit of its own (`max_requests`, `max_tokens`,
+// `max_sandboxes`, `limit`), because those count only its own tree, and when the
+// other key holds no scope, model or provider the calling key lacks, expires no
+// later, and is below every key with a limit above the calling key. Otherwise
+// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+// signed-in person rotates by role: `owner` and `admin` any key, `member` the
+// keys they minted.
 //
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /v1/keys/{key_id}/rotate (the `RotateKey` operationId).
-func (c *Client) RotateKeyWithBody(ctx context.Context, keyID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewRotateKeyRequestWithBody(c.Server, keyID, contentType, body)
+func (c *Client) RotateKeyWithBody(ctx context.Context, keyID string, params *RotateKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRotateKeyRequestWithBody(c.Server, keyID, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -3459,17 +3583,32 @@ func (c *Client) RotateKeyWithBody(ctx context.Context, keyID string, contentTyp
 // or expired key is refused through either one, and both count against the same
 // limits.
 //
-// This route does not take `Idempotency-Key`. Send it once. If the response is
-// lost, rotate again: with a grace period, the secret you still hold keeps
-// working until you have the new one.
+// Send `Idempotency-Key` so a lost response can be retried. A retry within one
+// hour by the same caller with the same value and grace period gives the key
+// another new secret and leaves the old secret as the first call left it: with a
+// grace period it keeps working until the same end. The response carries
+// `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+// once. Meadow stores only hashes, so it cannot return the first secret again.
+// Without the header, a second rotation inside a grace period ends the old
+// secret at once. A key that rotates itself with no grace period cannot retry:
+// its old secret stopped with the first call. Use a grace period, or another
+// admin key.
 //
-// Scope: `admin`. An admin key may rotate itself.
+// Scope: `admin`. The new secret carries the key's authority, so a key can
+// rotate itself and the keys minted from it at any depth. It can rotate another
+// key only when it has no limit of its own (`max_requests`, `max_tokens`,
+// `max_sandboxes`, `limit`), because those count only its own tree, and when the
+// other key holds no scope, model or provider the calling key lacks, expires no
+// later, and is below every key with a limit above the calling key. Otherwise
+// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+// signed-in person rotates by role: `owner` and `admin` any key, `member` the
+// keys they minted.
 //
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with POST /v1/keys/{key_id}/rotate (the `RotateKey` operationId).
-func (c *Client) RotateKey(ctx context.Context, keyID string, body RotateKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewRotateKeyRequest(c.Server, keyID, body)
+func (c *Client) RotateKey(ctx context.Context, keyID string, params *RotateKeyParams, body RotateKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRotateKeyRequest(c.Server, keyID, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5409,9 +5548,10 @@ func (c *Client) UploadFileWithBody(ctx context.Context, sandboxID SandboxID, pa
 // The URL and headers together are a credential: anyone holding them can reach
 // the port until `expires_at`. Do not log them. Call this again for a fresh one.
 //
-// The vendors differ. Daytona returns a token header and a null `expires_at`.
-// Modal returns an `Authorization` bearer header and an `expires_at` about 24
-// hours ahead.
+// The URL and headers open this one port only. The vendors differ. Daytona
+// returns a signed link with the token in the URL, no headers, and an
+// `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
+// an `expires_at` about 24 hours ahead.
 //
 // Scope: `sandboxes`.
 //
@@ -5445,7 +5585,8 @@ func (c *Client) GetPort(ctx context.Context, sandboxID SandboxID, port int, req
 // (`ssh -L`) reaches any port in the sandbox.
 //
 // The response is a credential: anyone holding it can log in until `expires_at`.
-// Do not log it. Each call returns a new credential.
+// Do not log it. Each call returns a new credential, and the credential from the
+// previous call stops working on both vendors.
 //
 // The vendors differ:
 //
@@ -5454,8 +5595,9 @@ func (c *Client) GetPort(ctx context.Context, sandboxID SandboxID, port int, req
 //     `expires_at` is the token's expiry, about one hour ahead.
 //   - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 //     is the server's public key. `port` is not 22. `expires_at` is the sandbox's
-//     own `expires_at`: the key works until the sandbox ends, and there is no revoke
-//     call. Meadow starts `sshd` in the sandbox. An image without `sshd` needs
+//     own `expires_at`: the key works until the sandbox ends or the next call.
+//     Keys already in the image's `/root/.ssh/authorized_keys` are kept. Meadow
+//     starts `sshd` in the sandbox. An image without `sshd` needs
 //     `apt-get` and network access to install it. Put `openssh-server` in the image
 //     when an allow list blocks the package mirror. Modal cannot serve SSH with
 //     `network.block_all`, and is skipped at create for that combination.
@@ -6505,18 +6647,18 @@ func NewUpdateKeyRequestWithBody(server string, keyID string, contentType string
 }
 
 // NewRotateKeyRequest calls the generic RotateKey builder with application/json body
-func NewRotateKeyRequest(server string, keyID string, body RotateKeyJSONRequestBody) (*http.Request, error) {
+func NewRotateKeyRequest(server string, keyID string, params *RotateKeyParams, body RotateKeyJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := runtime.JSONMarshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewRotateKeyRequestWithBody(server, keyID, "application/json", bodyReader)
+	return NewRotateKeyRequestWithBody(server, keyID, params, "application/json", bodyReader)
 }
 
 // NewRotateKeyRequestWithBody constructs an http.Request for the RotateKey method, with any body, and a specified content type
-func NewRotateKeyRequestWithBody(server string, keyID string, contentType string, body io.Reader) (*http.Request, error) {
+func NewRotateKeyRequestWithBody(server string, keyID string, params *RotateKeyParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -6547,6 +6689,21 @@ func NewRotateKeyRequestWithBody(server string, keyID string, contentType string
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.IdempotencyKey != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", *params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Idempotency-Key", headerParam0)
+		}
+
+	}
 
 	return req, nil
 }
@@ -8598,8 +8755,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns the record of changes made through the API to keys, projects, provider
 	// keys and budgets, newest first: who made the change (the API key), what
-	// changed, when, and the id of the request. An entry is written when the change
-	// succeeds. Reads and model or sandbox calls are not recorded here.
+	// changed, when, and the id of the request. An entry is written in the same
+	// transaction as its change: a change that stands always has its entry, and a
+	// change whose entry cannot be written is not made and returns 500. Reads and
+	// model or sandbox calls are not recorded here.
 	//
 	// An entry never holds a key secret, a vendor credential, a webhook secret or a
 	// webhook address. `details.fields` names what the request set, and
@@ -9176,7 +9335,13 @@ type ClientWithResponsesInterface interface {
 	// neither revoked nor expired. That counts the admin keys below this one, which
 	// would be revoked with it. Mint another admin key from a key that stays first.
 	//
-	// Scope: `admin`.
+	// Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
+	// itself, the keys minted from it at any depth, and another key only when the
+	// calling key has no limit of its own and the other key holds no scope, model
+	// or provider the calling key lacks, expires no later, and is below every key
+	// with a limit above the calling key. Otherwise the call returns 403
+	// `key_grant_exceeds_parent` and nothing is revoked. A signed-in person revokes
+	// by role.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -9202,7 +9367,8 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateKeyWithBodyWithResponse Update an API key
 	//
-	// Changes a key's name, its limits, its reset period, or switches it off and on.
+	// Changes a key's name, its limits, its reset period, its model and provider
+	// lists, or switches it off and on.
 	// Only the fields you send change. Send `null` for `name`, `max_requests`,
 	// `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
 	// kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -9219,10 +9385,24 @@ type ClientWithResponsesInterface interface {
 	//   use still counts against this key, so a lowered limit holds for them too.
 	// - The usage counters do not change. A limit set below what is already used
 	//   refuses the next call.
-	// - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-	//   a new key for those. Sending one of them returns 400, as any unknown field
-	//   does.
+	// - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+	//   those. Sending one of them returns 400, as any unknown field does.
+	// - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+	//   changed. A new list must stay within the lists of the keys above this key and
+	//   of the calling key. Send `null` to remove a list, which those lists must also
+	//   allow.
 	// - A revoked key cannot be updated. The call returns 409.
+	// - A key can change itself and the keys minted from it at any depth. It can
+	//   change another key only when it has no limit of its own (`max_requests`,
+	//   `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+	//   tree, and when the other key, as it is after the change, holds no scope,
+	//   model or provider the calling key lacks, expires no later, and is below
+	//   every key with a limit above the calling key. Narrowing another key into the
+	//   calling key's own lists is allowed. Every limit the request sends must also
+	//   be within the calling key's own, so a key cannot raise or remove its own
+	//   limit or give itself a `limit_reset` its own limits do not have. The call
+	//   returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+	//   this rule: their role decides, as for minting.
 	//
 	// Scope: `admin`.
 	//
@@ -9240,7 +9420,8 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateKeyWithResponse Update an API key
 	//
-	// Changes a key's name, its limits, its reset period, or switches it off and on.
+	// Changes a key's name, its limits, its reset period, its model and provider
+	// lists, or switches it off and on.
 	// Only the fields you send change. Send `null` for `name`, `max_requests`,
 	// `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
 	// kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -9257,10 +9438,24 @@ type ClientWithResponsesInterface interface {
 	//   use still counts against this key, so a lowered limit holds for them too.
 	// - The usage counters do not change. A limit set below what is already used
 	//   refuses the next call.
-	// - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-	//   a new key for those. Sending one of them returns 400, as any unknown field
-	//   does.
+	// - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+	//   those. Sending one of them returns 400, as any unknown field does.
+	// - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+	//   changed. A new list must stay within the lists of the keys above this key and
+	//   of the calling key. Send `null` to remove a list, which those lists must also
+	//   allow.
 	// - A revoked key cannot be updated. The call returns 409.
+	// - A key can change itself and the keys minted from it at any depth. It can
+	//   change another key only when it has no limit of its own (`max_requests`,
+	//   `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+	//   tree, and when the other key, as it is after the change, holds no scope,
+	//   model or provider the calling key lacks, expires no later, and is below
+	//   every key with a limit above the calling key. Narrowing another key into the
+	//   calling key's own lists is allowed. Every limit the request sends must also
+	//   be within the calling key's own, so a key cannot raise or remove its own
+	//   limit or give itself a `limit_reset` its own limits do not have. The call
+	//   returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+	//   this rule: their role decides, as for minting.
 	//
 	// Scope: `admin`.
 	//
@@ -9293,16 +9488,31 @@ type ClientWithResponsesInterface interface {
 	// or expired key is refused through either one, and both count against the same
 	// limits.
 	//
-	// This route does not take `Idempotency-Key`. Send it once. If the response is
-	// lost, rotate again: with a grace period, the secret you still hold keeps
-	// working until you have the new one.
+	// Send `Idempotency-Key` so a lost response can be retried. A retry within one
+	// hour by the same caller with the same value and grace period gives the key
+	// another new secret and leaves the old secret as the first call left it: with a
+	// grace period it keeps working until the same end. The response carries
+	// `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+	// once. Meadow stores only hashes, so it cannot return the first secret again.
+	// Without the header, a second rotation inside a grace period ends the old
+	// secret at once. A key that rotates itself with no grace period cannot retry:
+	// its old secret stopped with the first call. Use a grace period, or another
+	// admin key.
 	//
-	// Scope: `admin`. An admin key may rotate itself.
+	// Scope: `admin`. The new secret carries the key's authority, so a key can
+	// rotate itself and the keys minted from it at any depth. It can rotate another
+	// key only when it has no limit of its own (`max_requests`, `max_tokens`,
+	// `max_sandboxes`, `limit`), because those count only its own tree, and when the
+	// other key holds no scope, model or provider the calling key lacks, expires no
+	// later, and is below every key with a limit above the calling key. Otherwise
+	// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+	// signed-in person rotates by role: `owner` and `admin` any key, `member` the
+	// keys they minted.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /v1/keys/{key_id}/rotate (the `RotateKey` operationId).
-	RotateKeyWithBodyWithResponse(ctx context.Context, keyID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RotateKeyResponse, error)
+	RotateKeyWithBodyWithResponse(ctx context.Context, keyID string, params *RotateKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RotateKeyResponse, error)
 
 	// RotateKeyWithResponse Give a key a new secret
 	//
@@ -9321,16 +9531,31 @@ type ClientWithResponsesInterface interface {
 	// or expired key is refused through either one, and both count against the same
 	// limits.
 	//
-	// This route does not take `Idempotency-Key`. Send it once. If the response is
-	// lost, rotate again: with a grace period, the secret you still hold keeps
-	// working until you have the new one.
+	// Send `Idempotency-Key` so a lost response can be retried. A retry within one
+	// hour by the same caller with the same value and grace period gives the key
+	// another new secret and leaves the old secret as the first call left it: with a
+	// grace period it keeps working until the same end. The response carries
+	// `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+	// once. Meadow stores only hashes, so it cannot return the first secret again.
+	// Without the header, a second rotation inside a grace period ends the old
+	// secret at once. A key that rotates itself with no grace period cannot retry:
+	// its old secret stopped with the first call. Use a grace period, or another
+	// admin key.
 	//
-	// Scope: `admin`. An admin key may rotate itself.
+	// Scope: `admin`. The new secret carries the key's authority, so a key can
+	// rotate itself and the keys minted from it at any depth. It can rotate another
+	// key only when it has no limit of its own (`max_requests`, `max_tokens`,
+	// `max_sandboxes`, `limit`), because those count only its own tree, and when the
+	// other key holds no scope, model or provider the calling key lacks, expires no
+	// later, and is below every key with a limit above the calling key. Otherwise
+	// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+	// signed-in person rotates by role: `owner` and `admin` any key, `member` the
+	// keys they minted.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /v1/keys/{key_id}/rotate (the `RotateKey` operationId).
-	RotateKeyWithResponse(ctx context.Context, keyID string, body RotateKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*RotateKeyResponse, error)
+	RotateKeyWithResponse(ctx context.Context, keyID string, params *RotateKeyParams, body RotateKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*RotateKeyResponse, error)
 
 	// GetMeWithResponse Get the signed-in person, their account and the invites they can accept
 	//
@@ -10817,9 +11042,10 @@ type ClientWithResponsesInterface interface {
 	// The URL and headers together are a credential: anyone holding them can reach
 	// the port until `expires_at`. Do not log them. Call this again for a fresh one.
 	//
-	// The vendors differ. Daytona returns a token header and a null `expires_at`.
-	// Modal returns an `Authorization` bearer header and an `expires_at` about 24
-	// hours ahead.
+	// The URL and headers open this one port only. The vendors differ. Daytona
+	// returns a signed link with the token in the URL, no headers, and an
+	// `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
+	// an `expires_at` about 24 hours ahead.
 	//
 	// Scope: `sandboxes`.
 	//
@@ -10843,7 +11069,8 @@ type ClientWithResponsesInterface interface {
 	// (`ssh -L`) reaches any port in the sandbox.
 	//
 	// The response is a credential: anyone holding it can log in until `expires_at`.
-	// Do not log it. Each call returns a new credential.
+	// Do not log it. Each call returns a new credential, and the credential from the
+	// previous call stops working on both vendors.
 	//
 	// The vendors differ:
 	//
@@ -10852,8 +11079,9 @@ type ClientWithResponsesInterface interface {
 	//   `expires_at` is the token's expiry, about one hour ahead.
 	// - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 	//   is the server's public key. `port` is not 22. `expires_at` is the sandbox's
-	//   own `expires_at`: the key works until the sandbox ends, and there is no revoke
-	//   call. Meadow starts `sshd` in the sandbox. An image without `sshd` needs
+	//   own `expires_at`: the key works until the sandbox ends or the next call.
+	//   Keys already in the image's `/root/.ssh/authorized_keys` are kept. Meadow
+	//   starts `sshd` in the sandbox. An image without `sshd` needs
 	//   `apt-get` and network access to install it. Put `openssh-server` in the image
 	//   when an allow list blocks the package mirror. Modal cannot serve SSH with
 	//   `network.block_all`, and is skipped at create for that combination.
@@ -14034,7 +14262,7 @@ type RevokeKeyResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
@@ -14069,7 +14297,7 @@ func (r RevokeKeyResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r RevokeKeyResponse) GetJSON403() *ForbiddenAdmin {
+func (r RevokeKeyResponse) GetJSON403() *Error {
 	return r.JSON403
 }
 
@@ -14439,7 +14667,8 @@ func (r UpdateKeyResponse) ContentType() string {
 
 // RotateKeyResponse200Headers the declared response headers of an HTTP 200 response for RotateKey
 type RotateKeyResponse200Headers struct {
-	XRequestID *string
+	IdempotentReplayed *string
+	XRequestID         *string
 }
 
 // RotateKeyResponse400Headers the declared response headers of an HTTP 400 response for RotateKey
@@ -14751,7 +14980,7 @@ type RotateKeyResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
@@ -15055,7 +15284,7 @@ func (r RotateKeyResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r RotateKeyResponse) GetJSON403() *ForbiddenAdmin {
+func (r RotateKeyResponse) GetJSON403() *Error {
 	return r.JSON403
 }
 
@@ -20959,8 +21188,10 @@ func (c *ClientWithResponses) CreateAccessRequestWithResponse(ctx context.Contex
 //
 // Returns the record of changes made through the API to keys, projects, provider
 // keys and budgets, newest first: who made the change (the API key), what
-// changed, when, and the id of the request. An entry is written when the change
-// succeeds. Reads and model or sandbox calls are not recorded here.
+// changed, when, and the id of the request. An entry is written in the same
+// transaction as its change: a change that stands always has its entry, and a
+// change whose entry cannot be written is not made and returns 500. Reads and
+// model or sandbox calls are not recorded here.
 //
 // An entry never holds a key secret, a vendor credential, a webhook secret or a
 // webhook address. `details.fields` names what the request set, and
@@ -21677,7 +21908,13 @@ func (c *ClientWithResponses) CreateKeyWithResponse(ctx context.Context, params 
 // neither revoked nor expired. That counts the admin keys below this one, which
 // would be revoked with it. Mint another admin key from a key that stays first.
 //
-// Scope: `admin`.
+// Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
+// itself, the keys minted from it at any depth, and another key only when the
+// calling key has no limit of its own and the other key holds no scope, model
+// or provider the calling key lacks, expires no later, and is below every key
+// with a limit above the calling key. Otherwise the call returns 403
+// `key_grant_exceeds_parent` and nothing is revoked. A signed-in person revokes
+// by role.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -21715,7 +21952,8 @@ func (c *ClientWithResponses) GetKeyWithResponse(ctx context.Context, keyID stri
 
 // UpdateKeyWithBodyWithResponse Update an API key
 //
-// Changes a key's name, its limits, its reset period, or switches it off and on.
+// Changes a key's name, its limits, its reset period, its model and provider
+// lists, or switches it off and on.
 // Only the fields you send change. Send `null` for `name`, `max_requests`,
 // `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
 // kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -21732,10 +21970,24 @@ func (c *ClientWithResponses) GetKeyWithResponse(ctx context.Context, keyID stri
 //     use still counts against this key, so a lowered limit holds for them too.
 //   - The usage counters do not change. A limit set below what is already used
 //     refuses the next call.
-//   - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-//     a new key for those. Sending one of them returns 400, as any unknown field
-//     does.
+//   - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+//     those. Sending one of them returns 400, as any unknown field does.
+//   - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+//     changed. A new list must stay within the lists of the keys above this key and
+//     of the calling key. Send `null` to remove a list, which those lists must also
+//     allow.
 //   - A revoked key cannot be updated. The call returns 409.
+//   - A key can change itself and the keys minted from it at any depth. It can
+//     change another key only when it has no limit of its own (`max_requests`,
+//     `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+//     tree, and when the other key, as it is after the change, holds no scope,
+//     model or provider the calling key lacks, expires no later, and is below
+//     every key with a limit above the calling key. Narrowing another key into the
+//     calling key's own lists is allowed. Every limit the request sends must also
+//     be within the calling key's own, so a key cannot raise or remove its own
+//     limit or give itself a `limit_reset` its own limits do not have. The call
+//     returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+//     this rule: their role decides, as for minting.
 //
 // Scope: `admin`.
 //
@@ -21761,7 +22013,8 @@ func (c *ClientWithResponses) UpdateKeyWithBodyWithResponse(ctx context.Context,
 
 // UpdateKeyWithResponse Update an API key
 //
-// Changes a key's name, its limits, its reset period, or switches it off and on.
+// Changes a key's name, its limits, its reset period, its model and provider
+// lists, or switches it off and on.
 // Only the fields you send change. Send `null` for `name`, `max_requests`,
 // `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
 // kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -21778,10 +22031,24 @@ func (c *ClientWithResponses) UpdateKeyWithBodyWithResponse(ctx context.Context,
 //     use still counts against this key, so a lowered limit holds for them too.
 //   - The usage counters do not change. A limit set below what is already used
 //     refuses the next call.
-//   - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-//     a new key for those. Sending one of them returns 400, as any unknown field
-//     does.
+//   - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+//     those. Sending one of them returns 400, as any unknown field does.
+//   - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+//     changed. A new list must stay within the lists of the keys above this key and
+//     of the calling key. Send `null` to remove a list, which those lists must also
+//     allow.
 //   - A revoked key cannot be updated. The call returns 409.
+//   - A key can change itself and the keys minted from it at any depth. It can
+//     change another key only when it has no limit of its own (`max_requests`,
+//     `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+//     tree, and when the other key, as it is after the change, holds no scope,
+//     model or provider the calling key lacks, expires no later, and is below
+//     every key with a limit above the calling key. Narrowing another key into the
+//     calling key's own lists is allowed. Every limit the request sends must also
+//     be within the calling key's own, so a key cannot raise or remove its own
+//     limit or give itself a `limit_reset` its own limits do not have. The call
+//     returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+//     this rule: their role decides, as for minting.
 //
 // Scope: `admin`.
 //
@@ -21822,17 +22089,32 @@ func (c *ClientWithResponses) UpdateKeyWithResponse(ctx context.Context, keyID s
 // or expired key is refused through either one, and both count against the same
 // limits.
 //
-// This route does not take `Idempotency-Key`. Send it once. If the response is
-// lost, rotate again: with a grace period, the secret you still hold keeps
-// working until you have the new one.
+// Send `Idempotency-Key` so a lost response can be retried. A retry within one
+// hour by the same caller with the same value and grace period gives the key
+// another new secret and leaves the old secret as the first call left it: with a
+// grace period it keeps working until the same end. The response carries
+// `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+// once. Meadow stores only hashes, so it cannot return the first secret again.
+// Without the header, a second rotation inside a grace period ends the old
+// secret at once. A key that rotates itself with no grace period cannot retry:
+// its old secret stopped with the first call. Use a grace period, or another
+// admin key.
 //
-// Scope: `admin`. An admin key may rotate itself.
+// Scope: `admin`. The new secret carries the key's authority, so a key can
+// rotate itself and the keys minted from it at any depth. It can rotate another
+// key only when it has no limit of its own (`max_requests`, `max_tokens`,
+// `max_sandboxes`, `limit`), because those count only its own tree, and when the
+// other key holds no scope, model or provider the calling key lacks, expires no
+// later, and is below every key with a limit above the calling key. Otherwise
+// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+// signed-in person rotates by role: `owner` and `admin` any key, `member` the
+// keys they minted.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /v1/keys/{key_id}/rotate (the `RotateKey` operationId).
-func (c *ClientWithResponses) RotateKeyWithBodyWithResponse(ctx context.Context, keyID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RotateKeyResponse, error) {
-	rsp, err := c.RotateKeyWithBody(ctx, keyID, contentType, body, reqEditors...)
+func (c *ClientWithResponses) RotateKeyWithBodyWithResponse(ctx context.Context, keyID string, params *RotateKeyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RotateKeyResponse, error) {
+	rsp, err := c.RotateKeyWithBody(ctx, keyID, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -21856,17 +22138,32 @@ func (c *ClientWithResponses) RotateKeyWithBodyWithResponse(ctx context.Context,
 // or expired key is refused through either one, and both count against the same
 // limits.
 //
-// This route does not take `Idempotency-Key`. Send it once. If the response is
-// lost, rotate again: with a grace period, the secret you still hold keeps
-// working until you have the new one.
+// Send `Idempotency-Key` so a lost response can be retried. A retry within one
+// hour by the same caller with the same value and grace period gives the key
+// another new secret and leaves the old secret as the first call left it: with a
+// grace period it keeps working until the same end. The response carries
+// `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+// once. Meadow stores only hashes, so it cannot return the first secret again.
+// Without the header, a second rotation inside a grace period ends the old
+// secret at once. A key that rotates itself with no grace period cannot retry:
+// its old secret stopped with the first call. Use a grace period, or another
+// admin key.
 //
-// Scope: `admin`. An admin key may rotate itself.
+// Scope: `admin`. The new secret carries the key's authority, so a key can
+// rotate itself and the keys minted from it at any depth. It can rotate another
+// key only when it has no limit of its own (`max_requests`, `max_tokens`,
+// `max_sandboxes`, `limit`), because those count only its own tree, and when the
+// other key holds no scope, model or provider the calling key lacks, expires no
+// later, and is below every key with a limit above the calling key. Otherwise
+// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+// signed-in person rotates by role: `owner` and `admin` any key, `member` the
+// keys they minted.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /v1/keys/{key_id}/rotate (the `RotateKey` operationId).
-func (c *ClientWithResponses) RotateKeyWithResponse(ctx context.Context, keyID string, body RotateKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*RotateKeyResponse, error) {
-	rsp, err := c.RotateKey(ctx, keyID, body, reqEditors...)
+func (c *ClientWithResponses) RotateKeyWithResponse(ctx context.Context, keyID string, params *RotateKeyParams, body RotateKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*RotateKeyResponse, error) {
+	rsp, err := c.RotateKey(ctx, keyID, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -23664,9 +23961,10 @@ func (c *ClientWithResponses) UploadFileWithBodyWithResponse(ctx context.Context
 // The URL and headers together are a credential: anyone holding them can reach
 // the port until `expires_at`. Do not log them. Call this again for a fresh one.
 //
-// The vendors differ. Daytona returns a token header and a null `expires_at`.
-// Modal returns an `Authorization` bearer header and an `expires_at` about 24
-// hours ahead.
+// The URL and headers open this one port only. The vendors differ. Daytona
+// returns a signed link with the token in the URL, no headers, and an
+// `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
+// an `expires_at` about 24 hours ahead.
 //
 // Scope: `sandboxes`.
 //
@@ -23698,7 +23996,8 @@ func (c *ClientWithResponses) GetPortWithResponse(ctx context.Context, sandboxID
 // (`ssh -L`) reaches any port in the sandbox.
 //
 // The response is a credential: anyone holding it can log in until `expires_at`.
-// Do not log it. Each call returns a new credential.
+// Do not log it. Each call returns a new credential, and the credential from the
+// previous call stops working on both vendors.
 //
 // The vendors differ:
 //
@@ -23707,8 +24006,9 @@ func (c *ClientWithResponses) GetPortWithResponse(ctx context.Context, sandboxID
 //     `expires_at` is the token's expiry, about one hour ahead.
 //   - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 //     is the server's public key. `port` is not 22. `expires_at` is the sandbox's
-//     own `expires_at`: the key works until the sandbox ends, and there is no revoke
-//     call. Meadow starts `sshd` in the sandbox. An image without `sshd` needs
+//     own `expires_at`: the key works until the sandbox ends or the next call.
+//     Keys already in the image's `/root/.ssh/authorized_keys` are kept. Meadow
+//     starts `sshd` in the sandbox. An image without `sshd` needs
 //     `apt-get` and network access to install it. Put `openssh-server` in the image
 //     when an allow list blocks the package mirror. Modal cannot serve SSH with
 //     `network.block_all`, and is skipped at create for that combination.
@@ -27034,7 +27334,7 @@ func ParseRevokeKeyResponse(rsp *http.Response) (*RevokeKeyResponse, error) {
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -27831,7 +28131,7 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -27877,6 +28177,13 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 	switch {
 	case rsp.StatusCode == 200:
 		var headers RotateKeyResponse200Headers
+		if values := rsp.Header.Values("Idempotent-Replayed"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Idempotent-Replayed", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.IdempotentReplayed = &value
+		}
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

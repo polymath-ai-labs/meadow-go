@@ -96,15 +96,18 @@ func (s *AuditLogsService) List(ctx context.Context, params *ListAuditLogsParams
 
 // Rotate replaces the secret of a key and returns the new one, which is shown
 // once (rotateKey). Set GracePeriodSeconds to keep the old secret working for
-// a while. It is sent once on a 5xx or a lost connection, as a repeat would
-// rotate again: read the key before you rotate again.
+// a while. It sends an Idempotency-Key, as [KeysService.Create] does: the
+// one from [WithIdempotencyKey], else a random one. It is still sent once on
+// a 5xx or a lost connection, as a repeat would rotate again: read the key
+// before you rotate again.
 func (s *KeysService) Rotate(ctx context.Context, keyID string, body KeyRotate, opts ...RequestOption) (*CreatedKey, error) {
 	if err := pathIDs("keyID", keyID); err != nil {
 		return nil, err
 	}
+	params := &RotateKeyParams{IdempotencyKey: idempotencyKey(nil, opts)}
 	var out CreatedKey
 	err := s.c.doJSON(ctx, call{opts: opts, build: func(server string) (*http.Request, error) {
-		return apigen.NewRotateKeyRequest(server, keyID, body)
+		return apigen.NewRotateKeyRequest(server, keyID, params, body)
 	}}, &out)
 	return result(&out, err)
 }

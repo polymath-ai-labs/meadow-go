@@ -341,7 +341,7 @@ func TestLiveAccount(t *testing.T) {
 	var project *Project
 	step(t, "Projects.Create", func(t *testing.T, rid RequestOption) {
 		var err error
-		project, err = client.Projects.Create(ctx, ProjectWrite{Name: Ptr(liveName)}, rid)
+		project, err = client.Projects.Create(ctx, ProjectCreate{Name: liveName}, rid)
 		if err != nil {
 			t.Fatal(err)
 		}

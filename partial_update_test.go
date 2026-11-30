@@ -101,7 +101,7 @@ func TestEmptyRequestBodiesSendNothing(t *testing.T) {
 		"KeyCreate":            {KeyCreate{}, `{"project_id":""}`},
 		"KeyUpdate":            {KeyUpdate{}, `{}`},
 		"KeyRotate":            {KeyRotate{}, `{}`},
-		"ProjectWrite":         {ProjectWrite{}, `{}`},
+		"ProjectCreate":        {ProjectCreate{}, `{"name":""}`},
 		"ProjectUpdate":        {ProjectUpdate{}, `{}`},
 		"ProviderKeyWrite":     {ProviderKeyWrite{}, `{}`},
 		"BudgetWrite":          {BudgetWrite{}, `{"limit_usd":0,"reset_interval":""}`},

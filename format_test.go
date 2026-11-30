@@ -201,7 +201,7 @@ func publicCalls() []publicCall {
 			return one(c.Images.CreateBuildContext(ctx, []byte("x")))
 		}},
 		{covers: []string{"ProjectsService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Projects.Create(ctx, ProjectWrite{}))
+			return one(c.Projects.Create(ctx, ProjectCreate{}))
 		}},
 		{covers: []string{"ProjectsService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Projects.Get(ctx, fmtID))

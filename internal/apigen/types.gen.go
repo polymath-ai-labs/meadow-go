@@ -2367,7 +2367,7 @@ type Error struct {
 		//   response has that header. A 429, a 409 `exec_start_in_progress` or
 		//   `idempotency_request_in_progress`, a 502 `sandbox_unreachable`, and a 5xx
 		//   on a `GET`, `PUT` or `DELETE`, on `POST /v1/sandboxes/route`, or on a
-		//   sandbox create or background command start sent with `Idempotency-Key`.
+		//   sandbox create, background command start or key rotation sent with `Idempotency-Key`.
 		// - `after_fix`: change the request, the key or the account first. Any other
 		//   4xx.
 		// - `check_outcome`: read the sandbox or the command before you send it again,
@@ -2428,7 +2428,7 @@ type ErrorErrorOutcome string
 //     response has that header. A 429, a 409 `exec_start_in_progress` or
 //     `idempotency_request_in_progress`, a 502 `sandbox_unreachable`, and a 5xx
 //     on a `GET`, `PUT` or `DELETE`, on `POST /v1/sandboxes/route`, or on a
-//     sandbox create or background command start sent with `Idempotency-Key`.
+//     sandbox create, background command start or key rotation sent with `Idempotency-Key`.
 //   - `after_fix`: change the request, the key or the account first. Any other
 //     4xx.
 //   - `check_outcome`: read the sandbox or the command before you send it again,
@@ -3858,6 +3858,67 @@ type Project struct {
 	WebhookURL *string `json:"webhook_url,omitempty"`
 }
 
+// ProjectCreate The body of `createProject`. `name` is required here. On `updateProject` every field is optional.
+type ProjectCreate struct {
+	// MaxSandboxes The most sandboxes of this project that may be alive at once, whichever key
+	// made them. Null or left out means no cap. It counts the same states as
+	// `max_sandboxes` on a key, and a create past it returns 403
+	// `project_sandbox_limit_exceeded`. While a project has a cap, its sandbox
+	// creates are admitted one at a time, which is a few database statements each.
+	// It counts sandboxes, not dollars.
+	//
+	//
+	// Examples: 200
+	MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
+
+	// Name A name for people. Required on create. Must not be empty. It need not be unique.
+	Name string `json:"name"`
+
+	// Routing Defaults for every request made with this project's keys. On update it is replaced as a whole.
+	Routing *struct {
+		// Lock When true, requests cannot override these defaults. A model request that
+		// sends `provider` or a prefixed model id, a sandbox create that sends
+		// routing fields in `provider`, and an image create that sends `build_on`
+		// all return 403.
+		Lock *bool `json:"lock,omitempty"`
+
+		// Models Defaults for model calls.
+		Models *struct {
+			// AllowFallbacks When false, only the first provider is tried, and the ids in `models` are not tried.
+			AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
+
+			// Ignore Never use these providers.
+			Ignore *[]ProviderSlug `json:"ignore,omitempty"`
+
+			// Only Use only these providers. Others are never tried.
+			Only *[]ProviderSlug `json:"only,omitempty"`
+
+			// Order Providers to try first, in this order. Providers not named are still tried
+			// afterwards, in the default order. When neither the request nor the project
+			// sets it, Meadow uses the model's own vendor, then hosts (`azure`,
+			// `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
+			// has no key for are skipped.
+			Order *[]ProviderSlug `json:"order,omitempty"`
+
+			// PerModel Overrides for one model, keyed by model id. A field set here replaces the same project-wide field for that model.
+			PerModel *map[string]ModelRouting `json:"per_model,omitempty"`
+		} `json:"models,omitempty"`
+
+		// Sandboxes Which sandbox providers may host a sandbox, and in what order. Send it as
+		// `provider` on `POST /v1/sandboxes`, or store it on a project as
+		// `routing.sandboxes`. A field set on the request replaces the same field from the
+		// project. A provider that cannot meet the request (GPU type, lifetime, network
+		// rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
+		//
+		//
+		// Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
+		Sandboxes *SandboxRouting `json:"sandboxes,omitempty"`
+	} `json:"routing,omitempty"`
+
+	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https` and resolve to a public address. `null` removes it.
+	WebhookURL nullable.Nullable[string] `json:"webhook_url,omitempty"`
+}
+
 // ProjectMember defines model for ProjectMember.
 type ProjectMember struct {
 	// AddedAt When the person was added to the project.
@@ -3951,7 +4012,7 @@ type ProjectWrite struct {
 	//
 	//
 	// Examples: 200
-	MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
+	MaxSandboxes *int `json:"max_sandboxes,omitempty"`
 
 	// Name A name for people. Required on create. Must not be empty. It need not be unique.
 	Name *string `json:"name,omitempty"`
@@ -3998,7 +4059,7 @@ type ProjectWrite struct {
 	} `json:"routing,omitempty"`
 
 	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https` and resolve to a public address. `null` removes it.
-	WebhookURL nullable.Nullable[string] `json:"webhook_url,omitempty"`
+	WebhookURL *string `json:"webhook_url,omitempty"`
 }
 
 // ProviderKey A stored vendor credential, without its secret.
@@ -5230,10 +5291,10 @@ type UsageRequest struct {
 	// Example: 0.002
 	Cost *float32 `json:"cost,omitempty"`
 
-	// CostReason Why the cost is unknown or an estimate. With `price_unknown`: `unknown_model`, `service_tier_unconfirmed` (the request asked for a `service_tier` other than the list price and the vendor did not say which tier served it), `served_model_unknown` (the answer names a model other than the one sent, and Meadow holds no price for it), `provider_not_priced`, `time_of_day_price` (the vendor's price depends on the hour of the call, which Meadow does not price: every `deepseek` call), `deployment_type_unknown` (an Azure deployment with no type stored in `deployment_types`), `deployment_type_unpriced` (an Azure deployment type Meadow does not price: Data Zone, Standard, Batch or Developer), `provisioned_throughput` (an Azure provisioned deployment, billed per hour, not per call), `pricing_modifier` (a service tier, speed or inference region Meadow holds no price for, or audio), `server_tool`, `no_cache_rate`, `out_of_range`, or `cache_split_unknown` (a record written before token classes were stored, on a model with a cache price). With `price_estimated` or `tokens_estimated`: `stream_cut` (the stream ended before the vendor sent its counts, so the tokens are estimated from the text sent) or `usage_not_reported` (the answer carried no counts). With `price_estimated` only: `repriced_no_token_classes` (priced after the fact from list prices, for a record written before token classes were stored). With `provider_reported`: `vendor_lookup` (a cut stream read back from the vendor's own record). `repriced`: priced after the fact with nothing assumed. `interrupted`: on an `abandoned_attempt`, the Meadow server stopped while the call was at the vendor, so nothing is known of its tokens or cost. `null` otherwise.
+	// CostReason Why the cost is unknown or an estimate. With `price_unknown`: `unknown_model`, `service_tier_unconfirmed` (the request asked for a `service_tier` other than the list price and the vendor did not say which tier served it), `served_model_unknown` (the answer names a model other than the one sent, and Meadow holds no price for it), `provider_not_priced`, `time_of_day_price` (the vendor's price depends on the hour of the call, which Meadow does not price: every `deepseek` call), `deployment_type_unknown` (an Azure deployment with no type stored in `deployment_types`), `deployment_type_unpriced` (an Azure deployment type Meadow does not price: Data Zone, Standard, Batch or Developer), `provisioned_throughput` (an Azure provisioned deployment, billed per hour, not per call), `region_unknown` (a Vertex call with no stored region, such as one made before Vertex had prices), `pricing_modifier` (a service tier, speed or inference region Meadow holds no price for, or audio), `server_tool`, `no_cache_rate`, `out_of_range`, or `cache_split_unknown` (a record written before token classes were stored, on a model with a cache price). With `price_estimated` or `tokens_estimated`: `stream_cut` (the stream ended before the vendor sent its counts, so the tokens are estimated from the text sent) or `usage_not_reported` (the answer carried no counts). With `price_estimated` only: `repriced_no_token_classes` (priced after the fact from list prices, for a record written before token classes were stored). With `provider_reported`: `vendor_lookup` (a cut stream read back from the vendor's own record). `repriced`: priced after the fact with nothing assumed. `interrupted`: on an `abandoned_attempt`, the Meadow server stopped while the call was at the vendor, so nothing is known of its tokens or cost. `null` otherwise.
 	CostReason *string `json:"cost_reason,omitempty"`
 
-	// CostStatus `price_table`: tokens times list price. `price_estimated`: the cost is an estimate, and `cost_reason` says why. `provider_reported`: the cost the vendor returned, with the call or when Meadow read the call back from the vendor. `price_unknown`: no price for this model, tier or tool, or for any model of this provider (`vertex` and `deepseek` have none, and `azure` has prices only for a deployment stored as `GlobalStandard`). `tokens_estimated`: the tokens are an estimate and the model has no list price, so there is no cost. `unmeasured`: an abandoned attempt. `not_served`: the call was not answered.
+	// CostStatus `price_table`: tokens times list price. `price_estimated`: the cost is an estimate, and `cost_reason` says why. `provider_reported`: the cost the vendor returned, with the call or when Meadow read the call back from the vendor. `price_unknown`: no price for this model, tier or tool, or for any model of this provider (`deepseek` has none, `azure` has prices only for a deployment stored as `GlobalStandard`, and `vertex` only for the Claude and Gemini models Google's page prices). `tokens_estimated`: the tokens are an estimate and the model has no list price, so there is no cost. `unmeasured`: an abandoned attempt. `not_served`: the call was not answered.
 	//
 	// Example: price_table
 	CostStatus *string `json:"cost_status,omitempty"`
@@ -5726,7 +5787,8 @@ type CreateImageParams struct {
 	// `POST /v1/images` a value is scoped to the API key that sent it: another key
 	// that sends the same value starts its own request. The sandbox and exec
 	// routes scope it to the API key too. On the exec route the header only has an
-	// effect with `background: true`. See Idempotency in the introduction for how
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
 	// long a value is kept.
 	//
 	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
@@ -5763,7 +5825,8 @@ type CreateKeyParams struct {
 	// `POST /v1/images` a value is scoped to the API key that sent it: another key
 	// that sends the same value starts its own request. The sandbox and exec
 	// routes scope it to the API key too. On the exec route the header only has an
-	// effect with `background: true`. See Idempotency in the introduction for how
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
 	// long a value is kept.
 	//
 	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
@@ -5785,6 +5848,23 @@ type CreateKey201JSONResponseBodyLimitReset string
 
 // CreateKey201JSONResponseBodyScopes defines model for CreateKey201JSONResponseBody.Scopes.
 type CreateKey201JSONResponseBodyScopes string
+
+// RotateKeyParams defines parameters for RotateKey.
+type RotateKeyParams struct {
+	// IdempotencyKey Makes a retry safe. A repeat with the same key and the same body returns the
+	// result of the first call instead of starting again. The same key with a
+	// different body returns 409. On `POST /v1/keys`, `POST /v1/projects` and
+	// `POST /v1/images` a value is scoped to the API key that sent it: another key
+	// that sends the same value starts its own request. The sandbox and exec
+	// routes scope it to the API key too. On the exec route the header only has an
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
+	// long a value is kept.
+	//
+	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
+	// or the header sent twice, returns 400. A UUID works well.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
 
 // RotateKey200JSONResponseBodyAllowedProviders defines model for RotateKey200JSONResponseBody.AllowedProviders.
 type RotateKey200JSONResponseBodyAllowedProviders string
@@ -5815,7 +5895,8 @@ type CreateProjectParams struct {
 	// `POST /v1/images` a value is scoped to the API key that sent it: another key
 	// that sends the same value starts its own request. The sandbox and exec
 	// routes scope it to the API key too. On the exec route the header only has an
-	// effect with `background: true`. See Idempotency in the introduction for how
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
 	// long a value is kept.
 	//
 	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
@@ -5865,7 +5946,8 @@ type CreateSandboxParams struct {
 	// `POST /v1/images` a value is scoped to the API key that sent it: another key
 	// that sends the same value starts its own request. The sandbox and exec
 	// routes scope it to the API key too. On the exec route the header only has an
-	// effect with `background: true`. See Idempotency in the introduction for how
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
 	// long a value is kept.
 	//
 	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
@@ -5881,7 +5963,8 @@ type ExecInSandboxParams struct {
 	// `POST /v1/images` a value is scoped to the API key that sent it: another key
 	// that sends the same value starts its own request. The sandbox and exec
 	// routes scope it to the API key too. On the exec route the header only has an
-	// effect with `background: true`. See Idempotency in the introduction for how
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
 	// long a value is kept.
 	//
 	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
@@ -6039,7 +6122,7 @@ type PutMyPreferencesJSONRequestBody = UserPreferencesWrite
 type UpdateMemberJSONRequestBody = MemberUpdate
 
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
-type CreateProjectJSONRequestBody = ProjectWrite
+type CreateProjectJSONRequestBody = ProjectCreate
 
 // UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
 type UpdateProjectJSONRequestBody = ProjectUpdate

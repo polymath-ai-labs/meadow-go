@@ -112,7 +112,7 @@ type ProjectsService struct{ c *Client }
 
 // Create creates a project (createProject). It is sent once on a 5xx or a
 // lost connection: list the projects before you create it again.
-func (s *ProjectsService) Create(ctx context.Context, body ProjectWrite, opts ...RequestOption) (*Project, error) {
+func (s *ProjectsService) Create(ctx context.Context, body ProjectCreate, opts ...RequestOption) (*Project, error) {
 	params := &CreateProjectParams{IdempotencyKey: idempotencyKey(nil, opts)}
 	var out Project
 	err := s.c.doJSON(ctx, call{opts: opts, build: func(server string) (*http.Request, error) {
