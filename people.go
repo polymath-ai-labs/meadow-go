@@ -16,9 +16,7 @@ type MembersService struct{ c *Client }
 // (listMembers). Needs a session token ([WithSessionToken]): an API key gets
 // 403 scope_missing.
 func (s *MembersService) List(ctx context.Context, opts ...RequestOption) ([]Member, error) {
-	var out listEnvelope[Member]
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: apigen.NewListMembersRequest}, &out)
-	return out.Data, err
+	return callList[Member](ctx, s.c, call{opts: opts, safe: true, build: apigen.NewListMembersRequest})
 }
 
 // Update sets the role of a person (updateMember). A lower role revokes the
@@ -29,11 +27,9 @@ func (s *MembersService) Update(ctx context.Context, userID string, body MemberU
 	if err := pathIDs("userID", userID); err != nil {
 		return nil, err
 	}
-	var out Member
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+	return callJSON[Member](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewUpdateMemberRequest(server, userID, body)
-	}}, &out)
-	return result(&out, err)
+	}})
 }
 
 // Remove removes a person from the account and revokes every key they
@@ -59,9 +55,7 @@ type InvitesService struct{ c *Client }
 // Needs a session token ([WithSessionToken]): an API key gets 403
 // scope_missing.
 func (s *InvitesService) List(ctx context.Context, opts ...RequestOption) ([]Invite, error) {
-	var out listEnvelope[Invite]
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: apigen.NewListInvitesRequest}, &out)
-	return out.Data, err
+	return callList[Invite](ctx, s.c, call{opts: opts, safe: true, build: apigen.NewListInvitesRequest})
 }
 
 // Create invites an email address with a role (createInvite). The invite
@@ -71,11 +65,9 @@ func (s *InvitesService) List(ctx context.Context, opts ...RequestOption) ([]Inv
 // invite again. Needs a session token ([WithSessionToken]): an API key gets
 // 403 scope_missing.
 func (s *InvitesService) Create(ctx context.Context, body InviteCreate, opts ...RequestOption) (*Invite, error) {
-	var out Invite
-	err := s.c.doJSON(ctx, call{opts: opts, build: func(server string) (*http.Request, error) {
+	return callJSON[Invite](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewCreateInviteRequest(server, body)
-	}}, &out)
-	return result(&out, err)
+	}})
 }
 
 // Revoke revokes an open invite, so nobody can accept it (revokeInvite).
@@ -99,11 +91,9 @@ func (s *InvitesService) Accept(ctx context.Context, inviteID string, opts ...Re
 	if err := pathIDs("inviteID", inviteID); err != nil {
 		return nil, err
 	}
-	var out Membership
-	err := s.c.doJSON(ctx, call{opts: opts, build: func(server string) (*http.Request, error) {
+	return callJSON[Membership](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewAcceptInviteRequest(server, inviteID)
-	}}, &out)
-	return result(&out, err)
+	}})
 }
 
 // GetLink reads an open invite from the token in its link, before the person
@@ -115,11 +105,9 @@ func (s *InvitesService) GetLink(ctx context.Context, token string, opts ...Requ
 	if err := pathIDs("token", token); err != nil {
 		return nil, err
 	}
-	var out InviteLink
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, public: true, build: func(server string) (*http.Request, error) {
+	return callJSON[InviteLink](ctx, s.c, call{opts: opts, safe: true, public: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewGetInviteLinkRequest(server, token)
-	}}, &out)
-	return result(&out, err)
+	}})
 }
 
 // MeService holds the operations on the signed-in person. Get it from
@@ -132,29 +120,23 @@ type MeService struct{ c *Client }
 // Needs a session token ([WithSessionToken]): an API key gets 403
 // scope_missing.
 func (s *MeService) Get(ctx context.Context, opts ...RequestOption) (*Me, error) {
-	var out Me
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: apigen.NewGetMeRequest}, &out)
-	return result(&out, err)
+	return callJSON[Me](ctx, s.c, call{opts: opts, safe: true, build: apigen.NewGetMeRequest})
 }
 
 // GetPreferences returns the signed-in person's saved dashboard layout
 // (getMyPreferences). Needs a session token ([WithSessionToken]): an API key
 // gets 403 scope_missing.
 func (s *MeService) GetPreferences(ctx context.Context, opts ...RequestOption) (*UserPreferences, error) {
-	var out UserPreferences
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: apigen.NewGetMyPreferencesRequest}, &out)
-	return result(&out, err)
+	return callJSON[UserPreferences](ctx, s.c, call{opts: opts, safe: true, build: apigen.NewGetMyPreferencesRequest})
 }
 
 // PutPreferences replaces the signed-in person's whole preferences document
 // (putMyPreferences). Needs a session token ([WithSessionToken]): an API key
 // gets 403 scope_missing.
 func (s *MeService) PutPreferences(ctx context.Context, body UserPreferencesWrite, opts ...RequestOption) (*UserPreferences, error) {
-	var out UserPreferences
-	err := s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+	return callJSON[UserPreferences](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewPutMyPreferencesRequest(server, body)
-	}}, &out)
-	return result(&out, err)
+	}})
 }
 
 // AccessRequestsService asks for access to Meadow's private beta. Get it
@@ -166,9 +148,7 @@ type AccessRequestsService struct{ c *Client }
 // grants nothing and sends no email. It is sent once on a 5xx or a lost
 // connection. Needs no key; the client sends none on this call.
 func (s *AccessRequestsService) Create(ctx context.Context, body AccessRequestCreate, opts ...RequestOption) (*AccessRequestReceived, error) {
-	var out AccessRequestReceived
-	err := s.c.doJSON(ctx, call{opts: opts, public: true, build: func(server string) (*http.Request, error) {
+	return callJSON[AccessRequestReceived](ctx, s.c, call{opts: opts, public: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewCreateAccessRequestRequest(server, body)
-	}}, &out)
-	return result(&out, err)
+	}})
 }

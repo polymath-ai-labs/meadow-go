@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"iter"
+	"net/http"
 	"strconv"
 )
 
@@ -66,6 +67,32 @@ func (p *Page[T]) All(ctx context.Context) iter.Seq2[T, error] {
 	}
 }
 
+// listEnvelope is the answer of a list that has no pages.
 type listEnvelope[T any] struct {
 	Data []T `json:"data"`
+}
+
+// getPage fetches one page of a cursor list. build is the generated request
+// builder of the list, and setCursor sets the Cursor field of its params.
+// The page's NextPage fetches the next one with the same params and opts.
+func getPage[T, P any](ctx context.Context, c *Client, params *P, opts []RequestOption,
+	build func(server string, params *P) (*http.Request, error), setCursor func(*P, *string),
+) (*Page[T], error) {
+	var p P
+	if params != nil {
+		p = *params
+	}
+	page := &Page[T]{}
+	err := c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return build(server, &p)
+	}}, page)
+	if err != nil {
+		return nil, err
+	}
+	page.fetch = func(ctx context.Context, cursor string) (*Page[T], error) {
+		next := p
+		setCursor(&next, &cursor)
+		return getPage[T](ctx, c, &next, opts, build, setCursor)
+	}
+	return page, nil
 }
