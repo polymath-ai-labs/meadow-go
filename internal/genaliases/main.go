@@ -40,10 +40,10 @@ var (
 	unionMember = regexp.MustCompile(`[a-z][0-9]+$`)
 )
 
-// internalOnly holds the parameter types of operations whose method takes
-// each parameter as an argument or sets it itself, so no public signature
-// names them. names_test.go fails when a public Params type is in no
-// signature.
+// internalOnly holds generated types that no public signature names: the
+// parameters of operations whose method takes each one as an argument or
+// sets it itself, and a response envelope the method unwraps. names_test.go
+// fails when a public Params type is in no signature.
 var internalOnly = map[string]string{
 	"CreateKeyParams":     "Keys.Create sets the Idempotency-Key",
 	"RotateKeyParams":     "Keys.Rotate sets the Idempotency-Key",
@@ -51,6 +51,8 @@ var internalOnly = map[string]string{
 	"ExecInSandboxParams": "the Exec methods set the Idempotency-Key",
 	"UploadFileParams":    "UploadFile takes the path",
 	"DownloadFileParams":  "DownloadFile takes the path",
+	"GetGenerationParams": "Usage.GetGeneration takes the id",
+	"GenerationResponse":  "Usage.GetGeneration returns its Data",
 }
 
 // hidden reports whether the public package leaves a generated type out:

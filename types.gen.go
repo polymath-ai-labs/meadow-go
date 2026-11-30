@@ -409,6 +409,37 @@ const (
 	ExecStatusTimedOut ExecStatus = apigen.ExecStatusTimedOut
 )
 
+// Generation is a Meadow API schema.
+//
+// OpenRouter's generation fields, filled from Meadow's record of the call, then
+// Meadow's own fields. Each OpenRouter field keeps its name and type. A field Meadow
+// has no data for is `null`, and `origin` is `""`.
+type Generation = apigen.Generation
+
+// GenerationAPIType is a Meadow API enum.
+//
+// Always `completions`. Meadow serves model calls only.
+//
+// Example: completions
+type GenerationAPIType = apigen.GenerationAPIType
+
+// The values of GenerationAPIType.
+const (
+	GenerationAPITypeCompletions GenerationAPIType = apigen.GenerationAPITypeCompletions
+)
+
+// GenerationDataRegion is a Meadow API enum.
+//
+// Always `global`. Meadow has no regional routing.
+//
+// Example: global
+type GenerationDataRegion = apigen.GenerationDataRegion
+
+// The values of GenerationDataRegion.
+const (
+	GenerationDataRegionGlobal GenerationDataRegion = apigen.GenerationDataRegionGlobal
+)
+
 // GetExecParams holds the query and header parameters of getExec.
 type GetExecParams = apigen.GetExecParams
 
@@ -601,11 +632,15 @@ const (
 // KeyCreateLimitAction is a Meadow API enum.
 //
 // What happens to running sandboxes when this key's `limit` is spent. The
-// `limit` counts model spend only, so only model calls can spend it. Null
+// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 // or left out, the default, leaves them running: only new sandboxes and
 // model calls are refused. `stop_sandboxes` also deletes every running
 // sandbox made with this key or with a key minted from it, within about a
-// minute of model calls spending the limit. It is the same delete as
+// minute of the `limit` being spent or of the first model call this key's
+// `limit` refuses with 402, also
+// while `usage` is below `limit`. One such refusal is enough, also one for a
+// single request with a large output cap. Stopped sandboxes are not
+// restarted when the limit resets or is raised. It is the same delete as
 // `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 // `sandbox.terminated` webhook event is sent, and work in it is lost.
 //
@@ -662,11 +697,15 @@ const (
 // KeyLimitAction is a Meadow API enum.
 //
 // What happens to running sandboxes when this key's `limit` is spent. The
-// `limit` counts model spend only, so only model calls can spend it. Null
+// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 // or left out, the default, leaves them running: only new sandboxes and
 // model calls are refused. `stop_sandboxes` also deletes every running
 // sandbox made with this key or with a key minted from it, within about a
-// minute of model calls spending the limit. It is the same delete as
+// minute of the `limit` being spent or of the first model call this key's
+// `limit` refuses with 402, also
+// while `usage` is below `limit`. One such refusal is enough, also one for a
+// single request with a large output cap. Stopped sandboxes are not
+// restarted when the limit resets or is raised. It is the same delete as
 // `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 // `sandbox.terminated` webhook event is sent, and work in it is lost.
 //
@@ -834,10 +873,80 @@ type Membership = apigen.Membership
 // field names follow OpenRouter's `provider` object. A field set on the request
 // replaces the same field from the project. Fields the request leaves out keep
 // the project's value. Every entry must be a model provider. An unknown field
-// returns 400.
+// returns 400 with `param` naming it, such as `provider.quantizations`: OpenRouter's
+// `require_parameters`, `data_collection`, `zdr`, `enforce_distillable_text`,
+// `quantizations`, `preferred_min_throughput`, `preferred_max_latency` and
+// `options` are not supported yet, and say why.
 //
-// Examples: {"allow_fallbacks":true,"order":["openrouter","google"]}
+// Examples: {"allow_fallbacks":true,"order":["openrouter","google"]}, {"max_price":{"completion":4,"prompt":1},"sort":"price"}
 type ModelRouting = apigen.ModelRouting
+
+// ModelRoutingMaxPrice is a Meadow API schema.
+//
+// The highest list price a provider may charge for the model, in US dollars per
+// million tokens, as OpenRouter's `max_price` does
+// (https://openrouter.ai/docs/guides/routing/provider-selection.md#max-price).
+// A provider above either cap is skipped, and so is a provider with no list
+// price in `GET /v1/pricing` (OpenRouter's own provider among them), since
+// Meadow cannot tell it is under the cap. It filters by unit price and does not
+// cap what the whole call costs: use a key's `limit` for that.
+//
+// When no provider is left, the call returns 404 `no_provider_under_max_price`
+// and no provider is called. OpenRouter's `request`, `image` and `audio` caps
+// return 400 naming the field: Meadow has no such prices.
+type ModelRoutingMaxPrice = apigen.ModelRoutingMaxPrice
+
+// ModelRoutingSort is a Meadow API schema.
+//
+// Order the providers by list price, cheapest first, as OpenRouter's `sort`
+// does (https://openrouter.ai/docs/guides/routing/provider-selection.md). Send
+// `"price"`, or the object form `{"by": "price", "partition": "model"}`. The
+// price of a provider is the sum of its input and output list prices per million
+// tokens for the model, from `GET /v1/pricing`. A provider with no list price
+// goes last. Ties keep the default order.
+//
+// `partition` `model` (the default) sorts each model's providers and keeps the
+// ids in `models` after the first model. `none` sorts the providers of every
+// model together, so a cheaper fallback model can go first.
+//
+// As on OpenRouter, `sort` applies when `order` is not set. An `order` on the
+// request drops any `sort`. An `order` on the project drops the project's
+// `sort`, and a `sort` on the request still applies.
+//
+// `throughput`, `latency` and `exacto` return 400 with `param`
+// `provider.sort`: Meadow holds no throughput, latency or tool-quality figures.
+//
+// Example: price
+type ModelRoutingSort = apigen.ModelRoutingSort
+
+// ModelRoutingSortBy is a Meadow API enum.
+//
+// What to order the providers by. Meadow supports `price`; the others return 400.
+type ModelRoutingSortBy = apigen.ModelRoutingSortBy
+
+// The values of ModelRoutingSortBy.
+const (
+	ModelRoutingSortByExacto     ModelRoutingSortBy = apigen.ModelRoutingSortByExacto
+	ModelRoutingSortByLatency    ModelRoutingSortBy = apigen.ModelRoutingSortByLatency
+	ModelRoutingSortByPrice      ModelRoutingSortBy = apigen.ModelRoutingSortByPrice
+	ModelRoutingSortByThroughput ModelRoutingSortBy = apigen.ModelRoutingSortByThroughput
+)
+
+// ModelRoutingSortOptions is a Meadow API schema.
+//
+// The object form of `sort`.
+type ModelRoutingSortOptions = apigen.ModelRoutingSortOptions
+
+// ModelRoutingSortPartition is a Meadow API enum.
+//
+// `model` (the default) sorts each model's providers. `none` sorts the providers of every model together.
+type ModelRoutingSortPartition = apigen.ModelRoutingSortPartition
+
+// The values of ModelRoutingSortPartition.
+const (
+	ModelRoutingSortPartitionModel ModelRoutingSortPartition = apigen.ModelRoutingSortPartitionModel
+	ModelRoutingSortPartitionNone  ModelRoutingSortPartition = apigen.ModelRoutingSortPartitionNone
+)
 
 // NetworkRules is a Meadow API schema.
 //
@@ -930,6 +1039,16 @@ type ProjectCreate = apigen.ProjectCreate
 // ProjectMember is a Meadow API schema.
 type ProjectMember = apigen.ProjectMember
 
+// ProjectModelRouting is a Meadow API schema.
+//
+// A project's defaults for model calls.
+type ProjectModelRouting = apigen.ProjectModelRouting
+
+// ProjectRouting is a Meadow API schema.
+//
+// Defaults for every request made with this project's keys. On update it is replaced as a whole.
+type ProjectRouting = apigen.ProjectRouting
+
 // ProjectUpdate is a Meadow API schema.
 type ProjectUpdate = apigen.ProjectUpdate
 
@@ -1018,17 +1137,17 @@ type SandboxObject = apigen.Sandbox
 // for a sandbox: no list price times time, and nothing while the sandbox runs.
 //
 //   - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-//     the vendor after the sandbox ended. Daytona reports dollars per sandbox.
-//     `cost_reason` is `vendor_never_started` when the vendor billed nothing
+//     the vendor after the sandbox ended. Daytona and Modal report dollars per
+//     sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
 //     because no sandbox started there.
 //   - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
 //     says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
-//     ended and Meadow has not yet read the vendor's figure: Daytona's is usually
-//     readable within minutes), `vendor_window_unavailable` (it has ended and
+//     ended and Meadow has not yet read the vendor's figure: Daytona's and
+//     Modal's are usually readable within minutes), `vendor_window_unavailable` (it has ended and
 //     Meadow can no longer read the vendor's figure: the account stores no key for
 //     the vendor, or the sandbox ended more than 4 days ago),
 //     `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per
-//     sandbox: Modal), or `not_recorded` (no usage
+//     sandbox: no current vendor), or `not_recorded` (no usage
 //     record exists yet, or the create never reached a vendor). When one vendor
 //     sandbox of the create has no cost, `cost` is null for the whole sandbox.
 type SandboxCost = apigen.SandboxCost

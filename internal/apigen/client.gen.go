@@ -95,7 +95,7 @@ type ClientInterface interface {
 	// It needs no key and no session, and it is the only public write.
 	// The Meadow website calls it from its server when someone fills in the access
 	// form. It stores the request for Meadow's operators, who approve it with
-	// `meadow access approve`. It grants nothing, sends no email, and writes no audit
+	// `meadowd access approve`. It grants nothing, sends no email, and writes no audit
 	// entry. An approval is audited.
 	//
 	// Every valid request gets the same answer, 202 `{"status":"received"}`, whether
@@ -124,7 +124,7 @@ type ClientInterface interface {
 	// It needs no key and no session, and it is the only public write.
 	// The Meadow website calls it from its server when someone fills in the access
 	// form. It stores the request for Meadow's operators, who approve it with
-	// `meadow access approve`. It grants nothing, sends no email, and writes no audit
+	// `meadowd access approve`. It grants nothing, sends no email, and writes no audit
 	// entry. An approval is audited.
 	//
 	// Every valid request gets the same answer, 202 `{"status":"received"}`, whether
@@ -269,6 +269,38 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/build-contexts (the `CreateBuildContext` operationId).
 	CreateBuildContextWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetGeneration Read one model call by id, in OpenRouter's generation shape
+	//
+	// Returns the record of one model call in the shape of OpenRouter's
+	// `GET /api/v1/generation?id=`
+	// (https://openrouter.ai/docs/api/api-reference/generations/get-request-%26-usage-metadata-for-a-generation.md):
+	// the provider that answered, the model, why the answer ended, the tokens, the
+	// latency and the cost. It is also served as `GET /api/v1/generation`.
+	//
+	// `id` is either Meadow's request id (the `x-request-id` header of the call, `req_...`)
+	// or the `id` in the provider's answer (`chatcmpl-...`, `resp_...`, `msg_...`, or
+	// Gemini's `responseId`). So a client that reads `completion.id` from the body and
+	// passes it here works as it does on OpenRouter. An id that matches several calls
+	// returns the newest. A call that no provider answered has no provider id: look it up
+	// by its request id.
+	//
+	// Meadow stores no prompt and no answer, so this route returns neither. Fields
+	// OpenRouter fills from data Meadow does not hold are `null`, or `""` for `origin`;
+	// the schema says which. Every call through Meadow uses your own provider key, so
+	// `is_byok` is always `true` and `usage` (what Meadow charged) is always 0. `total_cost`
+	// and `upstream_inference_cost` are the provider's charge as Meadow measured or
+	// estimated it (`cost_status` says which), and `null` when it is unknown. Meadow adds
+	// the fields after `workspace_id`.
+	//
+	// The record is written when the call ends, so a lookup right after the answer can
+	// return 404 for a moment. A key with the `admin` scope reads any call in the account,
+	// any other key its own calls only.
+	//
+	// Scope: any. Calls of other keys need `admin`.
+	//
+	// Corresponds with GET /v1/generation (the `GetGeneration` operationId).
+	GetGeneration(ctx context.Context, params *GetGenerationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListImages List images
 	//
@@ -704,6 +736,14 @@ type ClientInterface interface {
 	// tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
 	// under a key revoked before that date is still live: revoke it by its own id.
 	//
+	// Sandboxes the key made keep running. A sandbox belongs to its project, so it
+	// runs until its timeout or a delete, and any other key of the project with the
+	// `sandboxes` scope can still run commands in it or delete it. After revoking a
+	// leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+	// and delete the ones you do not expect. Switching a key off with `disabled` leaves
+	// its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+	// only when a limit is spent.
+	//
 	// Returns 409 when the revoke would leave the account with no admin key that is
 	// neither revoked nor expired. That counts the admin keys below this one, which
 	// would be revoked with it. Mint another admin key from a key that stays first.
@@ -723,7 +763,8 @@ type ClientInterface interface {
 	//
 	// Returns one key of the account, from any project, with its limits and its usage
 	// in the current period. The secret is never returned. A revoked or expired key
-	// is still returned.
+	// is still returned, and so is a key of a deleted project: it is revoked and
+	// its `project_id` names the deleted project.
 	//
 	// Scope: `admin`.
 	//
@@ -1173,11 +1214,20 @@ type ClientInterface interface {
 
 	// DeleteProject Delete a project
 	//
-	// Deletes the project and every API key in it. This cannot be undone.
+	// Deletes the project and revokes every API key in it. This cannot be undone.
+	// The project is gone for every route: reading, changing or deleting it again
+	// returns 404, and no key can be minted into it. Its keys are kept as revoked
+	// keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
+	// `revoked_at` set and `project_id` naming the deleted project, and their
+	// secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
+	// keeps its first `revoked_at`. Each key that was not revoked gets an
+	// `api_key.deleted` audit entry with `reason` `project.deleted`.
 	//
 	// The call returns 409, with a message that names the reason, while any of these
 	// holds. A refused delete removes nothing.
 	//
+	// - The project is the account's last one: `error.code` is `last_project`. An
+	//   account keeps at least one project. Create another project first.
 	// - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
 	//   Meadow is still removing at the vendor. A sandbox whose create failed without
 	//   a clear answer from the vendor can block the delete until that sandbox's own
@@ -1947,6 +1997,11 @@ type ClientInterface interface {
 	// **Stream.** The response is server-sent events. The same 60 second default
 	// timeout applies.
 	//
+	// A foreground or streamed command keeps running when the client disconnects,
+	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+	// killed, and sending the call again runs the command a second time. Run a
+	// command you may need to stop with `background: true`.
+	//
 	// | Event | `data` | When |
 	// | --- | --- | --- |
 	// | `stdout` | A JSON string with a chunk of output | Zero or more times. |
@@ -2055,6 +2110,11 @@ type ClientInterface interface {
 	//
 	// **Stream.** The response is server-sent events. The same 60 second default
 	// timeout applies.
+	//
+	// A foreground or streamed command keeps running when the client disconnects,
+	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+	// killed, and sending the call again runs the command a second time. Run a
+	// command you may need to stop with `background: true`.
 	//
 	// | Event | `data` | When |
 	// | --- | --- | --- |
@@ -2476,7 +2536,7 @@ type ClientInterface interface {
 // It needs no key and no session, and it is the only public write.
 // The Meadow website calls it from its server when someone fills in the access
 // form. It stores the request for Meadow's operators, who approve it with
-// `meadow access approve`. It grants nothing, sends no email, and writes no audit
+// `meadowd access approve`. It grants nothing, sends no email, and writes no audit
 // entry. An approval is audited.
 //
 // Every valid request gets the same answer, 202 `{"status":"received"}`, whether
@@ -2517,7 +2577,7 @@ func (c *Client) CreateAccessRequestWithBody(ctx context.Context, contentType st
 // It needs no key and no session, and it is the only public write.
 // The Meadow website calls it from its server when someone fills in the access
 // form. It stores the request for Meadow's operators, who approve it with
-// `meadow access approve`. It grants nothing, sends no email, and writes no audit
+// `meadowd access approve`. It grants nothing, sends no email, and writes no audit
 // entry. An approval is audited.
 //
 // Every valid request gets the same answer, 202 `{"status":"received"}`, whether
@@ -2727,6 +2787,48 @@ func (c *Client) PutAccountBudget(ctx context.Context, body PutAccountBudgetJSON
 // Corresponds with POST /v1/build-contexts (the `CreateBuildContext` operationId).
 func (c *Client) CreateBuildContextWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateBuildContextRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetGeneration Read one model call by id, in OpenRouter's generation shape
+//
+// Returns the record of one model call in the shape of OpenRouter's
+// `GET /api/v1/generation?id=`
+// (https://openrouter.ai/docs/api/api-reference/generations/get-request-%26-usage-metadata-for-a-generation.md):
+// the provider that answered, the model, why the answer ended, the tokens, the
+// latency and the cost. It is also served as `GET /api/v1/generation`.
+//
+// `id` is either Meadow's request id (the `x-request-id` header of the call, `req_...`)
+// or the `id` in the provider's answer (`chatcmpl-...`, `resp_...`, `msg_...`, or
+// Gemini's `responseId`). So a client that reads `completion.id` from the body and
+// passes it here works as it does on OpenRouter. An id that matches several calls
+// returns the newest. A call that no provider answered has no provider id: look it up
+// by its request id.
+//
+// Meadow stores no prompt and no answer, so this route returns neither. Fields
+// OpenRouter fills from data Meadow does not hold are `null`, or `""` for `origin`;
+// the schema says which. Every call through Meadow uses your own provider key, so
+// `is_byok` is always `true` and `usage` (what Meadow charged) is always 0. `total_cost`
+// and `upstream_inference_cost` are the provider's charge as Meadow measured or
+// estimated it (`cost_status` says which), and `null` when it is unknown. Meadow adds
+// the fields after `workspace_id`.
+//
+// The record is written when the call ends, so a lookup right after the answer can
+// return 404 for a moment. A key with the `admin` scope reads any call in the account,
+// any other key its own calls only.
+//
+// Scope: any. Calls of other keys need `admin`.
+//
+// Corresponds with GET /v1/generation (the `GetGeneration` operationId).
+func (c *Client) GetGeneration(ctx context.Context, params *GetGenerationParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetGenerationRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -3333,6 +3435,14 @@ func (c *Client) CreateKey(ctx context.Context, params *CreateKeyParams, body Cr
 // tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
 // under a key revoked before that date is still live: revoke it by its own id.
 //
+// Sandboxes the key made keep running. A sandbox belongs to its project, so it
+// runs until its timeout or a delete, and any other key of the project with the
+// `sandboxes` scope can still run commands in it or delete it. After revoking a
+// leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+// and delete the ones you do not expect. Switching a key off with `disabled` leaves
+// its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+// only when a limit is spent.
+//
 // Returns 409 when the revoke would leave the account with no admin key that is
 // neither revoked nor expired. That counts the admin keys below this one, which
 // would be revoked with it. Mint another admin key from a key that stays first.
@@ -3362,7 +3472,8 @@ func (c *Client) RevokeKey(ctx context.Context, keyID string, reqEditors ...Requ
 //
 // Returns one key of the account, from any project, with its limits and its usage
 // in the current period. The secret is never returned. A revoked or expired key
-// is still returned.
+// is still returned, and so is a key of a deleted project: it is revoked and
+// its `project_id` names the deleted project.
 //
 // Scope: `admin`.
 //
@@ -3994,11 +4105,20 @@ func (c *Client) CreateProject(ctx context.Context, params *CreateProjectParams,
 
 // DeleteProject Delete a project
 //
-// Deletes the project and every API key in it. This cannot be undone.
+// Deletes the project and revokes every API key in it. This cannot be undone.
+// The project is gone for every route: reading, changing or deleting it again
+// returns 404, and no key can be minted into it. Its keys are kept as revoked
+// keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
+// `revoked_at` set and `project_id` naming the deleted project, and their
+// secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
+// keeps its first `revoked_at`. Each key that was not revoked gets an
+// `api_key.deleted` audit entry with `reason` `project.deleted`.
 //
 // The call returns 409, with a message that names the reason, while any of these
 // holds. A refused delete removes nothing.
 //
+//   - The project is the account's last one: `error.code` is `last_project`. An
+//     account keeps at least one project. Create another project first.
 //   - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
 //     Meadow is still removing at the vendor. A sandbox whose create failed without
 //     a clear answer from the vendor can block the delete until that sandbox's own
@@ -5042,6 +5162,11 @@ func (c *Client) UpdateSandbox(ctx context.Context, sandboxID SandboxID, body Up
 // **Stream.** The response is server-sent events. The same 60 second default
 // timeout applies.
 //
+// A foreground or streamed command keeps running when the client disconnects,
+// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+// killed, and sending the call again runs the command a second time. Run a
+// command you may need to stop with `background: true`.
+//
 // | Event | `data` | When |
 // | --- | --- | --- |
 // | `stdout` | A JSON string with a chunk of output | Zero or more times. |
@@ -5162,6 +5287,11 @@ func (c *Client) ExecInSandboxWithBody(ctx context.Context, sandboxID SandboxID,
 //
 // **Stream.** The response is server-sent events. The same 60 second default
 // timeout applies.
+//
+// A foreground or streamed command keeps running when the client disconnects,
+// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+// killed, and sending the call again runs the command a second time. Run a
+// command you may need to stop with `background: true`.
 //
 // | Event | `data` | When |
 // | --- | --- | --- |
@@ -5958,6 +6088,56 @@ func NewCreateBuildContextRequestWithBody(server string, contentType string, bod
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetGenerationRequest constructs an http.Request for the GetGeneration method
+func NewGetGenerationRequest(server string, params *GetGenerationParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/generation"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "id", params.ID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -8698,7 +8878,7 @@ type ClientWithResponsesInterface interface {
 	// It needs no key and no session, and it is the only public write.
 	// The Meadow website calls it from its server when someone fills in the access
 	// form. It stores the request for Meadow's operators, who approve it with
-	// `meadow access approve`. It grants nothing, sends no email, and writes no audit
+	// `meadowd access approve`. It grants nothing, sends no email, and writes no audit
 	// entry. An approval is audited.
 	//
 	// Every valid request gets the same answer, 202 `{"status":"received"}`, whether
@@ -8727,7 +8907,7 @@ type ClientWithResponsesInterface interface {
 	// It needs no key and no session, and it is the only public write.
 	// The Meadow website calls it from its server when someone fills in the access
 	// form. It stores the request for Meadow's operators, who approve it with
-	// `meadow access approve`. It grants nothing, sends no email, and writes no audit
+	// `meadowd access approve`. It grants nothing, sends no email, and writes no audit
 	// entry. An approval is audited.
 	//
 	// Every valid request gets the same answer, 202 `{"status":"received"}`, whether
@@ -8878,6 +9058,40 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/build-contexts (the `CreateBuildContext` operationId).
 	CreateBuildContextWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBuildContextResponse, error)
+
+	// GetGenerationWithResponse Read one model call by id, in OpenRouter's generation shape
+	//
+	// Returns the record of one model call in the shape of OpenRouter's
+	// `GET /api/v1/generation?id=`
+	// (https://openrouter.ai/docs/api/api-reference/generations/get-request-%26-usage-metadata-for-a-generation.md):
+	// the provider that answered, the model, why the answer ended, the tokens, the
+	// latency and the cost. It is also served as `GET /api/v1/generation`.
+	//
+	// `id` is either Meadow's request id (the `x-request-id` header of the call, `req_...`)
+	// or the `id` in the provider's answer (`chatcmpl-...`, `resp_...`, `msg_...`, or
+	// Gemini's `responseId`). So a client that reads `completion.id` from the body and
+	// passes it here works as it does on OpenRouter. An id that matches several calls
+	// returns the newest. A call that no provider answered has no provider id: look it up
+	// by its request id.
+	//
+	// Meadow stores no prompt and no answer, so this route returns neither. Fields
+	// OpenRouter fills from data Meadow does not hold are `null`, or `""` for `origin`;
+	// the schema says which. Every call through Meadow uses your own provider key, so
+	// `is_byok` is always `true` and `usage` (what Meadow charged) is always 0. `total_cost`
+	// and `upstream_inference_cost` are the provider's charge as Meadow measured or
+	// estimated it (`cost_status` says which), and `null` when it is unknown. Meadow adds
+	// the fields after `workspace_id`.
+	//
+	// The record is written when the call ends, so a lookup right after the answer can
+	// return 404 for a moment. A key with the `admin` scope reads any call in the account,
+	// any other key its own calls only.
+	//
+	// Scope: any. Calls of other keys need `admin`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/generation (the `GetGeneration` operationId).
+	GetGenerationWithResponse(ctx context.Context, params *GetGenerationParams, reqEditors ...RequestEditorFn) (*GetGenerationResponse, error)
 
 	// ListImagesWithResponse List images
 	//
@@ -9331,6 +9545,14 @@ type ClientWithResponsesInterface interface {
 	// tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
 	// under a key revoked before that date is still live: revoke it by its own id.
 	//
+	// Sandboxes the key made keep running. A sandbox belongs to its project, so it
+	// runs until its timeout or a delete, and any other key of the project with the
+	// `sandboxes` scope can still run commands in it or delete it. After revoking a
+	// leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+	// and delete the ones you do not expect. Switching a key off with `disabled` leaves
+	// its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+	// only when a limit is spent.
+	//
 	// Returns 409 when the revoke would leave the account with no admin key that is
 	// neither revoked nor expired. That counts the admin keys below this one, which
 	// would be revoked with it. Mint another admin key from a key that stays first.
@@ -9352,7 +9574,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns one key of the account, from any project, with its limits and its usage
 	// in the current period. The secret is never returned. A revoked or expired key
-	// is still returned.
+	// is still returned, and so is a key of a deleted project: it is revoked and
+	// its `project_id` names the deleted project.
 	//
 	// Scope: `admin`.
 	//
@@ -9816,11 +10039,20 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteProjectWithResponse Delete a project
 	//
-	// Deletes the project and every API key in it. This cannot be undone.
+	// Deletes the project and revokes every API key in it. This cannot be undone.
+	// The project is gone for every route: reading, changing or deleting it again
+	// returns 404, and no key can be minted into it. Its keys are kept as revoked
+	// keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
+	// `revoked_at` set and `project_id` naming the deleted project, and their
+	// secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
+	// keeps its first `revoked_at`. Each key that was not revoked gets an
+	// `api_key.deleted` audit entry with `reason` `project.deleted`.
 	//
 	// The call returns 409, with a message that names the reason, while any of these
 	// holds. A refused delete removes nothing.
 	//
+	// - The project is the account's last one: `error.code` is `last_project`. An
+	//   account keeps at least one project. Create another project first.
 	// - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
 	//   Meadow is still removing at the vendor. A sandbox whose create failed without
 	//   a clear answer from the vendor can block the delete until that sandbox's own
@@ -10618,6 +10850,11 @@ type ClientWithResponsesInterface interface {
 	// **Stream.** The response is server-sent events. The same 60 second default
 	// timeout applies.
 	//
+	// A foreground or streamed command keeps running when the client disconnects,
+	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+	// killed, and sending the call again runs the command a second time. Run a
+	// command you may need to stop with `background: true`.
+	//
 	// | Event | `data` | When |
 	// | --- | --- | --- |
 	// | `stdout` | A JSON string with a chunk of output | Zero or more times. |
@@ -10726,6 +10963,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// **Stream.** The response is server-sent events. The same 60 second default
 	// timeout applies.
+	//
+	// A foreground or streamed command keeps running when the client disconnects,
+	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+	// killed, and sending the call again runs the command a second time. Run a
+	// command you may need to stop with `background: true`.
 	//
 	// | Event | `data` | When |
 	// | --- | --- | --- |
@@ -11984,6 +12226,140 @@ func (r CreateBuildContextResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateBuildContextResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetGenerationResponse200Headers the declared response headers of an HTTP 200 response for GetGeneration
+type GetGenerationResponse200Headers struct {
+	XRequestID *string
+}
+
+// GetGenerationResponse400Headers the declared response headers of an HTTP 400 response for GetGeneration
+type GetGenerationResponse400Headers struct {
+	XRequestID *string
+}
+
+// GetGenerationResponse401Headers the declared response headers of an HTTP 401 response for GetGeneration
+type GetGenerationResponse401Headers struct {
+	XRequestID *string
+}
+
+// GetGenerationResponse404Headers the declared response headers of an HTTP 404 response for GetGeneration
+type GetGenerationResponse404Headers struct {
+	XRequestID *string
+}
+
+// GetGenerationResponse429Headers the declared response headers of an HTTP 429 response for GetGeneration
+type GetGenerationResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetGenerationResponse500Headers the declared response headers of an HTTP 500 response for GetGeneration
+type GetGenerationResponse500Headers struct {
+	XRequestID *string
+}
+
+// GetGenerationResponseDefaultHeaders the declared response headers of an HTTP default response for GetGeneration
+type GetGenerationResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type GetGenerationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GenerationResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *BadUsageQuery
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetGenerationResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *GetGenerationResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetGenerationResponse401Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *GetGenerationResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetGenerationResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *GetGenerationResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetGenerationResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetGenerationResponse) GetJSON200() *GenerationResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetGenerationResponse) GetJSON400() *BadUsageQuery {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetGenerationResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetGenerationResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetGenerationResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetGenerationResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetGenerationResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetGenerationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetGenerationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetGenerationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetGenerationResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13679,18 +14055,30 @@ type CreateKeyResponse struct {
 		// binary float, so `0.1` is one tenth exactly. A value with more decimal
 		// places returns 400.
 		//
-		// It counts model spend only, at list price, of this key and of every key
-		// minted from it. Sandbox dollars never count toward it. Once it is spent, new
+		// It counts the spend of this key and of every key minted from it, at list
+		// price: model calls and sandboxes. A sandbox create holds the most the
+		// sandbox can cost, its list rate for `timeout_seconds` plus the create
+		// allowance, and is refused with 402 `key_spend_limit_exceeded` before any
+		// provider is called when that does not fit. When the sandbox ends the hold is
+		// released and the key is charged what it cost: the provider's own figure, or
+		// the list rate times the seconds it ran until the provider reports one. Once
+		// it is spent, new
 		// model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
 		// cost (its estimated tokens at the model's highest price) and refuses the
 		// call with 402 `key_spend_limit_exceeded` when that does not fit. After the
 		// call it charges what the call cost. One call can end above the limit, and
-		// every later call is refused until the limit resets or is raised.
+		// every later call is refused until the limit resets or is raised. For
+		// sandboxes the limit counts as spent from the first model call it refuses
+		// with 402, also while `usage` is below `limit`: sandbox creates are then
+		// refused until the limit resets or is raised above what it was at that
+		// refusal.
 		//
 		// A key with this limit, or under a key with one, must send an output cap on
 		// every model request. It can only call models Meadow holds a price for at
 		// the provider that serves them: a route that includes any other provider
-		// returns 403 `key_spend_price_unknown`. See the Spend limits guide.
+		// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
+		// price for the size asked is left out of the route, and a create with no
+		// priced provider left returns the same 403. See the Spend limits guide.
 		//
 		// A minted key does not need a `limit` of its own. It spends from what the
 		// keys above it have left. When it has one, it cannot be higher than the
@@ -13701,11 +14089,15 @@ type CreateKeyResponse struct {
 		Limit nullable.Nullable[float64] `json:"limit,omitempty"`
 
 		// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
-		// `limit` counts model spend only, so only model calls can spend it. Null
+		// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 		// or left out, the default, leaves them running: only new sandboxes and
 		// model calls are refused. `stop_sandboxes` also deletes every running
 		// sandbox made with this key or with a key minted from it, within about a
-		// minute of model calls spending the limit. It is the same delete as
+		// minute of the `limit` being spent or of the first model call this key's
+		// `limit` refuses with 402, also
+		// while `usage` is below `limit`. One such refusal is enough, also one for a
+		// single request with a large output cap. Stopped sandboxes are not
+		// restarted when the limit resets or is raised. It is the same delete as
 		// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 		// `sandbox.terminated` webhook event is sent, and work in it is lost.
 		//
@@ -13770,7 +14162,7 @@ type CreateKeyResponse struct {
 		// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
 		MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
-		// Name A label for people. Absent from responses when not given.
+		// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
 		Name *string `json:"name,omitempty"`
 
 		// ParentKeyID The key that minted this one. Null for a key no other key minted, such as
@@ -13781,7 +14173,7 @@ type CreateKeyResponse struct {
 		// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
 		PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
-		// ProjectID The project the key belongs to. It can be any project of the account.
+		// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
 		ProjectID string `json:"project_id"`
 
 		// RequestsRemaining `max_requests` minus `requests_used`, never below 0. Null when the key has
@@ -13801,7 +14193,7 @@ type CreateKeyResponse struct {
 		// daily totals Meadow keeps.
 		RequestsUsed *int `json:"requests_used,omitempty"`
 
-		// RevokedAt When the key was revoked. Null while it is live.
+		// RevokedAt When the key was revoked, by a revoke or by the delete of its project. Null while it is live.
 		RevokedAt nullable.Nullable[time.Time] `json:"revoked_at,omitempty"`
 
 		// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
@@ -13978,18 +14370,30 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// binary float, so `0.1` is one tenth exactly. A value with more decimal
 	// places returns 400.
 	//
-	// It counts model spend only, at list price, of this key and of every key
-	// minted from it. Sandbox dollars never count toward it. Once it is spent, new
+	// It counts the spend of this key and of every key minted from it, at list
+	// price: model calls and sandboxes. A sandbox create holds the most the
+	// sandbox can cost, its list rate for `timeout_seconds` plus the create
+	// allowance, and is refused with 402 `key_spend_limit_exceeded` before any
+	// provider is called when that does not fit. When the sandbox ends the hold is
+	// released and the key is charged what it cost: the provider's own figure, or
+	// the list rate times the seconds it ran until the provider reports one. Once
+	// it is spent, new
 	// model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
 	// cost (its estimated tokens at the model's highest price) and refuses the
 	// call with 402 `key_spend_limit_exceeded` when that does not fit. After the
 	// call it charges what the call cost. One call can end above the limit, and
-	// every later call is refused until the limit resets or is raised.
+	// every later call is refused until the limit resets or is raised. For
+	// sandboxes the limit counts as spent from the first model call it refuses
+	// with 402, also while `usage` is below `limit`: sandbox creates are then
+	// refused until the limit resets or is raised above what it was at that
+	// refusal.
 	//
 	// A key with this limit, or under a key with one, must send an output cap on
 	// every model request. It can only call models Meadow holds a price for at
 	// the provider that serves them: a route that includes any other provider
-	// returns 403 `key_spend_price_unknown`. See the Spend limits guide.
+	// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
+	// price for the size asked is left out of the route, and a create with no
+	// priced provider left returns the same 403. See the Spend limits guide.
 	//
 	// A minted key does not need a `limit` of its own. It spends from what the
 	// keys above it have left. When it has one, it cannot be higher than the
@@ -14000,11 +14404,15 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	Limit nullable.Nullable[float64] `json:"limit,omitempty"`
 
 	// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
-	// `limit` counts model spend only, so only model calls can spend it. Null
+	// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 	// or left out, the default, leaves them running: only new sandboxes and
 	// model calls are refused. `stop_sandboxes` also deletes every running
 	// sandbox made with this key or with a key minted from it, within about a
-	// minute of model calls spending the limit. It is the same delete as
+	// minute of the `limit` being spent or of the first model call this key's
+	// `limit` refuses with 402, also
+	// while `usage` is below `limit`. One such refusal is enough, also one for a
+	// single request with a large output cap. Stopped sandboxes are not
+	// restarted when the limit resets or is raised. It is the same delete as
 	// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 	// `sandbox.terminated` webhook event is sent, and work in it is lost.
 	//
@@ -14069,7 +14477,7 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
 	MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
-	// Name A label for people. Absent from responses when not given.
+	// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
 	Name *string `json:"name,omitempty"`
 
 	// ParentKeyID The key that minted this one. Null for a key no other key minted, such as
@@ -14080,7 +14488,7 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
 	PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
-	// ProjectID The project the key belongs to. It can be any project of the account.
+	// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
 	ProjectID string `json:"project_id"`
 
 	// RequestsRemaining `max_requests` minus `requests_used`, never below 0. Null when the key has
@@ -14100,7 +14508,7 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// daily totals Meadow keeps.
 	RequestsUsed *int `json:"requests_used,omitempty"`
 
-	// RevokedAt When the key was revoked. Null while it is live.
+	// RevokedAt When the key was revoked, by a revoke or by the delete of its project. Null while it is live.
 	RevokedAt nullable.Nullable[time.Time] `json:"revoked_at,omitempty"`
 
 	// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
@@ -14816,18 +15224,30 @@ type RotateKeyResponse struct {
 		// binary float, so `0.1` is one tenth exactly. A value with more decimal
 		// places returns 400.
 		//
-		// It counts model spend only, at list price, of this key and of every key
-		// minted from it. Sandbox dollars never count toward it. Once it is spent, new
+		// It counts the spend of this key and of every key minted from it, at list
+		// price: model calls and sandboxes. A sandbox create holds the most the
+		// sandbox can cost, its list rate for `timeout_seconds` plus the create
+		// allowance, and is refused with 402 `key_spend_limit_exceeded` before any
+		// provider is called when that does not fit. When the sandbox ends the hold is
+		// released and the key is charged what it cost: the provider's own figure, or
+		// the list rate times the seconds it ran until the provider reports one. Once
+		// it is spent, new
 		// model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
 		// cost (its estimated tokens at the model's highest price) and refuses the
 		// call with 402 `key_spend_limit_exceeded` when that does not fit. After the
 		// call it charges what the call cost. One call can end above the limit, and
-		// every later call is refused until the limit resets or is raised.
+		// every later call is refused until the limit resets or is raised. For
+		// sandboxes the limit counts as spent from the first model call it refuses
+		// with 402, also while `usage` is below `limit`: sandbox creates are then
+		// refused until the limit resets or is raised above what it was at that
+		// refusal.
 		//
 		// A key with this limit, or under a key with one, must send an output cap on
 		// every model request. It can only call models Meadow holds a price for at
 		// the provider that serves them: a route that includes any other provider
-		// returns 403 `key_spend_price_unknown`. See the Spend limits guide.
+		// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
+		// price for the size asked is left out of the route, and a create with no
+		// priced provider left returns the same 403. See the Spend limits guide.
 		//
 		// A minted key does not need a `limit` of its own. It spends from what the
 		// keys above it have left. When it has one, it cannot be higher than the
@@ -14838,11 +15258,15 @@ type RotateKeyResponse struct {
 		Limit nullable.Nullable[float64] `json:"limit,omitempty"`
 
 		// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
-		// `limit` counts model spend only, so only model calls can spend it. Null
+		// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 		// or left out, the default, leaves them running: only new sandboxes and
 		// model calls are refused. `stop_sandboxes` also deletes every running
 		// sandbox made with this key or with a key minted from it, within about a
-		// minute of model calls spending the limit. It is the same delete as
+		// minute of the `limit` being spent or of the first model call this key's
+		// `limit` refuses with 402, also
+		// while `usage` is below `limit`. One such refusal is enough, also one for a
+		// single request with a large output cap. Stopped sandboxes are not
+		// restarted when the limit resets or is raised. It is the same delete as
 		// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 		// `sandbox.terminated` webhook event is sent, and work in it is lost.
 		//
@@ -14907,7 +15331,7 @@ type RotateKeyResponse struct {
 		// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
 		MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
-		// Name A label for people. Absent from responses when not given.
+		// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
 		Name *string `json:"name,omitempty"`
 
 		// ParentKeyID The key that minted this one. Null for a key no other key minted, such as
@@ -14918,7 +15342,7 @@ type RotateKeyResponse struct {
 		// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
 		PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
-		// ProjectID The project the key belongs to. It can be any project of the account.
+		// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
 		ProjectID string `json:"project_id"`
 
 		// RequestsRemaining `max_requests` minus `requests_used`, never below 0. Null when the key has
@@ -14938,7 +15362,7 @@ type RotateKeyResponse struct {
 		// daily totals Meadow keeps.
 		RequestsUsed *int `json:"requests_used,omitempty"`
 
-		// RevokedAt When the key was revoked. Null while it is live.
+		// RevokedAt When the key was revoked, by a revoke or by the delete of its project. Null while it is live.
 		RevokedAt nullable.Nullable[time.Time] `json:"revoked_at,omitempty"`
 
 		// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
@@ -15111,18 +15535,30 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// binary float, so `0.1` is one tenth exactly. A value with more decimal
 	// places returns 400.
 	//
-	// It counts model spend only, at list price, of this key and of every key
-	// minted from it. Sandbox dollars never count toward it. Once it is spent, new
+	// It counts the spend of this key and of every key minted from it, at list
+	// price: model calls and sandboxes. A sandbox create holds the most the
+	// sandbox can cost, its list rate for `timeout_seconds` plus the create
+	// allowance, and is refused with 402 `key_spend_limit_exceeded` before any
+	// provider is called when that does not fit. When the sandbox ends the hold is
+	// released and the key is charged what it cost: the provider's own figure, or
+	// the list rate times the seconds it ran until the provider reports one. Once
+	// it is spent, new
 	// model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
 	// cost (its estimated tokens at the model's highest price) and refuses the
 	// call with 402 `key_spend_limit_exceeded` when that does not fit. After the
 	// call it charges what the call cost. One call can end above the limit, and
-	// every later call is refused until the limit resets or is raised.
+	// every later call is refused until the limit resets or is raised. For
+	// sandboxes the limit counts as spent from the first model call it refuses
+	// with 402, also while `usage` is below `limit`: sandbox creates are then
+	// refused until the limit resets or is raised above what it was at that
+	// refusal.
 	//
 	// A key with this limit, or under a key with one, must send an output cap on
 	// every model request. It can only call models Meadow holds a price for at
 	// the provider that serves them: a route that includes any other provider
-	// returns 403 `key_spend_price_unknown`. See the Spend limits guide.
+	// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
+	// price for the size asked is left out of the route, and a create with no
+	// priced provider left returns the same 403. See the Spend limits guide.
 	//
 	// A minted key does not need a `limit` of its own. It spends from what the
 	// keys above it have left. When it has one, it cannot be higher than the
@@ -15133,11 +15569,15 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	Limit nullable.Nullable[float64] `json:"limit,omitempty"`
 
 	// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
-	// `limit` counts model spend only, so only model calls can spend it. Null
+	// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 	// or left out, the default, leaves them running: only new sandboxes and
 	// model calls are refused. `stop_sandboxes` also deletes every running
 	// sandbox made with this key or with a key minted from it, within about a
-	// minute of model calls spending the limit. It is the same delete as
+	// minute of the `limit` being spent or of the first model call this key's
+	// `limit` refuses with 402, also
+	// while `usage` is below `limit`. One such refusal is enough, also one for a
+	// single request with a large output cap. Stopped sandboxes are not
+	// restarted when the limit resets or is raised. It is the same delete as
 	// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 	// `sandbox.terminated` webhook event is sent, and work in it is lost.
 	//
@@ -15202,7 +15642,7 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
 	MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
-	// Name A label for people. Absent from responses when not given.
+	// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
 	Name *string `json:"name,omitempty"`
 
 	// ParentKeyID The key that minted this one. Null for a key no other key minted, such as
@@ -15213,7 +15653,7 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
 	PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
-	// ProjectID The project the key belongs to. It can be any project of the account.
+	// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
 	ProjectID string `json:"project_id"`
 
 	// RequestsRemaining `max_requests` minus `requests_used`, never below 0. Null when the key has
@@ -15233,7 +15673,7 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// daily totals Meadow keeps.
 	RequestsUsed *int `json:"requests_used,omitempty"`
 
-	// RevokedAt When the key was revoked. Null while it is live.
+	// RevokedAt When the key was revoked, by a revoke or by the delete of its project. Null while it is live.
 	RevokedAt nullable.Nullable[time.Time] `json:"revoked_at,omitempty"`
 
 	// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
@@ -21115,7 +21555,7 @@ func (r ListUsageRequestsResponse) ContentType() string {
 // It needs no key and no session, and it is the only public write.
 // The Meadow website calls it from its server when someone fills in the access
 // form. It stores the request for Meadow's operators, who approve it with
-// `meadow access approve`. It grants nothing, sends no email, and writes no audit
+// `meadowd access approve`. It grants nothing, sends no email, and writes no audit
 // entry. An approval is audited.
 //
 // Every valid request gets the same answer, 202 `{"status":"received"}`, whether
@@ -21152,7 +21592,7 @@ func (c *ClientWithResponses) CreateAccessRequestWithBodyWithResponse(ctx contex
 // It needs no key and no session, and it is the only public write.
 // The Meadow website calls it from its server when someone fills in the access
 // form. It stores the request for Meadow's operators, who approve it with
-// `meadow access approve`. It grants nothing, sends no email, and writes no audit
+// `meadowd access approve`. It grants nothing, sends no email, and writes no audit
 // entry. An approval is audited.
 //
 // Every valid request gets the same answer, 202 `{"status":"received"}`, whether
@@ -21348,6 +21788,46 @@ func (c *ClientWithResponses) CreateBuildContextWithBodyWithResponse(ctx context
 		return nil, err
 	}
 	return ParseCreateBuildContextResponse(rsp)
+}
+
+// GetGenerationWithResponse Read one model call by id, in OpenRouter's generation shape
+//
+// Returns the record of one model call in the shape of OpenRouter's
+// `GET /api/v1/generation?id=`
+// (https://openrouter.ai/docs/api/api-reference/generations/get-request-%26-usage-metadata-for-a-generation.md):
+// the provider that answered, the model, why the answer ended, the tokens, the
+// latency and the cost. It is also served as `GET /api/v1/generation`.
+//
+// `id` is either Meadow's request id (the `x-request-id` header of the call, `req_...`)
+// or the `id` in the provider's answer (`chatcmpl-...`, `resp_...`, `msg_...`, or
+// Gemini's `responseId`). So a client that reads `completion.id` from the body and
+// passes it here works as it does on OpenRouter. An id that matches several calls
+// returns the newest. A call that no provider answered has no provider id: look it up
+// by its request id.
+//
+// Meadow stores no prompt and no answer, so this route returns neither. Fields
+// OpenRouter fills from data Meadow does not hold are `null`, or `""` for `origin`;
+// the schema says which. Every call through Meadow uses your own provider key, so
+// `is_byok` is always `true` and `usage` (what Meadow charged) is always 0. `total_cost`
+// and `upstream_inference_cost` are the provider's charge as Meadow measured or
+// estimated it (`cost_status` says which), and `null` when it is unknown. Meadow adds
+// the fields after `workspace_id`.
+//
+// The record is written when the call ends, so a lookup right after the answer can
+// return 404 for a moment. A key with the `admin` scope reads any call in the account,
+// any other key its own calls only.
+//
+// Scope: any. Calls of other keys need `admin`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/generation (the `GetGeneration` operationId).
+func (c *ClientWithResponses) GetGenerationWithResponse(ctx context.Context, params *GetGenerationParams, reqEditors ...RequestEditorFn) (*GetGenerationResponse, error) {
+	rsp, err := c.GetGeneration(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetGenerationResponse(rsp)
 }
 
 // ListImagesWithResponse List images
@@ -21904,6 +22384,14 @@ func (c *ClientWithResponses) CreateKeyWithResponse(ctx context.Context, params 
 // tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
 // under a key revoked before that date is still live: revoke it by its own id.
 //
+// Sandboxes the key made keep running. A sandbox belongs to its project, so it
+// runs until its timeout or a delete, and any other key of the project with the
+// `sandboxes` scope can still run commands in it or delete it. After revoking a
+// leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+// and delete the ones you do not expect. Switching a key off with `disabled` leaves
+// its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+// only when a limit is spent.
+//
 // Returns 409 when the revoke would leave the account with no admin key that is
 // neither revoked nor expired. That counts the admin keys below this one, which
 // would be revoked with it. Mint another admin key from a key that stays first.
@@ -21931,7 +22419,8 @@ func (c *ClientWithResponses) RevokeKeyWithResponse(ctx context.Context, keyID s
 //
 // Returns one key of the account, from any project, with its limits and its usage
 // in the current period. The secret is never returned. A revoked or expired key
-// is still returned.
+// is still returned, and so is a key of a deleted project: it is revoked and
+// its `project_id` names the deleted project.
 //
 // Scope: `admin`.
 //
@@ -22509,11 +22998,20 @@ func (c *ClientWithResponses) CreateProjectWithResponse(ctx context.Context, par
 
 // DeleteProjectWithResponse Delete a project
 //
-// Deletes the project and every API key in it. This cannot be undone.
+// Deletes the project and revokes every API key in it. This cannot be undone.
+// The project is gone for every route: reading, changing or deleting it again
+// returns 404, and no key can be minted into it. Its keys are kept as revoked
+// keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
+// `revoked_at` set and `project_id` naming the deleted project, and their
+// secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
+// keeps its first `revoked_at`. Each key that was not revoked gets an
+// `api_key.deleted` audit entry with `reason` `project.deleted`.
 //
 // The call returns 409, with a message that names the reason, while any of these
 // holds. A refused delete removes nothing.
 //
+//   - The project is the account's last one: `error.code` is `last_project`. An
+//     account keeps at least one project. Create another project first.
 //   - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
 //     Meadow is still removing at the vendor. A sandbox whose create failed without
 //     a clear answer from the vendor can block the delete until that sandbox's own
@@ -23481,6 +23979,11 @@ func (c *ClientWithResponses) UpdateSandboxWithResponse(ctx context.Context, san
 // **Stream.** The response is server-sent events. The same 60 second default
 // timeout applies.
 //
+// A foreground or streamed command keeps running when the client disconnects,
+// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+// killed, and sending the call again runs the command a second time. Run a
+// command you may need to stop with `background: true`.
+//
 // | Event | `data` | When |
 // | --- | --- | --- |
 // | `stdout` | A JSON string with a chunk of output | Zero or more times. |
@@ -23597,6 +24100,11 @@ func (c *ClientWithResponses) ExecInSandboxWithBodyWithResponse(ctx context.Cont
 //
 // **Stream.** The response is server-sent events. The same 60 second default
 // timeout applies.
+//
+// A foreground or streamed command keeps running when the client disconnects,
+// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+// killed, and sending the call again runs the command a second time. Run a
+// command you may need to stop with `background: true`.
 //
 // | Event | `data` | When |
 // | --- | --- | --- |
@@ -25043,6 +25551,161 @@ func ParseCreateBuildContextResponse(rsp *http.Response) (*CreateBuildContextRes
 		response.Headers503 = &headers
 	case true:
 		var headers CreateBuildContextResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetGenerationResponse parses an HTTP response from a GetGenerationWithResponse call
+func ParseGetGenerationResponse(rsp *http.Response) (*GetGenerationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetGenerationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GenerationResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadUsageQuery
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetGenerationResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers GetGenerationResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers GetGenerationResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 404:
+		var headers GetGenerationResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetGenerationResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers GetGenerationResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers GetGenerationResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
@@ -26953,18 +27616,30 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// binary float, so `0.1` is one tenth exactly. A value with more decimal
 			// places returns 400.
 			//
-			// It counts model spend only, at list price, of this key and of every key
-			// minted from it. Sandbox dollars never count toward it. Once it is spent, new
+			// It counts the spend of this key and of every key minted from it, at list
+			// price: model calls and sandboxes. A sandbox create holds the most the
+			// sandbox can cost, its list rate for `timeout_seconds` plus the create
+			// allowance, and is refused with 402 `key_spend_limit_exceeded` before any
+			// provider is called when that does not fit. When the sandbox ends the hold is
+			// released and the key is charged what it cost: the provider's own figure, or
+			// the list rate times the seconds it ran until the provider reports one. Once
+			// it is spent, new
 			// model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
 			// cost (its estimated tokens at the model's highest price) and refuses the
 			// call with 402 `key_spend_limit_exceeded` when that does not fit. After the
 			// call it charges what the call cost. One call can end above the limit, and
-			// every later call is refused until the limit resets or is raised.
+			// every later call is refused until the limit resets or is raised. For
+			// sandboxes the limit counts as spent from the first model call it refuses
+			// with 402, also while `usage` is below `limit`: sandbox creates are then
+			// refused until the limit resets or is raised above what it was at that
+			// refusal.
 			//
 			// A key with this limit, or under a key with one, must send an output cap on
 			// every model request. It can only call models Meadow holds a price for at
 			// the provider that serves them: a route that includes any other provider
-			// returns 403 `key_spend_price_unknown`. See the Spend limits guide.
+			// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
+			// price for the size asked is left out of the route, and a create with no
+			// priced provider left returns the same 403. See the Spend limits guide.
 			//
 			// A minted key does not need a `limit` of its own. It spends from what the
 			// keys above it have left. When it has one, it cannot be higher than the
@@ -26975,11 +27650,15 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			Limit nullable.Nullable[float64] `json:"limit,omitempty"`
 
 			// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
-			// `limit` counts model spend only, so only model calls can spend it. Null
+			// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 			// or left out, the default, leaves them running: only new sandboxes and
 			// model calls are refused. `stop_sandboxes` also deletes every running
 			// sandbox made with this key or with a key minted from it, within about a
-			// minute of model calls spending the limit. It is the same delete as
+			// minute of the `limit` being spent or of the first model call this key's
+			// `limit` refuses with 402, also
+			// while `usage` is below `limit`. One such refusal is enough, also one for a
+			// single request with a large output cap. Stopped sandboxes are not
+			// restarted when the limit resets or is raised. It is the same delete as
 			// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 			// `sandbox.terminated` webhook event is sent, and work in it is lost.
 			//
@@ -27044,7 +27723,7 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
 			MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
-			// Name A label for people. Absent from responses when not given.
+			// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
 			Name *string `json:"name,omitempty"`
 
 			// ParentKeyID The key that minted this one. Null for a key no other key minted, such as
@@ -27055,7 +27734,7 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
 			PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
-			// ProjectID The project the key belongs to. It can be any project of the account.
+			// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
 			ProjectID string `json:"project_id"`
 
 			// RequestsRemaining `max_requests` minus `requests_used`, never below 0. Null when the key has
@@ -27075,7 +27754,7 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// daily totals Meadow keeps.
 			RequestsUsed *int `json:"requests_used,omitempty"`
 
-			// RevokedAt When the key was revoked. Null while it is live.
+			// RevokedAt When the key was revoked, by a revoke or by the delete of its project. Null while it is live.
 			RevokedAt nullable.Nullable[time.Time] `json:"revoked_at,omitempty"`
 
 			// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
@@ -27952,18 +28631,30 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// binary float, so `0.1` is one tenth exactly. A value with more decimal
 			// places returns 400.
 			//
-			// It counts model spend only, at list price, of this key and of every key
-			// minted from it. Sandbox dollars never count toward it. Once it is spent, new
+			// It counts the spend of this key and of every key minted from it, at list
+			// price: model calls and sandboxes. A sandbox create holds the most the
+			// sandbox can cost, its list rate for `timeout_seconds` plus the create
+			// allowance, and is refused with 402 `key_spend_limit_exceeded` before any
+			// provider is called when that does not fit. When the sandbox ends the hold is
+			// released and the key is charged what it cost: the provider's own figure, or
+			// the list rate times the seconds it ran until the provider reports one. Once
+			// it is spent, new
 			// model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
 			// cost (its estimated tokens at the model's highest price) and refuses the
 			// call with 402 `key_spend_limit_exceeded` when that does not fit. After the
 			// call it charges what the call cost. One call can end above the limit, and
-			// every later call is refused until the limit resets or is raised.
+			// every later call is refused until the limit resets or is raised. For
+			// sandboxes the limit counts as spent from the first model call it refuses
+			// with 402, also while `usage` is below `limit`: sandbox creates are then
+			// refused until the limit resets or is raised above what it was at that
+			// refusal.
 			//
 			// A key with this limit, or under a key with one, must send an output cap on
 			// every model request. It can only call models Meadow holds a price for at
 			// the provider that serves them: a route that includes any other provider
-			// returns 403 `key_spend_price_unknown`. See the Spend limits guide.
+			// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
+			// price for the size asked is left out of the route, and a create with no
+			// priced provider left returns the same 403. See the Spend limits guide.
 			//
 			// A minted key does not need a `limit` of its own. It spends from what the
 			// keys above it have left. When it has one, it cannot be higher than the
@@ -27974,11 +28665,15 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			Limit nullable.Nullable[float64] `json:"limit,omitempty"`
 
 			// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
-			// `limit` counts model spend only, so only model calls can spend it. Null
+			// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 			// or left out, the default, leaves them running: only new sandboxes and
 			// model calls are refused. `stop_sandboxes` also deletes every running
 			// sandbox made with this key or with a key minted from it, within about a
-			// minute of model calls spending the limit. It is the same delete as
+			// minute of the `limit` being spent or of the first model call this key's
+			// `limit` refuses with 402, also
+			// while `usage` is below `limit`. One such refusal is enough, also one for a
+			// single request with a large output cap. Stopped sandboxes are not
+			// restarted when the limit resets or is raised. It is the same delete as
 			// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
 			// `sandbox.terminated` webhook event is sent, and work in it is lost.
 			//
@@ -28043,7 +28738,7 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
 			MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
-			// Name A label for people. Absent from responses when not given.
+			// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
 			Name *string `json:"name,omitempty"`
 
 			// ParentKeyID The key that minted this one. Null for a key no other key minted, such as
@@ -28054,7 +28749,7 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
 			PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
-			// ProjectID The project the key belongs to. It can be any project of the account.
+			// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
 			ProjectID string `json:"project_id"`
 
 			// RequestsRemaining `max_requests` minus `requests_used`, never below 0. Null when the key has
@@ -28074,7 +28769,7 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// daily totals Meadow keeps.
 			RequestsUsed *int `json:"requests_used,omitempty"`
 
-			// RevokedAt When the key was revoked. Null while it is live.
+			// RevokedAt When the key was revoked, by a revoke or by the delete of its project. Null while it is live.
 			RevokedAt nullable.Nullable[time.Time] `json:"revoked_at,omitempty"`
 
 			// Scopes What the key may do. `models` covers model calls. `sandboxes` covers

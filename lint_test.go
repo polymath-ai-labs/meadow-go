@@ -139,7 +139,7 @@ var redactTypes = map[string]bool{
 	"BuildContext": true, "Key": true, "ProviderKey": true, "UsageReport": true, "UsageRequest": true,
 	"Budget": true, "AuditLog": true, "ExecRequest_Command": true, "SandboxRoute": true, "PricingTable": true,
 	"Retention": true, "ProjectMember": true, "Member": true, "Invite": true, "InviteLink": true, "Me": true,
-	"Membership": true, "UserPreferences": true, "AccessRequestReceived": true,
+	"Membership": true, "UserPreferences": true, "AccessRequestReceived": true, "Generation": true,
 }
 
 // unformattedResults are the named types an exported function may return

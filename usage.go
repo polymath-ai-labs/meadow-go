@@ -28,6 +28,25 @@ func (s *UsageService) ListRequests(ctx context.Context, params *ListUsageReques
 		func(p *ListUsageRequestsParams, cursor *string) { p.Cursor = cursor })
 }
 
+// GetGeneration reads one model call by id, in OpenRouter's generation
+// shape (getGeneration): the provider that answered, the model, the tokens,
+// the latency and the cost. id is Meadow's request id (the
+// x-request-id header of the call, req_...) or the id in the provider's
+// answer, such as a chat completion's id. The record is written when the
+// call ends, so a lookup right after the answer can return a 404 with code
+// generation_not_found for a moment. An API key reads its own calls; one
+// with the admin scope reads any call in the account.
+func (s *UsageService) GetGeneration(ctx context.Context, id string, opts ...RequestOption) (*Generation, error) {
+	params := &apigen.GetGenerationParams{ID: id}
+	resp, err := callJSON[apigen.GenerationResponse](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewGetGenerationRequest(server, params)
+	}})
+	if err != nil {
+		return nil, err
+	}
+	return &resp.Data, nil
+}
+
 // GetPricing returns the list prices Meadow holds, for models per million
 // tokens and for sandboxes per hour, as decimal strings in US dollars
 // (getPricing). They are list prices, not a bill. Needs no key; the client

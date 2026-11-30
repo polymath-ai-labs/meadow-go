@@ -43,6 +43,11 @@ func formatClient(t *testing.T, failing bool) *Client {
 		case "application/octet-stream":
 			_, _ = io.WriteString(w, "file content")
 		default:
+			if r.URL.Path == "/v1/generation" { // data is one object, not a list
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = fmt.Fprintf(w, `{"data":{"id":%q,"key_id":%q}}`, fmtID, fmtID)
+				return
+			}
 			more := r.URL.Query().Get("cursor") == ""
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = fmt.Fprintf(w, `{"id":%q,"status":"running","data":[{"id":"obj_0001"}],"has_more":%t,"next_cursor":"cur_0000"}`, fmtID, more)
@@ -283,6 +288,9 @@ func publicCalls() []publicCall {
 		}},
 		{covers: []string{"UsageService.GetRetention"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Usage.GetRetention(ctx))
+		}},
+		{covers: []string{"UsageService.GetGeneration"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Usage.GetGeneration(ctx, fmtID))
 		}},
 		{covers: []string{"ProjectsService.ListMembers"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Projects.ListMembers(ctx, fmtID))

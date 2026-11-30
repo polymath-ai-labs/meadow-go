@@ -329,6 +329,18 @@ func (p PricingTable) String() string { return fmt.Sprint(p) }
 // GoString prints the price table.
 func (p PricingTable) GoString() string { return fmt.Sprint(p) }
 
+// Format prints the model call.
+func (g Generation) Format(f fmt.State, _ rune) {
+	type plain Generation
+	FormatRedacted(f, "meadow.Generation", plain(g))
+}
+
+// String prints the model call.
+func (g Generation) String() string { return fmt.Sprint(g) }
+
+// GoString prints the model call.
+func (g Generation) GoString() string { return fmt.Sprint(g) }
+
 // Format prints the retention settings.
 func (r Retention) Format(f fmt.State, _ rune) {
 	type plain Retention

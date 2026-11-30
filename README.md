@@ -126,7 +126,7 @@ The client has one field per group of operations:
 | `Projects` | `Create`, `Get`, `List`, `Update`, `Delete`, `ListMembers`, `AddMember`, `RemoveMember` |
 | `Keys` | `Create`, `Get`, `GetCurrent`, `List`, `Update`, `Rotate`, `Revoke` |
 | `ProviderKeys` | `List`, `Set`, `Delete`, `Verify` |
-| `Usage` | `Get`, `ListRequests`, `GetPricing`, `GetRetention` |
+| `Usage` | `Get`, `ListRequests`, `GetGeneration`, `GetPricing`, `GetRetention` |
 | `Budgets` | `Get`, `Set`, `Delete` for the account, `GetProject`, `SetProject`, `DeleteProject` for a project |
 | `AuditLogs` | `List` |
 | `Members` | `List`, `Update`, `Remove` (session token only) |
@@ -245,6 +245,31 @@ anthropicClient := anthropic.NewClient(
 ```
 
 [Use your existing tools](https://docs.usemeadow.ai/call-models/use-your-existing-tools) in the Meadow docs lists the model ids and the other tools.
+
+`Usage.GetGeneration` reads one model call afterwards, in OpenRouter's generation shape: the provider that answered, the tokens, the latency and the cost. Pass Meadow's request id (the `x-request-id` header of the call) or the `id` in the provider's answer. The record is written when the call ends, so a lookup right after the answer can return a 404 with `Code` `generation_not_found` for a moment.
+
+```go
+gen, err := client.Usage.GetGeneration(ctx, completion.ID)
+if err != nil {
+	return err
+}
+fmt.Println(*gen.ProviderName, *gen.TotalCost)
+```
+
+A project's `Routing.Models` (`meadow.ProjectModelRouting`), and each `meadow.ModelRouting` in its `PerModel`, set the providers its model calls may use. `Sort` orders them by list price, cheapest first. `MaxPrice` skips a provider whose list price per million tokens is above a cap. A cap is a `json.Number`, so a decimal such as `"0.25"` keeps its exact value.
+
+```go
+var byPrice meadow.ModelRoutingSort
+_ = byPrice.FromModelRoutingSortBy(meadow.ModelRoutingSortByPrice) // or FromModelRoutingSortOptions
+_, err := client.Projects.Update(ctx, projectID, meadow.ProjectUpdate{
+	Routing: &meadow.ProjectRouting{Models: &meadow.ProjectModelRouting{
+		Sort:     &byPrice,
+		MaxPrice: &meadow.ModelRoutingMaxPrice{Prompt: meadow.Ptr(json.Number("1")), Completion: meadow.Ptr(json.Number("4"))},
+	}},
+})
+```
+
+When no provider is under the cap, a model call returns 404 `no_provider_under_max_price`.
 
 ## Configuration
 
