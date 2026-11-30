@@ -121,7 +121,7 @@ The client has one field per group of operations:
 
 | Field | Methods |
 | --- | --- |
-| `Sandboxes` | `Create`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `WaitRunning` |
+| `Sandboxes` | `Create`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `DownloadFileBytes`, `WaitRunning` |
 | `Images` | `Create`, `Get`, `List`, `Delete`, `CreateBuildContext` |
 | `Projects` | `Create`, `Get`, `List`, `Update`, `Delete`, `ListMembers`, `AddMember`, `RemoveMember` |
 | `Keys` | `Create`, `Get`, `GetCurrent`, `List`, `Update`, `Rotate`, `Revoke` |
@@ -186,6 +186,25 @@ return stream.Err()
 ```
 
 `ExecBackground` starts a command and returns at once. Read its output with `client.Sandboxes.GetExec`, send input with `WriteStdin` and stop it with `KillExec`.
+
+### Files
+
+`UploadFile` writes bytes to a file in the sandbox. `DownloadFile` returns the file as an `io.ReadCloser` that streams it, so a large file never sits in memory; close it when done. `DownloadFileBytes` reads the whole file into a `[]byte`, as `download_file` and `downloadFile` do in Python and Node. Both stop at the client's download limit (2 GiB by default, `meadow.WithMaxDownloadBytes`).
+
+`meadow.WithArchive("tar")` moves a directory as an uncompressed tar, with entries relative to the path and no top-level folder. On `UploadFile` the sandbox unpacks the tar into the directory, creating it. On `DownloadFile` and `DownloadFileBytes` it returns the directory as a tar. A directory read without it returns a 400.
+
+```go
+// Copy ./project (a tar you built with archive/tar) into the sandbox, run, and fetch the results.
+if err := sandbox.UploadFile(ctx, "/work", projectTar, meadow.WithArchive("tar")); err != nil {
+	return err
+}
+results, err := sandbox.DownloadFile(ctx, "/work/out", meadow.WithArchive("tar"))
+if err != nil {
+	return err
+}
+defer results.Close()
+tr := tar.NewReader(results)
+```
 
 ### Lists
 
@@ -286,7 +305,7 @@ When no provider is under the cap, a model call returns 404 `no_provider_under_m
 | `WithMaxRetries(n)` | 2 | Retries after the first try. 0 turns them off. Below 0, `NewClient` returns an error. |
 | `WithTimeout(d)` | 60 seconds | The deadline of a call. See [Timeouts](#timeouts). |
 | `WithMaxResponseBytes(n)` | 32 MiB | The largest JSON response read. |
-| `WithMaxDownloadBytes(n)` | 2 GiB | The largest file `DownloadFile` reads. |
+| `WithMaxDownloadBytes(n)` | 2 GiB | The largest file `DownloadFile` and `DownloadFileBytes` read. |
 
 A custom base URL receives your key: set it only to a host you trust. The base URL must use `https`. `http` is accepted only for `localhost`, `127.0.0.0/8` and `::1`, or with `meadow.WithAllowInsecureHTTP()`. A base URL with user info, a query or a fragment is refused, and `MEADOW_BASE_URL` goes through the same check. A base URL with a path, such as `https://gateway.example/meadow`, keeps it: calls go to `https://gateway.example/meadow/v1/...`.
 
@@ -301,6 +320,7 @@ Every method takes `meadow.RequestOption` values after its own arguments:
 | `WithRequestTimeout(d)` | Replaces the call's deadline. 0 or less leaves only the context. |
 | `WithRequestMaxRetries(n)` | Replaces `WithMaxRetries` for the call. Below 0, the call returns an error before any request. |
 | `WithRequestID(&id)` | Stores the `x-request-id` of the call's last response, on a success or an error. |
+| `WithArchive(format)` | `UploadFile`, `DownloadFile` and `DownloadFileBytes` only: move a directory as an archive (`"tar"`). See [Files](#files). |
 
 ```go
 var requestID string
@@ -373,7 +393,7 @@ The context ends any call sooner.
 - Error fields are sanitized. `Type`, `Code`, `Param`, `Message` and `RequestID` hold only what the server sent as a string. First, every value the request sent becomes `[redacted]`: its header values (except `Accept`, `Content-Type` and `User-Agent`), its query values, and every string of a JSON request body of 8 characters or more, or of 4 or more under a credential field (`credentials`, `password`, `env`, `secret`, `private_key`, `webhook_secret`, `token`, `api_key`). An error event of an `ExecStream` is sanitized the same way with the values of its `ExecRequest`. Then your key and anything shaped like a credential become `[redacted]`. Control characters are escaped as `\uXXXX`, and the result is cut to 500 characters for `Message` and 128 for the others. Matching is on exact text: a secret the request did not send, such as a vendor key the server already holds, is hidden only when it has a known credential shape, and the bytes of an upload or a build context are not matched. `Error.Body` and `Error.Header` are raw and unsanitized: `fmt` and `encoding/json` leave them out.
 - Ids are checked before a request. An id in a URL must be 1 to 256 characters of letters, digits, `.`, `_`, `:` and `-`, and not `.` or `..`. A port must be 1 to 65535. Anything else returns an error wrapping `meadow.ErrInvalidParam` with no request sent. The error names the parameter, never its value, and a failed `WaitRunning` says "the sandbox" without its id.
 - Streams are bounded. A line over 1 MiB or an event over 4 MiB ends an `ExecStream` with a `*meadow.StreamError` and closes the connection. An error answer is read up to 1 MiB. An `exit` event must carry an `exit_code` that is an integer from 0 to 255: anything else ends the stream with a `*meadow.StreamError`, because the command's outcome is unknown. `Close`, or cancelling the context, ends the request.
-- Responses are bounded. A JSON response is read up to 32 MiB, counted after decompression (`meadow.WithMaxResponseBytes`). `DownloadFile` streams the file to you without holding it in memory, and stops at 2 GiB (`meadow.WithMaxDownloadBytes`). Past either limit the call returns an error wrapping `meadow.ErrResponseTooLarge` and closes the connection. `WithMaxResponseBytes` takes 1 byte to 1 GiB and `WithMaxDownloadBytes` 1 byte to 1 TiB (`meadow.MaxResponseBytesLimit`, `meadow.MaxDownloadBytesLimit`); a value outside makes `NewClient` return an error. A call with no response body (such as `Keys.Revoke`) still reads the body within the limit, and a read that fails or runs past the deadline is returned as an error. A read that fails during a download is a `*meadow.ConnectionError` or `*meadow.TimeoutError`. A `Close` of a download or a stream that fails returns the error that stopped it, when there was one, and otherwise a `*meadow.ConnectionError`.
+- Responses are bounded. A JSON response is read up to 32 MiB, counted after decompression (`meadow.WithMaxResponseBytes`). `DownloadFile` streams the file to you without holding it in memory, `DownloadFileBytes` reads it into memory, and both stop at 2 GiB (`meadow.WithMaxDownloadBytes`). Past either limit the call returns an error wrapping `meadow.ErrResponseTooLarge` and closes the connection. `WithMaxResponseBytes` takes 1 byte to 1 GiB and `WithMaxDownloadBytes` 1 byte to 1 TiB (`meadow.MaxResponseBytesLimit`, `meadow.MaxDownloadBytesLimit`); a value outside makes `NewClient` return an error. A call with no response body (such as `Keys.Revoke`) still reads the body within the limit, and a read that fails or runs past the deadline is returned as an error. A read that fails during a download is a `*meadow.ConnectionError` or `*meadow.TimeoutError`. A `Close` of a download or a stream that fails returns the error that stopped it, when there was one, and otherwise a `*meadow.ConnectionError`.
 - `Retry-After` must be a finite number of seconds that is not negative, or an HTTP date. A value above 60 seconds is returned as the error.
 
 ## Supported Go versions

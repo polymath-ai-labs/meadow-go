@@ -21,6 +21,7 @@ type requestConfig struct {
 	maxRetries     int
 	maxRetriesSet  bool
 	requestID      *string
+	archive        string
 	err            error
 }
 
@@ -94,6 +95,33 @@ func WithRequestMaxRetries(n int) RequestOption {
 // of the page fetched last.
 func WithRequestID(dst *string) RequestOption {
 	return func(c *requestConfig) { c.requestID = dst }
+}
+
+// WithArchive sends or receives a directory as an archive, for
+// [SandboxesService.UploadFile], [SandboxesService.DownloadFile],
+// [SandboxesService.DownloadFileBytes] and the same methods of [Sandbox].
+// The API takes "tar": an uncompressed tar whose entries are relative to the
+// path, with no top-level folder.
+//
+//	err := client.Sandboxes.UploadFile(ctx, id, "/work", tarBytes, meadow.WithArchive("tar"))
+//
+// Any other method returns an error before it sends anything.
+func WithArchive(format string) RequestOption {
+	return func(c *requestConfig) {
+		if format == "" {
+			c.err = errors.New("meadow: WithArchive needs a format, such as \"tar\"")
+			return
+		}
+		c.archive = format
+	}
+}
+
+// archive returns the format set with WithArchive, or nil.
+func archive(opts []RequestOption) *string {
+	if a := resolveOptions(opts).archive; a != "" {
+		return &a
+	}
+	return nil
 }
 
 // idempotencyKey picks the Idempotency-Key of a create: the params value,

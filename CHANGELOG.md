@@ -4,6 +4,13 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.2.0] - YYYY-MM-DD
+
+### Added
+
+- `meadow.WithArchive("tar")` for `UploadFile`, `DownloadFile` and `DownloadFileBytes`: upload a directory as a tar, which the sandbox unpacks, or download one as a tar, as `archive="tar"` does in the Python and Node SDKs. Any other method returns an error when it is set.
+- `DownloadFileBytes` on `Sandboxes` and on a `Sandbox` reads a file into memory, up to the client's download limit, as `download_file` and `downloadFile` do in Python and Node. `DownloadFile` still streams.
+
 ## [0.1.0] - 2026-11-30
 
 The first release. It is generated from the Meadow API spec at commit `37a4e22ec4a205ecbcf9cb8c561349a63d669217`.
