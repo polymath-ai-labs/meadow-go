@@ -24,7 +24,8 @@ Generated from the Meadow API spec at commit `cf878d5cc4f61e6dcbbc835722b8755e0f
 
 ### Deprecated
 
-- `ProjectIds` on `ProviderKeyWrite`, `NamedProviderKeyWrite`, `ProviderKeyUpdate` and `ProviderKey`. Use `ProjectID`. A key cannot move between projects: copy it with `ProviderKeys.Copy`.
+- `ProjectIds` on `ProviderKeyWrite`, `NamedProviderKeyWrite` and `ProviderKey`. Use `ProjectID`.
+- `ProjectIds` on `ProviderKeyUpdate`, with no replacement: leave it out. A key cannot move between projects: copy it with `ProviderKeys.Copy`.
 
 ## [0.2.0] - 2026-11-30
 
