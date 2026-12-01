@@ -1931,21 +1931,6 @@ func (e ListProjectMembers200JSONResponseBodyObject) Valid() bool {
 	}
 }
 
-// Defines values for CopyProviderKeys200JSONResponseBodyObject.
-const (
-	CopyProviderKeys200JSONResponseBodyObjectList CopyProviderKeys200JSONResponseBodyObject = "list"
-)
-
-// Valid indicates whether the value is a known member of the CopyProviderKeys200JSONResponseBodyObject enum.
-func (e CopyProviderKeys200JSONResponseBodyObject) Valid() bool {
-	switch e {
-	case CopyProviderKeys200JSONResponseBodyObjectList:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ListProviderKeys200JSONResponseBodyObject.
 const (
 	ListProviderKeys200JSONResponseBodyObjectList ListProviderKeys200JSONResponseBodyObject = "list"
@@ -2278,7 +2263,7 @@ type AuditLog struct {
 	// | `provider_key.models_changed` | A provider key's `allowed_models` was set or removed. `details.values` has the new list, or null. |
 	// | `provider_key.reordered` | The order of a provider's keys changed. `resource_id` is the provider for `PUT /v1/provider-keys/{provider}/order`, and `provider:name` for a `PATCH` of `position`. |
 	// | `provider_key.verified` | A stored provider credential was checked again and the provider accepted it. |
-	// | `provider_key.copied` | A provider key was copied into the project in `project_id`. |
+	// | `provider_key.copied` | A provider key was copied into the project in `project_id`. Written until 2026-12-01, when copying keys between projects was removed; older entries keep it. |
 	// | `provider_key.deleted` | A provider key was deleted. |
 	// | `provider_key.updated` | A `PATCH` of a provider key that changed nothing, or only its projects. Before 2026-12-01, every provider key change but a check and a delete, with a null `project_id`. |
 	// | `budget.updated` | A budget was set or replaced. |
@@ -4765,12 +4750,6 @@ type ProviderKey struct {
 	VerifiedAt *time.Time `json:"verified_at,omitempty"`
 }
 
-// ProviderKeyCopy defines model for ProviderKeyCopy.
-type ProviderKeyCopy struct {
-	// KeyIds The `id` of each provider key to copy, from `GET /v1/provider-keys`. Each must be a key of another project that you may see.
-	KeyIds []string `json:"key_ids"`
-}
-
 // ProviderKeyOrder defines model for ProviderKeyOrder.
 type ProviderKeyOrder struct {
 	// Order Every key name of the provider, once each, in the order to try them.
@@ -4787,7 +4766,7 @@ type ProviderKeyUpdate struct {
 	Name     *string `json:"name,omitempty"`
 	Position *int    `json:"position,omitempty"`
 
-	// ProjectIds Accepted only as the key's own project, for clients written before `project_id`. A key cannot move between projects: copy it with `POST /v1/projects/{project_id}/provider-keys/copy` instead. Null, an empty list, another project and more than one project return 400.
+	// ProjectIds Accepted only as the key's own project, for clients written before `project_id`. A key cannot move between projects: add a key in the other project instead. Null, an empty list, another project and more than one project return 400.
 	// Deprecated: A key cannot move between projects. Use ProviderKeysService.Copy to give another project the same credential.
 	ProjectIds nullable.Nullable[[]string] `json:"project_ids,omitempty"`
 }
@@ -6661,9 +6640,6 @@ type CreateProjectParams struct {
 // ListProjectMembers200JSONResponseBodyObject defines model for ListProjectMembers200JSONResponseBody.Object.
 type ListProjectMembers200JSONResponseBodyObject string
 
-// CopyProviderKeys200JSONResponseBodyObject defines model for CopyProviderKeys200JSONResponseBody.Object.
-type CopyProviderKeys200JSONResponseBodyObject string
-
 // ListProviderKeys200JSONResponseBodyObject defines model for ListProviderKeys200JSONResponseBody.Object.
 type ListProviderKeys200JSONResponseBodyObject string
 
@@ -6889,9 +6865,6 @@ type UpdateProjectJSONRequestBody = ProjectUpdate
 
 // PutProjectBudgetJSONRequestBody defines body for PutProjectBudget for application/json ContentType.
 type PutProjectBudgetJSONRequestBody = BudgetWrite
-
-// CopyProviderKeysJSONRequestBody defines body for CopyProviderKeys for application/json ContentType.
-type CopyProviderKeysJSONRequestBody = ProviderKeyCopy
 
 // PutProviderKeyJSONRequestBody defines body for PutProviderKey for application/json ContentType.
 type PutProviderKeyJSONRequestBody = ProviderKeyWrite

@@ -1158,9 +1158,6 @@ const (
 // call.
 type ProviderKey = apigen.ProviderKey
 
-// ProviderKeyCopy is a Meadow API schema.
-type ProviderKeyCopy = apigen.ProviderKeyCopy
-
 // ProviderKeyUpdate is a Meadow API schema.
 //
 // A change to a named key that needs no credential. A field left out is left as it is.

@@ -124,7 +124,6 @@ func TestEmptyRequestBodiesSendNothing(t *testing.T) {
 		"ProviderKeyWrite":      {ProviderKeyWrite{}, `{}`},
 		"NamedProviderKeyWrite": {NamedProviderKeyWrite{}, `{}`},
 		"ProviderKeyUpdate":     {ProviderKeyUpdate{}, `{}`},
-		"ProviderKeyCopy":       {ProviderKeyCopy{}, `{"key_ids":null}`},
 		"BudgetWrite":           {BudgetWrite{}, `{"limit_usd":0,"reset_interval":""}`},
 		"SandboxCreate":         {SandboxCreate{}, `{}`},
 		"SandboxUpdate":         {SandboxUpdate{}, `{"network":{}}`},

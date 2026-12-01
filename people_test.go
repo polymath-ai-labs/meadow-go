@@ -303,19 +303,6 @@ func newCalls() []newCall {
 				}
 			},
 		},
-		{
-			name: "ProviderKeys.Copy", method: "POST", path: "/v1/projects/" + tPrj + "/provider-keys/copy",
-			body:   `{"key_ids":["pk_0000c1","pk_0000c2"]}`,
-			status: 200, answer: `{"object":"list","has_more":false,"data":[{"provider":"openai","id":"pk_0000d1","name":"default","position":1,"project_id":"` + tPrj + `","created_at":"2026-01-01T00:00:00Z"},{"provider":"anthropic","id":"pk_0000d2","name":"key-2","position":2,"project_id":"` + tPrj + `","created_at":"2026-01-01T00:00:00Z"}]}`,
-			run: func(ctx context.Context, c *Client) (any, error) {
-				return c.ProviderKeys.Copy(ctx, tPrj, []string{"pk_0000c1", "pk_0000c2"})
-			},
-			check: func(t *testing.T, got any) {
-				if keys := got.([]ProviderKey); len(keys) != 2 || *keys[0].ProjectID != tPrj || *keys[1].Name != "key-2" {
-					t.Fatalf("keys %v", keys)
-				}
-			},
-		},
 	}
 }
 
@@ -402,7 +389,6 @@ func TestNewMethodsCheckIDsFirst(t *testing.T) {
 		"ProviderKeys.DeleteKey": func(c *Client) error { return c.ProviderKeys.DeleteKey(ctx, ProviderSlugAnthropic, bad) },
 		"ProviderKeys.VerifyKey": func(c *Client) error { _, err := c.ProviderKeys.VerifyKey(ctx, ProviderSlugAnthropic, bad); return err },
 		"ProviderKeys.Reorder":   func(c *Client) error { _, err := c.ProviderKeys.Reorder(ctx, ProviderSlug(bad), nil); return err },
-		"ProviderKeys.Copy":      func(c *Client) error { _, err := c.ProviderKeys.Copy(ctx, bad, []string{"pk_0000c1"}); return err },
 		"Invites.Resend":         func(c *Client) error { _, err := c.Invites.Resend(ctx, bad); return err },
 	}
 	for name, run := range calls {
