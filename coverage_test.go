@@ -63,6 +63,7 @@ var operationMethods = map[string]string{
 	"deleteNamedProviderKey": "ProviderKeys.DeleteKey",
 	"verifyNamedProviderKey": "ProviderKeys.VerifyKey",
 	"reorderProviderKeys":    "ProviderKeys.Reorder",
+	"copyProviderKeys":       "ProviderKeys.Copy",
 	"listAuditLogs":          "AuditLogs.List",
 	"getUsage":               "Usage.Get",
 	"listUsageRequests":      "Usage.ListRequests",
@@ -75,6 +76,7 @@ var operationMethods = map[string]string{
 	"createInvite":           "Invites.Create",
 	"revokeInvite":           "Invites.Revoke",
 	"acceptInvite":           "Invites.Accept",
+	"resendInvite":           "Invites.Resend",
 	"getMe":                  "Me.Get",
 	"getMyPreferences":       "Me.GetPreferences",
 	"putMyPreferences":       "Me.SetPreferences",
@@ -133,7 +135,7 @@ func TestEveryOperationHasAMethod(t *testing.T) {
 			t.Errorf("%s is in operationMethods but not in openapi.yaml", id)
 		}
 	}
-	if len(inSpec) != 67 {
+	if len(inSpec) != 69 {
 		t.Errorf("openapi.yaml has %d operations; update this count and operationMethods together", len(inSpec))
 	}
 }

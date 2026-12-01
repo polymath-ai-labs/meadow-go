@@ -113,3 +113,17 @@ actions:
                 description: Overrides for one model, keyed by model id. A field set here replaces the same project-wide field for that model.
                 additionalProperties:
                   $ref: '#/components/schemas/ModelRouting'
+  # project_ids is the older form of project_id. Say what to use instead,
+  # so the Deprecated line of each field is useful.
+  - target: $.components.schemas.ProviderKeyWrite.properties.project_ids
+    update:
+      x-deprecated-reason: Set ProjectID instead.
+  - target: $.components.schemas.NamedProviderKeyWrite.properties.project_ids
+    update:
+      x-deprecated-reason: Set ProjectID instead.
+  - target: $.components.schemas.ProviderKeyUpdate.properties.project_ids
+    update:
+      x-deprecated-reason: A key cannot move between projects. Use ProviderKeysService.Copy to give another project the same credential.
+  - target: $.components.schemas.ProviderKey.properties.project_ids
+    update:
+      x-deprecated-reason: Read ProjectID instead.
