@@ -4,6 +4,28 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+Generated from the Meadow API spec at commit `cf878d5cc4f61e6dcbbc835722b8755e0f63724d`.
+
+### Added
+
+- `ProviderKeys.Copy` copies provider keys of other projects into a project, as new keys of that project with the same credential (session token only).
+- `Invites.Resend` emails an open invite again and returns it with the new email status.
+- `Invite` has `EmailStatus` (`sent`, `pending`, `failed` or `not_sent`), `EmailSentAt` and `EmailError`: Meadow now emails an invite when it is made.
+- `ProviderKey.ProjectID`, and `ProjectID` on `ProviderKeyWrite` and `NamedProviderKeyWrite`. A provider key belongs to one project.
+- `FormatConversion` in project routing (`on` or `off`).
+
+### Changed
+
+- A provider key belongs to one project, and a project holds up to 10 keys of each provider, `daytona` and `modal` included. The named-key methods and the provider-level methods act on the keys of the project in context: the API key's own project, or for a session token the project in the `x-meadow-project` header, which a session token must send with `WithHeader` or `WithDefaultHeader`. The doc comments and the README say so.
+- `ProviderKeys.Delete` and `DeleteKey` return 409 `provider_key_in_use` for a `daytona` or `modal` key that still has sandboxes on it. Disable the key with `UpdateKey` instead.
+- The `Only` and `Order` fields of `SandboxRouting` are `[]meadow.SandboxProviderRef` (a string) instead of `[]meadow.SandboxRoutingOnly` and `[]meadow.SandboxRoutingOrder`, so they can name one key, such as `"daytona:ci"`. Those two types and their constants are removed. This breaks code that names them.
+
+### Deprecated
+
+- `ProjectIds` on `ProviderKeyWrite`, `NamedProviderKeyWrite`, `ProviderKeyUpdate` and `ProviderKey`. Use `ProjectID`. A key cannot move between projects: copy it with `ProviderKeys.Copy`.
+
 ## [0.2.0] - 2026-11-30
 
 Generated from the Meadow API spec at commit `f136951d787c7032b918db0ca98716c9fdd64c11`.

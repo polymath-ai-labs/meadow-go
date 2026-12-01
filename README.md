@@ -2,7 +2,7 @@
 
 The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: sandboxes, images, projects, keys, provider keys, usage, budgets, the audit log, and the people of an account. It has a method for every operation of the API outside the model routes.
 
-Preview, version 0.2.0. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
+Preview, version 0.3.0. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
 
 Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, OpenAI Responses and Anthropic Messages formats, so keep the official OpenAI and Anthropic Go SDKs for those and pass your Meadow key (see [Model calls](#model-calls)).
 
@@ -11,7 +11,7 @@ Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, Open
 Needs Go 1.26 or newer.
 
 ```bash
-go get github.com/polymath-ai-labs/meadow-go@v0.2.0
+go get github.com/polymath-ai-labs/meadow-go@v0.3.0
 ```
 
 ## Set your key
@@ -125,12 +125,12 @@ The client has one field per group of operations:
 | `Images` | `Create`, `Get`, `List`, `Delete`, `CreateBuildContext` |
 | `Projects` | `Create`, `Get`, `List`, `Update`, `Delete`, `ListMembers`, `AddMember`, `RemoveMember` |
 | `Keys` | `Create`, `Get`, `GetCurrent`, `List`, `Update`, `Rotate`, `Revoke` |
-| `ProviderKeys` | `List`, `Set`, `Delete`, `Verify` for a provider's first key, `SetKey`, `UpdateKey`, `DeleteKey`, `VerifyKey` for a named key, `Reorder` |
+| `ProviderKeys` | `List`, `Set`, `Delete`, `Verify` for a provider's first key, `SetKey`, `UpdateKey`, `DeleteKey`, `VerifyKey` for a named key, `Reorder`, `Copy` (session token only) |
 | `Usage` | `Get`, `ListRequests`, `GetGeneration`, `GetPricing`, `GetRetention` |
 | `Budgets` | `Get`, `Set`, `Delete` for the account, `GetProject`, `SetProject`, `DeleteProject` for a project |
 | `AuditLogs` | `List` |
 | `Members` | `List`, `Update`, `Remove` (session token only) |
-| `Invites` | `List`, `Create`, `Revoke`, `Accept` (session token only), `GetLink` (no key) |
+| `Invites` | `List`, `Create`, `Revoke`, `Resend`, `Accept` (session token only), `GetLink` (no key) |
 | `Me` | `Get`, `GetPreferences`, `SetPreferences` (session token only) |
 | `AccessRequests` | `Create` (no key) |
 
@@ -208,7 +208,7 @@ tr := tar.NewReader(results)
 
 ### Provider keys
 
-A model provider can hold up to 10 named keys, tried in order; `daytona` and `modal` hold one. `ProviderKeys.List` returns one entry per key, with its `Name` and `Position`. `Set`, `Delete` and `Verify` act on the provider's first key. The named methods act on one key:
+A provider key belongs to one project. A project holds up to 10 named keys of each provider, `daytona` and `modal` included, tried in order. `ProviderKeys.List` returns one entry per key, with its `Name`, `Position` and `ProjectID`. `Set`, `Delete` and `Verify` act on the provider's first key. The named methods act on one key:
 
 ```go
 batch, err := client.ProviderKeys.SetKey(ctx, meadow.ProviderSlugAnthropic, "batch", meadow.NamedProviderKeyWrite{
@@ -222,7 +222,13 @@ if err != nil {
 keys, err := client.ProviderKeys.Reorder(ctx, meadow.ProviderSlugAnthropic, []string{"batch", "default"})
 ```
 
-`UpdateKey` changes a key's name, position, models, projects or `Disabled` and keeps its credential. `VerifyKey` checks it with the vendor again, and `DeleteKey` removes it. In project routing, a `meadow.ProviderRef` names a provider (`"anthropic"`) or one of its keys (`"anthropic:batch"`).
+`UpdateKey` changes a key's name, position, models or `Disabled` and keeps its credential. `VerifyKey` checks it with the vendor again, and `DeleteKey` removes it. A `daytona` or `modal` key with sandboxes still on it is not deleted: the call returns 409 `provider_key_in_use`, so disable it with `UpdateKey` until they end. In project routing, a `meadow.ProviderRef` names a provider (`"anthropic"`) or one of its keys (`"anthropic:batch"`).
+
+These methods act on the keys of the project in context: the API key's own project, or for a session token the project in the `x-meadow-project` header. A session token must send that header on every provider key method but `List` and `Copy`, with `meadow.WithHeader("x-meadow-project", projectID)` on the call or `meadow.WithDefaultHeader` on the client. A key cannot move between projects. `Copy` gives a project its own copy of keys from other projects:
+
+```go
+copies, err := client.ProviderKeys.Copy(ctx, projectID, []string{keyID})
+```
 
 ### Lists
 
@@ -263,7 +269,7 @@ client, err := meadow.NewClient(meadow.WithSessionToken(sessionToken))
 me, err := client.Me.Get(ctx)
 ```
 
-- Session token only: `Members.List`, `Members.Update`, `Members.Remove`, `Invites.List`, `Invites.Create`, `Invites.Revoke`, `Invites.Accept`, `Me.Get`, `Me.GetPreferences` and `Me.SetPreferences`. An API key gets 403 `scope_missing`.
+- Session token only: `Members.List`, `Members.Update`, `Members.Remove`, `Invites.List`, `Invites.Create`, `Invites.Revoke`, `Invites.Resend`, `Invites.Accept`, `ProviderKeys.Copy`, `Me.Get`, `Me.GetPreferences` and `Me.SetPreferences`. An API key gets 403 `scope_missing`.
 - No key at all: `Usage.GetPricing`, `Invites.GetLink` and `AccessRequests.Create`. The client still needs a credential to start, and it sends none on these calls.
 - Every other method takes an API key or a session token. The project member methods, `ProviderKeys.Verify` and the named-key methods (`SetKey`, `UpdateKey`, `DeleteKey`, `VerifyKey`, `Reorder`) need the `admin` scope, or a person who is an owner or admin.
 

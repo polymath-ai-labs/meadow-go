@@ -547,6 +547,23 @@ type Invite = apigen.Invite
 // InviteCreate is a Meadow API schema.
 type InviteCreate = apigen.InviteCreate
 
+// InviteEmailStatus is a Meadow API enum.
+//
+// The invite email. `sent`: the mail provider took the latest one. `pending`: it
+// is being sent, or tried again soon after a failure. `failed`: it was not sent,
+// and `email_error` says why. `not_sent`: Meadow sent no email, because this
+// server sends none (`email_error` `not_configured`) or the Meadow team made the
+// invite (`email_error` null). Invites made before 2026-12-01 are `not_sent`.
+type InviteEmailStatus = apigen.InviteEmailStatus
+
+// The values of InviteEmailStatus.
+const (
+	InviteEmailStatusFailed  InviteEmailStatus = apigen.InviteEmailStatusFailed
+	InviteEmailStatusNotSent InviteEmailStatus = apigen.InviteEmailStatusNotSent
+	InviteEmailStatusPending InviteEmailStatus = apigen.InviteEmailStatusPending
+	InviteEmailStatusSent    InviteEmailStatus = apigen.InviteEmailStatusSent
+)
+
 // InviteLink is a Meadow API schema.
 type InviteLink = apigen.InviteLink
 
@@ -1046,6 +1063,23 @@ type Project = apigen.Project
 // The body of `createProject`. `name` is required here. On `updateProject` every field is optional.
 type ProjectCreate = apigen.ProjectCreate
 
+// ProjectCreateRoutingFormatConversion is a Meadow API enum.
+//
+// Format conversion for the project's model calls. Left out, which is the
+// default, a provider that does not speak a call's format may serve it
+// through a conversion, except `bedrock`, `vertex` and `azure`. `off` keeps
+// every call in its own format. `on` also converts for `bedrock`, `vertex`
+// and `azure`, whose converted calls have not been checked live. The
+// `x-meadow-format-conversion` header overrides it per call, unless routing
+// is locked. A GET leaves it out when it is not set.
+type ProjectCreateRoutingFormatConversion = apigen.ProjectCreateRoutingFormatConversion
+
+// The values of ProjectCreateRoutingFormatConversion.
+const (
+	ProjectCreateRoutingFormatConversionOff ProjectCreateRoutingFormatConversion = apigen.ProjectCreateRoutingFormatConversionOff
+	ProjectCreateRoutingFormatConversionOn  ProjectCreateRoutingFormatConversion = apigen.ProjectCreateRoutingFormatConversionOn
+)
+
 // ProjectMember is a Meadow API schema.
 type ProjectMember = apigen.ProjectMember
 
@@ -1059,18 +1093,73 @@ type ProjectModelRouting = apigen.ProjectModelRouting
 // Defaults for every request made with this project's keys. On update it is replaced as a whole.
 type ProjectRouting = apigen.ProjectRouting
 
+// ProjectRoutingFormatConversion is a Meadow API enum.
+//
+// Format conversion for the project's model calls. Left out, which is the
+// default, a provider that does not speak a call's format may serve it
+// through a conversion, except `bedrock`, `vertex` and `azure`. `off` keeps
+// every call in its own format. `on` also converts for `bedrock`, `vertex`
+// and `azure`, whose converted calls have not been checked live. The
+// `x-meadow-format-conversion` header overrides it per call, unless routing
+// is locked. A GET leaves it out when it is not set.
+type ProjectRoutingFormatConversion = apigen.ProjectRoutingFormatConversion
+
+// The values of ProjectRoutingFormatConversion.
+const (
+	ProjectRoutingFormatConversionOff ProjectRoutingFormatConversion = apigen.ProjectRoutingFormatConversionOff
+	ProjectRoutingFormatConversionOn  ProjectRoutingFormatConversion = apigen.ProjectRoutingFormatConversionOn
+)
+
 // ProjectUpdate is a Meadow API schema.
 type ProjectUpdate = apigen.ProjectUpdate
+
+// ProjectUpdateRoutingFormatConversion is a Meadow API enum.
+//
+// Format conversion for the project's model calls. Left out, which is the
+// default, a provider that does not speak a call's format may serve it
+// through a conversion, except `bedrock`, `vertex` and `azure`. `off` keeps
+// every call in its own format. `on` also converts for `bedrock`, `vertex`
+// and `azure`, whose converted calls have not been checked live. The
+// `x-meadow-format-conversion` header overrides it per call, unless routing
+// is locked. A GET leaves it out when it is not set.
+type ProjectUpdateRoutingFormatConversion = apigen.ProjectUpdateRoutingFormatConversion
+
+// The values of ProjectUpdateRoutingFormatConversion.
+const (
+	ProjectUpdateRoutingFormatConversionOff ProjectUpdateRoutingFormatConversion = apigen.ProjectUpdateRoutingFormatConversionOff
+	ProjectUpdateRoutingFormatConversionOn  ProjectUpdateRoutingFormatConversion = apigen.ProjectUpdateRoutingFormatConversionOn
+)
 
 // ProjectWrite is a Meadow API schema.
 type ProjectWrite = apigen.ProjectWrite
 
+// ProjectWriteRoutingFormatConversion is a Meadow API enum.
+//
+// Format conversion for the project's model calls. Left out, which is the
+// default, a provider that does not speak a call's format may serve it
+// through a conversion, except `bedrock`, `vertex` and `azure`. `off` keeps
+// every call in its own format. `on` also converts for `bedrock`, `vertex`
+// and `azure`, whose converted calls have not been checked live. The
+// `x-meadow-format-conversion` header overrides it per call, unless routing
+// is locked. A GET leaves it out when it is not set.
+type ProjectWriteRoutingFormatConversion = apigen.ProjectWriteRoutingFormatConversion
+
+// The values of ProjectWriteRoutingFormatConversion.
+const (
+	ProjectWriteRoutingFormatConversionOff ProjectWriteRoutingFormatConversion = apigen.ProjectWriteRoutingFormatConversionOff
+	ProjectWriteRoutingFormatConversionOn  ProjectWriteRoutingFormatConversion = apigen.ProjectWriteRoutingFormatConversionOn
+)
+
 // ProviderKey is a Meadow API schema.
 //
-// A stored vendor credential, without its secret. A model provider holds up to
-// 10 keys, each with a fixed `id` and a `name`. The keys of one provider are
-// tried in `position` order on a model call.
+// A stored vendor credential, without its secret. A key belongs to one project. A
+// project holds up to 10 keys of each provider, each with a fixed `id` and a
+// `name`. A project's keys of one provider are tried in `position` order on a model
+// call.
 type ProviderKey = apigen.ProviderKey
+
+// ProviderKeyCopy is a Meadow API schema.
+type ProviderKeyCopy = apigen.ProviderKeyCopy
 
 // ProviderKeyUpdate is a Meadow API schema.
 //
@@ -1137,8 +1226,9 @@ const (
 // Role is a Meadow API enum.
 //
 // A person's role in the account. `owner`: everything, and people. `admin`:
-// everything except people. `member`: keys without the `admin` scope that they
-// minted, stopping sandboxes, deleting images, and every read. `viewer` (shown as
+// everything except people. `member`: changing keys without the `admin` scope that
+// they minted, stopping sandboxes, deleting images, and every read, every key
+// included. `viewer` (shown as
 // Read-only): every read. The dashboard labels `viewer` "Read-only".
 type Role = apigen.Role
 
@@ -1280,6 +1370,32 @@ const (
 	SandboxProviderHealthStateOpen     SandboxProviderHealthState = apigen.SandboxProviderHealthStateOpen
 )
 
+// SandboxProviderRef is a Meadow API schema.
+//
+// A sandbox provider (`daytona`), or one stored key of it written
+// `provider:key` (`daytona:team-b`), where `key` is the key's name.
+//
+// A provider alone uses its first key by `position` that is checked, not
+// disabled and enabled for the project (`project_ids`), as a model call
+// does. `provider:key` uses that key and no other: when the key is disabled,
+// not checked or not enabled for the project, the create skips the provider
+// with an attempt whose `reason` is `no_provider_key` and whose `detail` says
+// why. A route names at most one key of a provider, or the request returns
+// 400. A create never moves from one key to another, because a sandbox and an
+// image live in the provider account of the key that made them.
+//
+// A sandbox from `image_id` uses the key that built the image on that
+// provider. When that key can no longer be used, or the route names another
+// key of the provider, the create skips the provider with a `detail` that
+// says so: rebuild the image with `rebuild: true`.
+//
+// In stored project routing Meadow keeps the key's id (`pk_...`), so renaming
+// a key does not change the route, and it shows the current name when you
+// read the project back.
+//
+// Examples: daytona, daytona:team-b
+type SandboxProviderRef = apigen.SandboxProviderRef
+
 // SandboxRoute is a Meadow API schema.
 //
 // Where a create with the given body would go now. Returned by `POST /v1/sandboxes/route`.
@@ -1353,24 +1469,6 @@ const (
 //
 // Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
 type SandboxRouting = apigen.SandboxRouting
-
-// SandboxRoutingOnly is a Meadow API enum.
-type SandboxRoutingOnly = apigen.SandboxRoutingOnly
-
-// The values of SandboxRoutingOnly.
-const (
-	SandboxRoutingOnlyDaytona SandboxRoutingOnly = apigen.SandboxRoutingOnlyDaytona
-	SandboxRoutingOnlyModal   SandboxRoutingOnly = apigen.SandboxRoutingOnlyModal
-)
-
-// SandboxRoutingOrder is a Meadow API enum.
-type SandboxRoutingOrder = apigen.SandboxRoutingOrder
-
-// The values of SandboxRoutingOrder.
-const (
-	SandboxRoutingOrderDaytona SandboxRoutingOrder = apigen.SandboxRoutingOrderDaytona
-	SandboxRoutingOrderModal   SandboxRoutingOrder = apigen.SandboxRoutingOrderModal
-)
 
 // SandboxRoutingSort is a Meadow API enum.
 //

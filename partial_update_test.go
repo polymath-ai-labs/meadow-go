@@ -89,6 +89,24 @@ func TestProviderKeyProjectListKeepsEmptyAndNull(t *testing.T) {
 	}
 }
 
+// TestProviderKeyWriteSendsProjectID checks that SetKey sends project_id, the
+// field that replaces project_ids, and that the answer carries it.
+func TestProviderKeyWriteSendsProjectID(t *testing.T) {
+	f, c := newFakeAPI(t, reply(200, `{"provider":"openai","project_id":"prj_0000a1","created_at":"2026-01-01T00:00:00Z"}`))
+	body := NamedProviderKeyWrite{Credentials: &map[string]any{"api_key": "k"}, ProjectID: Ptr("prj_0000a1")}
+	key, err := c.ProviderKeys.SetKey(context.Background(), "openai", "ci", body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"credentials":{"api_key":"k"},"project_id":"prj_0000a1"}`
+	if !reflect.DeepEqual(sentJSON(t, f.calls[0].Body), sentJSON(t, want)) {
+		t.Fatalf("sent %s, want %s", f.calls[0].Body, want)
+	}
+	if key.ProjectID == nil || *key.ProjectID != "prj_0000a1" {
+		t.Fatalf("key %v", key)
+	}
+}
+
 // TestEmptyRequestBodiesSendNothing marshals the zero value of every request
 // body type. Each sends only the fields the spec marks required, so an
 // optional field the caller did not set never reaches the server, as a value
@@ -98,22 +116,25 @@ func TestEmptyRequestBodiesSendNothing(t *testing.T) {
 		v    any
 		want string
 	}{
-		"KeyCreate":            {KeyCreate{}, `{"project_id":""}`},
-		"KeyUpdate":            {KeyUpdate{}, `{}`},
-		"KeyRotate":            {KeyRotate{}, `{}`},
-		"ProjectCreate":        {ProjectCreate{}, `{"name":""}`},
-		"ProjectUpdate":        {ProjectUpdate{}, `{}`},
-		"ProviderKeyWrite":     {ProviderKeyWrite{}, `{}`},
-		"BudgetWrite":          {BudgetWrite{}, `{"limit_usd":0,"reset_interval":""}`},
-		"SandboxCreate":        {SandboxCreate{}, `{}`},
-		"SandboxUpdate":        {SandboxUpdate{}, `{"network":{}}`},
-		"ImageCreate":          {ImageCreate{}, `{"dockerfile":""}`},
-		"InviteCreate":         {InviteCreate{}, `{"email":"","role":""}`},
-		"MemberUpdate":         {MemberUpdate{}, `{"role":""}`},
-		"UserPreferencesWrite": {UserPreferencesWrite{}, `{"home_layout":null}`},
-		"ExecRequest":          {ExecRequest{}, `{"command":null}`},
-		"AccessRequestCreate":  {AccessRequestCreate{}, `{"company":"","email":"","name":"","needs":"","use_case":""}`},
-		"writeExecStdin":       {apigen.WriteExecStdinJSONRequestBody{}, `{}`},
+		"KeyCreate":             {KeyCreate{}, `{"project_id":""}`},
+		"KeyUpdate":             {KeyUpdate{}, `{}`},
+		"KeyRotate":             {KeyRotate{}, `{}`},
+		"ProjectCreate":         {ProjectCreate{}, `{"name":""}`},
+		"ProjectUpdate":         {ProjectUpdate{}, `{}`},
+		"ProviderKeyWrite":      {ProviderKeyWrite{}, `{}`},
+		"NamedProviderKeyWrite": {NamedProviderKeyWrite{}, `{}`},
+		"ProviderKeyUpdate":     {ProviderKeyUpdate{}, `{}`},
+		"ProviderKeyCopy":       {ProviderKeyCopy{}, `{"key_ids":null}`},
+		"BudgetWrite":           {BudgetWrite{}, `{"limit_usd":0,"reset_interval":""}`},
+		"SandboxCreate":         {SandboxCreate{}, `{}`},
+		"SandboxUpdate":         {SandboxUpdate{}, `{"network":{}}`},
+		"ImageCreate":           {ImageCreate{}, `{"dockerfile":""}`},
+		"InviteCreate":          {InviteCreate{}, `{"email":"","role":""}`},
+		"MemberUpdate":          {MemberUpdate{}, `{"role":""}`},
+		"UserPreferencesWrite":  {UserPreferencesWrite{}, `{"home_layout":null}`},
+		"ExecRequest":           {ExecRequest{}, `{"command":null}`},
+		"AccessRequestCreate":   {AccessRequestCreate{}, `{"company":"","email":"","name":"","needs":"","use_case":""}`},
+		"writeExecStdin":        {apigen.WriteExecStdinJSONRequestBody{}, `{}`},
 	}
 	for name, tc := range bodies {
 		raw, err := json.Marshal(tc.v)

@@ -560,6 +560,30 @@ func (e ImageCreateBuildOn) Valid() bool {
 	}
 }
 
+// Defines values for InviteEmailStatus.
+const (
+	InviteEmailStatusFailed  InviteEmailStatus = "failed"
+	InviteEmailStatusNotSent InviteEmailStatus = "not_sent"
+	InviteEmailStatusPending InviteEmailStatus = "pending"
+	InviteEmailStatusSent    InviteEmailStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the InviteEmailStatus enum.
+func (e InviteEmailStatus) Valid() bool {
+	switch e {
+	case InviteEmailStatusFailed:
+		return true
+	case InviteEmailStatusNotSent:
+		return true
+	case InviteEmailStatusPending:
+		return true
+	case InviteEmailStatusSent:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InviteLinkObject.
 const (
 	InviteLinkObjectInviteLink InviteLinkObject = "invite_link"
@@ -1016,6 +1040,78 @@ func (e PricingTableCurrency) Valid() bool {
 	}
 }
 
+// Defines values for ProjectRoutingFormatConversion.
+const (
+	ProjectRoutingFormatConversionOff ProjectRoutingFormatConversion = "off"
+	ProjectRoutingFormatConversionOn  ProjectRoutingFormatConversion = "on"
+)
+
+// Valid indicates whether the value is a known member of the ProjectRoutingFormatConversion enum.
+func (e ProjectRoutingFormatConversion) Valid() bool {
+	switch e {
+	case ProjectRoutingFormatConversionOff:
+		return true
+	case ProjectRoutingFormatConversionOn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectCreateRoutingFormatConversion.
+const (
+	ProjectCreateRoutingFormatConversionOff ProjectCreateRoutingFormatConversion = "off"
+	ProjectCreateRoutingFormatConversionOn  ProjectCreateRoutingFormatConversion = "on"
+)
+
+// Valid indicates whether the value is a known member of the ProjectCreateRoutingFormatConversion enum.
+func (e ProjectCreateRoutingFormatConversion) Valid() bool {
+	switch e {
+	case ProjectCreateRoutingFormatConversionOff:
+		return true
+	case ProjectCreateRoutingFormatConversionOn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectUpdateRoutingFormatConversion.
+const (
+	ProjectUpdateRoutingFormatConversionOff ProjectUpdateRoutingFormatConversion = "off"
+	ProjectUpdateRoutingFormatConversionOn  ProjectUpdateRoutingFormatConversion = "on"
+)
+
+// Valid indicates whether the value is a known member of the ProjectUpdateRoutingFormatConversion enum.
+func (e ProjectUpdateRoutingFormatConversion) Valid() bool {
+	switch e {
+	case ProjectUpdateRoutingFormatConversionOff:
+		return true
+	case ProjectUpdateRoutingFormatConversionOn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectWriteRoutingFormatConversion.
+const (
+	ProjectWriteRoutingFormatConversionOff ProjectWriteRoutingFormatConversion = "off"
+	ProjectWriteRoutingFormatConversionOn  ProjectWriteRoutingFormatConversion = "on"
+)
+
+// Valid indicates whether the value is a known member of the ProjectWriteRoutingFormatConversion enum.
+func (e ProjectWriteRoutingFormatConversion) Valid() bool {
+	switch e {
+	case ProjectWriteRoutingFormatConversionOff:
+		return true
+	case ProjectWriteRoutingFormatConversionOn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProviderSlug.
 const (
 	ProviderSlugAnthropic  ProviderSlug = "anthropic"
@@ -1310,42 +1406,6 @@ func (e SandboxRouteExclusionProvider) Valid() bool {
 	case SandboxRouteExclusionProviderDaytona:
 		return true
 	case SandboxRouteExclusionProviderModal:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SandboxRoutingOnly.
-const (
-	SandboxRoutingOnlyDaytona SandboxRoutingOnly = "daytona"
-	SandboxRoutingOnlyModal   SandboxRoutingOnly = "modal"
-)
-
-// Valid indicates whether the value is a known member of the SandboxRoutingOnly enum.
-func (e SandboxRoutingOnly) Valid() bool {
-	switch e {
-	case SandboxRoutingOnlyDaytona:
-		return true
-	case SandboxRoutingOnlyModal:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SandboxRoutingOrder.
-const (
-	SandboxRoutingOrderDaytona SandboxRoutingOrder = "daytona"
-	SandboxRoutingOrderModal   SandboxRoutingOrder = "modal"
-)
-
-// Valid indicates whether the value is a known member of the SandboxRoutingOrder enum.
-func (e SandboxRoutingOrder) Valid() bool {
-	switch e {
-	case SandboxRoutingOrderDaytona:
-		return true
-	case SandboxRoutingOrderModal:
 		return true
 	default:
 		return false
@@ -1871,6 +1931,21 @@ func (e ListProjectMembers200JSONResponseBodyObject) Valid() bool {
 	}
 }
 
+// Defines values for CopyProviderKeys200JSONResponseBodyObject.
+const (
+	CopyProviderKeys200JSONResponseBodyObjectList CopyProviderKeys200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the CopyProviderKeys200JSONResponseBodyObject enum.
+func (e CopyProviderKeys200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case CopyProviderKeys200JSONResponseBodyObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListProviderKeys200JSONResponseBodyObject.
 const (
 	ListProviderKeys200JSONResponseBodyObjectList ListProviderKeys200JSONResponseBodyObject = "list"
@@ -2066,9 +2141,11 @@ type Attempt struct {
 	// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
 	Provider ProviderSlug `json:"provider"`
 
-	// ProviderKey The name of the stored key this try used. Present on a model call when the
-	// provider has more than one usable key, because each key is tried in turn
-	// (`GET /v1/provider-keys`).
+	// ProviderKey The name of the stored key this try used, at the time of the try. Present on
+	// a model call when the provider has more than one usable key, because each
+	// key is tried in turn (`GET /v1/provider-keys`). Present on every sandbox
+	// create try that reached the provider with a key, because the sandbox stays
+	// on that key for its whole life.
 	//
 	//
 	// Examples: batch
@@ -2187,20 +2264,28 @@ type AuditLog struct {
 	// | --- | --- |
 	// | `api_key.created` | A key was minted. |
 	// | `api_key.updated` | A key's name, limits, `limit_action` or `disabled` changed. |
-	// | `api_key.deleted` | A key was revoked, with every key minted from it. When a person's removal, lower role or lost project access revoked it, or its project was deleted, `details` holds `reason` (`member.removed`, `member.updated`, `access.revoked`, `project_member.removed`, `project.updated` or `project.deleted`) and the `user_id` of the person who minted it. |
+	// | `api_key.deleted` | A key was revoked, with every key minted from it. When a person's removal, lower role or lost project access revoked it, or its project or the project of a key above it was deleted, `details` holds `reason` (`member.removed`, `member.updated`, `access.revoked`, `project_member.removed`, `project.updated` or `project.deleted`) and the `user_id` of the person who minted it. `reason` `key.parent_revoked` marks a key that an earlier project delete had left live under a revoked key, revoked by Meadow on 2026-12-01. |
 	// | `api_key.rotated` | A key's secret was replaced. `details` holds `grace_period_seconds` when the request sent it. Never a secret. |
 	// | `project.created` | A project was created. |
 	// | `project.updated` | A project's name, routing, webhook address or `restricted` changed, or its webhook secret was rotated. |
 	// | `project_member.added` | A person was added to a project. `resource_id` is their user id. |
 	// | `project_member.removed` | A person was removed from a project. `resource_id` is their user id. |
 	// | `project.deleted` | A project was deleted. |
-	// | `provider_key.updated` | A vendor credential was stored or replaced. |
-	// | `provider_key.deleted` | A vendor credential was deleted. |
-	// | `provider_key.verified` | A stored vendor credential was checked again and the vendor accepted it. |
+	// | `provider_key.created` | A provider key was stored. `resource_id` is `provider:name` and `project_id` its project, as for every `provider_key` type. |
+	// | `provider_key.replaced` | A provider key's credential was replaced. |
+	// | `provider_key.renamed` | A provider key was renamed. `resource_id` has the new name. |
+	// | `provider_key.enabled`, `provider_key.disabled` | A provider key was turned on or off. |
+	// | `provider_key.models_changed` | A provider key's `allowed_models` was set or removed. `details.values` has the new list, or null. |
+	// | `provider_key.reordered` | The order of a provider's keys changed. `resource_id` is the provider for `PUT /v1/provider-keys/{provider}/order`, and `provider:name` for a `PATCH` of `position`. |
+	// | `provider_key.verified` | A stored provider credential was checked again and the provider accepted it. |
+	// | `provider_key.copied` | A provider key was copied into the project in `project_id`. |
+	// | `provider_key.deleted` | A provider key was deleted. |
+	// | `provider_key.updated` | A `PATCH` of a provider key that changed nothing, or only its projects. Before 2026-12-01, every provider key change but a check and a delete, with a null `project_id`. |
 	// | `budget.updated` | A budget was set or replaced. |
 	// | `budget.deleted` | A budget was removed. |
 	// | `invite.created` | An owner invited an address. `details` holds `role`. |
 	// | `invite.revoked` | An owner revoked an open invite. |
+	// | `invite.resent` | An owner asked Meadow to email an open invite again. |
 	// | `member.updated` | A person's role changed. `details` holds the new `role` and the `previous_role`. |
 	// | `member.removed` | A person was removed, or left. |
 	// | `access.approved` | Meadow's operators approved beta access for the account's first owner: the account was created, or its expired owner invite was renewed. `actor.type` is `system`. `details` holds `email`, `invite_id`, `invite_expires_at` and `renewed`. |
@@ -3108,6 +3193,24 @@ type Invite struct {
 	// Email The invited address, lowercased.
 	Email string `json:"email"`
 
+	// EmailError Why the email was not sent: `not_configured` (this server sends no email),
+	// `account_limit` (the account sent 100 invite emails in 24 hours) or
+	// `send_failed` (the mail provider refused it, it failed 5 times, the address
+	// had all the invite emails it may get today, or it is on a test domain such as
+	// `example.com`). Null otherwise. More values may
+	// come: treat an unknown one as `send_failed`.
+	EmailError *string `json:"email_error"`
+
+	// EmailSentAt When the mail provider last took an email for this invite. Null when never.
+	EmailSentAt *time.Time `json:"email_sent_at"`
+
+	// EmailStatus The invite email. `sent`: the mail provider took the latest one. `pending`: it
+	// is being sent, or tried again soon after a failure. `failed`: it was not sent,
+	// and `email_error` says why. `not_sent`: Meadow sent no email, because this
+	// server sends none (`email_error` `not_configured`) or the Meadow team made the
+	// invite (`email_error` null). Invites made before 2026-12-01 are `not_sent`.
+	EmailStatus InviteEmailStatus `json:"email_status"`
+
 	// ExpiresAt 7 days after `created_at`.
 	ExpiresAt time.Time `json:"expires_at"`
 
@@ -3118,19 +3221,28 @@ type Invite struct {
 	InvitedBy *string `json:"invited_by"`
 
 	// Role A person's role in the account. `owner`: everything, and people. `admin`:
-	// everything except people. `member`: keys without the `admin` scope that they
-	// minted, stopping sandboxes, deleting images, and every read. `viewer` (shown as
+	// everything except people. `member`: changing keys without the `admin` scope that
+	// they minted, stopping sandboxes, deleting images, and every read, every key
+	// included. `viewer` (shown as
 	// Read-only): every read. The dashboard labels `viewer` "Read-only".
 	Role Role `json:"role"`
 }
+
+// InviteEmailStatus The invite email. `sent`: the mail provider took the latest one. `pending`: it
+// is being sent, or tried again soon after a failure. `failed`: it was not sent,
+// and `email_error` says why. `not_sent`: Meadow sent no email, because this
+// server sends none (`email_error` `not_configured`) or the Meadow team made the
+// invite (`email_error` null). Invites made before 2026-12-01 are `not_sent`.
+type InviteEmailStatus string
 
 // InviteCreate defines model for InviteCreate.
 type InviteCreate struct {
 	Email string `json:"email"`
 
 	// Role A person's role in the account. `owner`: everything, and people. `admin`:
-	// everything except people. `member`: keys without the `admin` scope that they
-	// minted, stopping sandboxes, deleting images, and every read. `viewer` (shown as
+	// everything except people. `member`: changing keys without the `admin` scope that
+	// they minted, stopping sandboxes, deleting images, and every read, every key
+	// included. `viewer` (shown as
 	// Read-only): every read. The dashboard labels `viewer` "Read-only".
 	Role Role `json:"role"`
 }
@@ -3221,8 +3333,8 @@ type Key struct {
 	CreatedAt time.Time `json:"created_at"`
 
 	// CreatedByUserID The signed-in person who minted this key in the dashboard. Null for a key
-	// another key minted. A person with the `member` role sees only the keys
-	// they minted.
+	// another key minted. A person with the `member` role changes, rotates and
+	// revokes only the keys they minted, and reads every key.
 	CreatedByUserID *string `json:"created_by_user_id,omitempty"`
 
 	// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
@@ -3802,8 +3914,9 @@ type Member struct {
 	LastSeenAt time.Time `json:"last_seen_at"`
 
 	// Role A person's role in the account. `owner`: everything, and people. `admin`:
-	// everything except people. `member`: keys without the `admin` scope that they
-	// minted, stopping sandboxes, deleting images, and every read. `viewer` (shown as
+	// everything except people. `member`: changing keys without the `admin` scope that
+	// they minted, stopping sandboxes, deleting images, and every read, every key
+	// included. `viewer` (shown as
 	// Read-only): every read. The dashboard labels `viewer` "Read-only".
 	Role   Role   `json:"role"`
 	UserID string `json:"user_id"`
@@ -3812,8 +3925,9 @@ type Member struct {
 // MemberUpdate defines model for MemberUpdate.
 type MemberUpdate struct {
 	// Role A person's role in the account. `owner`: everything, and people. `admin`:
-	// everything except people. `member`: keys without the `admin` scope that they
-	// minted, stopping sandboxes, deleting images, and every read. `viewer` (shown as
+	// everything except people. `member`: changing keys without the `admin` scope that
+	// they minted, stopping sandboxes, deleting images, and every read, every key
+	// included. `viewer` (shown as
 	// Read-only): every read. The dashboard labels `viewer` "Read-only".
 	Role Role `json:"role"`
 }
@@ -3824,8 +3938,9 @@ type Membership struct {
 	AccountName string `json:"account_name"`
 
 	// Role A person's role in the account. `owner`: everything, and people. `admin`:
-	// everything except people. `member`: keys without the `admin` scope that they
-	// minted, stopping sandboxes, deleting images, and every read. `viewer` (shown as
+	// everything except people. `member`: changing keys without the `admin` scope that
+	// they minted, stopping sandboxes, deleting images, and every read, every key
+	// included. `viewer` (shown as
 	// Read-only): every read. The dashboard labels `viewer` "Read-only".
 	Role Role `json:"role"`
 }
@@ -3845,7 +3960,10 @@ type Membership struct {
 //
 // Examples: {"allow_fallbacks":true,"order":["openrouter","google"]}, {"max_price":{"completion":4,"prompt":1},"sort":"price"}
 type ModelRouting struct {
-	// AllowFallbacks When false, only the first provider is tried, and the ids in `models` are not tried.
+	// AllowFallbacks When false, one provider is tried and the ids in `models` are not tried.
+	// With `order` set, that provider is the first one `order` names that can
+	// serve the call, and no provider outside `order` is used. Without `order`,
+	// it is the first provider of the route.
 	AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
 
 	// Ignore Never use these providers. An entry `provider:key` skips that key alone.
@@ -3871,10 +3989,21 @@ type ModelRouting struct {
 
 	// Order Providers to try first, in this order. An entry `provider:key` puts that key
 	// of the provider first among its keys. Providers not named are still tried
-	// afterwards, in the default order. When neither the request nor the project
-	// sets it, Meadow uses the model's own vendor, then hosts (`azure`,
-	// `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
-	// has no key for are skipped.
+	// afterwards, in the default order, unless `allow_fallbacks` is false. When
+	// neither the request nor the project sets it, Meadow uses the model's own
+	// vendor, then hosts (`azure`, `bedrock`, `vertex`, `fireworks`), then
+	// `openrouter`. Providers the account has no key for are skipped.
+	//
+	// With `allow_fallbacks` false, only the providers named here may serve the
+	// call, as on OpenRouter ("Setting `allow_fallbacks: false` with a
+	// `provider.order` list normally limits a request to the providers in that
+	// list", https://openrouter.ai/docs/guides/routing/private-endpoints.md).
+	// The first named provider that can serve the call is tried, and an entry
+	// `provider:key` keeps the call on that key. When none can, the call returns
+	// 422 `no_provider_key` with `param` `provider.order`, and the message names
+	// each provider and why it cannot serve. A model id with a host prefix
+	// (`openrouter/`, `azure/`, `bedrock/`, `vertex/`, `fireworks/`) is not
+	// restricted.
 	Order *[]ProviderRef `json:"order,omitempty"`
 
 	// Sort Order the providers by list price, cheapest first, as OpenRouter's `sort`
@@ -3977,7 +4106,11 @@ type NamedProviderKeyWrite struct {
 	// Position Where to put the key among its provider's keys. A new key goes last when this is left out.
 	Position *int `json:"position,omitempty"`
 
-	// ProjectIds Limit the key to these projects. Null or left out means every project.
+	// ProjectID The project the key belongs to, as on `PUT /v1/provider-keys/{provider}`.
+	ProjectID *string `json:"project_id,omitempty"`
+
+	// ProjectIds The older form of `project_id`, a list of one. Send one of the two.
+	// Deprecated: Set ProjectID instead.
 	ProjectIds nullable.Nullable[[]string] `json:"project_ids,omitempty"`
 }
 
@@ -4021,8 +4154,9 @@ type OpenInvite struct {
 	InvitedByEmail *string `json:"invited_by_email"`
 
 	// Role A person's role in the account. `owner`: everything, and people. `admin`:
-	// everything except people. `member`: keys without the `admin` scope that they
-	// minted, stopping sandboxes, deleting images, and every read. `viewer` (shown as
+	// everything except people. `member`: changing keys without the `admin` scope that
+	// they minted, stopping sandboxes, deleting images, and every read, every key
+	// included. `viewer` (shown as
 	// Read-only): every read. The dashboard labels `viewer` "Read-only".
 	Role Role `json:"role"`
 }
@@ -4335,16 +4469,34 @@ type Project struct {
 	// WebhookSecret The secret that signs webhook deliveries, starting with `whsec_`. Returned on create and when `rotate_webhook_secret` is true. Absent otherwise.
 	WebhookSecret *string `json:"webhook_secret,omitempty"`
 
-	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https` and resolve to a public address. `null` removes it.
+	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https`, and its host must resolve now, only to public addresses. `null` removes it.
 	WebhookURL *string `json:"webhook_url,omitempty"`
 }
 
+// ProjectRoutingFormatConversion Format conversion for the project's model calls. Left out, which is the
+// default, a provider that does not speak a call's format may serve it
+// through a conversion, except `bedrock`, `vertex` and `azure`. `off` keeps
+// every call in its own format. `on` also converts for `bedrock`, `vertex`
+// and `azure`, whose converted calls have not been checked live. The
+// `x-meadow-format-conversion` header overrides it per call, unless routing
+// is locked. A GET leaves it out when it is not set.
+type ProjectRoutingFormatConversion string
+
 // ProjectRouting Defaults for every request made with this project's keys. On update it is replaced as a whole.
 type ProjectRouting struct {
+	// FormatConversion Format conversion for the project's model calls. Left out, which is the
+	// default, a provider that does not speak a call's format may serve it
+	// through a conversion, except `bedrock`, `vertex` and `azure`. `off` keeps
+	// every call in its own format. `on` also converts for `bedrock`, `vertex`
+	// and `azure`, whose converted calls have not been checked live. The
+	// `x-meadow-format-conversion` header overrides it per call, unless routing
+	// is locked. A GET leaves it out when it is not set.
+	FormatConversion *ProjectRoutingFormatConversion `json:"format_conversion,omitempty"`
+
 	// Lock When true, requests cannot override these defaults. A model request that
 	// sends `provider` or a prefixed model id, a sandbox create that sends
 	// routing fields in `provider`, and an image create that sends `build_on`
-	// all return 403.
+	// all return 403. The `x-meadow-format-conversion` header is ignored.
 	Lock *bool `json:"lock,omitempty"`
 
 	// Models Defaults for model calls.
@@ -4380,9 +4532,18 @@ type ProjectCreate struct {
 	// Routing Defaults for every request made with this project's keys. On update it is replaced as a whole.
 	Routing *ProjectRouting `json:"routing,omitempty"`
 
-	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https` and resolve to a public address. `null` removes it.
+	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https`, and its host must resolve now, only to public addresses. `null` removes it.
 	WebhookURL nullable.Nullable[string] `json:"webhook_url,omitempty"`
 }
+
+// ProjectCreateRoutingFormatConversion Format conversion for the project's model calls. Left out, which is the
+// default, a provider that does not speak a call's format may serve it
+// through a conversion, except `bedrock`, `vertex` and `azure`. `off` keeps
+// every call in its own format. `on` also converts for `bedrock`, `vertex`
+// and `azure`, whose converted calls have not been checked live. The
+// `x-meadow-format-conversion` header overrides it per call, unless routing
+// is locked. A GET leaves it out when it is not set.
+type ProjectCreateRoutingFormatConversion string
 
 // ProjectMember defines model for ProjectMember.
 type ProjectMember struct {
@@ -4398,7 +4559,10 @@ type ProjectMember struct {
 
 // ProjectModelRouting A project's defaults for model calls.
 type ProjectModelRouting struct {
-	// AllowFallbacks When false, only the first provider is tried, and the ids in `models` are not tried.
+	// AllowFallbacks When false, one provider is tried and the ids in `models` are not tried.
+	// With `order` set, that provider is the first one `order` names that can
+	// serve the call, and no provider outside `order` is used. Without `order`,
+	// it is the first provider of the route.
 	AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
 
 	// Ignore Never use these providers. An entry `provider:key` skips that key alone.
@@ -4424,10 +4588,21 @@ type ProjectModelRouting struct {
 
 	// Order Providers to try first, in this order. An entry `provider:key` puts that key
 	// of the provider first among its keys. Providers not named are still tried
-	// afterwards, in the default order. When neither the request nor the project
-	// sets it, Meadow uses the model's own vendor, then hosts (`azure`,
-	// `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
-	// has no key for are skipped.
+	// afterwards, in the default order, unless `allow_fallbacks` is false. When
+	// neither the request nor the project sets it, Meadow uses the model's own
+	// vendor, then hosts (`azure`, `bedrock`, `vertex`, `fireworks`), then
+	// `openrouter`. Providers the account has no key for are skipped.
+	//
+	// With `allow_fallbacks` false, only the providers named here may serve the
+	// call, as on OpenRouter ("Setting `allow_fallbacks: false` with a
+	// `provider.order` list normally limits a request to the providers in that
+	// list", https://openrouter.ai/docs/guides/routing/private-endpoints.md).
+	// The first named provider that can serve the call is tried, and an entry
+	// `provider:key` keeps the call on that key. When none can, the call returns
+	// 422 `no_provider_key` with `param` `provider.order`, and the message names
+	// each provider and why it cannot serve. A model id with a host prefix
+	// (`openrouter/`, `azure/`, `bedrock/`, `vertex/`, `fireworks/`) is not
+	// restricted.
 	Order *[]ProviderRef `json:"order,omitempty"`
 
 	// PerModel Overrides for one model, keyed by model id. A field set here replaces the same project-wide field for that model.
@@ -4484,9 +4659,18 @@ type ProjectUpdate struct {
 	// Routing Defaults for every request made with this project's keys. On update it is replaced as a whole.
 	Routing *ProjectRouting `json:"routing,omitempty"`
 
-	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https` and resolve to a public address. `null` removes it.
+	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https`, and its host must resolve now, only to public addresses. `null` removes it.
 	WebhookURL nullable.Nullable[string] `json:"webhook_url,omitempty"`
 }
+
+// ProjectUpdateRoutingFormatConversion Format conversion for the project's model calls. Left out, which is the
+// default, a provider that does not speak a call's format may serve it
+// through a conversion, except `bedrock`, `vertex` and `azure`. `off` keeps
+// every call in its own format. `on` also converts for `bedrock`, `vertex`
+// and `azure`, whose converted calls have not been checked live. The
+// `x-meadow-format-conversion` header overrides it per call, unless routing
+// is locked. A GET leaves it out when it is not set.
+type ProjectUpdateRoutingFormatConversion string
 
 // ProjectWrite defines model for ProjectWrite.
 type ProjectWrite struct {
@@ -4507,13 +4691,23 @@ type ProjectWrite struct {
 	// Routing Defaults for every request made with this project's keys. On update it is replaced as a whole.
 	Routing *ProjectRouting `json:"routing,omitempty"`
 
-	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https` and resolve to a public address. `null` removes it.
+	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https`, and its host must resolve now, only to public addresses. `null` removes it.
 	WebhookURL *string `json:"webhook_url,omitempty"`
 }
 
-// ProviderKey A stored vendor credential, without its secret. A model provider holds up to
-// 10 keys, each with a fixed `id` and a `name`. The keys of one provider are
-// tried in `position` order on a model call.
+// ProjectWriteRoutingFormatConversion Format conversion for the project's model calls. Left out, which is the
+// default, a provider that does not speak a call's format may serve it
+// through a conversion, except `bedrock`, `vertex` and `azure`. `off` keeps
+// every call in its own format. `on` also converts for `bedrock`, `vertex`
+// and `azure`, whose converted calls have not been checked live. The
+// `x-meadow-format-conversion` header overrides it per call, unless routing
+// is locked. A GET leaves it out when it is not set.
+type ProjectWriteRoutingFormatConversion string
+
+// ProviderKey A stored vendor credential, without its secret. A key belongs to one project. A
+// project holds up to 10 keys of each provider, each with a fixed `id` and a
+// `name`. A project's keys of one provider are tried in `position` order on a model
+// call.
 type ProviderKey struct {
 	// AllowedModels The models the key may serve, written as in a Meadow key's `allowed_models`. Null means every model.
 	AllowedModels []string `json:"allowed_models,omitempty"`
@@ -4532,15 +4726,21 @@ type ProviderKey struct {
 	// Last4 The last four characters of the stored key (for `modal`, of the token id).
 	Last4 *string `json:"last4,omitempty"`
 
-	// Name The key's name, unique in its provider: 1 to 64 of `a-z`, `0-9`, `_` and `-`. The key every account had before keys were named is `default`. Name a key in routing as `provider:name`.
+	// Name The key's name, unique among its provider's keys in its project: 1 to 64 of `a-z`, `0-9`, `_` and `-`. Another project may have a key of the same name. The key every account had before keys were named is `default`. Name a key in routing as `provider:name`.
 	//
 	// Examples: default
 	Name *string `json:"name,omitempty"`
 
-	// Position Where the key comes among its provider's keys, from 1. Keys are tried in this order. The provider-level routes (`PUT`, `DELETE` and `POST .../verify` on `/v1/provider-keys/{provider}`) act on the key at position 1.
+	// Position Where the key comes among its provider's keys in its project, from 1. Keys are tried in this order. The provider-level routes (`PUT`, `DELETE` and `POST .../verify` on `/v1/provider-keys/{provider}`) act on the key at position 1.
 	Position *int `json:"position,omitempty"`
 
-	// ProjectIds The projects that may use the credential. Null means every project. An empty list means no project may use it: every project it was limited to has been deleted. Store it again with `project_ids` or `null` to use it.
+	// ProjectID The project the key belongs to. Only that project's calls and sandboxes use it. Null for a key whose project was deleted, which nothing uses.
+	//
+	// Examples: prj_000057e9
+	ProjectID *string `json:"project_id,omitempty"`
+
+	// ProjectIds The older form of `project_id`, kept for one release: the key's project as a list of one. An empty list is a key whose project was deleted. Keys that served several projects before 2026-12-01 were split into one key per project, with the same credential.
+	// Deprecated: Read ProjectID instead.
 	ProjectIds []string `json:"project_ids,omitempty"`
 
 	// Provider The name of a vendor. Model providers and sandbox providers share one list.
@@ -4565,6 +4765,12 @@ type ProviderKey struct {
 	VerifiedAt *time.Time `json:"verified_at,omitempty"`
 }
 
+// ProviderKeyCopy defines model for ProviderKeyCopy.
+type ProviderKeyCopy struct {
+	// KeyIds The `id` of each provider key to copy, from `GET /v1/provider-keys`. Each must be a key of another project that you may see.
+	KeyIds []string `json:"key_ids"`
+}
+
 // ProviderKeyOrder defines model for ProviderKeyOrder.
 type ProviderKeyOrder struct {
 	// Order Every key name of the provider, once each, in the order to try them.
@@ -4581,7 +4787,8 @@ type ProviderKeyUpdate struct {
 	Name     *string `json:"name,omitempty"`
 	Position *int    `json:"position,omitempty"`
 
-	// ProjectIds Null lets every project use the key.
+	// ProjectIds Accepted only as the key's own project, for clients written before `project_id`. A key cannot move between projects: copy it with `POST /v1/projects/{project_id}/provider-keys/copy` instead. Null, an empty list, another project and more than one project return 400.
+	// Deprecated: A key cannot move between projects. Use ProviderKeysService.Copy to give another project the same credential.
 	ProjectIds nullable.Nullable[[]string] `json:"project_ids,omitempty"`
 }
 
@@ -4636,7 +4843,16 @@ type ProviderKeyWrite struct {
 	// invoke models.
 	Credentials *map[string]any `json:"credentials,omitempty"`
 
-	// ProjectIds Limit the credential to these projects. Null or left out means every project. An empty list returns 400.
+	// ProjectID The project the key belongs to. Left out, a new key belongs to the calling API
+	// key's project, or to the project in `x-meadow-project` for a signed-in person.
+	// When one of those is there, `project_id` must be that project. Left out on a
+	// replace, the key stays in its project.
+	ProjectID *string `json:"project_id,omitempty"`
+
+	// ProjectIds The older form of `project_id`: a list of one project. Send `project_id`
+	// instead, and not both. Null, an empty list and a list of more than one
+	// return 400.
+	// Deprecated: Set ProjectID instead.
 	ProjectIds nullable.Nullable[[]string] `json:"project_ids,omitempty"`
 }
 
@@ -4726,8 +4942,9 @@ type Retention struct {
 type RetentionObject string
 
 // Role A person's role in the account. `owner`: everything, and people. `admin`:
-// everything except people. `member`: keys without the `admin` scope that they
-// minted, stopping sandboxes, deleting images, and every read. `viewer` (shown as
+// everything except people. `member`: changing keys without the `admin` scope that
+// they minted, stopping sandboxes, deleting images, and every read, every key
+// included. `viewer` (shown as
 // Read-only): every read. The dashboard labels `viewer` "Read-only".
 type Role string
 
@@ -5022,7 +5239,7 @@ type SandboxCreate struct {
 	// time it will end a sandbox).
 	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
 
-	// WebhookURL Where to send this sandbox's status events. Must be `https` and resolve to a public address. Left out, the project's `webhook_url` is used.
+	// WebhookURL Where to send this sandbox's status events. Must be `https`, and its host must resolve now, only to public addresses. Left out, the project's `webhook_url` is used.
 	WebhookURL *string `json:"webhook_url,omitempty"`
 }
 
@@ -5076,6 +5293,30 @@ type SandboxProviderHealth struct {
 
 // SandboxProviderHealthState defines model for SandboxProviderHealth.State.
 type SandboxProviderHealthState string
+
+// SandboxProviderRef A sandbox provider (`daytona`), or one stored key of it written
+// `provider:key` (`daytona:team-b`), where `key` is the key's name.
+//
+// A provider alone uses its first key by `position` that is checked, not
+// disabled and enabled for the project (`project_ids`), as a model call
+// does. `provider:key` uses that key and no other: when the key is disabled,
+// not checked or not enabled for the project, the create skips the provider
+// with an attempt whose `reason` is `no_provider_key` and whose `detail` says
+// why. A route names at most one key of a provider, or the request returns
+// 400. A create never moves from one key to another, because a sandbox and an
+// image live in the provider account of the key that made them.
+//
+// A sandbox from `image_id` uses the key that built the image on that
+// provider. When that key can no longer be used, or the route names another
+// key of the provider, the create skips the provider with a `detail` that
+// says so: rebuild the image with `rebuild: true`.
+//
+// In stored project routing Meadow keeps the key's id (`pk_...`), so renaming
+// a key does not change the route, and it shows the current name when you
+// read the project back.
+//
+// Examples: daytona, daytona:team-b
+type SandboxProviderRef = string
 
 // SandboxRoute Where a create with the given body would go now. Returned by `POST /v1/sandboxes/route`.
 type SandboxRoute struct {
@@ -5184,7 +5425,7 @@ type SandboxRouteExclusionProvider string
 //
 // Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
 type SandboxRouting struct {
-	// AllowFallbacks When false, only the first provider is tried.
+	// AllowFallbacks When false, only the first provider in the route that has a usable key is tried.
 	AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
 
 	// CreateTimeoutSeconds How long to wait on one provider before trying the next, in seconds. The
@@ -5201,7 +5442,7 @@ type SandboxRouting struct {
 	CreateTimeoutSeconds *int `json:"create_timeout_seconds,omitempty"`
 
 	// Only Use only these providers.
-	Only *[]SandboxRoutingOnly `json:"only,omitempty"`
+	Only *[]SandboxProviderRef `json:"only,omitempty"`
 
 	// Options Vendor-specific settings, keyed by provider, for example
 	// `{"daytona": {"spot": true}}`. This is the only place vendor-specific
@@ -5225,8 +5466,11 @@ type SandboxRouting struct {
 	// rules, cannot be set here.
 	Options *map[string]map[string]any `json:"options,omitempty"`
 
-	// Order Providers to try, in this order. Default is the project's order, else `daytona` then `modal`.
-	Order *[]SandboxRoutingOrder `json:"order,omitempty"`
+	// Order Providers to try, in this order. Default is the project's order, else
+	// `daytona` then `modal`. Providers not named are never tried, with or without
+	// `allow_fallbacks`. A named provider with no usable key is skipped. When no
+	// named provider has one, the create returns 422 `no_provider_key`.
+	Order *[]SandboxProviderRef `json:"order,omitempty"`
 
 	// Sort Order the providers by a measure instead of by `order`. The values are
 	// OpenRouter's (https://openrouter.ai/docs/guides/routing/provider-selection.md).
@@ -5245,12 +5489,6 @@ type SandboxRouting struct {
 	// provider to the end as it does on the automatic route.
 	Sort *SandboxRoutingSort `json:"sort,omitempty"`
 }
-
-// SandboxRoutingOnly defines model for SandboxRouting.Only.
-type SandboxRoutingOnly string
-
-// SandboxRoutingOrder defines model for SandboxRouting.Order.
-type SandboxRoutingOrder string
 
 // SandboxRoutingSort Order the providers by a measure instead of by `order`. The values are
 // OpenRouter's (https://openrouter.ai/docs/guides/routing/provider-selection.md).
@@ -6423,6 +6661,9 @@ type CreateProjectParams struct {
 // ListProjectMembers200JSONResponseBodyObject defines model for ListProjectMembers200JSONResponseBody.Object.
 type ListProjectMembers200JSONResponseBodyObject string
 
+// CopyProviderKeys200JSONResponseBodyObject defines model for CopyProviderKeys200JSONResponseBody.Object.
+type CopyProviderKeys200JSONResponseBodyObject string
+
 // ListProviderKeys200JSONResponseBodyObject defines model for ListProviderKeys200JSONResponseBody.Object.
 type ListProviderKeys200JSONResponseBodyObject string
 
@@ -6540,10 +6781,10 @@ type UploadFileParams struct {
 
 // GetUsageParams defines parameters for GetUsage.
 type GetUsageParams struct {
-	// From Start of the range, included. A UTC date or an RFC 3339 time. Defaults to 7 days before `to`.
+	// From Start of the range, included. A UTC date or an RFC 3339 time, in UTC years 0000 to 9999. Defaults to 7 days before `to`; when that falls before year 0000 the call returns 400 on `to`.
 	From *string `form:"from,omitempty" json:"from,omitempty"`
 
-	// To End of the range, excluded. A UTC date or an RFC 3339 time. Defaults to now.
+	// To End of the range, excluded. A UTC date or an RFC 3339 time, in UTC years 0000 to 9999. Defaults to now.
 	To *string `form:"to,omitempty" json:"to,omitempty"`
 
 	// Bucket Width of one point of `series`.
@@ -6573,10 +6814,10 @@ type GetUsageParamsGroupBy string
 
 // ListUsageRequestsParams defines parameters for ListUsageRequests.
 type ListUsageRequestsParams struct {
-	// From Start of the range, included. A UTC date or an RFC 3339 time. Defaults to 24 hours before `to`.
+	// From Start of the range, included. A UTC date or an RFC 3339 time, in UTC years 0000 to 9999. Defaults to 24 hours before `to`; when that falls before year 0000 the call returns 400 on `to`.
 	From *string `form:"from,omitempty" json:"from,omitempty"`
 
-	// To End of the range, excluded. A UTC date or an RFC 3339 time. Defaults to now.
+	// To End of the range, excluded. A UTC date or an RFC 3339 time, in UTC years 0000 to 9999. Defaults to now.
 	To *string `form:"to,omitempty" json:"to,omitempty"`
 
 	// Limit Page size, from 1 to 200. A value outside that range returns 400.
@@ -6648,6 +6889,9 @@ type UpdateProjectJSONRequestBody = ProjectUpdate
 
 // PutProjectBudgetJSONRequestBody defines body for PutProjectBudget for application/json ContentType.
 type PutProjectBudgetJSONRequestBody = BudgetWrite
+
+// CopyProviderKeysJSONRequestBody defines body for CopyProviderKeys for application/json ContentType.
+type CopyProviderKeysJSONRequestBody = ProviderKeyCopy
 
 // PutProviderKeyJSONRequestBody defines body for PutProviderKey for application/json ContentType.
 type PutProviderKeyJSONRequestBody = ProviderKeyWrite

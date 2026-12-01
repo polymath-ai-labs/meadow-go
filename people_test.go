@@ -146,7 +146,7 @@ func newCalls() []newCall {
 		},
 		{
 			name: "Invites.List", method: "GET", path: "/v1/invites",
-			status: 200, answer: `{"object":"list","data":[{"id":"` + tInv + `","email":"grace@example.com","role":"member","invited_by":null,"created_at":"2026-01-01T00:00:00Z","expires_at":"2026-01-08T00:00:00Z"}]}`,
+			status: 200, answer: `{"object":"list","data":[{"id":"` + tInv + `","email":"grace@example.com","role":"member","invited_by":null,"created_at":"2026-01-01T00:00:00Z","expires_at":"2026-01-08T00:00:00Z","email_status":"sent","email_sent_at":"2026-01-01T00:00:01Z","email_error":null}]}`,
 			safe: true,
 			run:  func(ctx context.Context, c *Client) (any, error) { return c.Invites.List(ctx) },
 			check: func(t *testing.T, got any) {
@@ -157,12 +157,22 @@ func newCalls() []newCall {
 		},
 		{
 			name: "Invites.Create", method: "POST", path: "/v1/invites", body: `{"email":"grace@example.com","role":"member"}`,
-			status: 201, answer: `{"id":"` + tInv + `","email":"grace@example.com","role":"member","invited_by":null,"created_at":"2026-01-01T00:00:00Z","expires_at":"2026-01-08T00:00:00Z"}`,
+			status: 201, answer: `{"id":"` + tInv + `","email":"grace@example.com","role":"member","invited_by":null,"created_at":"2026-01-01T00:00:00Z","expires_at":"2026-01-08T00:00:00Z","email_status":"sent","email_sent_at":"2026-01-01T00:00:01Z","email_error":null}`,
 			run: func(ctx context.Context, c *Client) (any, error) {
 				return c.Invites.Create(ctx, InviteCreate{Email: "grace@example.com", Role: RoleMember})
 			},
 			check: func(t *testing.T, got any) {
-				if i := got.(*Invite); i.ID != tInv || i.Role != RoleMember {
+				if i := got.(*Invite); i.ID != tInv || i.Role != RoleMember || i.EmailStatus != InviteEmailStatusSent || i.EmailSentAt == nil || i.EmailError != nil {
+					t.Fatalf("invite %v", i)
+				}
+			},
+		},
+		{
+			name: "Invites.Resend", method: "POST", path: "/v1/invites/" + tInv + "/resend",
+			status: 200, answer: `{"id":"` + tInv + `","email":"grace@example.com","role":"member","invited_by":null,"created_at":"2026-01-01T00:00:00Z","expires_at":"2026-01-08T00:00:00Z","email_status":"failed","email_sent_at":null,"email_error":"send_failed"}`,
+			run: func(ctx context.Context, c *Client) (any, error) { return c.Invites.Resend(ctx, tInv) },
+			check: func(t *testing.T, got any) {
+				if i := got.(*Invite); i.EmailStatus != InviteEmailStatusFailed || i.EmailError == nil || *i.EmailError != "send_failed" {
 					t.Fatalf("invite %v", i)
 				}
 			},
@@ -260,9 +270,9 @@ func newCalls() []newCall {
 		},
 		{
 			name: "ProviderKeys.UpdateKey", method: "PATCH", path: "/v1/provider-keys/anthropic/keys/batch",
-			body: `{"disabled":true,"project_ids":null}`, status: 200, answer: providerKeyAnswer, safe: true,
+			body: `{"disabled":true}`, status: 200, answer: providerKeyAnswer, safe: true,
 			run: func(ctx context.Context, c *Client) (any, error) {
-				return c.ProviderKeys.UpdateKey(ctx, ProviderSlugAnthropic, "batch", ProviderKeyUpdate{Disabled: Ptr(true), ProjectIds: Null[[]string]()})
+				return c.ProviderKeys.UpdateKey(ctx, ProviderSlugAnthropic, "batch", ProviderKeyUpdate{Disabled: Ptr(true)})
 			},
 			check: checkBatchKey,
 		},
@@ -289,6 +299,19 @@ func newCalls() []newCall {
 			},
 			check: func(t *testing.T, got any) {
 				if keys := got.([]ProviderKey); len(keys) != 2 || *keys[0].Name != "batch" || *keys[1].Name != "default" {
+					t.Fatalf("keys %v", keys)
+				}
+			},
+		},
+		{
+			name: "ProviderKeys.Copy", method: "POST", path: "/v1/projects/" + tPrj + "/provider-keys/copy",
+			body:   `{"key_ids":["pk_0000c1","pk_0000c2"]}`,
+			status: 200, answer: `{"object":"list","has_more":false,"data":[{"provider":"openai","id":"pk_0000d1","name":"default","position":1,"project_id":"` + tPrj + `","created_at":"2026-01-01T00:00:00Z"},{"provider":"anthropic","id":"pk_0000d2","name":"key-2","position":2,"project_id":"` + tPrj + `","created_at":"2026-01-01T00:00:00Z"}]}`,
+			run: func(ctx context.Context, c *Client) (any, error) {
+				return c.ProviderKeys.Copy(ctx, tPrj, []string{"pk_0000c1", "pk_0000c2"})
+			},
+			check: func(t *testing.T, got any) {
+				if keys := got.([]ProviderKey); len(keys) != 2 || *keys[0].ProjectID != tPrj || *keys[1].Name != "key-2" {
 					t.Fatalf("keys %v", keys)
 				}
 			},
@@ -379,6 +402,8 @@ func TestNewMethodsCheckIDsFirst(t *testing.T) {
 		"ProviderKeys.DeleteKey": func(c *Client) error { return c.ProviderKeys.DeleteKey(ctx, ProviderSlugAnthropic, bad) },
 		"ProviderKeys.VerifyKey": func(c *Client) error { _, err := c.ProviderKeys.VerifyKey(ctx, ProviderSlugAnthropic, bad); return err },
 		"ProviderKeys.Reorder":   func(c *Client) error { _, err := c.ProviderKeys.Reorder(ctx, ProviderSlug(bad), nil); return err },
+		"ProviderKeys.Copy":      func(c *Client) error { _, err := c.ProviderKeys.Copy(ctx, bad, []string{"pk_0000c1"}); return err },
+		"Invites.Resend":         func(c *Client) error { _, err := c.Invites.Resend(ctx, bad); return err },
 	}
 	for name, run := range calls {
 		f, c := newFakeAPI(t)

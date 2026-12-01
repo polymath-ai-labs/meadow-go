@@ -496,13 +496,26 @@ type ClientInterface interface {
 	// Invites an email address with a role. The invite lasts 7 days and is used once,
 	// when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
 	// session with that address, verified. No request joins an account by itself. A
-	// person who already belongs to an account cannot accept a second one. Meadow
-	// sends no email itself: Supabase sends the sign-in link when the person asks for
-	// one, and the sign-up check lets an invited address in.
+	// person who already belongs to an account cannot accept a second one. The
+	// sign-up check lets an invited address in, and Supabase sends the sign-in link
+	// when the person asks for one.
 	//
-	// One open invite per address: a second is 409 `invite_exists`. An address
-	// already in the account is 409 `already_member`. An account may send 20 invites
-	// an hour (429 `invite_rate_limited`).
+	// Meadow emails the invite after it is saved: the subject names the inviter and
+	// the account, and the one link opens the invite page. The email never makes the
+	// invite fail: `email_status` says what happened. `sent` means the mail provider
+	// took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+	// and `not_sent` come with `email_error`. Read the invite again with
+	// `GET /v1/invites` to see a later result. Send it again with
+	// `POST /v1/invites/{invite_id}/resend`.
+	//
+	// One address gets at most 5 invite emails a day from all accounts together, and
+	// an account sends at most 100 a day. Past either, the invite is made and its
+	// email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+	// a test domain, such as `example.com`, is never emailed (`send_failed`).
+	//
+	// One open invite per address: a second is 409 `invite_exists`, and no email is
+	// sent. An address already in the account is 409 `already_member`. An account may
+	// send 20 invites an hour (429 `invite_rate_limited`).
 	//
 	// People: `owner`.
 	//
@@ -522,13 +535,26 @@ type ClientInterface interface {
 	// Invites an email address with a role. The invite lasts 7 days and is used once,
 	// when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
 	// session with that address, verified. No request joins an account by itself. A
-	// person who already belongs to an account cannot accept a second one. Meadow
-	// sends no email itself: Supabase sends the sign-in link when the person asks for
-	// one, and the sign-up check lets an invited address in.
+	// person who already belongs to an account cannot accept a second one. The
+	// sign-up check lets an invited address in, and Supabase sends the sign-in link
+	// when the person asks for one.
 	//
-	// One open invite per address: a second is 409 `invite_exists`. An address
-	// already in the account is 409 `already_member`. An account may send 20 invites
-	// an hour (429 `invite_rate_limited`).
+	// Meadow emails the invite after it is saved: the subject names the inviter and
+	// the account, and the one link opens the invite page. The email never makes the
+	// invite fail: `email_status` says what happened. `sent` means the mail provider
+	// took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+	// and `not_sent` come with `email_error`. Read the invite again with
+	// `GET /v1/invites` to see a later result. Send it again with
+	// `POST /v1/invites/{invite_id}/resend`.
+	//
+	// One address gets at most 5 invite emails a day from all accounts together, and
+	// an account sends at most 100 a day. Past either, the invite is made and its
+	// email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+	// a test domain, such as `example.com`, is never emailed (`send_failed`).
+	//
+	// One open invite per address: a second is 409 `invite_exists`, and no email is
+	// sent. An address already in the account is 409 `already_member`. An account may
+	// send 20 invites an hour (429 `invite_rate_limited`).
 	//
 	// People: `owner`.
 	//
@@ -581,6 +607,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/invites/{invite_id}/accept (the `AcceptInvite` operationId).
 	AcceptInvite(ctx context.Context, inviteID string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ResendInvite Email an open invite again
+	//
+	// Emails the invite to its address again and returns the invite with the new
+	// `email_status`. The link and the expiry stay the same. It writes an
+	// `invite.resent` audit entry.
+	//
+	// One invite may be emailed again 3 times, at least 10 minutes after its last
+	// email. An account may resend 10 times an hour. Past any of these, or past the
+	// account's 100 invite emails a day, it is 429 `invite_email_rate_limited`. Past
+	// the address's 5 emails a day from all accounts, the answer is 200 with
+	// `email_status` `failed` and `email_error` `send_failed`. A repeat of this request
+	// inside 10 minutes is 429 and sends nothing. While an email for the invite is
+	// pending it is 409 `invite_email_pending`. A server that sends no email answers
+	// 409 `email_not_configured`. An invite that is not open in the account is 404
+	// `invite_not_found`.
+	//
+	// People: `owner`.
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/invites/$INVITE_ID/resend" -H "Authorization: Bearer $SESSION_TOKEN"
+	// ```
+	//
+	// Corresponds with POST /v1/invites/{invite_id}/resend (the `ResendInvite` operationId).
+	ResendInvite(ctx context.Context, inviteID string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetCurrentKey Get the key that made this call
 	//
@@ -1167,7 +1218,8 @@ type ClientInterface interface {
 	//
 	// - `routing` sets defaults for every request made with this project's keys. See
 	//   the `ProjectWrite` schema.
-	// - `webhook_url` must be an `https` URL that resolves to a public address.
+	// - `webhook_url` must be an `https` URL whose host resolves now, only to public
+	//   addresses.
 	// - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
 	//   `only` would otherwise be ignored.
 	// - Send `Idempotency-Key` so a retry cannot create a second project. A retry
@@ -1196,7 +1248,8 @@ type ClientInterface interface {
 	//
 	// - `routing` sets defaults for every request made with this project's keys. See
 	//   the `ProjectWrite` schema.
-	// - `webhook_url` must be an `https` URL that resolves to a public address.
+	// - `webhook_url` must be an `https` URL whose host resolves now, only to public
+	//   addresses.
 	// - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
 	//   `only` would otherwise be ignored.
 	// - Send `Idempotency-Key` so a retry cannot create a second project. A retry
@@ -1220,8 +1273,10 @@ type ClientInterface interface {
 	// keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
 	// `revoked_at` set and `project_id` naming the deleted project, and their
 	// secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
-	// keeps its first `revoked_at`. Each key that was not revoked gets an
-	// `api_key.deleted` audit entry with `reason` `project.deleted`.
+	// keeps its first `revoked_at`. The keys minted from the project's keys are
+	// revoked too, in every project, as `DELETE /v1/keys/{key_id}` revokes the keys
+	// minted from a key. Each key that was not revoked gets an `api_key.deleted`
+	// audit entry with `reason` `project.deleted` and the key's own `project_id`.
 	//
 	// The call returns 409, with a message that names the reason, while any of these
 	// holds. A refused delete removes nothing.
@@ -1236,8 +1291,10 @@ type ClientInterface interface {
 	//   vendor. Delete the images first.
 	// - The project has build contexts that have not expired. They expire 24 hours
 	//   after their last use and cannot be deleted by hand.
-	// - The project holds every admin key of the account that is neither revoked nor
-	//   expired. Mint an admin key in another project first.
+	// - The project's keys and the keys minted from them hold every admin key of the
+	//   account that is neither revoked nor expired: `error.code` is
+	//   `last_admin_key`. An admin key that an API key mints is minted from that
+	//   key, so create the new admin key in another project from the dashboard.
 	// - A key in the project has a limit, and a live key in another project counts
 	//   against it. Revoke those keys first.
 	//
@@ -1421,11 +1478,80 @@ type ClientInterface interface {
 	// Corresponds with PUT /v1/projects/{project_id}/members/{user_id} (the `AddProjectMember` operationId).
 	AddProjectMember(ctx context.Context, projectID string, userID string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CopyProviderKeysWithBody Copy provider keys into a project
+	//
+	// Copies provider keys of other projects into this project, as new keys that
+	// belong to it alone. A provider key belongs to one project, so this is how a
+	// project starts using a credential another project has. Each copy gets a new
+	// `id` and the same credential, `last4`, `verified_at`, `disabled` and
+	// `allowed_models`. It keeps its name when this project has no key of that
+	// provider by it. Otherwise it takes the name a new key gets: `key-N`, the lowest
+	// free N from the number of this project's keys of that provider plus one. It goes
+	// last among this project's keys of its provider. The credential is never returned,
+	// and a copy changes nothing in the project it came from. Later changes to one key
+	// do not reach the other. Each copy writes a `provider_key.copied` audit entry.
+	//
+	// All or nothing: a key that does not exist or that you may not see returns 404
+	// `provider_key_not_found`, a key this project already has returns 400
+	// `parameter_invalid`, and a provider that would pass 10 keys in this project
+	// returns 400 `provider_key_limit_reached`. Nothing is copied then.
+	//
+	// Scope: a signed-in person only. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/projects/prj_000057e9/provider-keys/copy" \
+	//   -H "Authorization: Bearer $MEADOW_SESSION_TOKEN" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"key_ids":["pk_3f2a9c0d4b6e4f1a8c7d2e5b9a0c1d2e"]}'
+	// ```
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/projects/{project_id}/provider-keys/copy (the `CopyProviderKeys` operationId).
+	CopyProviderKeysWithBody(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CopyProviderKeys Copy provider keys into a project
+	//
+	// Copies provider keys of other projects into this project, as new keys that
+	// belong to it alone. A provider key belongs to one project, so this is how a
+	// project starts using a credential another project has. Each copy gets a new
+	// `id` and the same credential, `last4`, `verified_at`, `disabled` and
+	// `allowed_models`. It keeps its name when this project has no key of that
+	// provider by it. Otherwise it takes the name a new key gets: `key-N`, the lowest
+	// free N from the number of this project's keys of that provider plus one. It goes
+	// last among this project's keys of its provider. The credential is never returned,
+	// and a copy changes nothing in the project it came from. Later changes to one key
+	// do not reach the other. Each copy writes a `provider_key.copied` audit entry.
+	//
+	// All or nothing: a key that does not exist or that you may not see returns 404
+	// `provider_key_not_found`, a key this project already has returns 400
+	// `parameter_invalid`, and a provider that would pass 10 keys in this project
+	// returns 400 `provider_key_limit_reached`. Nothing is copied then.
+	//
+	// Scope: a signed-in person only. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/projects/prj_000057e9/provider-keys/copy" \
+	//   -H "Authorization: Bearer $MEADOW_SESSION_TOKEN" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"key_ids":["pk_3f2a9c0d4b6e4f1a8c7d2e5b9a0c1d2e"]}'
+	// ```
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/projects/{project_id}/provider-keys/copy (the `CopyProviderKeys` operationId).
+	CopyProviderKeys(ctx context.Context, projectID string, body CopyProviderKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListProviderKeys List stored vendor credentials
 	//
 	// Returns one entry per stored key, sorted by provider name and then by
 	// `position`, in one response. Secrets are never returned. `last4` shows the last four
 	// characters of the key so you can tell which one is stored.
+	//
+	// An API key sees the keys of its own project. A signed-in person who sends
+	// `x-meadow-project` sees that project's keys. A signed-in person who sends no
+	// project sees every key of the projects they may see, each with its
+	// `project_id`.
 	//
 	// A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
 	// sandbox creates on that provider failed, and whether Meadow is trying it last
@@ -1440,8 +1566,15 @@ type ClientInterface interface {
 	//
 	// Removes the provider's first key (the key at position 1). The provider's other
 	// keys stay and move up. Model calls and new sandboxes stop using that key at
-	// once. Sandboxes already running on it are not
-	// stopped by this call.
+	// once.
+	//
+	// A `daytona` or `modal` key that still has sandboxes starting, running or
+	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+	// the message says how many. Disable the key instead (`PATCH
+	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
+	// sandbox starts on it and the running ones stay reachable. Delete it once they
+	// have ended. Images built with the key do not block the delete, and stop working
+	// once the key is deleted.
 	//
 	// Returns 404 when no credential is stored for the provider.
 	//
@@ -1452,9 +1585,9 @@ type ClientInterface interface {
 
 	// PutProviderKeyWithBody Store or replace a vendor credential
 	//
-	// Stores the credential of the provider's first key (the key at position 1),
-	// replacing the credential stored for it before. A provider with no key gets one
-	// named `default`. A provider with several keys keeps the others: use
+	// Stores the credential of the provider's first key in the project in context (the
+	// key at position 1), replacing the credential stored for it before. A provider with
+	// no key there gets one named `default`. A provider with several keys keeps the others: use
 	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 	// credential. A credential the vendor rejects is not saved and the call returns
 	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
@@ -1506,9 +1639,13 @@ type ClientInterface interface {
 	// - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 	//   `deepseek`: the check is `GET https://api.deepseek.com/models`.
 	// - `anthropic`: a Claude Code login token is accepted as `api_key`.
-	// - `project_ids` limits the credential to those projects. Left out or `null`
-	//   means every project. Always send it for a credential that should be scoped.
-	//   An id that does not exist returns 404.
+	// - A key belongs to one project, and a new project starts with no provider key.
+	//   A new key belongs to the calling API key's project, or to the project in
+	//   `x-meadow-project` for a signed-in person. `project_id` may name that same
+	//   project, and must when neither is there; anything else returns 400.
+	//   `project_ids` is the older form of the same field, a list of one: send one
+	//   of the two. A list of more than one returns 400. An id that does not exist,
+	//   or a project hidden from you, returns 404.
 	// - After a Modal credential is replaced or deleted, the old token can stay in use
 	//   for up to 5 minutes.
 	//
@@ -1528,9 +1665,9 @@ type ClientInterface interface {
 
 	// PutProviderKey Store or replace a vendor credential
 	//
-	// Stores the credential of the provider's first key (the key at position 1),
-	// replacing the credential stored for it before. A provider with no key gets one
-	// named `default`. A provider with several keys keeps the others: use
+	// Stores the credential of the provider's first key in the project in context (the
+	// key at position 1), replacing the credential stored for it before. A provider with
+	// no key there gets one named `default`. A provider with several keys keeps the others: use
 	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 	// credential. A credential the vendor rejects is not saved and the call returns
 	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
@@ -1582,9 +1719,13 @@ type ClientInterface interface {
 	// - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 	//   `deepseek`: the check is `GET https://api.deepseek.com/models`.
 	// - `anthropic`: a Claude Code login token is accepted as `api_key`.
-	// - `project_ids` limits the credential to those projects. Left out or `null`
-	//   means every project. Always send it for a credential that should be scoped.
-	//   An id that does not exist returns 404.
+	// - A key belongs to one project, and a new project starts with no provider key.
+	//   A new key belongs to the calling API key's project, or to the project in
+	//   `x-meadow-project` for a signed-in person. `project_id` may name that same
+	//   project, and must when neither is there; anything else returns 400.
+	//   `project_ids` is the older form of the same field, a list of one: send one
+	//   of the two. A list of more than one returns 400. An id that does not exist,
+	//   or a project hidden from you, returns 404.
 	// - After a Modal credential is replaced or deleted, the old token can stay in use
 	//   for up to 5 minutes.
 	//
@@ -1604,8 +1745,16 @@ type ClientInterface interface {
 
 	// DeleteNamedProviderKey Delete a named key
 	//
-	// Deletes one key. The keys after it move up one position. Model calls stop
-	// using it at once. Project routing that names it skips it.
+	// Deletes one key of the project in context. The keys after it move up one
+	// position. Model calls stop using it at once. Project routing that names it
+	// skips it.
+	//
+	// A `daytona` or `modal` key that still has sandboxes starting, running or
+	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+	// the message says how many and suggests disabling the key instead
+	// (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
+	// running ones reachable. Images built with the key do not block the delete,
+	// and stop working once the key is deleted.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -1615,9 +1764,10 @@ type ClientInterface interface {
 	// UpdateNamedProviderKeyWithBody Rename, switch off, limit or move a named key
 	//
 	// Changes a key without its credential: its `name`, `disabled`,
-	// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
-	// so project routing that names the key keeps working. A name another key of
-	// the provider has returns 409 `provider_key_name_taken`.
+	// `allowed_models` or `position`. A rename keeps the key's `id`, so project
+	// routing that names the key keeps working. A name another key of the provider
+	// has in the same project returns 409 `provider_key_name_taken`. The key is
+	// found in the project in context, as on `PUT`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -1636,9 +1786,10 @@ type ClientInterface interface {
 	// UpdateNamedProviderKey Rename, switch off, limit or move a named key
 	//
 	// Changes a key without its credential: its `name`, `disabled`,
-	// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
-	// so project routing that names the key keeps working. A name another key of
-	// the provider has returns 409 `provider_key_name_taken`.
+	// `allowed_models` or `position`. A rename keeps the key's `id`, so project
+	// routing that names the key keeps working. A name another key of the provider
+	// has in the same project returns 409 `provider_key_name_taken`. The key is
+	// found in the project in context, as on `PUT`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -1656,15 +1807,21 @@ type ClientInterface interface {
 
 	// PutNamedProviderKeyWithBody Store or replace a named key of a provider
 	//
-	// Stores a credential under a key name. When the provider has no key by that
-	// name, it is a new key, last in the order unless `position` says otherwise.
-	// Otherwise it replaces that key's credential and `project_ids`, and the
-	// settings the body sends. Meadow checks the credential with the vendor first,
-	// as `PUT /v1/provider-keys/{provider}` does.
+	// Stores a credential under a key name in the project in context: the calling API
+	// key's project, or the project in `x-meadow-project` for a signed-in person. When
+	// that project has no key of the provider by that name, it is a new key, last in the
+	// order unless `position` says otherwise. Otherwise it replaces that key's
+	// credential and the settings the body sends. Meadow checks the credential with the
+	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 	//
-	// A model provider holds up to 10 keys: an 11th returns 400
-	// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-	// returns 400 `provider_single_key_only`.
+	// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+	// provider's keys in one project. A sandbox or image keeps the key that made it
+	// for its whole life (see `SandboxRouting`).
+	//
+	// A signed-in person must send `x-meadow-project` on every provider key route
+	// but `GET /v1/provider-keys`: without it these routes return 400
+	// `parameter_missing` for `x-meadow-project`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -1682,15 +1839,21 @@ type ClientInterface interface {
 
 	// PutNamedProviderKey Store or replace a named key of a provider
 	//
-	// Stores a credential under a key name. When the provider has no key by that
-	// name, it is a new key, last in the order unless `position` says otherwise.
-	// Otherwise it replaces that key's credential and `project_ids`, and the
-	// settings the body sends. Meadow checks the credential with the vendor first,
-	// as `PUT /v1/provider-keys/{provider}` does.
+	// Stores a credential under a key name in the project in context: the calling API
+	// key's project, or the project in `x-meadow-project` for a signed-in person. When
+	// that project has no key of the provider by that name, it is a new key, last in the
+	// order unless `position` says otherwise. Otherwise it replaces that key's
+	// credential and the settings the body sends. Meadow checks the credential with the
+	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 	//
-	// A model provider holds up to 10 keys: an 11th returns 400
-	// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-	// returns 400 `provider_single_key_only`.
+	// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+	// provider's keys in one project. A sandbox or image keeps the key that made it
+	// for its whole life (see `SandboxRouting`).
+	//
+	// A signed-in person must send `x-meadow-project` on every provider key route
+	// but `GET /v1/provider-keys`: without it these routes return 400
+	// `parameter_missing` for `x-meadow-project`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -1718,8 +1881,14 @@ type ClientInterface interface {
 
 	// ReorderProviderKeysWithBody Set the order a provider's keys are tried in
 	//
-	// Sets `position` for every key of the provider. `order` names each key once.
-	// The first key is the one the provider-level routes act on.
+	// Sets `position` for every key of the provider in the project in context.
+	// `order` names each of them once. The first key is the one the provider-level
+	// routes act on.
+	//
+	// A name in `order` that is no key of the provider returns 404
+	// `provider_key_not_found`, and the message names it. So does a provider
+	// with no key. An `order` that leaves a key out or names one twice returns
+	// 400 `parameter_invalid`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -1737,8 +1906,14 @@ type ClientInterface interface {
 
 	// ReorderProviderKeys Set the order a provider's keys are tried in
 	//
-	// Sets `position` for every key of the provider. `order` names each key once.
-	// The first key is the one the provider-level routes act on.
+	// Sets `position` for every key of the provider in the project in context.
+	// `order` names each of them once. The first key is the one the provider-level
+	// routes act on.
+	//
+	// A name in `order` that is no key of the provider returns 404
+	// `provider_key_not_found`, and the message names it. So does a provider
+	// with no key. An `order` that leaves a key out or names one twice returns
+	// 400 `parameter_invalid`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -3264,13 +3439,26 @@ func (c *Client) ListInvites(ctx context.Context, reqEditors ...RequestEditorFn)
 // Invites an email address with a role. The invite lasts 7 days and is used once,
 // when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
 // session with that address, verified. No request joins an account by itself. A
-// person who already belongs to an account cannot accept a second one. Meadow
-// sends no email itself: Supabase sends the sign-in link when the person asks for
-// one, and the sign-up check lets an invited address in.
+// person who already belongs to an account cannot accept a second one. The
+// sign-up check lets an invited address in, and Supabase sends the sign-in link
+// when the person asks for one.
 //
-// One open invite per address: a second is 409 `invite_exists`. An address
-// already in the account is 409 `already_member`. An account may send 20 invites
-// an hour (429 `invite_rate_limited`).
+// Meadow emails the invite after it is saved: the subject names the inviter and
+// the account, and the one link opens the invite page. The email never makes the
+// invite fail: `email_status` says what happened. `sent` means the mail provider
+// took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+// and `not_sent` come with `email_error`. Read the invite again with
+// `GET /v1/invites` to see a later result. Send it again with
+// `POST /v1/invites/{invite_id}/resend`.
+//
+// One address gets at most 5 invite emails a day from all accounts together, and
+// an account sends at most 100 a day. Past either, the invite is made and its
+// email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+// a test domain, such as `example.com`, is never emailed (`send_failed`).
+//
+// One open invite per address: a second is 409 `invite_exists`, and no email is
+// sent. An address already in the account is 409 `already_member`. An account may
+// send 20 invites an hour (429 `invite_rate_limited`).
 //
 // People: `owner`.
 //
@@ -3302,13 +3490,26 @@ func (c *Client) CreateInviteWithBody(ctx context.Context, contentType string, b
 // Invites an email address with a role. The invite lasts 7 days and is used once,
 // when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
 // session with that address, verified. No request joins an account by itself. A
-// person who already belongs to an account cannot accept a second one. Meadow
-// sends no email itself: Supabase sends the sign-in link when the person asks for
-// one, and the sign-up check lets an invited address in.
+// person who already belongs to an account cannot accept a second one. The
+// sign-up check lets an invited address in, and Supabase sends the sign-in link
+// when the person asks for one.
 //
-// One open invite per address: a second is 409 `invite_exists`. An address
-// already in the account is 409 `already_member`. An account may send 20 invites
-// an hour (429 `invite_rate_limited`).
+// Meadow emails the invite after it is saved: the subject names the inviter and
+// the account, and the one link opens the invite page. The email never makes the
+// invite fail: `email_status` says what happened. `sent` means the mail provider
+// took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+// and `not_sent` come with `email_error`. Read the invite again with
+// `GET /v1/invites` to see a later result. Send it again with
+// `POST /v1/invites/{invite_id}/resend`.
+//
+// One address gets at most 5 invite emails a day from all accounts together, and
+// an account sends at most 100 a day. Past either, the invite is made and its
+// email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+// a test domain, such as `example.com`, is never emailed (`send_failed`).
+//
+// One open invite per address: a second is 409 `invite_exists`, and no email is
+// sent. An address already in the account is 409 `already_member`. An account may
+// send 20 invites an hour (429 `invite_rate_limited`).
 //
 // People: `owner`.
 //
@@ -3384,6 +3585,41 @@ func (c *Client) RevokeInvite(ctx context.Context, inviteID string, reqEditors .
 // Corresponds with POST /v1/invites/{invite_id}/accept (the `AcceptInvite` operationId).
 func (c *Client) AcceptInvite(ctx context.Context, inviteID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAcceptInviteRequest(c.Server, inviteID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ResendInvite Email an open invite again
+//
+// Emails the invite to its address again and returns the invite with the new
+// `email_status`. The link and the expiry stay the same. It writes an
+// `invite.resent` audit entry.
+//
+// One invite may be emailed again 3 times, at least 10 minutes after its last
+// email. An account may resend 10 times an hour. Past any of these, or past the
+// account's 100 invite emails a day, it is 429 `invite_email_rate_limited`. Past
+// the address's 5 emails a day from all accounts, the answer is 200 with
+// `email_status` `failed` and `email_error` `send_failed`. A repeat of this request
+// inside 10 minutes is 429 and sends nothing. While an email for the invite is
+// pending it is 409 `invite_email_pending`. A server that sends no email answers
+// 409 `email_not_configured`. An invite that is not open in the account is 404
+// `invite_not_found`.
+//
+// People: `owner`.
+//
+// ```bash
+// curl -sS -X POST "$MEADOW_BASE_URL/v1/invites/$INVITE_ID/resend" -H "Authorization: Bearer $SESSION_TOKEN"
+// ```
+//
+// Corresponds with POST /v1/invites/{invite_id}/resend (the `ResendInvite` operationId).
+func (c *Client) ResendInvite(ctx context.Context, inviteID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResendInviteRequest(c.Server, inviteID)
 	if err != nil {
 		return nil, err
 	}
@@ -4195,7 +4431,8 @@ func (c *Client) ListProjects(ctx context.Context, reqEditors ...RequestEditorFn
 //
 //   - `routing` sets defaults for every request made with this project's keys. See
 //     the `ProjectWrite` schema.
-//   - `webhook_url` must be an `https` URL that resolves to a public address.
+//   - `webhook_url` must be an `https` URL whose host resolves now, only to public
+//     addresses.
 //   - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
 //     `only` would otherwise be ignored.
 //   - Send `Idempotency-Key` so a retry cannot create a second project. A retry
@@ -4234,7 +4471,8 @@ func (c *Client) CreateProjectWithBody(ctx context.Context, params *CreateProjec
 //
 //   - `routing` sets defaults for every request made with this project's keys. See
 //     the `ProjectWrite` schema.
-//   - `webhook_url` must be an `https` URL that resolves to a public address.
+//   - `webhook_url` must be an `https` URL whose host resolves now, only to public
+//     addresses.
 //   - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
 //     `only` would otherwise be ignored.
 //   - Send `Idempotency-Key` so a retry cannot create a second project. A retry
@@ -4268,8 +4506,10 @@ func (c *Client) CreateProject(ctx context.Context, params *CreateProjectParams,
 // keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
 // `revoked_at` set and `project_id` naming the deleted project, and their
 // secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
-// keeps its first `revoked_at`. Each key that was not revoked gets an
-// `api_key.deleted` audit entry with `reason` `project.deleted`.
+// keeps its first `revoked_at`. The keys minted from the project's keys are
+// revoked too, in every project, as `DELETE /v1/keys/{key_id}` revokes the keys
+// minted from a key. Each key that was not revoked gets an `api_key.deleted`
+// audit entry with `reason` `project.deleted` and the key's own `project_id`.
 //
 // The call returns 409, with a message that names the reason, while any of these
 // holds. A refused delete removes nothing.
@@ -4284,8 +4524,10 @@ func (c *Client) CreateProject(ctx context.Context, params *CreateProjectParams,
 //     vendor. Delete the images first.
 //   - The project has build contexts that have not expired. They expire 24 hours
 //     after their last use and cannot be deleted by hand.
-//   - The project holds every admin key of the account that is neither revoked nor
-//     expired. Mint an admin key in another project first.
+//   - The project's keys and the keys minted from them hold every admin key of the
+//     account that is neither revoked nor expired: `error.code` is
+//     `last_admin_key`. An admin key that an API key mints is minted from that
+//     key, so create the new admin key in another project from the dashboard.
 //   - A key in the project has a limit, and a live key in another project counts
 //     against it. Revoke those keys first.
 //
@@ -4581,11 +4823,104 @@ func (c *Client) AddProjectMember(ctx context.Context, projectID string, userID 
 	return c.Client.Do(req)
 }
 
+// CopyProviderKeysWithBody Copy provider keys into a project
+//
+// Copies provider keys of other projects into this project, as new keys that
+// belong to it alone. A provider key belongs to one project, so this is how a
+// project starts using a credential another project has. Each copy gets a new
+// `id` and the same credential, `last4`, `verified_at`, `disabled` and
+// `allowed_models`. It keeps its name when this project has no key of that
+// provider by it. Otherwise it takes the name a new key gets: `key-N`, the lowest
+// free N from the number of this project's keys of that provider plus one. It goes
+// last among this project's keys of its provider. The credential is never returned,
+// and a copy changes nothing in the project it came from. Later changes to one key
+// do not reach the other. Each copy writes a `provider_key.copied` audit entry.
+//
+// All or nothing: a key that does not exist or that you may not see returns 404
+// `provider_key_not_found`, a key this project already has returns 400
+// `parameter_invalid`, and a provider that would pass 10 keys in this project
+// returns 400 `provider_key_limit_reached`. Nothing is copied then.
+//
+// Scope: a signed-in person only. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/projects/prj_000057e9/provider-keys/copy" \
+//	  -H "Authorization: Bearer $MEADOW_SESSION_TOKEN" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"key_ids":["pk_3f2a9c0d4b6e4f1a8c7d2e5b9a0c1d2e"]}'
+//
+// ```
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/projects/{project_id}/provider-keys/copy (the `CopyProviderKeys` operationId).
+func (c *Client) CopyProviderKeysWithBody(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCopyProviderKeysRequestWithBody(c.Server, projectID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CopyProviderKeys Copy provider keys into a project
+//
+// Copies provider keys of other projects into this project, as new keys that
+// belong to it alone. A provider key belongs to one project, so this is how a
+// project starts using a credential another project has. Each copy gets a new
+// `id` and the same credential, `last4`, `verified_at`, `disabled` and
+// `allowed_models`. It keeps its name when this project has no key of that
+// provider by it. Otherwise it takes the name a new key gets: `key-N`, the lowest
+// free N from the number of this project's keys of that provider plus one. It goes
+// last among this project's keys of its provider. The credential is never returned,
+// and a copy changes nothing in the project it came from. Later changes to one key
+// do not reach the other. Each copy writes a `provider_key.copied` audit entry.
+//
+// All or nothing: a key that does not exist or that you may not see returns 404
+// `provider_key_not_found`, a key this project already has returns 400
+// `parameter_invalid`, and a provider that would pass 10 keys in this project
+// returns 400 `provider_key_limit_reached`. Nothing is copied then.
+//
+// Scope: a signed-in person only. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/projects/prj_000057e9/provider-keys/copy" \
+//	  -H "Authorization: Bearer $MEADOW_SESSION_TOKEN" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"key_ids":["pk_3f2a9c0d4b6e4f1a8c7d2e5b9a0c1d2e"]}'
+//
+// ```
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/projects/{project_id}/provider-keys/copy (the `CopyProviderKeys` operationId).
+func (c *Client) CopyProviderKeys(ctx context.Context, projectID string, body CopyProviderKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCopyProviderKeysRequest(c.Server, projectID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListProviderKeys List stored vendor credentials
 //
 // Returns one entry per stored key, sorted by provider name and then by
 // `position`, in one response. Secrets are never returned. `last4` shows the last four
 // characters of the key so you can tell which one is stored.
+//
+// An API key sees the keys of its own project. A signed-in person who sends
+// `x-meadow-project` sees that project's keys. A signed-in person who sends no
+// project sees every key of the projects they may see, each with its
+// `project_id`.
 //
 // A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
 // sandbox creates on that provider failed, and whether Meadow is trying it last
@@ -4610,8 +4945,15 @@ func (c *Client) ListProviderKeys(ctx context.Context, reqEditors ...RequestEdit
 //
 // Removes the provider's first key (the key at position 1). The provider's other
 // keys stay and move up. Model calls and new sandboxes stop using that key at
-// once. Sandboxes already running on it are not
-// stopped by this call.
+// once.
+//
+// A `daytona` or `modal` key that still has sandboxes starting, running or
+// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+// the message says how many. Disable the key instead (`PATCH
+// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
+// sandbox starts on it and the running ones stay reachable. Delete it once they
+// have ended. Images built with the key do not block the delete, and stop working
+// once the key is deleted.
 //
 // Returns 404 when no credential is stored for the provider.
 //
@@ -4632,9 +4974,9 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 
 // PutProviderKeyWithBody Store or replace a vendor credential
 //
-// Stores the credential of the provider's first key (the key at position 1),
-// replacing the credential stored for it before. A provider with no key gets one
-// named `default`. A provider with several keys keeps the others: use
+// Stores the credential of the provider's first key in the project in context (the
+// key at position 1), replacing the credential stored for it before. A provider with
+// no key there gets one named `default`. A provider with several keys keeps the others: use
 // `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 // credential. A credential the vendor rejects is not saved and the call returns
 // 400. If the vendor cannot be reached the call returns 502, and you can retry.
@@ -4686,9 +5028,13 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 //   - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 //     `deepseek`: the check is `GET https://api.deepseek.com/models`.
 //   - `anthropic`: a Claude Code login token is accepted as `api_key`.
-//   - `project_ids` limits the credential to those projects. Left out or `null`
-//     means every project. Always send it for a credential that should be scoped.
-//     An id that does not exist returns 404.
+//   - A key belongs to one project, and a new project starts with no provider key.
+//     A new key belongs to the calling API key's project, or to the project in
+//     `x-meadow-project` for a signed-in person. `project_id` may name that same
+//     project, and must when neither is there; anything else returns 400.
+//     `project_ids` is the older form of the same field, a list of one: send one
+//     of the two. A list of more than one returns 400. An id that does not exist,
+//     or a project hidden from you, returns 404.
 //   - After a Modal credential is replaced or deleted, the old token can stay in use
 //     for up to 5 minutes.
 //
@@ -4720,9 +5066,9 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 
 // PutProviderKey Store or replace a vendor credential
 //
-// Stores the credential of the provider's first key (the key at position 1),
-// replacing the credential stored for it before. A provider with no key gets one
-// named `default`. A provider with several keys keeps the others: use
+// Stores the credential of the provider's first key in the project in context (the
+// key at position 1), replacing the credential stored for it before. A provider with
+// no key there gets one named `default`. A provider with several keys keeps the others: use
 // `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 // credential. A credential the vendor rejects is not saved and the call returns
 // 400. If the vendor cannot be reached the call returns 502, and you can retry.
@@ -4774,9 +5120,13 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 //   - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 //     `deepseek`: the check is `GET https://api.deepseek.com/models`.
 //   - `anthropic`: a Claude Code login token is accepted as `api_key`.
-//   - `project_ids` limits the credential to those projects. Left out or `null`
-//     means every project. Always send it for a credential that should be scoped.
-//     An id that does not exist returns 404.
+//   - A key belongs to one project, and a new project starts with no provider key.
+//     A new key belongs to the calling API key's project, or to the project in
+//     `x-meadow-project` for a signed-in person. `project_id` may name that same
+//     project, and must when neither is there; anything else returns 400.
+//     `project_ids` is the older form of the same field, a list of one: send one
+//     of the two. A list of more than one returns 400. An id that does not exist,
+//     or a project hidden from you, returns 404.
 //   - After a Modal credential is replaced or deleted, the old token can stay in use
 //     for up to 5 minutes.
 //
@@ -4808,8 +5158,16 @@ func (c *Client) PutProviderKey(ctx context.Context, provider ProviderSlug, body
 
 // DeleteNamedProviderKey Delete a named key
 //
-// Deletes one key. The keys after it move up one position. Model calls stop
-// using it at once. Project routing that names it skips it.
+// Deletes one key of the project in context. The keys after it move up one
+// position. Model calls stop using it at once. Project routing that names it
+// skips it.
+//
+// A `daytona` or `modal` key that still has sandboxes starting, running or
+// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+// the message says how many and suggests disabling the key instead
+// (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
+// running ones reachable. Images built with the key do not block the delete,
+// and stop working once the key is deleted.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -4829,9 +5187,10 @@ func (c *Client) DeleteNamedProviderKey(ctx context.Context, provider ProviderSl
 // UpdateNamedProviderKeyWithBody Rename, switch off, limit or move a named key
 //
 // Changes a key without its credential: its `name`, `disabled`,
-// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
-// so project routing that names the key keeps working. A name another key of
-// the provider has returns 409 `provider_key_name_taken`.
+// `allowed_models` or `position`. A rename keeps the key's `id`, so project
+// routing that names the key keeps working. A name another key of the provider
+// has in the same project returns 409 `provider_key_name_taken`. The key is
+// found in the project in context, as on `PUT`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -4862,9 +5221,10 @@ func (c *Client) UpdateNamedProviderKeyWithBody(ctx context.Context, provider Pr
 // UpdateNamedProviderKey Rename, switch off, limit or move a named key
 //
 // Changes a key without its credential: its `name`, `disabled`,
-// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
-// so project routing that names the key keeps working. A name another key of
-// the provider has returns 409 `provider_key_name_taken`.
+// `allowed_models` or `position`. A rename keeps the key's `id`, so project
+// routing that names the key keeps working. A name another key of the provider
+// has in the same project returns 409 `provider_key_name_taken`. The key is
+// found in the project in context, as on `PUT`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -4894,15 +5254,21 @@ func (c *Client) UpdateNamedProviderKey(ctx context.Context, provider ProviderSl
 
 // PutNamedProviderKeyWithBody Store or replace a named key of a provider
 //
-// Stores a credential under a key name. When the provider has no key by that
-// name, it is a new key, last in the order unless `position` says otherwise.
-// Otherwise it replaces that key's credential and `project_ids`, and the
-// settings the body sends. Meadow checks the credential with the vendor first,
-// as `PUT /v1/provider-keys/{provider}` does.
+// Stores a credential under a key name in the project in context: the calling API
+// key's project, or the project in `x-meadow-project` for a signed-in person. When
+// that project has no key of the provider by that name, it is a new key, last in the
+// order unless `position` says otherwise. Otherwise it replaces that key's
+// credential and the settings the body sends. Meadow checks the credential with the
+// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 //
-// A model provider holds up to 10 keys: an 11th returns 400
-// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-// returns 400 `provider_single_key_only`.
+// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+// provider's keys in one project. A sandbox or image keeps the key that made it
+// for its whole life (see `SandboxRouting`).
+//
+// A signed-in person must send `x-meadow-project` on every provider key route
+// but `GET /v1/provider-keys`: without it these routes return 400
+// `parameter_missing` for `x-meadow-project`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -4932,15 +5298,21 @@ func (c *Client) PutNamedProviderKeyWithBody(ctx context.Context, provider Provi
 
 // PutNamedProviderKey Store or replace a named key of a provider
 //
-// Stores a credential under a key name. When the provider has no key by that
-// name, it is a new key, last in the order unless `position` says otherwise.
-// Otherwise it replaces that key's credential and `project_ids`, and the
-// settings the body sends. Meadow checks the credential with the vendor first,
-// as `PUT /v1/provider-keys/{provider}` does.
+// Stores a credential under a key name in the project in context: the calling API
+// key's project, or the project in `x-meadow-project` for a signed-in person. When
+// that project has no key of the provider by that name, it is a new key, last in the
+// order unless `position` says otherwise. Otherwise it replaces that key's
+// credential and the settings the body sends. Meadow checks the credential with the
+// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 //
-// A model provider holds up to 10 keys: an 11th returns 400
-// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-// returns 400 `provider_single_key_only`.
+// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+// provider's keys in one project. A sandbox or image keeps the key that made it
+// for its whole life (see `SandboxRouting`).
+//
+// A signed-in person must send `x-meadow-project` on every provider key route
+// but `GET /v1/provider-keys`: without it these routes return 400
+// `parameter_missing` for `x-meadow-project`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -4990,8 +5362,14 @@ func (c *Client) VerifyNamedProviderKey(ctx context.Context, provider ProviderSl
 
 // ReorderProviderKeysWithBody Set the order a provider's keys are tried in
 //
-// Sets `position` for every key of the provider. `order` names each key once.
-// The first key is the one the provider-level routes act on.
+// Sets `position` for every key of the provider in the project in context.
+// `order` names each of them once. The first key is the one the provider-level
+// routes act on.
+//
+// A name in `order` that is no key of the provider returns 404
+// `provider_key_not_found`, and the message names it. So does a provider
+// with no key. An `order` that leaves a key out or names one twice returns
+// 400 `parameter_invalid`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -5021,8 +5399,14 @@ func (c *Client) ReorderProviderKeysWithBody(ctx context.Context, provider Provi
 
 // ReorderProviderKeys Set the order a provider's keys are tried in
 //
-// Sets `position` for every key of the provider. `order` names each key once.
-// The first key is the one the provider-level routes act on.
+// Sets `position` for every key of the provider in the project in context.
+// `order` names each of them once. The first key is the one the provider-level
+// routes act on.
+//
+// A name in `order` that is no key of the provider returns 404
+// `provider_key_not_found`, and the message names it. So does a provider
+// with no key. An `order` that leaves a key out or names one twice returns
+// 400 `parameter_invalid`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -6945,6 +7329,40 @@ func NewAcceptInviteRequest(server string, inviteID string) (*http.Request, erro
 	return req, nil
 }
 
+// NewResendInviteRequest constructs an http.Request for the ResendInvite method
+func NewResendInviteRequest(server string, inviteID string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "invite_id", inviteID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/invites/" + pathParam0 + "/resend"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetCurrentKeyRequest constructs an http.Request for the GetCurrentKey method
 func NewGetCurrentKeyRequest(server string) (*http.Request, error) {
 	var err error
@@ -7947,6 +8365,53 @@ func NewAddProjectMemberRequest(server string, projectID string, userID string) 
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewCopyProviderKeysRequest calls the generic CopyProviderKeys builder with application/json body
+func NewCopyProviderKeysRequest(server string, projectID string, body CopyProviderKeysJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCopyProviderKeysRequestWithBody(server, projectID, "application/json", bodyReader)
+}
+
+// NewCopyProviderKeysRequestWithBody constructs an http.Request for the CopyProviderKeys method, with any body, and a specified content type
+func NewCopyProviderKeysRequestWithBody(server string, projectID string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project_id", projectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/provider-keys/copy"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -9940,13 +10405,26 @@ type ClientWithResponsesInterface interface {
 	// Invites an email address with a role. The invite lasts 7 days and is used once,
 	// when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
 	// session with that address, verified. No request joins an account by itself. A
-	// person who already belongs to an account cannot accept a second one. Meadow
-	// sends no email itself: Supabase sends the sign-in link when the person asks for
-	// one, and the sign-up check lets an invited address in.
+	// person who already belongs to an account cannot accept a second one. The
+	// sign-up check lets an invited address in, and Supabase sends the sign-in link
+	// when the person asks for one.
 	//
-	// One open invite per address: a second is 409 `invite_exists`. An address
-	// already in the account is 409 `already_member`. An account may send 20 invites
-	// an hour (429 `invite_rate_limited`).
+	// Meadow emails the invite after it is saved: the subject names the inviter and
+	// the account, and the one link opens the invite page. The email never makes the
+	// invite fail: `email_status` says what happened. `sent` means the mail provider
+	// took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+	// and `not_sent` come with `email_error`. Read the invite again with
+	// `GET /v1/invites` to see a later result. Send it again with
+	// `POST /v1/invites/{invite_id}/resend`.
+	//
+	// One address gets at most 5 invite emails a day from all accounts together, and
+	// an account sends at most 100 a day. Past either, the invite is made and its
+	// email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+	// a test domain, such as `example.com`, is never emailed (`send_failed`).
+	//
+	// One open invite per address: a second is 409 `invite_exists`, and no email is
+	// sent. An address already in the account is 409 `already_member`. An account may
+	// send 20 invites an hour (429 `invite_rate_limited`).
 	//
 	// People: `owner`.
 	//
@@ -9966,13 +10444,26 @@ type ClientWithResponsesInterface interface {
 	// Invites an email address with a role. The invite lasts 7 days and is used once,
 	// when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
 	// session with that address, verified. No request joins an account by itself. A
-	// person who already belongs to an account cannot accept a second one. Meadow
-	// sends no email itself: Supabase sends the sign-in link when the person asks for
-	// one, and the sign-up check lets an invited address in.
+	// person who already belongs to an account cannot accept a second one. The
+	// sign-up check lets an invited address in, and Supabase sends the sign-in link
+	// when the person asks for one.
 	//
-	// One open invite per address: a second is 409 `invite_exists`. An address
-	// already in the account is 409 `already_member`. An account may send 20 invites
-	// an hour (429 `invite_rate_limited`).
+	// Meadow emails the invite after it is saved: the subject names the inviter and
+	// the account, and the one link opens the invite page. The email never makes the
+	// invite fail: `email_status` says what happened. `sent` means the mail provider
+	// took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+	// and `not_sent` come with `email_error`. Read the invite again with
+	// `GET /v1/invites` to see a later result. Send it again with
+	// `POST /v1/invites/{invite_id}/resend`.
+	//
+	// One address gets at most 5 invite emails a day from all accounts together, and
+	// an account sends at most 100 a day. Past either, the invite is made and its
+	// email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+	// a test domain, such as `example.com`, is never emailed (`send_failed`).
+	//
+	// One open invite per address: a second is 409 `invite_exists`, and no email is
+	// sent. An address already in the account is 409 `already_member`. An account may
+	// send 20 invites an hour (429 `invite_rate_limited`).
 	//
 	// People: `owner`.
 	//
@@ -10029,6 +10520,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/invites/{invite_id}/accept (the `AcceptInvite` operationId).
 	AcceptInviteWithResponse(ctx context.Context, inviteID string, reqEditors ...RequestEditorFn) (*AcceptInviteResponse, error)
+
+	// ResendInviteWithResponse Email an open invite again
+	//
+	// Emails the invite to its address again and returns the invite with the new
+	// `email_status`. The link and the expiry stay the same. It writes an
+	// `invite.resent` audit entry.
+	//
+	// One invite may be emailed again 3 times, at least 10 minutes after its last
+	// email. An account may resend 10 times an hour. Past any of these, or past the
+	// account's 100 invite emails a day, it is 429 `invite_email_rate_limited`. Past
+	// the address's 5 emails a day from all accounts, the answer is 200 with
+	// `email_status` `failed` and `email_error` `send_failed`. A repeat of this request
+	// inside 10 minutes is 429 and sends nothing. While an email for the invite is
+	// pending it is 409 `invite_email_pending`. A server that sends no email answers
+	// 409 `email_not_configured`. An invite that is not open in the account is 404
+	// `invite_not_found`.
+	//
+	// People: `owner`.
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/invites/$INVITE_ID/resend" -H "Authorization: Bearer $SESSION_TOKEN"
+	// ```
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/invites/{invite_id}/resend (the `ResendInvite` operationId).
+	ResendInviteWithResponse(ctx context.Context, inviteID string, reqEditors ...RequestEditorFn) (*ResendInviteResponse, error)
 
 	// GetCurrentKeyWithResponse Get the key that made this call
 	//
@@ -10635,7 +11153,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// - `routing` sets defaults for every request made with this project's keys. See
 	//   the `ProjectWrite` schema.
-	// - `webhook_url` must be an `https` URL that resolves to a public address.
+	// - `webhook_url` must be an `https` URL whose host resolves now, only to public
+	//   addresses.
 	// - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
 	//   `only` would otherwise be ignored.
 	// - Send `Idempotency-Key` so a retry cannot create a second project. A retry
@@ -10664,7 +11183,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// - `routing` sets defaults for every request made with this project's keys. See
 	//   the `ProjectWrite` schema.
-	// - `webhook_url` must be an `https` URL that resolves to a public address.
+	// - `webhook_url` must be an `https` URL whose host resolves now, only to public
+	//   addresses.
 	// - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
 	//   `only` would otherwise be ignored.
 	// - Send `Idempotency-Key` so a retry cannot create a second project. A retry
@@ -10688,8 +11208,10 @@ type ClientWithResponsesInterface interface {
 	// keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
 	// `revoked_at` set and `project_id` naming the deleted project, and their
 	// secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
-	// keeps its first `revoked_at`. Each key that was not revoked gets an
-	// `api_key.deleted` audit entry with `reason` `project.deleted`.
+	// keeps its first `revoked_at`. The keys minted from the project's keys are
+	// revoked too, in every project, as `DELETE /v1/keys/{key_id}` revokes the keys
+	// minted from a key. Each key that was not revoked gets an `api_key.deleted`
+	// audit entry with `reason` `project.deleted` and the key's own `project_id`.
 	//
 	// The call returns 409, with a message that names the reason, while any of these
 	// holds. A refused delete removes nothing.
@@ -10704,8 +11226,10 @@ type ClientWithResponsesInterface interface {
 	//   vendor. Delete the images first.
 	// - The project has build contexts that have not expired. They expire 24 hours
 	//   after their last use and cannot be deleted by hand.
-	// - The project holds every admin key of the account that is neither revoked nor
-	//   expired. Mint an admin key in another project first.
+	// - The project's keys and the keys minted from them hold every admin key of the
+	//   account that is neither revoked nor expired: `error.code` is
+	//   `last_admin_key`. An admin key that an API key mints is minted from that
+	//   key, so create the new admin key in another project from the dashboard.
 	// - A key in the project has a limit, and a live key in another project counts
 	//   against it. Revoke those keys first.
 	//
@@ -10903,11 +11427,80 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /v1/projects/{project_id}/members/{user_id} (the `AddProjectMember` operationId).
 	AddProjectMemberWithResponse(ctx context.Context, projectID string, userID string, reqEditors ...RequestEditorFn) (*AddProjectMemberResponse, error)
 
+	// CopyProviderKeysWithBodyWithResponse Copy provider keys into a project
+	//
+	// Copies provider keys of other projects into this project, as new keys that
+	// belong to it alone. A provider key belongs to one project, so this is how a
+	// project starts using a credential another project has. Each copy gets a new
+	// `id` and the same credential, `last4`, `verified_at`, `disabled` and
+	// `allowed_models`. It keeps its name when this project has no key of that
+	// provider by it. Otherwise it takes the name a new key gets: `key-N`, the lowest
+	// free N from the number of this project's keys of that provider plus one. It goes
+	// last among this project's keys of its provider. The credential is never returned,
+	// and a copy changes nothing in the project it came from. Later changes to one key
+	// do not reach the other. Each copy writes a `provider_key.copied` audit entry.
+	//
+	// All or nothing: a key that does not exist or that you may not see returns 404
+	// `provider_key_not_found`, a key this project already has returns 400
+	// `parameter_invalid`, and a provider that would pass 10 keys in this project
+	// returns 400 `provider_key_limit_reached`. Nothing is copied then.
+	//
+	// Scope: a signed-in person only. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/projects/prj_000057e9/provider-keys/copy" \
+	//   -H "Authorization: Bearer $MEADOW_SESSION_TOKEN" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"key_ids":["pk_3f2a9c0d4b6e4f1a8c7d2e5b9a0c1d2e"]}'
+	// ```
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/projects/{project_id}/provider-keys/copy (the `CopyProviderKeys` operationId).
+	CopyProviderKeysWithBodyWithResponse(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CopyProviderKeysResponse, error)
+
+	// CopyProviderKeysWithResponse Copy provider keys into a project
+	//
+	// Copies provider keys of other projects into this project, as new keys that
+	// belong to it alone. A provider key belongs to one project, so this is how a
+	// project starts using a credential another project has. Each copy gets a new
+	// `id` and the same credential, `last4`, `verified_at`, `disabled` and
+	// `allowed_models`. It keeps its name when this project has no key of that
+	// provider by it. Otherwise it takes the name a new key gets: `key-N`, the lowest
+	// free N from the number of this project's keys of that provider plus one. It goes
+	// last among this project's keys of its provider. The credential is never returned,
+	// and a copy changes nothing in the project it came from. Later changes to one key
+	// do not reach the other. Each copy writes a `provider_key.copied` audit entry.
+	//
+	// All or nothing: a key that does not exist or that you may not see returns 404
+	// `provider_key_not_found`, a key this project already has returns 400
+	// `parameter_invalid`, and a provider that would pass 10 keys in this project
+	// returns 400 `provider_key_limit_reached`. Nothing is copied then.
+	//
+	// Scope: a signed-in person only. People: `owner` and `admin`.
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/projects/prj_000057e9/provider-keys/copy" \
+	//   -H "Authorization: Bearer $MEADOW_SESSION_TOKEN" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"key_ids":["pk_3f2a9c0d4b6e4f1a8c7d2e5b9a0c1d2e"]}'
+	// ```
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/projects/{project_id}/provider-keys/copy (the `CopyProviderKeys` operationId).
+	CopyProviderKeysWithResponse(ctx context.Context, projectID string, body CopyProviderKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*CopyProviderKeysResponse, error)
+
 	// ListProviderKeysWithResponse List stored vendor credentials
 	//
 	// Returns one entry per stored key, sorted by provider name and then by
 	// `position`, in one response. Secrets are never returned. `last4` shows the last four
 	// characters of the key so you can tell which one is stored.
+	//
+	// An API key sees the keys of its own project. A signed-in person who sends
+	// `x-meadow-project` sees that project's keys. A signed-in person who sends no
+	// project sees every key of the projects they may see, each with its
+	// `project_id`.
 	//
 	// A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
 	// sandbox creates on that provider failed, and whether Meadow is trying it last
@@ -10924,8 +11517,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Removes the provider's first key (the key at position 1). The provider's other
 	// keys stay and move up. Model calls and new sandboxes stop using that key at
-	// once. Sandboxes already running on it are not
-	// stopped by this call.
+	// once.
+	//
+	// A `daytona` or `modal` key that still has sandboxes starting, running or
+	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+	// the message says how many. Disable the key instead (`PATCH
+	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
+	// sandbox starts on it and the running ones stay reachable. Delete it once they
+	// have ended. Images built with the key do not block the delete, and stop working
+	// once the key is deleted.
 	//
 	// Returns 404 when no credential is stored for the provider.
 	//
@@ -10938,9 +11538,9 @@ type ClientWithResponsesInterface interface {
 
 	// PutProviderKeyWithBodyWithResponse Store or replace a vendor credential
 	//
-	// Stores the credential of the provider's first key (the key at position 1),
-	// replacing the credential stored for it before. A provider with no key gets one
-	// named `default`. A provider with several keys keeps the others: use
+	// Stores the credential of the provider's first key in the project in context (the
+	// key at position 1), replacing the credential stored for it before. A provider with
+	// no key there gets one named `default`. A provider with several keys keeps the others: use
 	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 	// credential. A credential the vendor rejects is not saved and the call returns
 	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
@@ -10992,9 +11592,13 @@ type ClientWithResponsesInterface interface {
 	// - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 	//   `deepseek`: the check is `GET https://api.deepseek.com/models`.
 	// - `anthropic`: a Claude Code login token is accepted as `api_key`.
-	// - `project_ids` limits the credential to those projects. Left out or `null`
-	//   means every project. Always send it for a credential that should be scoped.
-	//   An id that does not exist returns 404.
+	// - A key belongs to one project, and a new project starts with no provider key.
+	//   A new key belongs to the calling API key's project, or to the project in
+	//   `x-meadow-project` for a signed-in person. `project_id` may name that same
+	//   project, and must when neither is there; anything else returns 400.
+	//   `project_ids` is the older form of the same field, a list of one: send one
+	//   of the two. A list of more than one returns 400. An id that does not exist,
+	//   or a project hidden from you, returns 404.
 	// - After a Modal credential is replaced or deleted, the old token can stay in use
 	//   for up to 5 minutes.
 	//
@@ -11014,9 +11618,9 @@ type ClientWithResponsesInterface interface {
 
 	// PutProviderKeyWithResponse Store or replace a vendor credential
 	//
-	// Stores the credential of the provider's first key (the key at position 1),
-	// replacing the credential stored for it before. A provider with no key gets one
-	// named `default`. A provider with several keys keeps the others: use
+	// Stores the credential of the provider's first key in the project in context (the
+	// key at position 1), replacing the credential stored for it before. A provider with
+	// no key there gets one named `default`. A provider with several keys keeps the others: use
 	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 	// credential. A credential the vendor rejects is not saved and the call returns
 	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
@@ -11068,9 +11672,13 @@ type ClientWithResponsesInterface interface {
 	// - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 	//   `deepseek`: the check is `GET https://api.deepseek.com/models`.
 	// - `anthropic`: a Claude Code login token is accepted as `api_key`.
-	// - `project_ids` limits the credential to those projects. Left out or `null`
-	//   means every project. Always send it for a credential that should be scoped.
-	//   An id that does not exist returns 404.
+	// - A key belongs to one project, and a new project starts with no provider key.
+	//   A new key belongs to the calling API key's project, or to the project in
+	//   `x-meadow-project` for a signed-in person. `project_id` may name that same
+	//   project, and must when neither is there; anything else returns 400.
+	//   `project_ids` is the older form of the same field, a list of one: send one
+	//   of the two. A list of more than one returns 400. An id that does not exist,
+	//   or a project hidden from you, returns 404.
 	// - After a Modal credential is replaced or deleted, the old token can stay in use
 	//   for up to 5 minutes.
 	//
@@ -11090,8 +11698,16 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteNamedProviderKeyWithResponse Delete a named key
 	//
-	// Deletes one key. The keys after it move up one position. Model calls stop
-	// using it at once. Project routing that names it skips it.
+	// Deletes one key of the project in context. The keys after it move up one
+	// position. Model calls stop using it at once. Project routing that names it
+	// skips it.
+	//
+	// A `daytona` or `modal` key that still has sandboxes starting, running or
+	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+	// the message says how many and suggests disabling the key instead
+	// (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
+	// running ones reachable. Images built with the key do not block the delete,
+	// and stop working once the key is deleted.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -11103,9 +11719,10 @@ type ClientWithResponsesInterface interface {
 	// UpdateNamedProviderKeyWithBodyWithResponse Rename, switch off, limit or move a named key
 	//
 	// Changes a key without its credential: its `name`, `disabled`,
-	// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
-	// so project routing that names the key keeps working. A name another key of
-	// the provider has returns 409 `provider_key_name_taken`.
+	// `allowed_models` or `position`. A rename keeps the key's `id`, so project
+	// routing that names the key keeps working. A name another key of the provider
+	// has in the same project returns 409 `provider_key_name_taken`. The key is
+	// found in the project in context, as on `PUT`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -11124,9 +11741,10 @@ type ClientWithResponsesInterface interface {
 	// UpdateNamedProviderKeyWithResponse Rename, switch off, limit or move a named key
 	//
 	// Changes a key without its credential: its `name`, `disabled`,
-	// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
-	// so project routing that names the key keeps working. A name another key of
-	// the provider has returns 409 `provider_key_name_taken`.
+	// `allowed_models` or `position`. A rename keeps the key's `id`, so project
+	// routing that names the key keeps working. A name another key of the provider
+	// has in the same project returns 409 `provider_key_name_taken`. The key is
+	// found in the project in context, as on `PUT`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -11144,15 +11762,21 @@ type ClientWithResponsesInterface interface {
 
 	// PutNamedProviderKeyWithBodyWithResponse Store or replace a named key of a provider
 	//
-	// Stores a credential under a key name. When the provider has no key by that
-	// name, it is a new key, last in the order unless `position` says otherwise.
-	// Otherwise it replaces that key's credential and `project_ids`, and the
-	// settings the body sends. Meadow checks the credential with the vendor first,
-	// as `PUT /v1/provider-keys/{provider}` does.
+	// Stores a credential under a key name in the project in context: the calling API
+	// key's project, or the project in `x-meadow-project` for a signed-in person. When
+	// that project has no key of the provider by that name, it is a new key, last in the
+	// order unless `position` says otherwise. Otherwise it replaces that key's
+	// credential and the settings the body sends. Meadow checks the credential with the
+	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 	//
-	// A model provider holds up to 10 keys: an 11th returns 400
-	// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-	// returns 400 `provider_single_key_only`.
+	// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+	// provider's keys in one project. A sandbox or image keeps the key that made it
+	// for its whole life (see `SandboxRouting`).
+	//
+	// A signed-in person must send `x-meadow-project` on every provider key route
+	// but `GET /v1/provider-keys`: without it these routes return 400
+	// `parameter_missing` for `x-meadow-project`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -11170,15 +11794,21 @@ type ClientWithResponsesInterface interface {
 
 	// PutNamedProviderKeyWithResponse Store or replace a named key of a provider
 	//
-	// Stores a credential under a key name. When the provider has no key by that
-	// name, it is a new key, last in the order unless `position` says otherwise.
-	// Otherwise it replaces that key's credential and `project_ids`, and the
-	// settings the body sends. Meadow checks the credential with the vendor first,
-	// as `PUT /v1/provider-keys/{provider}` does.
+	// Stores a credential under a key name in the project in context: the calling API
+	// key's project, or the project in `x-meadow-project` for a signed-in person. When
+	// that project has no key of the provider by that name, it is a new key, last in the
+	// order unless `position` says otherwise. Otherwise it replaces that key's
+	// credential and the settings the body sends. Meadow checks the credential with the
+	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 	//
-	// A model provider holds up to 10 keys: an 11th returns 400
-	// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-	// returns 400 `provider_single_key_only`.
+	// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+	// provider's keys in one project. A sandbox or image keeps the key that made it
+	// for its whole life (see `SandboxRouting`).
+	//
+	// A signed-in person must send `x-meadow-project` on every provider key route
+	// but `GET /v1/provider-keys`: without it these routes return 400
+	// `parameter_missing` for `x-meadow-project`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -11208,8 +11838,14 @@ type ClientWithResponsesInterface interface {
 
 	// ReorderProviderKeysWithBodyWithResponse Set the order a provider's keys are tried in
 	//
-	// Sets `position` for every key of the provider. `order` names each key once.
-	// The first key is the one the provider-level routes act on.
+	// Sets `position` for every key of the provider in the project in context.
+	// `order` names each of them once. The first key is the one the provider-level
+	// routes act on.
+	//
+	// A name in `order` that is no key of the provider returns 404
+	// `provider_key_not_found`, and the message names it. So does a provider
+	// with no key. An `order` that leaves a key out or names one twice returns
+	// 400 `parameter_invalid`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -11227,8 +11863,14 @@ type ClientWithResponsesInterface interface {
 
 	// ReorderProviderKeysWithResponse Set the order a provider's keys are tried in
 	//
-	// Sets `position` for every key of the provider. `order` names each key once.
-	// The first key is the one the provider-level routes act on.
+	// Sets `position` for every key of the provider in the project in context.
+	// `order` names each of them once. The first key is the one the provider-level
+	// routes act on.
+	//
+	// A name in `order` that is no key of the provider returns 404
+	// `provider_key_not_found`, and the message names it. So does a provider
+	// with no key. An `order` that leaves a key out or names one twice returns
+	// 400 `parameter_invalid`.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -14439,6 +15081,156 @@ func (r AcceptInviteResponse) ContentType() string {
 	return ""
 }
 
+// ResendInviteResponse200Headers the declared response headers of an HTTP 200 response for ResendInvite
+type ResendInviteResponse200Headers struct {
+	XRequestID *string
+}
+
+// ResendInviteResponse401Headers the declared response headers of an HTTP 401 response for ResendInvite
+type ResendInviteResponse401Headers struct {
+	XRequestID *string
+}
+
+// ResendInviteResponse403Headers the declared response headers of an HTTP 403 response for ResendInvite
+type ResendInviteResponse403Headers struct {
+	XRequestID *string
+}
+
+// ResendInviteResponse404Headers the declared response headers of an HTTP 404 response for ResendInvite
+type ResendInviteResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ResendInviteResponse409Headers the declared response headers of an HTTP 409 response for ResendInvite
+type ResendInviteResponse409Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ResendInviteResponse429Headers the declared response headers of an HTTP 429 response for ResendInvite
+type ResendInviteResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ResendInviteResponse500Headers the declared response headers of an HTTP 500 response for ResendInvite
+type ResendInviteResponse500Headers struct {
+	XRequestID *string
+}
+
+// ResendInviteResponseDefaultHeaders the declared response headers of an HTTP default response for ResendInvite
+type ResendInviteResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type ResendInviteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Invite
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ResendInviteResponse200Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ResendInviteResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ResendInviteResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *ResendInviteResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *ResendInviteResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ResendInviteResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ResendInviteResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ResendInviteResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ResendInviteResponse) GetJSON200() *Invite {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ResendInviteResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ResendInviteResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ResendInviteResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ResendInviteResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ResendInviteResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ResendInviteResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ResendInviteResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ResendInviteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ResendInviteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ResendInviteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ResendInviteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetCurrentKeyResponse200Headers the declared response headers of an HTTP 200 response for GetCurrentKey
 type GetCurrentKeyResponse200Headers struct {
 	XRequestID *string
@@ -14823,8 +15615,8 @@ type CreateKeyResponse struct {
 		CreatedAt time.Time `json:"created_at"`
 
 		// CreatedByUserID The signed-in person who minted this key in the dashboard. Null for a key
-		// another key minted. A person with the `member` role sees only the keys
-		// they minted.
+		// another key minted. A person with the `member` role changes, rotates and
+		// revokes only the keys they minted, and reads every key.
 		CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
 		// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
@@ -15138,8 +15930,8 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	CreatedAt time.Time `json:"created_at"`
 
 	// CreatedByUserID The signed-in person who minted this key in the dashboard. Null for a key
-	// another key minted. A person with the `member` role sees only the keys
-	// they minted.
+	// another key minted. A person with the `member` role changes, rotates and
+	// revokes only the keys they minted, and reads every key.
 	CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
 	// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
@@ -15992,8 +16784,8 @@ type RotateKeyResponse struct {
 		CreatedAt time.Time `json:"created_at"`
 
 		// CreatedByUserID The signed-in person who minted this key in the dashboard. Null for a key
-		// another key minted. A person with the `member` role sees only the keys
-		// they minted.
+		// another key minted. A person with the `member` role changes, rotates and
+		// revokes only the keys they minted, and reads every key.
 		CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
 		// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
@@ -16303,8 +17095,8 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	CreatedAt time.Time `json:"created_at"`
 
 	// CreatedByUserID The signed-in person who minted this key in the dashboard. Null for a key
-	// another key minted. A person with the `member` role sees only the keys
-	// they minted.
+	// another key minted. A person with the `member` role changes, rotates and
+	// revokes only the keys they minted, and reads every key.
 	CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
 	// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
@@ -18946,6 +19738,164 @@ func (r AddProjectMemberResponse) ContentType() string {
 	return ""
 }
 
+// CopyProviderKeysResponse200Headers the declared response headers of an HTTP 200 response for CopyProviderKeys
+type CopyProviderKeysResponse200Headers struct {
+	XRequestID *string
+}
+
+// CopyProviderKeysResponse400Headers the declared response headers of an HTTP 400 response for CopyProviderKeys
+type CopyProviderKeysResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CopyProviderKeysResponse401Headers the declared response headers of an HTTP 401 response for CopyProviderKeys
+type CopyProviderKeysResponse401Headers struct {
+	XRequestID *string
+}
+
+// CopyProviderKeysResponse403Headers the declared response headers of an HTTP 403 response for CopyProviderKeys
+type CopyProviderKeysResponse403Headers struct {
+	XRequestID *string
+}
+
+// CopyProviderKeysResponse404Headers the declared response headers of an HTTP 404 response for CopyProviderKeys
+type CopyProviderKeysResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CopyProviderKeysResponse429Headers the declared response headers of an HTTP 429 response for CopyProviderKeys
+type CopyProviderKeysResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CopyProviderKeysResponse500Headers the declared response headers of an HTTP 500 response for CopyProviderKeys
+type CopyProviderKeysResponse500Headers struct {
+	XRequestID *string
+}
+
+// CopyProviderKeysResponseDefaultHeaders the declared response headers of an HTTP default response for CopyProviderKeys
+type CopyProviderKeysResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type CopyProviderKeysResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data    []ProviderKey                             `json:"data"`
+		HasMore bool                                      `json:"has_more"`
+		Object  CopyProviderKeys200JSONResponseBodyObject `json:"object"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CopyProviderKeysResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *CopyProviderKeysResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CopyProviderKeysResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *CopyProviderKeysResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *CopyProviderKeysResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CopyProviderKeysResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *CopyProviderKeysResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *CopyProviderKeysResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CopyProviderKeysResponse) GetJSON200() *struct {
+	Data    []ProviderKey                             `json:"data"`
+	HasMore bool                                      `json:"has_more"`
+	Object  CopyProviderKeys200JSONResponseBodyObject `json:"object"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CopyProviderKeysResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CopyProviderKeysResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CopyProviderKeysResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CopyProviderKeysResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r CopyProviderKeysResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CopyProviderKeysResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r CopyProviderKeysResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CopyProviderKeysResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CopyProviderKeysResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CopyProviderKeysResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CopyProviderKeysResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListProviderKeysResponse200Headers the declared response headers of an HTTP 200 response for ListProviderKeys
 type ListProviderKeysResponse200Headers struct {
 	XRequestID *string
@@ -19109,6 +20059,11 @@ type DeleteProviderKeyResponse404Headers struct {
 	XRequestID *string
 }
 
+// DeleteProviderKeyResponse409Headers the declared response headers of an HTTP 409 response for DeleteProviderKey
+type DeleteProviderKeyResponse409Headers struct {
+	XRequestID *string
+}
+
 // DeleteProviderKeyResponse429Headers the declared response headers of an HTTP 429 response for DeleteProviderKey
 type DeleteProviderKeyResponse429Headers struct {
 	RetryAfter *int
@@ -19137,6 +20092,8 @@ type DeleteProviderKeyResponse struct {
 	JSON403 *ForbiddenAdmin
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *RateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -19153,6 +20110,8 @@ type DeleteProviderKeyResponse struct {
 	Headers403 *DeleteProviderKeyResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
 	Headers404 *DeleteProviderKeyResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *DeleteProviderKeyResponse409Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *DeleteProviderKeyResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -19179,6 +20138,11 @@ func (r DeleteProviderKeyResponse) GetJSON403() *ForbiddenAdmin {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r DeleteProviderKeyResponse) GetJSON404() *Error {
 	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeleteProviderKeyResponse) GetJSON409() *Error {
+	return r.JSON409
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -19428,6 +20392,12 @@ type DeleteNamedProviderKeyResponse404Headers struct {
 	XRequestID *string
 }
 
+// DeleteNamedProviderKeyResponse409Headers the declared response headers of an HTTP 409 response for DeleteNamedProviderKey
+type DeleteNamedProviderKeyResponse409Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
 // DeleteNamedProviderKeyResponse429Headers the declared response headers of an HTTP 429 response for DeleteNamedProviderKey
 type DeleteNamedProviderKeyResponse429Headers struct {
 	RetryAfter *int
@@ -19456,6 +20426,8 @@ type DeleteNamedProviderKeyResponse struct {
 	JSON403 *ForbiddenAdmin
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *RateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -19472,6 +20444,8 @@ type DeleteNamedProviderKeyResponse struct {
 	Headers403 *DeleteNamedProviderKeyResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
 	Headers404 *DeleteNamedProviderKeyResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *DeleteNamedProviderKeyResponse409Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *DeleteNamedProviderKeyResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -19498,6 +20472,11 @@ func (r DeleteNamedProviderKeyResponse) GetJSON403() *ForbiddenAdmin {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r DeleteNamedProviderKeyResponse) GetJSON404() *Error {
 	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeleteNamedProviderKeyResponse) GetJSON409() *Error {
+	return r.JSON409
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -23709,13 +24688,26 @@ func (c *ClientWithResponses) ListInvitesWithResponse(ctx context.Context, reqEd
 // Invites an email address with a role. The invite lasts 7 days and is used once,
 // when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
 // session with that address, verified. No request joins an account by itself. A
-// person who already belongs to an account cannot accept a second one. Meadow
-// sends no email itself: Supabase sends the sign-in link when the person asks for
-// one, and the sign-up check lets an invited address in.
+// person who already belongs to an account cannot accept a second one. The
+// sign-up check lets an invited address in, and Supabase sends the sign-in link
+// when the person asks for one.
 //
-// One open invite per address: a second is 409 `invite_exists`. An address
-// already in the account is 409 `already_member`. An account may send 20 invites
-// an hour (429 `invite_rate_limited`).
+// Meadow emails the invite after it is saved: the subject names the inviter and
+// the account, and the one link opens the invite page. The email never makes the
+// invite fail: `email_status` says what happened. `sent` means the mail provider
+// took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+// and `not_sent` come with `email_error`. Read the invite again with
+// `GET /v1/invites` to see a later result. Send it again with
+// `POST /v1/invites/{invite_id}/resend`.
+//
+// One address gets at most 5 invite emails a day from all accounts together, and
+// an account sends at most 100 a day. Past either, the invite is made and its
+// email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+// a test domain, such as `example.com`, is never emailed (`send_failed`).
+//
+// One open invite per address: a second is 409 `invite_exists`, and no email is
+// sent. An address already in the account is 409 `already_member`. An account may
+// send 20 invites an hour (429 `invite_rate_limited`).
 //
 // People: `owner`.
 //
@@ -23743,13 +24735,26 @@ func (c *ClientWithResponses) CreateInviteWithBodyWithResponse(ctx context.Conte
 // Invites an email address with a role. The invite lasts 7 days and is used once,
 // when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
 // session with that address, verified. No request joins an account by itself. A
-// person who already belongs to an account cannot accept a second one. Meadow
-// sends no email itself: Supabase sends the sign-in link when the person asks for
-// one, and the sign-up check lets an invited address in.
+// person who already belongs to an account cannot accept a second one. The
+// sign-up check lets an invited address in, and Supabase sends the sign-in link
+// when the person asks for one.
 //
-// One open invite per address: a second is 409 `invite_exists`. An address
-// already in the account is 409 `already_member`. An account may send 20 invites
-// an hour (429 `invite_rate_limited`).
+// Meadow emails the invite after it is saved: the subject names the inviter and
+// the account, and the one link opens the invite page. The email never makes the
+// invite fail: `email_status` says what happened. `sent` means the mail provider
+// took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+// and `not_sent` come with `email_error`. Read the invite again with
+// `GET /v1/invites` to see a later result. Send it again with
+// `POST /v1/invites/{invite_id}/resend`.
+//
+// One address gets at most 5 invite emails a day from all accounts together, and
+// an account sends at most 100 a day. Past either, the invite is made and its
+// email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+// a test domain, such as `example.com`, is never emailed (`send_failed`).
+//
+// One open invite per address: a second is 409 `invite_exists`, and no email is
+// sent. An address already in the account is 409 `already_member`. An account may
+// send 20 invites an hour (429 `invite_rate_limited`).
 //
 // People: `owner`.
 //
@@ -23825,6 +24830,39 @@ func (c *ClientWithResponses) AcceptInviteWithResponse(ctx context.Context, invi
 		return nil, err
 	}
 	return ParseAcceptInviteResponse(rsp)
+}
+
+// ResendInviteWithResponse Email an open invite again
+//
+// Emails the invite to its address again and returns the invite with the new
+// `email_status`. The link and the expiry stay the same. It writes an
+// `invite.resent` audit entry.
+//
+// One invite may be emailed again 3 times, at least 10 minutes after its last
+// email. An account may resend 10 times an hour. Past any of these, or past the
+// account's 100 invite emails a day, it is 429 `invite_email_rate_limited`. Past
+// the address's 5 emails a day from all accounts, the answer is 200 with
+// `email_status` `failed` and `email_error` `send_failed`. A repeat of this request
+// inside 10 minutes is 429 and sends nothing. While an email for the invite is
+// pending it is 409 `invite_email_pending`. A server that sends no email answers
+// 409 `email_not_configured`. An invite that is not open in the account is 404
+// `invite_not_found`.
+//
+// People: `owner`.
+//
+// ```bash
+// curl -sS -X POST "$MEADOW_BASE_URL/v1/invites/$INVITE_ID/resend" -H "Authorization: Bearer $SESSION_TOKEN"
+// ```
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/invites/{invite_id}/resend (the `ResendInvite` operationId).
+func (c *ClientWithResponses) ResendInviteWithResponse(ctx context.Context, inviteID string, reqEditors ...RequestEditorFn) (*ResendInviteResponse, error) {
+	rsp, err := c.ResendInvite(ctx, inviteID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResendInviteResponse(rsp)
 }
 
 // GetCurrentKeyWithResponse Get the key that made this call
@@ -24568,7 +25606,8 @@ func (c *ClientWithResponses) ListProjectsWithResponse(ctx context.Context, reqE
 //
 //   - `routing` sets defaults for every request made with this project's keys. See
 //     the `ProjectWrite` schema.
-//   - `webhook_url` must be an `https` URL that resolves to a public address.
+//   - `webhook_url` must be an `https` URL whose host resolves now, only to public
+//     addresses.
 //   - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
 //     `only` would otherwise be ignored.
 //   - Send `Idempotency-Key` so a retry cannot create a second project. A retry
@@ -24603,7 +25642,8 @@ func (c *ClientWithResponses) CreateProjectWithBodyWithResponse(ctx context.Cont
 //
 //   - `routing` sets defaults for every request made with this project's keys. See
 //     the `ProjectWrite` schema.
-//   - `webhook_url` must be an `https` URL that resolves to a public address.
+//   - `webhook_url` must be an `https` URL whose host resolves now, only to public
+//     addresses.
 //   - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
 //     `only` would otherwise be ignored.
 //   - Send `Idempotency-Key` so a retry cannot create a second project. A retry
@@ -24633,8 +25673,10 @@ func (c *ClientWithResponses) CreateProjectWithResponse(ctx context.Context, par
 // keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
 // `revoked_at` set and `project_id` naming the deleted project, and their
 // secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
-// keeps its first `revoked_at`. Each key that was not revoked gets an
-// `api_key.deleted` audit entry with `reason` `project.deleted`.
+// keeps its first `revoked_at`. The keys minted from the project's keys are
+// revoked too, in every project, as `DELETE /v1/keys/{key_id}` revokes the keys
+// minted from a key. Each key that was not revoked gets an `api_key.deleted`
+// audit entry with `reason` `project.deleted` and the key's own `project_id`.
 //
 // The call returns 409, with a message that names the reason, while any of these
 // holds. A refused delete removes nothing.
@@ -24649,8 +25691,10 @@ func (c *ClientWithResponses) CreateProjectWithResponse(ctx context.Context, par
 //     vendor. Delete the images first.
 //   - The project has build contexts that have not expired. They expire 24 hours
 //     after their last use and cannot be deleted by hand.
-//   - The project holds every admin key of the account that is neither revoked nor
-//     expired. Mint an admin key in another project first.
+//   - The project's keys and the keys minted from them hold every admin key of the
+//     account that is neither revoked nor expired: `error.code` is
+//     `last_admin_key`. An admin key that an API key mints is minted from that
+//     key, so create the new admin key in another project from the dashboard.
 //   - A key in the project has a limit, and a live key in another project counts
 //     against it. Revoke those keys first.
 //
@@ -24916,11 +25960,96 @@ func (c *ClientWithResponses) AddProjectMemberWithResponse(ctx context.Context, 
 	return ParseAddProjectMemberResponse(rsp)
 }
 
+// CopyProviderKeysWithBodyWithResponse Copy provider keys into a project
+//
+// Copies provider keys of other projects into this project, as new keys that
+// belong to it alone. A provider key belongs to one project, so this is how a
+// project starts using a credential another project has. Each copy gets a new
+// `id` and the same credential, `last4`, `verified_at`, `disabled` and
+// `allowed_models`. It keeps its name when this project has no key of that
+// provider by it. Otherwise it takes the name a new key gets: `key-N`, the lowest
+// free N from the number of this project's keys of that provider plus one. It goes
+// last among this project's keys of its provider. The credential is never returned,
+// and a copy changes nothing in the project it came from. Later changes to one key
+// do not reach the other. Each copy writes a `provider_key.copied` audit entry.
+//
+// All or nothing: a key that does not exist or that you may not see returns 404
+// `provider_key_not_found`, a key this project already has returns 400
+// `parameter_invalid`, and a provider that would pass 10 keys in this project
+// returns 400 `provider_key_limit_reached`. Nothing is copied then.
+//
+// Scope: a signed-in person only. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/projects/prj_000057e9/provider-keys/copy" \
+//	  -H "Authorization: Bearer $MEADOW_SESSION_TOKEN" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"key_ids":["pk_3f2a9c0d4b6e4f1a8c7d2e5b9a0c1d2e"]}'
+//
+// ```
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/projects/{project_id}/provider-keys/copy (the `CopyProviderKeys` operationId).
+func (c *ClientWithResponses) CopyProviderKeysWithBodyWithResponse(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CopyProviderKeysResponse, error) {
+	rsp, err := c.CopyProviderKeysWithBody(ctx, projectID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCopyProviderKeysResponse(rsp)
+}
+
+// CopyProviderKeysWithResponse Copy provider keys into a project
+//
+// Copies provider keys of other projects into this project, as new keys that
+// belong to it alone. A provider key belongs to one project, so this is how a
+// project starts using a credential another project has. Each copy gets a new
+// `id` and the same credential, `last4`, `verified_at`, `disabled` and
+// `allowed_models`. It keeps its name when this project has no key of that
+// provider by it. Otherwise it takes the name a new key gets: `key-N`, the lowest
+// free N from the number of this project's keys of that provider plus one. It goes
+// last among this project's keys of its provider. The credential is never returned,
+// and a copy changes nothing in the project it came from. Later changes to one key
+// do not reach the other. Each copy writes a `provider_key.copied` audit entry.
+//
+// All or nothing: a key that does not exist or that you may not see returns 404
+// `provider_key_not_found`, a key this project already has returns 400
+// `parameter_invalid`, and a provider that would pass 10 keys in this project
+// returns 400 `provider_key_limit_reached`. Nothing is copied then.
+//
+// Scope: a signed-in person only. People: `owner` and `admin`.
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/projects/prj_000057e9/provider-keys/copy" \
+//	  -H "Authorization: Bearer $MEADOW_SESSION_TOKEN" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"key_ids":["pk_3f2a9c0d4b6e4f1a8c7d2e5b9a0c1d2e"]}'
+//
+// ```
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/projects/{project_id}/provider-keys/copy (the `CopyProviderKeys` operationId).
+func (c *ClientWithResponses) CopyProviderKeysWithResponse(ctx context.Context, projectID string, body CopyProviderKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*CopyProviderKeysResponse, error) {
+	rsp, err := c.CopyProviderKeys(ctx, projectID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCopyProviderKeysResponse(rsp)
+}
+
 // ListProviderKeysWithResponse List stored vendor credentials
 //
 // Returns one entry per stored key, sorted by provider name and then by
 // `position`, in one response. Secrets are never returned. `last4` shows the last four
 // characters of the key so you can tell which one is stored.
+//
+// An API key sees the keys of its own project. A signed-in person who sends
+// `x-meadow-project` sees that project's keys. A signed-in person who sends no
+// project sees every key of the projects they may see, each with its
+// `project_id`.
 //
 // A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
 // sandbox creates on that provider failed, and whether Meadow is trying it last
@@ -24943,8 +26072,15 @@ func (c *ClientWithResponses) ListProviderKeysWithResponse(ctx context.Context, 
 //
 // Removes the provider's first key (the key at position 1). The provider's other
 // keys stay and move up. Model calls and new sandboxes stop using that key at
-// once. Sandboxes already running on it are not
-// stopped by this call.
+// once.
+//
+// A `daytona` or `modal` key that still has sandboxes starting, running or
+// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+// the message says how many. Disable the key instead (`PATCH
+// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
+// sandbox starts on it and the running ones stay reachable. Delete it once they
+// have ended. Images built with the key do not block the delete, and stop working
+// once the key is deleted.
 //
 // Returns 404 when no credential is stored for the provider.
 //
@@ -24963,9 +26099,9 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 
 // PutProviderKeyWithBodyWithResponse Store or replace a vendor credential
 //
-// Stores the credential of the provider's first key (the key at position 1),
-// replacing the credential stored for it before. A provider with no key gets one
-// named `default`. A provider with several keys keeps the others: use
+// Stores the credential of the provider's first key in the project in context (the
+// key at position 1), replacing the credential stored for it before. A provider with
+// no key there gets one named `default`. A provider with several keys keeps the others: use
 // `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 // credential. A credential the vendor rejects is not saved and the call returns
 // 400. If the vendor cannot be reached the call returns 502, and you can retry.
@@ -25017,9 +26153,13 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 //   - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 //     `deepseek`: the check is `GET https://api.deepseek.com/models`.
 //   - `anthropic`: a Claude Code login token is accepted as `api_key`.
-//   - `project_ids` limits the credential to those projects. Left out or `null`
-//     means every project. Always send it for a credential that should be scoped.
-//     An id that does not exist returns 404.
+//   - A key belongs to one project, and a new project starts with no provider key.
+//     A new key belongs to the calling API key's project, or to the project in
+//     `x-meadow-project` for a signed-in person. `project_id` may name that same
+//     project, and must when neither is there; anything else returns 400.
+//     `project_ids` is the older form of the same field, a list of one: send one
+//     of the two. A list of more than one returns 400. An id that does not exist,
+//     or a project hidden from you, returns 404.
 //   - After a Modal credential is replaced or deleted, the old token can stay in use
 //     for up to 5 minutes.
 //
@@ -25047,9 +26187,9 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 
 // PutProviderKeyWithResponse Store or replace a vendor credential
 //
-// Stores the credential of the provider's first key (the key at position 1),
-// replacing the credential stored for it before. A provider with no key gets one
-// named `default`. A provider with several keys keeps the others: use
+// Stores the credential of the provider's first key in the project in context (the
+// key at position 1), replacing the credential stored for it before. A provider with
+// no key there gets one named `default`. A provider with several keys keeps the others: use
 // `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
 // credential. A credential the vendor rejects is not saved and the call returns
 // 400. If the vendor cannot be reached the call returns 502, and you can retry.
@@ -25101,9 +26241,13 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 //   - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 //     `deepseek`: the check is `GET https://api.deepseek.com/models`.
 //   - `anthropic`: a Claude Code login token is accepted as `api_key`.
-//   - `project_ids` limits the credential to those projects. Left out or `null`
-//     means every project. Always send it for a credential that should be scoped.
-//     An id that does not exist returns 404.
+//   - A key belongs to one project, and a new project starts with no provider key.
+//     A new key belongs to the calling API key's project, or to the project in
+//     `x-meadow-project` for a signed-in person. `project_id` may name that same
+//     project, and must when neither is there; anything else returns 400.
+//     `project_ids` is the older form of the same field, a list of one: send one
+//     of the two. A list of more than one returns 400. An id that does not exist,
+//     or a project hidden from you, returns 404.
 //   - After a Modal credential is replaced or deleted, the old token can stay in use
 //     for up to 5 minutes.
 //
@@ -25131,8 +26275,16 @@ func (c *ClientWithResponses) PutProviderKeyWithResponse(ctx context.Context, pr
 
 // DeleteNamedProviderKeyWithResponse Delete a named key
 //
-// Deletes one key. The keys after it move up one position. Model calls stop
-// using it at once. Project routing that names it skips it.
+// Deletes one key of the project in context. The keys after it move up one
+// position. Model calls stop using it at once. Project routing that names it
+// skips it.
+//
+// A `daytona` or `modal` key that still has sandboxes starting, running or
+// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+// the message says how many and suggests disabling the key instead
+// (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
+// running ones reachable. Images built with the key do not block the delete,
+// and stop working once the key is deleted.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -25150,9 +26302,10 @@ func (c *ClientWithResponses) DeleteNamedProviderKeyWithResponse(ctx context.Con
 // UpdateNamedProviderKeyWithBodyWithResponse Rename, switch off, limit or move a named key
 //
 // Changes a key without its credential: its `name`, `disabled`,
-// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
-// so project routing that names the key keeps working. A name another key of
-// the provider has returns 409 `provider_key_name_taken`.
+// `allowed_models` or `position`. A rename keeps the key's `id`, so project
+// routing that names the key keeps working. A name another key of the provider
+// has in the same project returns 409 `provider_key_name_taken`. The key is
+// found in the project in context, as on `PUT`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -25179,9 +26332,10 @@ func (c *ClientWithResponses) UpdateNamedProviderKeyWithBodyWithResponse(ctx con
 // UpdateNamedProviderKeyWithResponse Rename, switch off, limit or move a named key
 //
 // Changes a key without its credential: its `name`, `disabled`,
-// `project_ids`, `allowed_models` or `position`. A rename keeps the key's `id`,
-// so project routing that names the key keeps working. A name another key of
-// the provider has returns 409 `provider_key_name_taken`.
+// `allowed_models` or `position`. A rename keeps the key's `id`, so project
+// routing that names the key keeps working. A name another key of the provider
+// has in the same project returns 409 `provider_key_name_taken`. The key is
+// found in the project in context, as on `PUT`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -25207,15 +26361,21 @@ func (c *ClientWithResponses) UpdateNamedProviderKeyWithResponse(ctx context.Con
 
 // PutNamedProviderKeyWithBodyWithResponse Store or replace a named key of a provider
 //
-// Stores a credential under a key name. When the provider has no key by that
-// name, it is a new key, last in the order unless `position` says otherwise.
-// Otherwise it replaces that key's credential and `project_ids`, and the
-// settings the body sends. Meadow checks the credential with the vendor first,
-// as `PUT /v1/provider-keys/{provider}` does.
+// Stores a credential under a key name in the project in context: the calling API
+// key's project, or the project in `x-meadow-project` for a signed-in person. When
+// that project has no key of the provider by that name, it is a new key, last in the
+// order unless `position` says otherwise. Otherwise it replaces that key's
+// credential and the settings the body sends. Meadow checks the credential with the
+// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 //
-// A model provider holds up to 10 keys: an 11th returns 400
-// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-// returns 400 `provider_single_key_only`.
+// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+// provider's keys in one project. A sandbox or image keeps the key that made it
+// for its whole life (see `SandboxRouting`).
+//
+// A signed-in person must send `x-meadow-project` on every provider key route
+// but `GET /v1/provider-keys`: without it these routes return 400
+// `parameter_missing` for `x-meadow-project`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -25241,15 +26401,21 @@ func (c *ClientWithResponses) PutNamedProviderKeyWithBodyWithResponse(ctx contex
 
 // PutNamedProviderKeyWithResponse Store or replace a named key of a provider
 //
-// Stores a credential under a key name. When the provider has no key by that
-// name, it is a new key, last in the order unless `position` says otherwise.
-// Otherwise it replaces that key's credential and `project_ids`, and the
-// settings the body sends. Meadow checks the credential with the vendor first,
-// as `PUT /v1/provider-keys/{provider}` does.
+// Stores a credential under a key name in the project in context: the calling API
+// key's project, or the project in `x-meadow-project` for a signed-in person. When
+// that project has no key of the provider by that name, it is a new key, last in the
+// order unless `position` says otherwise. Otherwise it replaces that key's
+// credential and the settings the body sends. Meadow checks the credential with the
+// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 //
-// A model provider holds up to 10 keys: an 11th returns 400
-// `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-// returns 400 `provider_single_key_only`.
+// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+// provider's keys in one project. A sandbox or image keeps the key that made it
+// for its whole life (see `SandboxRouting`).
+//
+// A signed-in person must send `x-meadow-project` on every provider key route
+// but `GET /v1/provider-keys`: without it these routes return 400
+// `parameter_missing` for `x-meadow-project`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -25293,8 +26459,14 @@ func (c *ClientWithResponses) VerifyNamedProviderKeyWithResponse(ctx context.Con
 
 // ReorderProviderKeysWithBodyWithResponse Set the order a provider's keys are tried in
 //
-// Sets `position` for every key of the provider. `order` names each key once.
-// The first key is the one the provider-level routes act on.
+// Sets `position` for every key of the provider in the project in context.
+// `order` names each of them once. The first key is the one the provider-level
+// routes act on.
+//
+// A name in `order` that is no key of the provider returns 404
+// `provider_key_not_found`, and the message names it. So does a provider
+// with no key. An `order` that leaves a key out or names one twice returns
+// 400 `parameter_invalid`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -25320,8 +26492,14 @@ func (c *ClientWithResponses) ReorderProviderKeysWithBodyWithResponse(ctx contex
 
 // ReorderProviderKeysWithResponse Set the order a provider's keys are tried in
 //
-// Sets `position` for every key of the provider. `order` names each key once.
-// The first key is the one the provider-level routes act on.
+// Sets `position` for every key of the provider in the project in context.
+// `order` names each of them once. The first key is the one the provider-level
+// routes act on.
+//
+// A name in `order` that is no key of the provider returns 404
+// `provider_key_not_found`, and the message names it. So does a provider
+// with no key. An `order` that leaves a key out or names one twice returns
+// 400 `parameter_invalid`.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -29064,6 +30242,192 @@ func ParseAcceptInviteResponse(rsp *http.Response) (*AcceptInviteResponse, error
 	return response, nil
 }
 
+// ParseResendInviteResponse parses an HTTP response from a ResendInviteWithResponse call
+func ParseResendInviteResponse(rsp *http.Response) (*ResendInviteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ResendInviteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Invite
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ResendInviteResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 401:
+		var headers ResendInviteResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ResendInviteResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers ResendInviteResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers ResendInviteResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers ResendInviteResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers ResendInviteResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers ResendInviteResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
 // ParseGetCurrentKeyResponse parses an HTTP response from a GetCurrentKeyWithResponse call
 func ParseGetCurrentKeyResponse(rsp *http.Response) (*GetCurrentKeyResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -29430,8 +30794,8 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			CreatedAt time.Time `json:"created_at"`
 
 			// CreatedByUserID The signed-in person who minted this key in the dashboard. Null for a key
-			// another key minted. A person with the `member` role sees only the keys
-			// they minted.
+			// another key minted. A person with the `member` role changes, rotates and
+			// revokes only the keys they minted, and reads every key.
 			CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
 			// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
@@ -30445,8 +31809,8 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			CreatedAt time.Time `json:"created_at"`
 
 			// CreatedByUserID The signed-in person who minted this key in the dashboard. Null for a key
-			// another key minted. A person with the `member` role sees only the keys
-			// they minted.
+			// another key minted. A person with the `member` role changes, rotates and
+			// revokes only the keys they minted, and reads every key.
 			CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
 			// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
@@ -33571,6 +34935,196 @@ func ParseAddProjectMemberResponse(rsp *http.Response) (*AddProjectMemberRespons
 	return response, nil
 }
 
+// ParseCopyProviderKeysResponse parses an HTTP response from a CopyProviderKeysWithResponse call
+func ParseCopyProviderKeysResponse(rsp *http.Response) (*CopyProviderKeysResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CopyProviderKeysResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    []ProviderKey                             `json:"data"`
+			HasMore bool                                      `json:"has_more"`
+			Object  CopyProviderKeys200JSONResponseBodyObject `json:"object"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CopyProviderKeysResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers CopyProviderKeysResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers CopyProviderKeysResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers CopyProviderKeysResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers CopyProviderKeysResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers CopyProviderKeysResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers CopyProviderKeysResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers CopyProviderKeysResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
 // ParseListProviderKeysResponse parses an HTTP response from a ListProviderKeysWithResponse call
 func ParseListProviderKeysResponse(rsp *http.Response) (*ListProviderKeysResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -33763,6 +35317,13 @@ func ParseDeleteProviderKeyResponse(rsp *http.Response) (*DeleteProviderKeyRespo
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest RateLimited
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -33837,6 +35398,16 @@ func ParseDeleteProviderKeyResponse(rsp *http.Response) (*DeleteProviderKeyRespo
 			headers.XRequestID = &value
 		}
 		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers DeleteProviderKeyResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
 	case rsp.StatusCode == 429:
 		var headers DeleteProviderKeyResponse429Headers
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
@@ -34137,6 +35708,13 @@ func ParseDeleteNamedProviderKeyResponse(rsp *http.Response) (*DeleteNamedProvid
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest RateLimited
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -34225,6 +35803,23 @@ func ParseDeleteNamedProviderKeyResponse(rsp *http.Response) (*DeleteNamedProvid
 			headers.XRequestID = &value
 		}
 		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers DeleteNamedProviderKeyResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
 	case rsp.StatusCode == 429:
 		var headers DeleteNamedProviderKeyResponse429Headers
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
