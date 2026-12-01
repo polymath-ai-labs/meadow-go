@@ -11,9 +11,9 @@ import (
 // [Client].
 //
 // A provider key belongs to one project, and a project holds up to 10 keys
-// of each provider. Every method but [ProviderKeysService.List] and
-// [ProviderKeysService.Copy] acts on the keys of the project in context: the
-// API key's own project, or for a session token ([WithSessionToken]) the
+// of each provider. Every method but [ProviderKeysService.List] acts on the
+// keys of the project in context: the API key's own project, or for a
+// session token ([WithSessionToken]) the
 // project named in the x-meadow-project header. A session token must send
 // that header on those methods, with [WithHeader] on the call or
 // [WithDefaultHeader] on the client; without it the call returns 400
@@ -93,7 +93,8 @@ func (s *ProviderKeysService) SetKey(ctx context.Context, provider ProviderSlug,
 // UpdateKey changes the settings of the key called name, such as its name,
 // position, models or Disabled, and keeps its credential
 // (updateNamedProviderKey). It sends only the fields body sets. A key cannot
-// move between projects: use [ProviderKeysService.Copy].
+// move between projects: to use the same credential in another project,
+// store it there with [ProviderKeysService.SetKey].
 func (s *ProviderKeysService) UpdateKey(ctx context.Context, provider ProviderSlug, name string, body ProviderKeyUpdate, opts ...RequestOption) (*ProviderKey, error) {
 	if err := pathIDs("provider", string(provider), "name", name); err != nil {
 		return nil, err
@@ -139,26 +140,5 @@ func (s *ProviderKeysService) Reorder(ctx context.Context, provider ProviderSlug
 	body := apigen.ProviderKeyOrder{Order: names}
 	return callList[ProviderKey](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewReorderProviderKeysRequest(server, provider, body)
-	}})
-}
-
-// Copy copies provider keys of other projects into the project projectID,
-// as new keys that belong to it alone (copyProviderKeys). keyIDs are the ID
-// of each key, from [ProviderKeysService.List]. Each copy gets a new ID and
-// the same credential and settings, and goes last among the project's keys
-// of its provider. It returns the copies in the order asked.
-//
-// All or nothing: an unknown key is 404 provider_key_not_found, a key the
-// project already has is 400 parameter_invalid, and a provider past 10 keys
-// is 400 provider_key_limit_reached. It is sent once on a 5xx or a lost
-// connection: list the keys before you copy again. Needs a session token
-// ([WithSessionToken]) of an owner or admin.
-func (s *ProviderKeysService) Copy(ctx context.Context, projectID string, keyIDs []string, opts ...RequestOption) ([]ProviderKey, error) {
-	if err := pathIDs("projectID", projectID); err != nil {
-		return nil, err
-	}
-	body := apigen.ProviderKeyCopy{KeyIds: keyIDs}
-	return callList[ProviderKey](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
-		return apigen.NewCopyProviderKeysRequest(server, projectID, body)
 	}})
 }

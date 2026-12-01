@@ -6,11 +6,10 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [0.3.0] - 2026-12-01
 
-Generated from the Meadow API spec at commit `cf878d5cc4f61e6dcbbc835722b8755e0f63724d`.
+Generated from the Meadow API spec at commit `c09b841c2bf696d9ddc374509170953de38dd6b2`.
 
 ### Added
 
-- `ProviderKeys.Copy` copies provider keys of other projects into a project, as new keys of that project with the same credential (session token only).
 - `Invites.Resend` emails an open invite again and returns it with the new email status.
 - `Invite` has `EmailStatus` (`sent`, `pending`, `failed` or `not_sent`), `EmailSentAt` and `EmailError`: Meadow now emails an invite when it is made.
 - `ProviderKey.ProjectID`, and `ProjectID` on `ProviderKeyWrite` and `NamedProviderKeyWrite`. A provider key belongs to one project.
@@ -25,7 +24,7 @@ Generated from the Meadow API spec at commit `cf878d5cc4f61e6dcbbc835722b8755e0f
 ### Deprecated
 
 - `ProjectIds` on `ProviderKeyWrite`, `NamedProviderKeyWrite` and `ProviderKey`. Use `ProjectID`.
-- `ProjectIds` on `ProviderKeyUpdate`, with no replacement: leave it out. A key cannot move between projects: copy it with `ProviderKeys.Copy`.
+- `ProjectIds` on `ProviderKeyUpdate`, with no replacement: leave it out. A key cannot move between projects: to use the same credential in another project, store it there with `SetKey`.
 
 ## [0.2.0] - 2026-11-30
 

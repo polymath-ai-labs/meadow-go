@@ -271,9 +271,6 @@ func publicCalls() []publicCall {
 		{covers: []string{"ProviderKeysService.Reorder"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.ProviderKeys.Reorder(ctx, ProviderSlugAnthropic, []string{"batch", "default"}))
 		}},
-		{covers: []string{"ProviderKeysService.Copy"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.ProviderKeys.Copy(ctx, fmtID, []string{"pk_0000"}))
-		}},
 		{covers: []string{"UsageService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Usage.Get(ctx, nil))
 		}},

@@ -125,7 +125,7 @@ The client has one field per group of operations:
 | `Images` | `Create`, `Get`, `List`, `Delete`, `CreateBuildContext` |
 | `Projects` | `Create`, `Get`, `List`, `Update`, `Delete`, `ListMembers`, `AddMember`, `RemoveMember` |
 | `Keys` | `Create`, `Get`, `GetCurrent`, `List`, `Update`, `Rotate`, `Revoke` |
-| `ProviderKeys` | `List`, `Set`, `Delete`, `Verify` for a provider's first key, `SetKey`, `UpdateKey`, `DeleteKey`, `VerifyKey` for a named key, `Reorder`, `Copy` (session token only) |
+| `ProviderKeys` | `List`, `Set`, `Delete`, `Verify` for a provider's first key, `SetKey`, `UpdateKey`, `DeleteKey`, `VerifyKey` for a named key, `Reorder` |
 | `Usage` | `Get`, `ListRequests`, `GetGeneration`, `GetPricing`, `GetRetention` |
 | `Budgets` | `Get`, `Set`, `Delete` for the account, `GetProject`, `SetProject`, `DeleteProject` for a project |
 | `AuditLogs` | `List` |
@@ -224,11 +224,7 @@ keys, err := client.ProviderKeys.Reorder(ctx, meadow.ProviderSlugAnthropic, []st
 
 `UpdateKey` changes a key's name, position, models or `Disabled` and keeps its credential. `VerifyKey` checks it with the vendor again, and `DeleteKey` removes it. A `daytona` or `modal` key with sandboxes still on it is not deleted: the call returns 409 `provider_key_in_use`, so disable it with `UpdateKey` until they end. In project routing, a `meadow.ProviderRef` names a provider (`"anthropic"`) or one of its keys (`"anthropic:batch"`).
 
-These methods act on the keys of the project in context: the API key's own project, or for a session token the project in the `x-meadow-project` header. A session token must send that header on every provider key method but `List` and `Copy`, with `meadow.WithHeader("x-meadow-project", projectID)` on the call or `meadow.WithDefaultHeader` on the client. A key cannot move between projects. `Copy` gives a project its own copy of keys from other projects:
-
-```go
-copies, err := client.ProviderKeys.Copy(ctx, projectID, []string{keyID})
-```
+These methods act on the keys of the project in context: the API key's own project, or for a session token the project in the `x-meadow-project` header. A session token must send that header on every provider key method but `List`, with `meadow.WithHeader("x-meadow-project", projectID)` on the call or `meadow.WithDefaultHeader` on the client. A key cannot move between projects. To use a credential in another project, store it there with `SetKey`.
 
 ### Lists
 
@@ -269,7 +265,7 @@ client, err := meadow.NewClient(meadow.WithSessionToken(sessionToken))
 me, err := client.Me.Get(ctx)
 ```
 
-- Session token only: `Members.List`, `Members.Update`, `Members.Remove`, `Invites.List`, `Invites.Create`, `Invites.Revoke`, `Invites.Resend`, `Invites.Accept`, `ProviderKeys.Copy`, `Me.Get`, `Me.GetPreferences` and `Me.SetPreferences`. An API key gets 403 `scope_missing`.
+- Session token only: `Members.List`, `Members.Update`, `Members.Remove`, `Invites.List`, `Invites.Create`, `Invites.Revoke`, `Invites.Resend`, `Invites.Accept`, `Me.Get`, `Me.GetPreferences` and `Me.SetPreferences`. An API key gets 403 `scope_missing`.
 - No key at all: `Usage.GetPricing`, `Invites.GetLink` and `AccessRequests.Create`. The client still needs a credential to start, and it sends none on these calls.
 - Every other method takes an API key or a session token. The project member methods, `ProviderKeys.Verify` and the named-key methods (`SetKey`, `UpdateKey`, `DeleteKey`, `VerifyKey`, `Reorder`) need the `admin` scope, or a person who is an owner or admin.
 
