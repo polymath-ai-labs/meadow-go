@@ -407,7 +407,7 @@ Sandbox and image creates carry one `Idempotency-Key` across their retries, so a
 
 ## Timeouts
 
-One deadline covers a whole call: every try, the waits between retries, and the read of the last byte of the response. It is 60 seconds by default (`meadow.WithTimeout`), and `meadow.WithRequestTimeout` changes it for one call. A blocking command gets its own `TimeoutSeconds` plus 30 seconds, and a create with `Wait` gets its `WaitTimeoutSeconds` plus 30 seconds. `Images.CreateBuildContext` gets 10 minutes, unless `WithTimeout` or `WithRequestTimeout` sets a deadline.
+One deadline covers a whole call: every try, the waits between retries, and the read of the last byte of the response. It is 60 seconds by default (`meadow.WithTimeout`), and `meadow.WithRequestTimeout` changes it for one call. A blocking command gets its own `TimeoutSeconds` (600 by default) plus 30 seconds, and a create with `Wait` gets its `WaitTimeoutSeconds` plus 30 seconds. `Images.CreateBuildContext` gets 10 minutes, unless `WithTimeout` or `WithRequestTimeout` sets a deadline.
 
 Two calls stream, and work differently:
 

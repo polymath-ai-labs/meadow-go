@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	defaultExecTimeout = 60
+	defaultExecTimeout = 600
 	defaultWaitTimeout = 300
 	waitMargin         = 30 * time.Second
 	pollInterval       = time.Second
@@ -134,7 +134,7 @@ func (s *SandboxesService) Delete(ctx context.Context, sandboxID string, opts ..
 }
 
 // Exec runs a command and waits for it to end (execInSandbox, foreground).
-// The call waits the command's TimeoutSeconds (60 by default) plus 30
+// The call waits the command's TimeoutSeconds (600 by default) plus 30
 // seconds. It is sent once: a command is never run twice by a retry.
 func (s *SandboxesService) Exec(ctx context.Context, sandboxID string, req ExecRequest, opts ...RequestOption) (*ExecResult, error) {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
@@ -398,7 +398,7 @@ func waitTimeout(wait *bool, seconds *int, defaultSeconds int) time.Duration {
 	return time.Duration(defaultSeconds)*time.Second + waitMargin
 }
 
-// execTimeout is the deadline of a blocking command: its timeout, 60
+// execTimeout is the deadline of a blocking command: its timeout, 600
 // seconds by default, plus waitMargin.
 func execTimeout(req ExecRequest) time.Duration {
 	secs := defaultExecTimeout

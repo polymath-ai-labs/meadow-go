@@ -345,3 +345,12 @@ func TestOwnDefaultDeadline(t *testing.T) {
 		}
 	}
 }
+
+func TestExecWaitsItsCommandTimeoutPlus30(t *testing.T) {
+	if got := execTimeout(ExecRequest{}); got != 630*time.Second {
+		t.Fatalf("no TimeoutSeconds: deadline %s, want 10m30s (Meadow kills the command after 600 seconds)", got)
+	}
+	if got := execTimeout(ExecRequest{TimeoutSeconds: Ptr(10)}); got != 40*time.Second {
+		t.Fatalf("TimeoutSeconds 10: deadline %s, want 40s", got)
+	}
+}
