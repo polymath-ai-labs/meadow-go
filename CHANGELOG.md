@@ -17,7 +17,7 @@ Generated from the Meadow API spec at commit `c09b841c2bf696d9ddc374509170953de3
 
 ### Changed
 
-- `Sandboxes.Exec` with no `TimeoutSeconds` now waits 630 seconds. It waited 90. Since 2026-12-01 Meadow kills such a command after 600 seconds; it was 60.
+- `Sandboxes.Exec` with no `TimeoutSeconds` now waits 630 seconds. It waited 90. Since 2026-12-02 Meadow kills such a command after 600 seconds; it was 60.
 - A provider key belongs to one project, and a project holds up to 10 keys of each provider, `daytona` and `modal` included. The named-key methods and the provider-level methods act on the keys of the project in context: the API key's own project, or for a session token the project in the `x-meadow-project` header, which a session token must send with `WithHeader` or `WithDefaultHeader`. The doc comments and the README say so.
 - `ProviderKeys.Delete` and `DeleteKey` return 409 `provider_key_in_use` for a `daytona` or `modal` key that still has sandboxes on it. Disable the key with `UpdateKey` instead.
 - The `Only` and `Order` fields of `SandboxRouting` are `[]meadow.SandboxProviderRef` (a string) instead of `[]meadow.SandboxRoutingOnly` and `[]meadow.SandboxRoutingOrder`, so they can name one key, such as `"daytona:ci"`. Those two types and their constants are removed. This breaks code that names them.
