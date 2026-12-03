@@ -63,7 +63,7 @@ func TestServerErrorsHideWhatTheRequestSent(t *testing.T) {
 			name: "a registry password, and a short one under a secret field",
 			echo: func(_ *http.Request, body string) string { return body },
 			call: func(c *Client) error {
-				_, err := c.Images.Create(ctx, ImageCreate{Dockerfile: "FROM scratch", Name: Ptr("tiny"),
+				_, err := c.Images.Create(ctx, ImageCreate{Dockerfile: Ptr("FROM scratch"), Name: Ptr("tiny"),
 					RegistryAuth: &struct {
 						Password *string `json:"password,omitempty"`
 						Username *string `json:"username,omitempty"`

@@ -20,11 +20,12 @@ func (s *InvitesService) List(ctx context.Context, opts ...RequestOption) ([]Inv
 }
 
 // Create invites an email address with a role (createInvite). The invite
-// lasts 7 days and is used once. Meadow sends no email itself. A second open
-// invite to the same address is 409 invite_exists. Only an owner can call it.
-// It is sent once on a 5xx or a lost connection: list the invites before you
-// invite again. Needs a session token ([WithSessionToken]): an API key gets
-// 403 scope_missing.
+// lasts 7 days and is used once. Meadow emails it after it is saved, and
+// EmailStatus says what happened; the email never makes the call fail. A
+// second open invite to the same address is 409 invite_exists. Only an
+// owner can call it. It is sent once on a 5xx or a lost connection: list the
+// invites before you invite again. Needs a session token
+// ([WithSessionToken]): an API key gets 403 scope_missing.
 func (s *InvitesService) Create(ctx context.Context, body InviteCreate, opts ...RequestOption) (*Invite, error) {
 	return callJSON[Invite](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewCreateInviteRequest(server, body)
@@ -41,6 +42,23 @@ func (s *InvitesService) Revoke(ctx context.Context, inviteID string, opts ...Re
 	return s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewRevokeInviteRequest(server, inviteID)
 	}}, nil)
+}
+
+// Resend emails an open invite to its address again and returns the invite
+// with the new EmailStatus (resendInvite). The link and the expiry stay the
+// same. An invite may be emailed again 3 times, 10 minutes apart; past that
+// the call returns 429 invite_email_rate_limited. While an email is pending
+// it returns 409 invite_email_pending. It is sent once on a 5xx or a lost
+// connection: list the invites before you resend again. Only an owner can
+// call it. Needs a session token ([WithSessionToken]): an API key gets 403
+// scope_missing.
+func (s *InvitesService) Resend(ctx context.Context, inviteID string, opts ...RequestOption) (*Invite, error) {
+	if err := pathIDs("inviteID", inviteID); err != nil {
+		return nil, err
+	}
+	return callJSON[Invite](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
+		return apigen.NewResendInviteRequest(server, inviteID)
+	}})
 }
 
 // Accept joins the signed-in person to the invite's account with its role,

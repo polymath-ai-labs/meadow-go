@@ -53,7 +53,9 @@
 //	result, err := sandbox.Exec(ctx, meadow.ExecRequest{Command: meadow.Shell("echo hello")})
 //
 // [Sandbox.ExecStream] returns a command's output as it is written, as an
-// [ExecStream].
+// [ExecStream]. [Sandbox.Pause], [Sandbox.Resume] and [Sandbox.Snapshot]
+// stop a sandbox, start it again and save it; [Client.Snapshots] and
+// [Client.Volumes] hold what outlives a sandbox.
 //
 // # Lists
 //
@@ -84,7 +86,9 @@
 //
 // No answer at all is a [*ConnectionError]. A call that runs past its
 // deadline is a [*TimeoutError]. A command stream that ends badly is a
-// [*StreamError]. When the context ends a call, the error is the context's
+// [*StreamError]. A sandbox that fails to start is a
+// [*SandboxFailedError], with the failure reason and the request id.
+// When the context ends a call, the error is the context's
 // error. [ErrNoAPIKey], [ErrInvalidParam] and [ErrResponseTooLarge] are
 // values to test with [errors.Is]. No error prints the API key.
 //

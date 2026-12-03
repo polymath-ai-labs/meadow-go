@@ -122,7 +122,7 @@ func TestSecretsPrintRedacted(t *testing.T) {
 		"ProviderKeyWrite":      ProviderKeyWrite{Credentials: &map[string]any{"api_key": secret}},
 		"NamedProviderKeyWrite": NamedProviderKeyWrite{Credentials: &map[string]any{"api_key": secret}},
 		"SandboxCreate":         SandboxCreate{Image: Ptr("private.example/app"), RegistryAuth: registry},
-		"ImageCreate":           ImageCreate{Dockerfile: "FROM private.example/app", RegistryAuth: registry},
+		"ImageCreate":           ImageCreate{Dockerfile: Ptr("FROM private.example/app"), RegistryAuth: registry},
 	}
 	for name, v := range values {
 		t.Run(name, func(t *testing.T) {

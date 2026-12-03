@@ -29,7 +29,7 @@ const fmtID = "obj_0000"
 func formatClient(t *testing.T, failing bool) *Client {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = io.Copy(io.Discard, r.Body)
+		sent, _ := io.ReadAll(r.Body)
 		if failing {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusBadRequest)
@@ -46,6 +46,16 @@ func formatClient(t *testing.T, failing bool) *Client {
 			if r.URL.Path == "/v1/generation" { // data is one object, not a list
 				w.Header().Set("Content-Type", "application/json")
 				_, _ = fmt.Fprintf(w, `{"data":{"id":%q,"key_id":%q}}`, fmtID, fmtID)
+				return
+			}
+			if r.Method == http.MethodPost && r.URL.Path == "/v1/sandboxes" && strings.Contains(string(sent), `"count"`) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = fmt.Fprintf(w, `{"object":"list","data":[{"index":0,"sandbox":{"id":%q,"status":"running"}}]}`, fmtID)
+				return
+			}
+			if strings.HasPrefix(r.URL.Path, "/v1/snapshots/") {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = fmt.Fprintf(w, `{"id":%q,"status":"ready"}`, fmtID)
 				return
 			}
 			more := r.URL.Query().Get("cursor") == ""
@@ -104,13 +114,95 @@ func publicCalls() []publicCall {
 	handle := func(c *Client) *Sandbox { return c.Sandboxes.handle(SandboxObject{ID: fmtID}) }
 	return []publicCall{
 		{covers: []string{"NewClient", "Client.BaseURL"}, local: true, run: func(_ context.Context, c *Client) ([]any, error) {
-			return []any{c, c.BaseURL(), c.Sandboxes, c.Images, c.Projects, c.Keys, c.ProviderKeys, c.Usage, c.Budgets, c.AuditLogs, c.Members, c.Invites, c.Me, c.AccessRequests}, nil
+			return []any{c, c.BaseURL(), c.Sandboxes, c.Images, c.Projects, c.Keys, c.ProviderKeys, c.Usage, c.Budgets, c.AuditLogs, c.Members, c.Invites, c.Me, c.AccessRequests,
+				c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials}, nil
 		}},
-		{covers: []string{"Shell", "Argv"}, local: true, run: func(context.Context, *Client) ([]any, error) {
-			return []any{Shell("echo hi"), Argv("echo", "hi")}, nil
+		{covers: []string{"Shell", "Argv", "GPU", "GPUs"}, local: true, run: func(context.Context, *Client) ([]any, error) {
+			return []any{Shell("echo hi"), Argv("echo", "hi"), GPU("H100"), GPUs(2, "H100", "A100")}, nil
 		}},
 		{covers: []string{"SandboxesService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Sandboxes.Create(ctx, SandboxCreate{}, nil))
+		}},
+		{covers: []string{"SandboxesService.CreateBatch"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.CreateBatch(ctx, 2, SandboxCreate{}, nil))
+		}},
+		{covers: []string{"SandboxesService.Pause"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.Pause(ctx, fmtID))
+		}},
+		{covers: []string{"SandboxesService.Resume"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.Resume(ctx, fmtID))
+		}},
+		{covers: []string{"SandboxesService.Snapshot"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.Snapshot(ctx, fmtID, SnapshotCreate{}, nil))
+		}},
+		{covers: []string{"SandboxesService.GetDesktopScreen"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.GetDesktopScreen(ctx, fmtID))
+		}},
+		{covers: []string{"SandboxesService.SendDesktopInput"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Sandboxes.SendDesktopInput(ctx, fmtID, DesktopInput{Type: DesktopInputTypeText, Text: Ptr("hi")}))
+		}},
+		{covers: []string{"Sandbox.Pause"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			h := handle(c)
+			return withHandle(h, h.Pause(ctx))
+		}},
+		{covers: []string{"Sandbox.Resume"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			h := handle(c)
+			return withHandle(h, h.Resume(ctx))
+		}},
+		{covers: []string{"Sandbox.Snapshot"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Snapshot(ctx, SnapshotCreate{}, nil))
+		}},
+		{covers: []string{"Sandbox.GetDesktopScreen"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).GetDesktopScreen(ctx))
+		}},
+		{covers: []string{"Sandbox.SendDesktopInput"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			h := handle(c)
+			return withHandle(h, h.SendDesktopInput(ctx, DesktopInput{Type: DesktopInputTypeKey, Keys: &[]string{"Enter"}}))
+		}},
+		{covers: []string{"SnapshotsService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Snapshots.List(ctx, nil))
+		}},
+		{covers: []string{"SnapshotsService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Snapshots.Get(ctx, fmtID))
+		}},
+		{covers: []string{"SnapshotsService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Snapshots.Delete(ctx, fmtID))
+		}},
+		{covers: []string{"SnapshotsService.WaitReady"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Snapshots.WaitReady(ctx, fmtID, nil))
+		}},
+		{covers: []string{"VolumesService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Volumes.Create(ctx, VolumeCreate{Name: "cache"}, nil))
+		}},
+		{covers: []string{"VolumesService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Volumes.List(ctx, nil))
+		}},
+		{covers: []string{"VolumesService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Volumes.Get(ctx, fmtID))
+		}},
+		{covers: []string{"VolumesService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Volumes.Delete(ctx, fmtID))
+		}},
+		{covers: []string{"ProvidersService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Providers.List(ctx))
+		}},
+		{covers: []string{"ProvidersService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Providers.Get(ctx, "daytona"))
+		}},
+		{covers: []string{"AgentCredentialsService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.AgentCredentials.List(ctx))
+		}},
+		{covers: []string{"AgentCredentialsService.Put"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.AgentCredentials.Put(ctx, AgentClaudeCode, "experts", "sk-ant-oat01-plain-test-token"))
+		}},
+		{covers: []string{"AgentCredentialsService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.AgentCredentials.Delete(ctx, AgentCodex, ""))
+		}},
+		{covers: []string{"ProviderKeysService.ListModalEnvironments"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.ProviderKeys.ListModalEnvironments(ctx, ModalEnvironmentsRequest{TokenID: Ptr("ak-0000"), TokenSecret: Ptr("as-0000")}))
+		}},
+		{covers: []string{"ImagesService.Register"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Images.Register(ctx, []ImageRegistration{{Provider: ImageRegistrationProviderDaytona, ProviderImageRef: "snap"}}, ImageCreate{}))
 		}},
 		{covers: []string{"SandboxesService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Sandboxes.Get(ctx, fmtID))
@@ -342,6 +434,9 @@ func publicCalls() []publicCall {
 		}},
 		{covers: []string{"InvitesService.Accept"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Invites.Accept(ctx, fmtID))
+		}},
+		{covers: []string{"InvitesService.Resend"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Invites.Resend(ctx, fmtID))
 		}},
 		{covers: []string{"InvitesService.GetLink"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Invites.GetLink(ctx, fmtID))

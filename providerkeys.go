@@ -7,21 +7,34 @@ import (
 	"github.com/polymath-ai-labs/meadow-go/internal/apigen"
 )
 
-// ProviderKeysService holds the vendor credential operations. Get it from
-// [Client].
+// ProviderKeysService holds the provider credential operations. Get it
+// from [Client].
+//
+// A provider key belongs to one project, and a project holds up to 10 keys
+// of each provider. Every method but [ProviderKeysService.List] acts on the
+// keys of the project in context: the API key's own project, or for a
+// session token ([WithSessionToken]) the
+// project named in the x-meadow-project header. A session token must send
+// that header on those methods, with [WithHeader] on the call or
+// [WithDefaultHeader] on the client; without it the call returns 400
+// parameter_missing.
 type ProviderKeysService struct{ c *Client }
 
-// List returns every stored vendor credential, one entry per key, sorted by
+// List returns the stored provider credentials, one entry per key, sorted by
 // provider and then by Position, without their secrets (listProviderKeys).
-// A model provider can hold several named keys; see
-// [ProviderKeysService.SetKey].
+// An API key sees the keys of its own project. A session token that sends
+// x-meadow-project sees that project's keys, and one that sends none sees
+// every key of the projects the person may see, each with its ProjectID.
+// A provider can hold several named keys; see [ProviderKeysService.SetKey].
 func (s *ProviderKeysService) List(ctx context.Context, opts ...RequestOption) ([]ProviderKey, error) {
 	return callList[ProviderKey](ctx, s.c, call{opts: opts, safe: true, build: apigen.NewListProviderKeysRequest})
 }
 
-// Set stores the credential of a vendor, replacing any stored one
-// (putProviderKey). Meadow checks it with the vendor before it saves it. With
-// several named keys, it acts on the key at position 1.
+// Set stores the credential of a provider, replacing any stored one
+// (putProviderKey). Meadow checks it with the provider before it saves it. With
+// several named keys, it acts on the key at position 1. A new key belongs to
+// the project in context. ProjectID may name that same project, and must
+// when there is none; any other project returns 400.
 func (s *ProviderKeysService) Set(ctx context.Context, provider ProviderSlug, body ProviderKeyWrite, opts ...RequestOption) (*ProviderKey, error) {
 	if err := pathIDs("provider", string(provider)); err != nil {
 		return nil, err
@@ -31,7 +44,11 @@ func (s *ProviderKeysService) Set(ctx context.Context, provider ProviderSlug, bo
 	}})
 }
 
-// Delete removes the stored credential of a vendor (deleteProviderKey).
+// Delete removes the key at position 1 of a provider (deleteProviderKey). The
+// provider's other keys move up. A daytona or modal key that still has
+// sandboxes starting, running or stopping on it is not deleted: the call
+// returns 409 provider_key_in_use. Disable it with
+// [ProviderKeysService.UpdateKey] instead, and delete it once they end.
 func (s *ProviderKeysService) Delete(ctx context.Context, provider ProviderSlug, opts ...RequestOption) error {
 	if err := pathIDs("provider", string(provider)); err != nil {
 		return err
@@ -41,8 +58,8 @@ func (s *ProviderKeysService) Delete(ctx context.Context, provider ProviderSlug,
 	}}, nil)
 }
 
-// Verify checks the stored credential of a vendor again, as Set does, so you
-// need not send it again (verifyProviderKey). When the vendor accepts it,
+// Verify checks the stored credential of a provider again, as Set does, so you
+// need not send it again (verifyProviderKey). When the provider accepts it,
 // VerifiedAt is set to now. When it refuses it, the call returns 400
 // provider_credentials_rejected and the stored credential is left as it was.
 // A provider with no stored credential gets 404. Needs the admin scope, or an
@@ -56,14 +73,14 @@ func (s *ProviderKeysService) Verify(ctx context.Context, provider ProviderSlug,
 	}})
 }
 
-// SetKey stores or replaces the key called name of a provider
-// (putNamedProviderKey). A new name adds a key, last in the order unless
-// Position says otherwise; an existing name replaces that key's credential
-// and project_ids, and the settings body sends. Meadow checks the credential
-// with the vendor first, as [ProviderKeysService.Set] does. A model provider
-// holds up to 10 keys (an 11th returns 400 provider_key_limit_reached);
-// daytona and modal hold one. Name a key in project routing as
-// "provider:name".
+// SetKey stores or replaces the key called name of a provider in the
+// project in context (putNamedProviderKey). A new name adds a key, last in
+// the order unless Position says otherwise; an existing name replaces that
+// key's credential and the settings body sends. Meadow checks the
+// credential with the provider first, as [ProviderKeysService.Set] does. A
+// project holds up to 10 keys of each provider, daytona and modal included
+// (an 11th returns 400 provider_key_limit_reached). Name a key in project
+// routing as "provider:name".
 func (s *ProviderKeysService) SetKey(ctx context.Context, provider ProviderSlug, name string, body NamedProviderKeyWrite, opts ...RequestOption) (*ProviderKey, error) {
 	if err := pathIDs("provider", string(provider), "name", name); err != nil {
 		return nil, err
@@ -74,8 +91,10 @@ func (s *ProviderKeysService) SetKey(ctx context.Context, provider ProviderSlug,
 }
 
 // UpdateKey changes the settings of the key called name, such as its name,
-// position, models or projects, and keeps its credential
-// (updateNamedProviderKey). It sends only the fields body sets.
+// position, models or Disabled, and keeps its credential
+// (updateNamedProviderKey). It sends only the fields body sets. A key cannot
+// move between projects: to use the same credential in another project,
+// store it there with [ProviderKeysService.SetKey].
 func (s *ProviderKeysService) UpdateKey(ctx context.Context, provider ProviderSlug, name string, body ProviderKeyUpdate, opts ...RequestOption) (*ProviderKey, error) {
 	if err := pathIDs("provider", string(provider), "name", name); err != nil {
 		return nil, err
@@ -86,7 +105,9 @@ func (s *ProviderKeysService) UpdateKey(ctx context.Context, provider ProviderSl
 }
 
 // DeleteKey removes the key called name of a provider
-// (deleteNamedProviderKey).
+// (deleteNamedProviderKey). The keys after it move up. A daytona or modal
+// key with sandboxes still on it returns 409 provider_key_in_use, as
+// [ProviderKeysService.Delete] does.
 func (s *ProviderKeysService) DeleteKey(ctx context.Context, provider ProviderSlug, name string, opts ...RequestOption) error {
 	if err := pathIDs("provider", string(provider), "name", name); err != nil {
 		return err
@@ -97,7 +118,7 @@ func (s *ProviderKeysService) DeleteKey(ctx context.Context, provider ProviderSl
 }
 
 // VerifyKey checks the stored credential of the key called name with the
-// vendor again, as [ProviderKeysService.Verify] does for the provider's
+// provider again, as [ProviderKeysService.Verify] does for the provider's
 // first key (verifyNamedProviderKey).
 func (s *ProviderKeysService) VerifyKey(ctx context.Context, provider ProviderSlug, name string, opts ...RequestOption) (*ProviderKey, error) {
 	if err := pathIDs("provider", string(provider), "name", name); err != nil {
@@ -119,5 +140,18 @@ func (s *ProviderKeysService) Reorder(ctx context.Context, provider ProviderSlug
 	body := apigen.ProviderKeyOrder{Order: names}
 	return callList[ProviderKey](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewReorderProviderKeysRequest(server, provider, body)
+	}})
+}
+
+// ListModalEnvironments asks Modal for the environments a Modal token can
+// see, so you can pick the environment of a modal key before you store it
+// (listModalEnvironments). Default is true for the workspace's default
+// environment, and Role is the token's role there; creating sandboxes needs
+// "contributor". Meadow stores nothing. A token Modal refuses returns 400
+// provider_credentials_rejected. It needs the admin scope, or an owner or
+// admin with x-meadow-project, as [ProviderKeysService.Set] does.
+func (s *ProviderKeysService) ListModalEnvironments(ctx context.Context, body ModalEnvironmentsRequest, opts ...RequestOption) ([]ModalEnvironment, error) {
+	return callList[ModalEnvironment](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewListModalEnvironmentsRequest(server, body)
 	}})
 }

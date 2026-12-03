@@ -63,6 +63,14 @@ func newFakeAPI(t *testing.T, replies ...func(w http.ResponseWriter)) (*fakeAPI,
 	return f, c
 }
 
+// callCount is len(f.calls), read under the lock: a handler can still be
+// recording a call that the client already gave up on.
+func (f *fakeAPI) callCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.calls)
+}
+
 func reply(status int, body string, headers ...string) func(w http.ResponseWriter) {
 	return func(w http.ResponseWriter) {
 		for i := 0; i+1 < len(headers); i += 2 {
