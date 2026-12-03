@@ -484,16 +484,16 @@ func TestWaitRunningDefaultsAndBudget(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "still creating when the wait ended") {
 		t.Fatalf("got %v", err)
 	}
-	if took > time.Second || len(f.calls) < 2 || len(f.calls) > 4 {
-		t.Fatalf("waited %s with %d polls", took, len(f.calls))
+	if n := f.callCount(); took > time.Second || n < 2 || n > 4 {
+		t.Fatalf("waited %s with %d polls", took, n)
 	}
 
 	// A pause that would run past the budget ends the wait without a poll.
 	f, c = newFakeAPI(t, always)
 	_, err = c.Sandboxes.WaitRunning(context.Background(), "sbx_0000000000000000000000a1",
 		&WaitRunningParams{Timeout: 50 * time.Millisecond, Interval: time.Hour})
-	if err == nil || !strings.Contains(err.Error(), "still creating") || len(f.calls) != 1 {
-		t.Fatalf("%v after %d polls", err, len(f.calls))
+	if n := f.callCount(); err == nil || !strings.Contains(err.Error(), "still creating") || n != 1 {
+		t.Fatalf("%v after %d polls", err, n)
 	}
 
 	if defaultWaitTimeout*time.Second != 5*time.Minute || pollInterval != time.Second {

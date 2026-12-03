@@ -1695,7 +1695,7 @@ type ClientInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona`, `modal` or `e2b` entry also carries `sandbox_health`: whether recent
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`: whether recent
 	// sandbox creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -1782,7 +1782,7 @@ type ClientInterface interface {
 	// keys stay and move up. Model calls and new sandboxes stop using that key at
 	// once.
 	//
-	// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -1817,6 +1817,8 @@ type ClientInterface interface {
 	// | `daytona` | `api_key`, and optionally `organization_id` |
 	// | `modal` | `token_id`, `token_secret`, and optionally `environment` |
 	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+	// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+	// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
 	//
 	// Rules:
 	//
@@ -1898,6 +1900,8 @@ type ClientInterface interface {
 	// | `daytona` | `api_key`, and optionally `organization_id` |
 	// | `modal` | `token_id`, `token_secret`, and optionally `environment` |
 	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+	// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+	// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
 	//
 	// Rules:
 	//
@@ -1965,7 +1969,7 @@ type ClientInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -3297,9 +3301,6 @@ type ClientInterface interface {
 
 	// ListVolumes List volumes
 	//
-	// Not available yet: this route answers 404 `not_found` until volumes ship. See
-	// Known limits.
-	//
 	// Returns the volumes of the key's project, newest first.
 	//
 	// Scope: `sandboxes`.
@@ -3308,9 +3309,6 @@ type ClientInterface interface {
 	ListVolumes(ctx context.Context, params *ListVolumesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateVolumeWithBody Create a volume
-	//
-	// Not available yet: this route answers 404 `not_found` until volumes ship. See
-	// Known limits.
 	//
 	// Makes a named volume for files that outlive a sandbox. It belongs to no provider
 	// at first (`status` `unbound`). The first create that mounts it, with `volumes` on
@@ -3327,9 +3325,6 @@ type ClientInterface interface {
 
 	// CreateVolume Create a volume
 	//
-	// Not available yet: this route answers 404 `not_found` until volumes ship. See
-	// Known limits.
-	//
 	// Makes a named volume for files that outlive a sandbox. It belongs to no provider
 	// at first (`status` `unbound`). The first create that mounts it, with `volumes` on
 	// `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
@@ -3345,9 +3340,6 @@ type ClientInterface interface {
 
 	// DeleteVolume Delete a volume
 	//
-	// Not available yet: this route answers 404 `not_found` until volumes ship. See
-	// Known limits.
-	//
 	// Deletes the volume and its files at the provider.
 	//
 	// - 204: deleted, or it was never bound to a provider.
@@ -3361,9 +3353,6 @@ type ClientInterface interface {
 	DeleteVolume(ctx context.Context, volumeID string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetVolume Get a volume
-	//
-	// Not available yet: this route answers 404 `not_found` until volumes ship. See
-	// Known limits.
 	//
 	// Returns the volume. An unknown or deleted volume returns 404, except a deleted
 	// one with `vendor_copies_may_remain`.
@@ -5625,7 +5614,7 @@ func (c *Client) AddProjectMember(ctx context.Context, projectID string, userID 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona`, `modal` or `e2b` entry also carries `sandbox_health`: whether recent
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`: whether recent
 // sandbox creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -5746,7 +5735,7 @@ func (c *Client) ListModalEnvironments(ctx context.Context, body ListModalEnviro
 // keys stay and move up. Model calls and new sandboxes stop using that key at
 // once.
 //
-// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -5791,6 +5780,8 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 // | `daytona` | `api_key`, and optionally `organization_id` |
 // | `modal` | `token_id`, `token_secret`, and optionally `environment` |
 // | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
 //
 // Rules:
 //
@@ -5884,6 +5875,8 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 // | `daytona` | `api_key`, and optionally `organization_id` |
 // | `modal` | `token_id`, `token_secret`, and optionally `environment` |
 // | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
 //
 // Rules:
 //
@@ -5963,7 +5956,7 @@ func (c *Client) PutProviderKey(ctx context.Context, provider ProviderSlug, body
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -7757,9 +7750,6 @@ func (c *Client) ListUsageRequests(ctx context.Context, params *ListUsageRequest
 
 // ListVolumes List volumes
 //
-// Not available yet: this route answers 404 `not_found` until volumes ship. See
-// Known limits.
-//
 // Returns the volumes of the key's project, newest first.
 //
 // Scope: `sandboxes`.
@@ -7778,9 +7768,6 @@ func (c *Client) ListVolumes(ctx context.Context, params *ListVolumesParams, req
 }
 
 // CreateVolumeWithBody Create a volume
-//
-// Not available yet: this route answers 404 `not_found` until volumes ship. See
-// Known limits.
 //
 // Makes a named volume for files that outlive a sandbox. It belongs to no provider
 // at first (`status` `unbound`). The first create that mounts it, with `volumes` on
@@ -7807,9 +7794,6 @@ func (c *Client) CreateVolumeWithBody(ctx context.Context, params *CreateVolumeP
 
 // CreateVolume Create a volume
 //
-// Not available yet: this route answers 404 `not_found` until volumes ship. See
-// Known limits.
-//
 // Makes a named volume for files that outlive a sandbox. It belongs to no provider
 // at first (`status` `unbound`). The first create that mounts it, with `volumes` on
 // `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
@@ -7835,9 +7819,6 @@ func (c *Client) CreateVolume(ctx context.Context, params *CreateVolumeParams, b
 
 // DeleteVolume Delete a volume
 //
-// Not available yet: this route answers 404 `not_found` until volumes ship. See
-// Known limits.
-//
 // Deletes the volume and its files at the provider.
 //
 //   - 204: deleted, or it was never bound to a provider.
@@ -7861,9 +7842,6 @@ func (c *Client) DeleteVolume(ctx context.Context, volumeID string, reqEditors .
 }
 
 // GetVolume Get a volume
-//
-// Not available yet: this route answers 404 `not_found` until volumes ship. See
-// Known limits.
 //
 // Returns the volume. An unknown or deleted volume returns 404, except a deleted
 // one with `vendor_copies_may_remain`.
@@ -13758,7 +13736,7 @@ type ClientWithResponsesInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona`, `modal` or `e2b` entry also carries `sandbox_health`: whether recent
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`: whether recent
 	// sandbox creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -13847,7 +13825,7 @@ type ClientWithResponsesInterface interface {
 	// keys stay and move up. Model calls and new sandboxes stop using that key at
 	// once.
 	//
-	// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -13884,6 +13862,8 @@ type ClientWithResponsesInterface interface {
 	// | `daytona` | `api_key`, and optionally `organization_id` |
 	// | `modal` | `token_id`, `token_secret`, and optionally `environment` |
 	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+	// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+	// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
 	//
 	// Rules:
 	//
@@ -13965,6 +13945,8 @@ type ClientWithResponsesInterface interface {
 	// | `daytona` | `api_key`, and optionally `organization_id` |
 	// | `modal` | `token_id`, `token_secret`, and optionally `environment` |
 	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+	// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+	// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
 	//
 	// Rules:
 	//
@@ -14032,7 +14014,7 @@ type ClientWithResponsesInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -15408,9 +15390,6 @@ type ClientWithResponsesInterface interface {
 
 	// ListVolumesWithResponse List volumes
 	//
-	// Not available yet: this route answers 404 `not_found` until volumes ship. See
-	// Known limits.
-	//
 	// Returns the volumes of the key's project, newest first.
 	//
 	// Scope: `sandboxes`.
@@ -15421,9 +15400,6 @@ type ClientWithResponsesInterface interface {
 	ListVolumesWithResponse(ctx context.Context, params *ListVolumesParams, reqEditors ...RequestEditorFn) (*ListVolumesResponse, error)
 
 	// CreateVolumeWithBodyWithResponse Create a volume
-	//
-	// Not available yet: this route answers 404 `not_found` until volumes ship. See
-	// Known limits.
 	//
 	// Makes a named volume for files that outlive a sandbox. It belongs to no provider
 	// at first (`status` `unbound`). The first create that mounts it, with `volumes` on
@@ -15440,9 +15416,6 @@ type ClientWithResponsesInterface interface {
 
 	// CreateVolumeWithResponse Create a volume
 	//
-	// Not available yet: this route answers 404 `not_found` until volumes ship. See
-	// Known limits.
-	//
 	// Makes a named volume for files that outlive a sandbox. It belongs to no provider
 	// at first (`status` `unbound`). The first create that mounts it, with `volumes` on
 	// `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
@@ -15457,9 +15430,6 @@ type ClientWithResponsesInterface interface {
 	CreateVolumeWithResponse(ctx context.Context, params *CreateVolumeParams, body CreateVolumeJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateVolumeResponse, error)
 
 	// DeleteVolumeWithResponse Delete a volume
-	//
-	// Not available yet: this route answers 404 `not_found` until volumes ship. See
-	// Known limits.
 	//
 	// Deletes the volume and its files at the provider.
 	//
@@ -15476,9 +15446,6 @@ type ClientWithResponsesInterface interface {
 	DeleteVolumeWithResponse(ctx context.Context, volumeID string, reqEditors ...RequestEditorFn) (*DeleteVolumeResponse, error)
 
 	// GetVolumeWithResponse Get a volume
-	//
-	// Not available yet: this route answers 404 `not_found` until volumes ship. See
-	// Known limits.
 	//
 	// Returns the volume. An unknown or deleted volume returns 404, except a deleted
 	// one with `vendor_copies_may_remain`.
@@ -19008,7 +18975,7 @@ type CreateKeyResponse struct {
 		// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
 		// the price of the cap instead of the model's largest output when every
 		// provider in its route documents that the cap counts every output token it
-		// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+		// bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
 		// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
 		// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
 		// the largest-output hold, and the cap is still sent. A call that is
@@ -19351,7 +19318,7 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
 	// the price of the cap instead of the model's largest output when every
 	// provider in its route documents that the cap counts every output token it
-	// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+	// bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
 	// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
 	// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
 	// the largest-output hold, and the cap is still sent. A call that is
@@ -20233,7 +20200,7 @@ type RotateKeyResponse struct {
 		// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
 		// the price of the cap instead of the model's largest output when every
 		// provider in its route documents that the cap counts every output token it
-		// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+		// bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
 		// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
 		// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
 		// the largest-output hold, and the cap is still sent. A call that is
@@ -20572,7 +20539,7 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
 	// the price of the cap instead of the model's largest output when every
 	// provider in its route documents that the cap counts every output token it
-	// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+	// bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
 	// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
 	// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
 	// the largest-output hold, and the cap is still sent. A call that is
@@ -31863,7 +31830,7 @@ func (c *ClientWithResponses) AddProjectMemberWithResponse(ctx context.Context, 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona`, `modal` or `e2b` entry also carries `sandbox_health`: whether recent
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`: whether recent
 // sandbox creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -31974,7 +31941,7 @@ func (c *ClientWithResponses) ListModalEnvironmentsWithResponse(ctx context.Cont
 // keys stay and move up. Model calls and new sandboxes stop using that key at
 // once.
 //
-// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -32017,6 +31984,8 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 // | `daytona` | `api_key`, and optionally `organization_id` |
 // | `modal` | `token_id`, `token_secret`, and optionally `environment` |
 // | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
 //
 // Rules:
 //
@@ -32106,6 +32075,8 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 // | `daytona` | `api_key`, and optionally `organization_id` |
 // | `modal` | `token_id`, `token_secret`, and optionally `environment` |
 // | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
 //
 // Rules:
 //
@@ -32181,7 +32152,7 @@ func (c *ClientWithResponses) PutProviderKeyWithResponse(ctx context.Context, pr
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -33847,9 +33818,6 @@ func (c *ClientWithResponses) ListUsageRequestsWithResponse(ctx context.Context,
 
 // ListVolumesWithResponse List volumes
 //
-// Not available yet: this route answers 404 `not_found` until volumes ship. See
-// Known limits.
-//
 // Returns the volumes of the key's project, newest first.
 //
 // Scope: `sandboxes`.
@@ -33866,9 +33834,6 @@ func (c *ClientWithResponses) ListVolumesWithResponse(ctx context.Context, param
 }
 
 // CreateVolumeWithBodyWithResponse Create a volume
-//
-// Not available yet: this route answers 404 `not_found` until volumes ship. See
-// Known limits.
 //
 // Makes a named volume for files that outlive a sandbox. It belongs to no provider
 // at first (`status` `unbound`). The first create that mounts it, with `volumes` on
@@ -33891,9 +33856,6 @@ func (c *ClientWithResponses) CreateVolumeWithBodyWithResponse(ctx context.Conte
 
 // CreateVolumeWithResponse Create a volume
 //
-// Not available yet: this route answers 404 `not_found` until volumes ship. See
-// Known limits.
-//
 // Makes a named volume for files that outlive a sandbox. It belongs to no provider
 // at first (`status` `unbound`). The first create that mounts it, with `volumes` on
 // `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
@@ -33914,9 +33876,6 @@ func (c *ClientWithResponses) CreateVolumeWithResponse(ctx context.Context, para
 }
 
 // DeleteVolumeWithResponse Delete a volume
-//
-// Not available yet: this route answers 404 `not_found` until volumes ship. See
-// Known limits.
 //
 // Deletes the volume and its files at the provider.
 //
@@ -33939,9 +33898,6 @@ func (c *ClientWithResponses) DeleteVolumeWithResponse(ctx context.Context, volu
 }
 
 // GetVolumeWithResponse Get a volume
-//
-// Not available yet: this route answers 404 `not_found` until volumes ship. See
-// Known limits.
 //
 // Returns the volume. An unknown or deleted volume returns 404, except a deleted
 // one with `vendor_copies_may_remain`.
@@ -37975,7 +37931,7 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
 			// the price of the cap instead of the model's largest output when every
 			// provider in its route documents that the cap counts every output token it
-			// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+			// bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
 			// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
 			// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
 			// the largest-output hold, and the cap is still sent. A call that is
@@ -39018,7 +38974,7 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
 			// the price of the cap instead of the model's largest output when every
 			// provider in its route documents that the cap counts every output token it
-			// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+			// bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
 			// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
 			// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
 			// the largest-output hold, and the cap is still sent. A call that is

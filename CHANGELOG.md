@@ -4,7 +4,7 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
-Generated from the Meadow API spec at commit `49dd7ed4ca4d5bffd4b68e457139e0474e402a5d`.
+Generated from the Meadow API spec at commit `95e1227f142bcfcdc3dfdf7bcd378087df968c3e`.
 
 ### Added
 
@@ -19,7 +19,7 @@ Generated from the Meadow API spec at commit `49dd7ed4ca4d5bffd4b68e457139e0474e
 - `ProviderKeys.ListModalEnvironments` lists the environments a Modal token can see.
 - On `SandboxCreate`: `Capabilities`, `Isolation`, `Os`, a top-level `Gpu` (`meadow.GPU("H100")` or `meadow.GPUs(2, "H100", "A100")`), and `Ignore` on `SandboxRouting`. A create with no `Image`, `ImageID` or `SnapshotID` starts each provider's default image.
 - `DefaultOutputCap` on `KeyCreate`, `KeyUpdate`, `ProjectCreate` and `ProjectUpdate`. On an update, `meadow.Null[int]()` clears it.
-- `e2b` as a sandbox provider in the enums that name one.
+- `e2b`, `blaxel` and `vercel` as sandbox providers in the enums that name one. Meadow stores keys for `blaxel` and `vercel` but cannot run sandboxes on them yet.
 - `SandboxStatusPaused`, and the `sandbox.paused` and `sandbox.resumed` webhook event types.
 - `Error.Details` holds the details object of an API error, such as the providers a create left out with `no_eligible_provider` (`details.excluded`). `Error()` adds it before the request id.
 - `SandboxFailedError`, returned when a sandbox fails to start. It has `SandboxID`, `Code` (the `failure_reason`), `RequestID`, `Attempts`, and for a batch `Failed` and `StartedIDs`. It hides the strings the create sent.

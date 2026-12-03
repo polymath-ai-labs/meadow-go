@@ -556,19 +556,25 @@ func (e ImageStatus) Valid() bool {
 
 // Defines values for ImageVendorCopiesMayRemain.
 const (
+	ImageVendorCopiesMayRemainBlaxel  ImageVendorCopiesMayRemain = "blaxel"
 	ImageVendorCopiesMayRemainDaytona ImageVendorCopiesMayRemain = "daytona"
 	ImageVendorCopiesMayRemainE2B     ImageVendorCopiesMayRemain = "e2b"
 	ImageVendorCopiesMayRemainModal   ImageVendorCopiesMayRemain = "modal"
+	ImageVendorCopiesMayRemainVercel  ImageVendorCopiesMayRemain = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the ImageVendorCopiesMayRemain enum.
 func (e ImageVendorCopiesMayRemain) Valid() bool {
 	switch e {
+	case ImageVendorCopiesMayRemainBlaxel:
+		return true
 	case ImageVendorCopiesMayRemainDaytona:
 		return true
 	case ImageVendorCopiesMayRemainE2B:
 		return true
 	case ImageVendorCopiesMayRemainModal:
+		return true
+	case ImageVendorCopiesMayRemainVercel:
 		return true
 	default:
 		return false
@@ -577,19 +583,25 @@ func (e ImageVendorCopiesMayRemain) Valid() bool {
 
 // Defines values for ImageBuildProvider.
 const (
+	ImageBuildProviderBlaxel  ImageBuildProvider = "blaxel"
 	ImageBuildProviderDaytona ImageBuildProvider = "daytona"
 	ImageBuildProviderE2B     ImageBuildProvider = "e2b"
 	ImageBuildProviderModal   ImageBuildProvider = "modal"
+	ImageBuildProviderVercel  ImageBuildProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the ImageBuildProvider enum.
 func (e ImageBuildProvider) Valid() bool {
 	switch e {
+	case ImageBuildProviderBlaxel:
+		return true
 	case ImageBuildProviderDaytona:
 		return true
 	case ImageBuildProviderE2B:
 		return true
 	case ImageBuildProviderModal:
+		return true
+	case ImageBuildProviderVercel:
 		return true
 	default:
 		return false
@@ -619,19 +631,25 @@ func (e ImageBuildStatus) Valid() bool {
 
 // Defines values for ImageCreateBuildOn.
 const (
+	ImageCreateBuildOnBlaxel  ImageCreateBuildOn = "blaxel"
 	ImageCreateBuildOnDaytona ImageCreateBuildOn = "daytona"
 	ImageCreateBuildOnE2B     ImageCreateBuildOn = "e2b"
 	ImageCreateBuildOnModal   ImageCreateBuildOn = "modal"
+	ImageCreateBuildOnVercel  ImageCreateBuildOn = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the ImageCreateBuildOn enum.
 func (e ImageCreateBuildOn) Valid() bool {
 	switch e {
+	case ImageCreateBuildOnBlaxel:
+		return true
 	case ImageCreateBuildOnDaytona:
 		return true
 	case ImageCreateBuildOnE2B:
 		return true
 	case ImageCreateBuildOnModal:
+		return true
+	case ImageCreateBuildOnVercel:
 		return true
 	default:
 		return false
@@ -640,19 +658,25 @@ func (e ImageCreateBuildOn) Valid() bool {
 
 // Defines values for ImageRegistrationProvider.
 const (
+	ImageRegistrationProviderBlaxel  ImageRegistrationProvider = "blaxel"
 	ImageRegistrationProviderDaytona ImageRegistrationProvider = "daytona"
 	ImageRegistrationProviderE2B     ImageRegistrationProvider = "e2b"
 	ImageRegistrationProviderModal   ImageRegistrationProvider = "modal"
+	ImageRegistrationProviderVercel  ImageRegistrationProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the ImageRegistrationProvider enum.
 func (e ImageRegistrationProvider) Valid() bool {
 	switch e {
+	case ImageRegistrationProviderBlaxel:
+		return true
 	case ImageRegistrationProviderDaytona:
 		return true
 	case ImageRegistrationProviderE2B:
 		return true
 	case ImageRegistrationProviderModal:
+		return true
+	case ImageRegistrationProviderVercel:
 		return true
 	default:
 		return false
@@ -766,19 +790,25 @@ func (e KeyAllowedProviders) Valid() bool {
 
 // Defines values for KeyAllowedSandboxProviders.
 const (
+	KeyAllowedSandboxProvidersBlaxel  KeyAllowedSandboxProviders = "blaxel"
 	KeyAllowedSandboxProvidersDaytona KeyAllowedSandboxProviders = "daytona"
 	KeyAllowedSandboxProvidersE2B     KeyAllowedSandboxProviders = "e2b"
 	KeyAllowedSandboxProvidersModal   KeyAllowedSandboxProviders = "modal"
+	KeyAllowedSandboxProvidersVercel  KeyAllowedSandboxProviders = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the KeyAllowedSandboxProviders enum.
 func (e KeyAllowedSandboxProviders) Valid() bool {
 	switch e {
+	case KeyAllowedSandboxProvidersBlaxel:
+		return true
 	case KeyAllowedSandboxProvidersDaytona:
 		return true
 	case KeyAllowedSandboxProvidersE2B:
 		return true
 	case KeyAllowedSandboxProvidersModal:
+		return true
+	case KeyAllowedSandboxProvidersVercel:
 		return true
 	default:
 		return false
@@ -886,19 +916,25 @@ func (e KeyCreateAllowedProviders) Valid() bool {
 
 // Defines values for KeyCreateAllowedSandboxProviders.
 const (
+	KeyCreateAllowedSandboxProvidersBlaxel  KeyCreateAllowedSandboxProviders = "blaxel"
 	KeyCreateAllowedSandboxProvidersDaytona KeyCreateAllowedSandboxProviders = "daytona"
 	KeyCreateAllowedSandboxProvidersE2B     KeyCreateAllowedSandboxProviders = "e2b"
 	KeyCreateAllowedSandboxProvidersModal   KeyCreateAllowedSandboxProviders = "modal"
+	KeyCreateAllowedSandboxProvidersVercel  KeyCreateAllowedSandboxProviders = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the KeyCreateAllowedSandboxProviders enum.
 func (e KeyCreateAllowedSandboxProviders) Valid() bool {
 	switch e {
+	case KeyCreateAllowedSandboxProvidersBlaxel:
+		return true
 	case KeyCreateAllowedSandboxProvidersDaytona:
 		return true
 	case KeyCreateAllowedSandboxProvidersE2B:
 		return true
 	case KeyCreateAllowedSandboxProvidersModal:
+		return true
+	case KeyCreateAllowedSandboxProvidersVercel:
 		return true
 	default:
 		return false
@@ -1006,19 +1042,25 @@ func (e KeyUpdateAllowedProviders) Valid() bool {
 
 // Defines values for KeyUpdateAllowedSandboxProviders.
 const (
+	KeyUpdateAllowedSandboxProvidersBlaxel  KeyUpdateAllowedSandboxProviders = "blaxel"
 	KeyUpdateAllowedSandboxProvidersDaytona KeyUpdateAllowedSandboxProviders = "daytona"
 	KeyUpdateAllowedSandboxProvidersE2B     KeyUpdateAllowedSandboxProviders = "e2b"
 	KeyUpdateAllowedSandboxProvidersModal   KeyUpdateAllowedSandboxProviders = "modal"
+	KeyUpdateAllowedSandboxProvidersVercel  KeyUpdateAllowedSandboxProviders = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the KeyUpdateAllowedSandboxProviders enum.
 func (e KeyUpdateAllowedSandboxProviders) Valid() bool {
 	switch e {
+	case KeyUpdateAllowedSandboxProvidersBlaxel:
+		return true
 	case KeyUpdateAllowedSandboxProvidersDaytona:
 		return true
 	case KeyUpdateAllowedSandboxProvidersE2B:
 		return true
 	case KeyUpdateAllowedSandboxProvidersModal:
+		return true
+	case KeyUpdateAllowedSandboxProvidersVercel:
 		return true
 	default:
 		return false
@@ -1246,6 +1288,7 @@ const (
 	ProviderSlugAnthropic  ProviderSlug = "anthropic"
 	ProviderSlugAzure      ProviderSlug = "azure"
 	ProviderSlugBedrock    ProviderSlug = "bedrock"
+	ProviderSlugBlaxel     ProviderSlug = "blaxel"
 	ProviderSlugDaytona    ProviderSlug = "daytona"
 	ProviderSlugDeepseek   ProviderSlug = "deepseek"
 	ProviderSlugE2B        ProviderSlug = "e2b"
@@ -1254,6 +1297,7 @@ const (
 	ProviderSlugModal      ProviderSlug = "modal"
 	ProviderSlugOpenai     ProviderSlug = "openai"
 	ProviderSlugOpenrouter ProviderSlug = "openrouter"
+	ProviderSlugVercel     ProviderSlug = "vercel"
 	ProviderSlugVertex     ProviderSlug = "vertex"
 	ProviderSlugXai        ProviderSlug = "xai"
 )
@@ -1266,6 +1310,8 @@ func (e ProviderSlug) Valid() bool {
 	case ProviderSlugAzure:
 		return true
 	case ProviderSlugBedrock:
+		return true
+	case ProviderSlugBlaxel:
 		return true
 	case ProviderSlugDaytona:
 		return true
@@ -1282,6 +1328,8 @@ func (e ProviderSlug) Valid() bool {
 	case ProviderSlugOpenai:
 		return true
 	case ProviderSlugOpenrouter:
+		return true
+	case ProviderSlugVercel:
 		return true
 	case ProviderSlugVertex:
 		return true
@@ -1381,19 +1429,25 @@ func (e SandboxFailureReason) Valid() bool {
 
 // Defines values for SandboxProvider.
 const (
+	SandboxProviderBlaxel  SandboxProvider = "blaxel"
 	SandboxProviderDaytona SandboxProvider = "daytona"
 	SandboxProviderE2B     SandboxProvider = "e2b"
 	SandboxProviderModal   SandboxProvider = "modal"
+	SandboxProviderVercel  SandboxProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the SandboxProvider enum.
 func (e SandboxProvider) Valid() bool {
 	switch e {
+	case SandboxProviderBlaxel:
+		return true
 	case SandboxProviderDaytona:
 		return true
 	case SandboxProviderE2B:
 		return true
 	case SandboxProviderModal:
+		return true
+	case SandboxProviderVercel:
 		return true
 	default:
 		return false
@@ -1612,19 +1666,25 @@ func (e SandboxRouteSort) Valid() bool {
 
 // Defines values for SandboxRouteCandidateProvider.
 const (
+	SandboxRouteCandidateProviderBlaxel  SandboxRouteCandidateProvider = "blaxel"
 	SandboxRouteCandidateProviderDaytona SandboxRouteCandidateProvider = "daytona"
 	SandboxRouteCandidateProviderE2B     SandboxRouteCandidateProvider = "e2b"
 	SandboxRouteCandidateProviderModal   SandboxRouteCandidateProvider = "modal"
+	SandboxRouteCandidateProviderVercel  SandboxRouteCandidateProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the SandboxRouteCandidateProvider enum.
 func (e SandboxRouteCandidateProvider) Valid() bool {
 	switch e {
+	case SandboxRouteCandidateProviderBlaxel:
+		return true
 	case SandboxRouteCandidateProviderDaytona:
 		return true
 	case SandboxRouteCandidateProviderE2B:
 		return true
 	case SandboxRouteCandidateProviderModal:
+		return true
+	case SandboxRouteCandidateProviderVercel:
 		return true
 	default:
 		return false
@@ -1633,19 +1693,25 @@ func (e SandboxRouteCandidateProvider) Valid() bool {
 
 // Defines values for SandboxRouteExclusionProvider.
 const (
+	SandboxRouteExclusionProviderBlaxel  SandboxRouteExclusionProvider = "blaxel"
 	SandboxRouteExclusionProviderDaytona SandboxRouteExclusionProvider = "daytona"
 	SandboxRouteExclusionProviderE2B     SandboxRouteExclusionProvider = "e2b"
 	SandboxRouteExclusionProviderModal   SandboxRouteExclusionProvider = "modal"
+	SandboxRouteExclusionProviderVercel  SandboxRouteExclusionProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the SandboxRouteExclusionProvider enum.
 func (e SandboxRouteExclusionProvider) Valid() bool {
 	switch e {
+	case SandboxRouteExclusionProviderBlaxel:
+		return true
 	case SandboxRouteExclusionProviderDaytona:
 		return true
 	case SandboxRouteExclusionProviderE2B:
 		return true
 	case SandboxRouteExclusionProviderModal:
+		return true
+	case SandboxRouteExclusionProviderVercel:
 		return true
 	default:
 		return false
@@ -1654,19 +1720,25 @@ func (e SandboxRouteExclusionProvider) Valid() bool {
 
 // Defines values for SandboxRoutingIgnore.
 const (
+	SandboxRoutingIgnoreBlaxel  SandboxRoutingIgnore = "blaxel"
 	SandboxRoutingIgnoreDaytona SandboxRoutingIgnore = "daytona"
 	SandboxRoutingIgnoreE2B     SandboxRoutingIgnore = "e2b"
 	SandboxRoutingIgnoreModal   SandboxRoutingIgnore = "modal"
+	SandboxRoutingIgnoreVercel  SandboxRoutingIgnore = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the SandboxRoutingIgnore enum.
 func (e SandboxRoutingIgnore) Valid() bool {
 	switch e {
+	case SandboxRoutingIgnoreBlaxel:
+		return true
 	case SandboxRoutingIgnoreDaytona:
 		return true
 	case SandboxRoutingIgnoreE2B:
 		return true
 	case SandboxRoutingIgnoreModal:
+		return true
+	case SandboxRoutingIgnoreVercel:
 		return true
 	default:
 		return false
@@ -1723,19 +1795,25 @@ func (e SandboxStatus) Valid() bool {
 
 // Defines values for SkippedProviderProvider.
 const (
+	SkippedProviderProviderBlaxel  SkippedProviderProvider = "blaxel"
 	SkippedProviderProviderDaytona SkippedProviderProvider = "daytona"
 	SkippedProviderProviderE2B     SkippedProviderProvider = "e2b"
 	SkippedProviderProviderModal   SkippedProviderProvider = "modal"
+	SkippedProviderProviderVercel  SkippedProviderProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the SkippedProviderProvider enum.
 func (e SkippedProviderProvider) Valid() bool {
 	switch e {
+	case SkippedProviderProviderBlaxel:
+		return true
 	case SkippedProviderProviderDaytona:
 		return true
 	case SkippedProviderProviderE2B:
 		return true
 	case SkippedProviderProviderModal:
+		return true
+	case SkippedProviderProviderVercel:
 		return true
 	default:
 		return false
@@ -2008,19 +2086,25 @@ func (e CreateKey201JSONResponseBodyAllowedProviders) Valid() bool {
 
 // Defines values for CreateKey201JSONResponseBodyAllowedSandboxProviders.
 const (
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersBlaxel  CreateKey201JSONResponseBodyAllowedSandboxProviders = "blaxel"
 	CreateKey201JSONResponseBodyAllowedSandboxProvidersDaytona CreateKey201JSONResponseBodyAllowedSandboxProviders = "daytona"
 	CreateKey201JSONResponseBodyAllowedSandboxProvidersE2B     CreateKey201JSONResponseBodyAllowedSandboxProviders = "e2b"
 	CreateKey201JSONResponseBodyAllowedSandboxProvidersModal   CreateKey201JSONResponseBodyAllowedSandboxProviders = "modal"
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersVercel  CreateKey201JSONResponseBodyAllowedSandboxProviders = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the CreateKey201JSONResponseBodyAllowedSandboxProviders enum.
 func (e CreateKey201JSONResponseBodyAllowedSandboxProviders) Valid() bool {
 	switch e {
+	case CreateKey201JSONResponseBodyAllowedSandboxProvidersBlaxel:
+		return true
 	case CreateKey201JSONResponseBodyAllowedSandboxProvidersDaytona:
 		return true
 	case CreateKey201JSONResponseBodyAllowedSandboxProvidersE2B:
 		return true
 	case CreateKey201JSONResponseBodyAllowedSandboxProvidersModal:
+		return true
+	case CreateKey201JSONResponseBodyAllowedSandboxProvidersVercel:
 		return true
 	default:
 		return false
@@ -2128,19 +2212,25 @@ func (e RotateKey200JSONResponseBodyAllowedProviders) Valid() bool {
 
 // Defines values for RotateKey200JSONResponseBodyAllowedSandboxProviders.
 const (
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersBlaxel  RotateKey200JSONResponseBodyAllowedSandboxProviders = "blaxel"
 	RotateKey200JSONResponseBodyAllowedSandboxProvidersDaytona RotateKey200JSONResponseBodyAllowedSandboxProviders = "daytona"
 	RotateKey200JSONResponseBodyAllowedSandboxProvidersE2B     RotateKey200JSONResponseBodyAllowedSandboxProviders = "e2b"
 	RotateKey200JSONResponseBodyAllowedSandboxProvidersModal   RotateKey200JSONResponseBodyAllowedSandboxProviders = "modal"
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersVercel  RotateKey200JSONResponseBodyAllowedSandboxProviders = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the RotateKey200JSONResponseBodyAllowedSandboxProviders enum.
 func (e RotateKey200JSONResponseBodyAllowedSandboxProviders) Valid() bool {
 	switch e {
+	case RotateKey200JSONResponseBodyAllowedSandboxProvidersBlaxel:
+		return true
 	case RotateKey200JSONResponseBodyAllowedSandboxProvidersDaytona:
 		return true
 	case RotateKey200JSONResponseBodyAllowedSandboxProvidersE2B:
 		return true
 	case RotateKey200JSONResponseBodyAllowedSandboxProvidersModal:
+		return true
+	case RotateKey200JSONResponseBodyAllowedSandboxProvidersVercel:
 		return true
 	default:
 		return false
@@ -2501,7 +2591,7 @@ type Attempt struct {
 
 	// Provider The name of a vendor. Model providers and sandbox providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`.
 	Provider ProviderSlug `json:"provider"`
 
 	// ProviderKey The name of the stored key this try used, at the time of the try. Present on
@@ -3797,7 +3887,7 @@ type Key struct {
 	// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
 	// the price of the cap instead of the model's largest output when every
 	// provider in its route documents that the cap counts every output token it
-	// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+	// bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
 	// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
 	// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
 	// the largest-output hold, and the cap is still sent. A call that is
@@ -4138,7 +4228,7 @@ type KeyCreate struct {
 	// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
 	// the price of the cap instead of the model's largest output when every
 	// provider in its route documents that the cap counts every output token it
-	// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+	// bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
 	// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
 	// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
 	// the largest-output hold, and the cap is still sent. A call that is
@@ -5287,7 +5377,7 @@ type Provider struct {
 	// pick one by name.
 	Configurations []ProviderConfiguration `json:"configurations"`
 
-	// ID The provider, `daytona`, `modal` or `e2b`.
+	// ID The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel`.
 	//
 	// Examples: modal
 	ID string `json:"id"`
@@ -5357,11 +5447,11 @@ type ProviderKey struct {
 
 	// Provider The name of a vendor. Model providers and sandbox providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`.
 	Provider ProviderSlug `json:"provider"`
 
 	// SandboxHealth What Meadow remembers about recent sandbox creates on this provider with this
-	// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`) only. It is a circuit breaker.
+	// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`) only. It is a circuit breaker.
 	// `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 	// create with another provider in its route tries the other one first, until
 	// `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -5438,6 +5528,8 @@ type ProviderKeyWrite struct {
 	// - `daytona`: `{api_key}`, and optionally `organization_id`.
 	// - `modal`: `{token_id, token_secret}`, and optionally `environment`.
 	// - `e2b`: `{api_key}`, an E2B project API key.
+	// - `blaxel`: `{api_key, workspace}`, a Blaxel API key and the workspace name.
+	// - `vercel`: `{token, team_id, project_id}`, a Vercel access token with access to the team, the team id and the id or name of the project that holds the sandboxes.
 	//
 	// Any other field returns 400. A string field longer than 8192 bytes returns
 	// 400 `parameter_invalid` naming it, before any call to the vendor.
@@ -5483,7 +5575,7 @@ type ProviderRef = string
 
 // ProviderSlug The name of a vendor. Model providers and sandbox providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`.
+// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`.
 type ProviderSlug string
 
 // Resources The size of the sandbox. Unknown fields return 400.
@@ -6042,10 +6134,7 @@ type SandboxCreate struct {
 	// time it will end a sandbox).
 	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
 
-	// Volumes Not available yet: a request with this field returns 400 `parameter_invalid`
-	// until it ships. See Known limits.
-	//
-	// Volumes to mount, at most 8. A volume bound to a provider keeps the create on
+	// Volumes Volumes to mount, at most 8. A volume bound to a provider keeps the create on
 	// that provider and key. Every unbound volume in the request is bound to one
 	// provider and key, the one the create picks, in one step before any sandbox
 	// starts, so every copy of a `count` batch mounts the same volumes. A volume
@@ -6131,7 +6220,7 @@ type SandboxGpu struct {
 }
 
 // SandboxProviderHealth What Meadow remembers about recent sandbox creates on this provider with this
-// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`) only. It is a circuit breaker.
+// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`) only. It is a circuit breaker.
 // `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 // create with another provider in its route tries the other one first, until
 // `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -6245,7 +6334,7 @@ type SandboxRouteCandidate struct {
 	CreateTimeoutSeconds int `json:"create_timeout_seconds"`
 
 	// Health What Meadow remembers about recent sandbox creates on this provider with this
-	// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`) only. It is a circuit breaker.
+	// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`) only. It is a circuit breaker.
 	// `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 	// create with another provider in its route tries the other one first, until
 	// `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -6284,12 +6373,12 @@ type SandboxRouteExclusion struct {
 	Detail   *string                       `json:"detail,omitempty"`
 	Provider SandboxRouteExclusionProvider `json:"provider"`
 
-	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `isolation` when no configuration at or above `isolation` also meets the rest of the request.
+	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `isolation` when no configuration at or above `isolation` also meets the rest of the request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key.
 	//
 	// Examples: no_provider_key
 	Reason string `json:"reason"`
 
-	// Requirement What left the provider out. With `missing_capability`: the first capability the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `provider.ignore`, `os` or `isolation`. Null with `no_provider_key` and `unsupported`.
+	// Requirement What left the provider out. With `missing_capability`: the first capability the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `volumes`, `provider.ignore`, `os` or `isolation`. Null with `no_provider_key` and `unsupported`.
 	//
 	// Examples: docker
 	Requirement *string `json:"requirement,omitempty"`
