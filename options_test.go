@@ -353,4 +353,91 @@ func TestExecWaitsItsCommandTimeoutPlus30(t *testing.T) {
 	if got := execTimeout(ExecRequest{TimeoutSeconds: Ptr(10)}); got != 40*time.Second {
 		t.Fatalf("TimeoutSeconds 10: deadline %s, want 40s", got)
 	}
+	if got := execTimeout(ExecRequest{TimeoutSeconds: Ptr(3600)}); got != 3630*time.Second {
+		t.Fatalf("TimeoutSeconds 3600: deadline %s, want 1h0m30s, with no upper bound", got)
+	}
+	// The command's deadline wins over a shorter client timeout. Only a
+	// per-call WithRequestTimeout replaces it.
+	c, err := NewClient(WithAPIKey("mdw_test_0000000000000000"), WithTimeout(90*time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		req  ExecRequest
+		opts []RequestOption
+		want time.Duration
+	}{
+		{ExecRequest{}, nil, 630 * time.Second},
+		{ExecRequest{TimeoutSeconds: Ptr(3600)}, nil, 3630 * time.Second},
+		{ExecRequest{}, []RequestOption{WithRequestTimeout(5 * time.Second)}, 5 * time.Second},
+	} {
+		cl := call{timeout: execTimeout(tc.req), opts: tc.opts}
+		if got, _ := c.limits(cl, resolveOptions(cl.opts)); got != tc.want {
+			t.Errorf("client timeout 90s, %v: deadline %v, want %v", tc.req.TimeoutSeconds, got, tc.want)
+		}
+	}
+}
+
+// TestExecOutlivesAShortClientTimeout runs Exec, on the service and on a
+// handle, against a server that answers after the client's own timeout.
+// The command's deadline, its TimeoutSeconds plus 30 seconds, applies.
+func TestExecOutlivesAShortClientTimeout(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(300 * time.Millisecond)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"exit_code":0,"stdout":"done\n","stderr":"","timed_out":false}`)
+	}))
+	t.Cleanup(srv.Close)
+	c, err := NewClient(WithAPIKey("mdw_test_0000000000000000"), WithBaseURL(srv.URL), WithTimeout(50*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	req := ExecRequest{Command: Shell("sleep 610; echo done"), TimeoutSeconds: Ptr(1)}
+	if res, err := c.Sandboxes.Exec(ctx, "sbx_0000000000000000000000a1", req); err != nil || res.Stdout != "done\n" {
+		t.Fatalf("service Exec: %v %v", res, err)
+	}
+	h := c.Sandboxes.handle(SandboxObject{ID: "sbx_0000000000000000000000a1"})
+	if res, err := h.Exec(ctx, req); err != nil || res.Stdout != "done\n" {
+		t.Fatalf("handle Exec: %v %v", res, err)
+	}
+	// A control: a call with no deadline of its own stops at the client's.
+	var timeoutErr *TimeoutError
+	if _, err := c.Sandboxes.Get(ctx, "sbx_0000000000000000000000a1"); !errors.As(err, &timeoutErr) {
+		t.Fatalf("Get past the client timeout: %v", err)
+	}
+}
+
+// TestExecStreamHasNoTotalDeadline streams keepalive comments for longer
+// than the client's timeout before the output: the stream is not cut.
+func TestExecStreamHasNoTotalDeadline(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		for range 10 {
+			_, _ = io.WriteString(w, ": keepalive\n\n")
+			w.(http.Flusher).Flush()
+			time.Sleep(40 * time.Millisecond)
+		}
+		_, _ = io.WriteString(w, "event: stdout\ndata: \"done\"\n\nevent: exit\ndata: {\"exit_code\":0}\n\n")
+	}))
+	t.Cleanup(srv.Close)
+	c, err := NewClient(WithAPIKey("mdw_test_0000000000000000"), WithBaseURL(srv.URL), WithTimeout(100*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("sleep 610; echo done")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	var out string
+	exited := false
+	for st.Next() {
+		ev := st.Event()
+		out += ev.Data
+		exited = exited || ev.Event == "exit"
+	}
+	if err := st.Err(); err != nil || out != "done" || !exited {
+		t.Fatalf("stream: %q exited %t: %v", out, exited, err)
+	}
 }
