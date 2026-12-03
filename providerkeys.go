@@ -20,7 +20,7 @@ import (
 // parameter_missing.
 type ProviderKeysService struct{ c *Client }
 
-// List returns the stored vendor credentials, one entry per key, sorted by
+// List returns the stored provider credentials, one entry per key, sorted by
 // provider and then by Position, without their secrets (listProviderKeys).
 // An API key sees the keys of its own project. A session token that sends
 // x-meadow-project sees that project's keys, and one that sends none sees
@@ -30,8 +30,8 @@ func (s *ProviderKeysService) List(ctx context.Context, opts ...RequestOption) (
 	return callList[ProviderKey](ctx, s.c, call{opts: opts, safe: true, build: apigen.NewListProviderKeysRequest})
 }
 
-// Set stores the credential of a vendor, replacing any stored one
-// (putProviderKey). Meadow checks it with the vendor before it saves it. With
+// Set stores the credential of a provider, replacing any stored one
+// (putProviderKey). Meadow checks it with the provider before it saves it. With
 // several named keys, it acts on the key at position 1. A new key belongs to
 // the project in context. ProjectID may name that same project, and must
 // when there is none; any other project returns 400.
@@ -44,7 +44,7 @@ func (s *ProviderKeysService) Set(ctx context.Context, provider ProviderSlug, bo
 	}})
 }
 
-// Delete removes the key at position 1 of a vendor (deleteProviderKey). The
+// Delete removes the key at position 1 of a provider (deleteProviderKey). The
 // provider's other keys move up. A daytona or modal key that still has
 // sandboxes starting, running or stopping on it is not deleted: the call
 // returns 409 provider_key_in_use. Disable it with
@@ -58,8 +58,8 @@ func (s *ProviderKeysService) Delete(ctx context.Context, provider ProviderSlug,
 	}}, nil)
 }
 
-// Verify checks the stored credential of a vendor again, as Set does, so you
-// need not send it again (verifyProviderKey). When the vendor accepts it,
+// Verify checks the stored credential of a provider again, as Set does, so you
+// need not send it again (verifyProviderKey). When the provider accepts it,
 // VerifiedAt is set to now. When it refuses it, the call returns 400
 // provider_credentials_rejected and the stored credential is left as it was.
 // A provider with no stored credential gets 404. Needs the admin scope, or an
@@ -77,7 +77,7 @@ func (s *ProviderKeysService) Verify(ctx context.Context, provider ProviderSlug,
 // project in context (putNamedProviderKey). A new name adds a key, last in
 // the order unless Position says otherwise; an existing name replaces that
 // key's credential and the settings body sends. Meadow checks the
-// credential with the vendor first, as [ProviderKeysService.Set] does. A
+// credential with the provider first, as [ProviderKeysService.Set] does. A
 // project holds up to 10 keys of each provider, daytona and modal included
 // (an 11th returns 400 provider_key_limit_reached). Name a key in project
 // routing as "provider:name".
@@ -118,7 +118,7 @@ func (s *ProviderKeysService) DeleteKey(ctx context.Context, provider ProviderSl
 }
 
 // VerifyKey checks the stored credential of the key called name with the
-// vendor again, as [ProviderKeysService.Verify] does for the provider's
+// provider again, as [ProviderKeysService.Verify] does for the provider's
 // first key (verifyNamedProviderKey).
 func (s *ProviderKeysService) VerifyKey(ctx context.Context, provider ProviderSlug, name string, opts ...RequestOption) (*ProviderKey, error) {
 	if err := pathIDs("provider", string(provider), "name", name); err != nil {
