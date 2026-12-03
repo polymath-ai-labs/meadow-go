@@ -307,8 +307,8 @@ func TestSandboxFailedErrorHidesWhatTheCreateSent(t *testing.T) {
 	ctx := context.Background()
 	const envValue, password = "env-value-plain-0001", "registry-pass-0002"
 	body := SandboxCreate{
-		Image:        Ptr("ghcr.io/example/app:1"),
-		Env:          &map[string]string{"TOKEN": envValue},
+		Image: Ptr("ghcr.io/example/app:1"),
+		Env:   &map[string]string{"TOKEN": envValue},
 		RegistryAuth: &struct {
 			Password *string `json:"password,omitempty"`
 			Username *string `json:"username,omitempty"`
