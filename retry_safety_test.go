@@ -21,7 +21,7 @@ func onceCalls() []onceCall {
 	ctx := context.Background()
 	return []onceCall{
 		{"image create", func(c *Client) error {
-			_, err := c.Images.Create(ctx, ImageCreate{Dockerfile: "FROM python:3.12-slim"}, nil)
+			_, err := c.Images.Create(ctx, ImageCreate{Dockerfile: Ptr("FROM python:3.12-slim")}, nil)
 			return err
 		}},
 		{"webhook secret rotation", func(c *Client) error {

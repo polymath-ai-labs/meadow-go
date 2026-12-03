@@ -152,7 +152,7 @@ func TestCallsSentOnceAfterA5xx(t *testing.T) {
 	ctx := context.Background()
 	t.Run("image create", func(t *testing.T) {
 		f, c := newFakeAPI(t, reply(502, errBody))
-		if _, err := c.Images.Create(ctx, ImageCreate{Dockerfile: "FROM python:3.12-slim"}, nil); !IsInternalServer(err) || len(f.calls) != 1 {
+		if _, err := c.Images.Create(ctx, ImageCreate{Dockerfile: Ptr("FROM python:3.12-slim")}, nil); !IsInternalServer(err) || len(f.calls) != 1 {
 			t.Fatalf("%v after %d sends", err, len(f.calls))
 		}
 	})
@@ -172,7 +172,7 @@ func TestCallsSentOnceAfterA5xx(t *testing.T) {
 		f, c := newFakeAPI(t,
 			reply(503, `{"error":{"type":"unavailable","code":"server_restarting","message":"restart"}}`, "X-Should-Retry", "true", "Retry-After", "0"),
 			reply(202, `{"id":"img_0000000000000000000000c1","builds":[],"created_at":"2026-01-01T00:00:00Z","name":null}`))
-		if _, err := c.Images.Create(ctx, ImageCreate{Dockerfile: "FROM python:3.12-slim"}, nil); err != nil || len(f.calls) != 2 {
+		if _, err := c.Images.Create(ctx, ImageCreate{Dockerfile: Ptr("FROM python:3.12-slim")}, nil); err != nil || len(f.calls) != 2 {
 			t.Fatalf("%v after %d sends", err, len(f.calls))
 		}
 		if f.calls[0].Header.Get("Idempotency-Key") != f.calls[1].Header.Get("Idempotency-Key") {

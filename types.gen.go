@@ -32,6 +32,27 @@ const (
 	AccessRequestReceivedStatusReceived AccessRequestReceivedStatus = apigen.AccessRequestReceivedStatusReceived
 )
 
+// Agent is a Meadow API enum.
+//
+// A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+type Agent = apigen.Agent
+
+// The values of Agent.
+const (
+	AgentClaudeCode Agent = apigen.AgentClaudeCode
+	AgentCodex      Agent = apigen.AgentCodex
+)
+
+// AgentCredential is a Meadow API schema.
+//
+// A project's stored sign-in for one agent, without the sign-in itself.
+type AgentCredential = apigen.AgentCredential
+
+// AgentCredentialPut is a Meadow API schema.
+//
+// Unknown fields return 400.
+type AgentCredentialPut = apigen.AgentCredentialPut
+
 // ArgvCommand is a Meadow API schema.
 //
 // A command run as given, with no shell. Its first entry must not be empty.
@@ -233,11 +254,49 @@ const (
 // BuildContext is a Meadow API schema.
 type BuildContext = apigen.BuildContext
 
+// CapabilityInfo is a Meadow API schema.
+type CapabilityInfo = apigen.CapabilityInfo
+
 // CreateImageParams holds the query and header parameters of createImage.
 type CreateImageParams = apigen.CreateImageParams
 
 // CreateSandboxParams holds the query and header parameters of createSandbox.
 type CreateSandboxParams = apigen.CreateSandboxParams
+
+// CreateSnapshotParams holds the query and header parameters of createSnapshot.
+type CreateSnapshotParams = apigen.CreateSnapshotParams
+
+// DesktopInput is a Meadow API schema.
+//
+// The body of `POST /v1/sandboxes/{sandbox_id}/desktop/input`. Unknown fields return 400.
+type DesktopInput = apigen.DesktopInput
+
+// DesktopInputDirection is a Meadow API enum.
+//
+// The direction of a `scroll`.
+type DesktopInputDirection = apigen.DesktopInputDirection
+
+// The values of DesktopInputDirection.
+const (
+	DesktopInputDirectionDown  DesktopInputDirection = apigen.DesktopInputDirectionDown
+	DesktopInputDirectionLeft  DesktopInputDirection = apigen.DesktopInputDirectionLeft
+	DesktopInputDirectionRight DesktopInputDirection = apigen.DesktopInputDirectionRight
+	DesktopInputDirectionUp    DesktopInputDirection = apigen.DesktopInputDirectionUp
+)
+
+// DesktopInputType is a Meadow API enum.
+//
+// The input.
+type DesktopInputType = apigen.DesktopInputType
+
+// The values of DesktopInputType.
+const (
+	DesktopInputTypeClick  DesktopInputType = apigen.DesktopInputTypeClick
+	DesktopInputTypeDrag   DesktopInputType = apigen.DesktopInputTypeDrag
+	DesktopInputTypeKey    DesktopInputType = apigen.DesktopInputTypeKey
+	DesktopInputTypeScroll DesktopInputType = apigen.DesktopInputTypeScroll
+	DesktopInputTypeText   DesktopInputType = apigen.DesktopInputTypeText
+)
 
 // ErrorBody is the Meadow API schema Error.
 //
@@ -249,7 +308,8 @@ type ErrorBody = apigen.Error
 
 // ErrorOutcome is a Meadow API enum.
 //
-// What happened to the work. Set on routes under `/v1/sandboxes` only. The
+// What happened to the work. Set on routes under `/v1/sandboxes`,
+// `/v1/snapshots` and `/v1/volumes` only. The
 // values are BoxRouter's (https://boxrouter.ai/docs/error-codes).
 //
 //   - `not_started`: nothing was changed. Every 4xx, a 501, and a 502
@@ -274,7 +334,7 @@ const (
 // ErrorRetry is a Meadow API enum.
 //
 // Whether to send the same request again. Set on routes under
-// `/v1/sandboxes` only. The values are BoxRouter's
+// `/v1/sandboxes`, `/v1/snapshots` and `/v1/volumes` only. The values are BoxRouter's
 // (https://boxrouter.ai/docs/error-codes).
 //
 //   - `safe`: send the same request again, after `retry-after` seconds when the
@@ -409,6 +469,11 @@ const (
 	ExecStatusTimedOut ExecStatus = apigen.ExecStatusTimedOut
 )
 
+// GPUType is a Meadow API schema.
+//
+// One GPU of this type, such as `H100`.
+type GPUType = apigen.GPUType
+
 // Generation is a Meadow API schema.
 //
 // OpenRouter's generation fields, filled from Meadow's record of the call, then
@@ -486,6 +551,7 @@ type ImageBuildProvider = apigen.ImageBuildProvider
 // The values of ImageBuildProvider.
 const (
 	ImageBuildProviderDaytona ImageBuildProvider = apigen.ImageBuildProviderDaytona
+	ImageBuildProviderE2B     ImageBuildProvider = apigen.ImageBuildProviderE2B
 	ImageBuildProviderModal   ImageBuildProvider = apigen.ImageBuildProviderModal
 )
 
@@ -502,6 +568,8 @@ const (
 )
 
 // ImageCreate is a Meadow API schema.
+//
+// Exactly one of `dockerfile` (build) and `builds` (register) is required.
 type ImageCreate = apigen.ImageCreate
 
 // ImageCreateBuildOn is a Meadow API enum.
@@ -510,7 +578,25 @@ type ImageCreateBuildOn = apigen.ImageCreateBuildOn
 // The values of ImageCreateBuildOn.
 const (
 	ImageCreateBuildOnDaytona ImageCreateBuildOn = apigen.ImageCreateBuildOnDaytona
+	ImageCreateBuildOnE2B     ImageCreateBuildOn = apigen.ImageCreateBuildOnE2B
 	ImageCreateBuildOnModal   ImageCreateBuildOn = apigen.ImageCreateBuildOnModal
+)
+
+// ImageRegistration is a Meadow API schema.
+//
+// An image that already exists in your provider account.
+type ImageRegistration = apigen.ImageRegistration
+
+// ImageRegistrationProvider is a Meadow API enum.
+//
+// The provider that holds the image.
+type ImageRegistrationProvider = apigen.ImageRegistrationProvider
+
+// The values of ImageRegistrationProvider.
+const (
+	ImageRegistrationProviderDaytona ImageRegistrationProvider = apigen.ImageRegistrationProviderDaytona
+	ImageRegistrationProviderE2B     ImageRegistrationProvider = apigen.ImageRegistrationProviderE2B
+	ImageRegistrationProviderModal   ImageRegistrationProvider = apigen.ImageRegistrationProviderModal
 )
 
 // ImageStatus is a Meadow API enum.
@@ -538,6 +624,7 @@ type ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemain
 // The values of ImageVendorCopiesMayRemain.
 const (
 	ImageVendorCopiesMayRemainDaytona ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainDaytona
+	ImageVendorCopiesMayRemainE2B     ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainE2B
 	ImageVendorCopiesMayRemainModal   ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainModal
 )
 
@@ -614,6 +701,7 @@ type KeyAllowedSandboxProviders = apigen.KeyAllowedSandboxProviders
 // The values of KeyAllowedSandboxProviders.
 const (
 	KeyAllowedSandboxProvidersDaytona KeyAllowedSandboxProviders = apigen.KeyAllowedSandboxProvidersDaytona
+	KeyAllowedSandboxProvidersE2B     KeyAllowedSandboxProviders = apigen.KeyAllowedSandboxProvidersE2B
 	KeyAllowedSandboxProvidersModal   KeyAllowedSandboxProviders = apigen.KeyAllowedSandboxProvidersModal
 )
 
@@ -643,6 +731,7 @@ type KeyCreateAllowedSandboxProviders = apigen.KeyCreateAllowedSandboxProviders
 // The values of KeyCreateAllowedSandboxProviders.
 const (
 	KeyCreateAllowedSandboxProvidersDaytona KeyCreateAllowedSandboxProviders = apigen.KeyCreateAllowedSandboxProvidersDaytona
+	KeyCreateAllowedSandboxProvidersE2B     KeyCreateAllowedSandboxProviders = apigen.KeyCreateAllowedSandboxProvidersE2B
 	KeyCreateAllowedSandboxProvidersModal   KeyCreateAllowedSandboxProviders = apigen.KeyCreateAllowedSandboxProvidersModal
 )
 
@@ -813,6 +902,7 @@ type KeyUpdateAllowedSandboxProviders = apigen.KeyUpdateAllowedSandboxProviders
 // The values of KeyUpdateAllowedSandboxProviders.
 const (
 	KeyUpdateAllowedSandboxProvidersDaytona KeyUpdateAllowedSandboxProviders = apigen.KeyUpdateAllowedSandboxProvidersDaytona
+	KeyUpdateAllowedSandboxProvidersE2B     KeyUpdateAllowedSandboxProviders = apigen.KeyUpdateAllowedSandboxProvidersE2B
 	KeyUpdateAllowedSandboxProvidersModal   KeyUpdateAllowedSandboxProviders = apigen.KeyUpdateAllowedSandboxProvidersModal
 )
 
@@ -850,6 +940,9 @@ type ListKeysParams = apigen.ListKeysParams
 // ListSandboxesParams holds the query and header parameters of listSandboxes.
 type ListSandboxesParams = apigen.ListSandboxesParams
 
+// ListSnapshotsParams holds the query and header parameters of listSnapshots.
+type ListSnapshotsParams = apigen.ListSnapshotsParams
+
 // ListUsageRequestsParams holds the query and header parameters of
 // listUsageRequests.
 type ListUsageRequestsParams = apigen.ListUsageRequestsParams
@@ -882,6 +975,24 @@ type MemberUpdate = apigen.MemberUpdate
 
 // Membership is a Meadow API schema.
 type Membership = apigen.Membership
+
+// ModalEnvironment is a Meadow API schema.
+type ModalEnvironment = apigen.ModalEnvironment
+
+// ModalEnvironmentRole is a Meadow API enum.
+//
+// The token's role in the environment, as Modal reports it. Left out when Modal sends none. Creating sandboxes needs `contributor`.
+type ModalEnvironmentRole = apigen.ModalEnvironmentRole
+
+// The values of ModalEnvironmentRole.
+const (
+	ModalEnvironmentRoleContributor ModalEnvironmentRole = apigen.ModalEnvironmentRoleContributor
+	ModalEnvironmentRoleCustom      ModalEnvironmentRole = apigen.ModalEnvironmentRoleCustom
+	ModalEnvironmentRoleViewer      ModalEnvironmentRole = apigen.ModalEnvironmentRoleViewer
+)
+
+// ModalEnvironmentsRequest is a Meadow API schema.
+type ModalEnvironmentsRequest = apigen.ModalEnvironmentsRequest
 
 // ModelRouting is a Meadow API schema.
 //
@@ -1150,6 +1261,14 @@ const (
 	ProjectWriteRoutingFormatConversionOn  ProjectWriteRoutingFormatConversion = apigen.ProjectWriteRoutingFormatConversionOn
 )
 
+// Provider is a Meadow API schema.
+//
+// One sandbox provider, with each way it can run a sandbox.
+type Provider = apigen.Provider
+
+// ProviderConfiguration is a Meadow API schema.
+type ProviderConfiguration = apigen.ProviderConfiguration
+
 // ProviderKey is a Meadow API schema.
 //
 // A stored vendor credential, without its secret. A key belongs to one project. A
@@ -1165,6 +1284,9 @@ type ProviderKeyUpdate = apigen.ProviderKeyUpdate
 
 // ProviderKeyWrite is a Meadow API schema.
 type ProviderKeyWrite = apigen.ProviderKeyWrite
+
+// ProviderList is a Meadow API schema.
+type ProviderList = apigen.ProviderList
 
 // ProviderRef is a Meadow API schema.
 //
@@ -1183,7 +1305,7 @@ type ProviderRef = apigen.ProviderRef
 //
 // The name of a vendor. Model providers and sandbox providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`.
 type ProviderSlug = apigen.ProviderSlug
 
 // The values of ProviderSlug.
@@ -1193,6 +1315,7 @@ const (
 	ProviderSlugBedrock    ProviderSlug = apigen.ProviderSlugBedrock
 	ProviderSlugDaytona    ProviderSlug = apigen.ProviderSlugDaytona
 	ProviderSlugDeepseek   ProviderSlug = apigen.ProviderSlugDeepseek
+	ProviderSlugE2B        ProviderSlug = apigen.ProviderSlugE2B
 	ProviderSlugFireworks  ProviderSlug = apigen.ProviderSlugFireworks
 	ProviderSlugGoogle     ProviderSlug = apigen.ProviderSlugGoogle
 	ProviderSlugModal      ProviderSlug = apigen.ProviderSlugModal
@@ -1245,6 +1368,41 @@ type SSHAccess = apigen.SSHAccess
 // SandboxObject is the Meadow API schema Sandbox.
 type SandboxObject = apigen.Sandbox
 
+// SandboxAgent is a Meadow API enum.
+//
+// The `agent` asked for at create. Null when none was.
+type SandboxAgent = apigen.SandboxAgent
+
+// The values of SandboxAgent.
+const (
+	SandboxAgentClaudeCode SandboxAgent = apigen.SandboxAgentClaudeCode
+	SandboxAgentCodex      SandboxAgent = apigen.SandboxAgentCodex
+)
+
+// SandboxBatch is a Meadow API schema.
+//
+// The answer to `POST /v1/sandboxes` with `count` above 1: one entry per copy asked
+// for, in order. Each entry holds the copy's sandbox, or the error that kept it
+// from being created. Each copy is its own sandbox with its own attempts and
+// status, so some copies can fail while others run.
+type SandboxBatch = apigen.SandboxBatch
+
+// SandboxBatchError is a Meadow API schema.
+type SandboxBatchError = apigen.SandboxBatchError
+
+// SandboxBatchItem is a Meadow API schema.
+type SandboxBatchItem = apigen.SandboxBatchItem
+
+// SandboxBatchObject is a Meadow API enum.
+//
+// Always `list`.
+type SandboxBatchObject = apigen.SandboxBatchObject
+
+// The values of SandboxBatchObject.
+const (
+	SandboxBatchObjectList SandboxBatchObject = apigen.SandboxBatchObjectList
+)
+
 // SandboxCost is a Meadow API schema.
 //
 // What the vendor billed for this sandbox, as the vendor reports it. Returned by
@@ -1282,8 +1440,85 @@ const (
 
 // SandboxCreate is a Meadow API schema.
 //
-// Exactly one of `image` or `image_id` is required. Unknown fields and `null` values return 400.
+// Send at most one of `image`, `image_id` or `snapshot_id`. With none of them, each
+// provider starts its default image: `daytonaio/sandbox:0.11.0` on Daytona and
+// `python:3.12-slim` on Modal. Unknown fields and `null` values return 400.
 type SandboxCreate = apigen.SandboxCreate
+
+// SandboxCreateAgent is a Meadow API enum.
+//
+// Start the sandbox with this coding agent signed in, using a sign-in the
+// project stores (`PUT /v1/agent-credentials/{agent}`). The sandbox's
+// `agent_sign_in` says which one. For `codex`, Meadow writes the stored
+// `auth.json` to `$HOME/.codex/auth.json` of the sandbox's default user, mode
+// 0600. For `claude-code`, Meadow sets `CLAUDE_CODE_OAUTH_TOKEN` in the `env`
+// of `$HOME/.claude/settings.json` (mode 0600), keeping any other settings the
+// image has there, so `claude -p` in any `exec` runs on that Claude account.
+// Both happen before the sandbox becomes `running`. A `claude-code` sign-in
+// belongs to the person who stored it: only that person, or a key they
+// created, can start a sandbox with it, and the pick without
+// `agent_sign_in` takes only that person's sign-ins. Another key, or a key
+// no person created, gets 403 `agent_sign_in_not_yours`. Commands run as another
+// `user` do not see the sign-in. Meadow does not install the agent: use an
+// image that has it, or install it with `exec`. Returns 400
+// `parameter_invalid` when the project stores no sign-in for the agent. With
+// `codex`, also when `env` sets `CODEX_API_KEY` or `CODEX_HOME`. With
+// `claude-code`, also when `env` or `model_access.env_aliases` sets
+// `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
+// `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_USE_BEDROCK`,
+// `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY`, each of which would
+// make Claude Code use another credential or send the token elsewhere. If
+// Meadow cannot write the file, the attempt fails and the create moves on to
+// the next provider.
+type SandboxCreateAgent = apigen.SandboxCreateAgent
+
+// The values of SandboxCreateAgent.
+const (
+	SandboxCreateAgentClaudeCode SandboxCreateAgent = apigen.SandboxCreateAgentClaudeCode
+	SandboxCreateAgentCodex      SandboxCreateAgent = apigen.SandboxCreateAgentCodex
+)
+
+// SandboxCreateGPU is a Meadow API schema.
+//
+// The GPUs to attach. A string such as `H100` means one GPU of that type. An
+// object is the same as `resources.gpu`. When both are sent they must ask for the
+// same types in the same order and the same count, or the call returns 400
+// `parameter_invalid`. The sandbox returns the GPUs in both `gpu` and
+// `resources.gpu`.
+type SandboxCreateGPU = apigen.SandboxCreateGPU
+
+// SandboxCreateIsolation is a Meadow API enum.
+//
+// The weakest isolation the sandbox may get, ordered `container`, `gvisor`, `vm`.
+// A provider configuration below it is left out, with reason `isolation`.
+// Meadow's Daytona sandboxes are `container`. Modal runs `gvisor` by default and
+// `vm` with `provider.options.modal.runtime: "vm"`, so `isolation: "vm"` sends a
+// Modal create to its VM runtime, unless `provider.options.modal.runtime` says
+// `gvisor`, which leaves Modal out. With a GPU in the request, a configuration
+// with no GPU types is left out. Left out, each provider uses its default
+// configuration.
+type SandboxCreateIsolation = apigen.SandboxCreateIsolation
+
+// The values of SandboxCreateIsolation.
+const (
+	SandboxCreateIsolationContainer SandboxCreateIsolation = apigen.SandboxCreateIsolationContainer
+	SandboxCreateIsolationGvisor    SandboxCreateIsolation = apigen.SandboxCreateIsolationGvisor
+	SandboxCreateIsolationVM        SandboxCreateIsolation = apigen.SandboxCreateIsolationVM
+)
+
+// SandboxCreateOs is a Meadow API enum.
+//
+// The guest operating system. Every provider configuration Meadow serves runs
+// `linux`, so `macos` and `windows` leave no provider and return 400
+// `no_eligible_provider`.
+type SandboxCreateOs = apigen.SandboxCreateOs
+
+// The values of SandboxCreateOs.
+const (
+	SandboxCreateOsLinux   SandboxCreateOs = apigen.SandboxCreateOsLinux
+	SandboxCreateOsMacos   SandboxCreateOs = apigen.SandboxCreateOsMacos
+	SandboxCreateOsWindows SandboxCreateOs = apigen.SandboxCreateOsWindows
+)
 
 // SandboxEvent is a Meadow API schema.
 //
@@ -1299,7 +1534,9 @@ type SandboxEventType = apigen.SandboxEventType
 const (
 	SandboxEventTypeSandboxCreating       SandboxEventType = apigen.SandboxEventTypeSandboxCreating
 	SandboxEventTypeSandboxFailed         SandboxEventType = apigen.SandboxEventTypeSandboxFailed
+	SandboxEventTypeSandboxPaused         SandboxEventType = apigen.SandboxEventTypeSandboxPaused
 	SandboxEventTypeSandboxProviderFailed SandboxEventType = apigen.SandboxEventTypeSandboxProviderFailed
+	SandboxEventTypeSandboxResumed        SandboxEventType = apigen.SandboxEventTypeSandboxResumed
 	SandboxEventTypeSandboxRunning        SandboxEventType = apigen.SandboxEventTypeSandboxRunning
 	SandboxEventTypeSandboxTerminated     SandboxEventType = apigen.SandboxEventTypeSandboxTerminated
 )
@@ -1328,6 +1565,11 @@ const (
 	SandboxFailureReasonTimeout            SandboxFailureReason = apigen.SandboxFailureReasonTimeout
 )
 
+// SandboxGpu is a Meadow API schema.
+//
+// GPUs on a sandbox, as `resources.gpu`.
+type SandboxGpu = apigen.SandboxGpu
+
 // SandboxID is a Meadow API schema.
 //
 // Examples: sbx_0000be20
@@ -1339,13 +1581,14 @@ type SandboxProvider = apigen.SandboxProvider
 // The values of SandboxProvider.
 const (
 	SandboxProviderDaytona SandboxProvider = apigen.SandboxProviderDaytona
+	SandboxProviderE2B     SandboxProvider = apigen.SandboxProviderE2B
 	SandboxProviderModal   SandboxProvider = apigen.SandboxProviderModal
 )
 
 // SandboxProviderHealth is a Meadow API schema.
 //
 // What Meadow remembers about recent sandbox creates on this provider with this
-// account's key. Present for `daytona` and `modal` only. It is a circuit breaker.
+// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`) only. It is a circuit breaker.
 // `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 // create with another provider in its route tries the other one first, until
 // `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -1407,6 +1650,7 @@ type SandboxRouteCandidateProvider = apigen.SandboxRouteCandidateProvider
 // The values of SandboxRouteCandidateProvider.
 const (
 	SandboxRouteCandidateProviderDaytona SandboxRouteCandidateProvider = apigen.SandboxRouteCandidateProviderDaytona
+	SandboxRouteCandidateProviderE2B     SandboxRouteCandidateProvider = apigen.SandboxRouteCandidateProviderE2B
 	SandboxRouteCandidateProviderModal   SandboxRouteCandidateProvider = apigen.SandboxRouteCandidateProviderModal
 )
 
@@ -1419,6 +1663,7 @@ type SandboxRouteExclusionProvider = apigen.SandboxRouteExclusionProvider
 // The values of SandboxRouteExclusionProvider.
 const (
 	SandboxRouteExclusionProviderDaytona SandboxRouteExclusionProvider = apigen.SandboxRouteExclusionProviderDaytona
+	SandboxRouteExclusionProviderE2B     SandboxRouteExclusionProvider = apigen.SandboxRouteExclusionProviderE2B
 	SandboxRouteExclusionProviderModal   SandboxRouteExclusionProvider = apigen.SandboxRouteExclusionProviderModal
 )
 
@@ -1467,6 +1712,16 @@ const (
 // Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
 type SandboxRouting = apigen.SandboxRouting
 
+// SandboxRoutingIgnore is a Meadow API enum.
+type SandboxRoutingIgnore = apigen.SandboxRoutingIgnore
+
+// The values of SandboxRoutingIgnore.
+const (
+	SandboxRoutingIgnoreDaytona SandboxRoutingIgnore = apigen.SandboxRoutingIgnoreDaytona
+	SandboxRoutingIgnoreE2B     SandboxRoutingIgnore = apigen.SandboxRoutingIgnoreE2B
+	SandboxRoutingIgnoreModal   SandboxRoutingIgnore = apigen.SandboxRoutingIgnoreModal
+)
+
 // SandboxRoutingSort is a Meadow API enum.
 //
 // Order the providers by a measure instead of by `order`. The values are
@@ -1496,6 +1751,10 @@ const (
 //
 //   - `creating`: accepted. Meadow is trying vendors.
 //   - `running`: ready for exec, file, port, and SSH calls.
+//   - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
+//     kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
+//     port, SSH and desktop calls return 409 while it is paused. Treat a status you
+//     do not know as a new value, not an error.
 //   - `terminating`: delete was asked for and the vendor has not confirmed yet.
 //   - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
 //     the vendor at its own lifetime limit.
@@ -1507,6 +1766,7 @@ type SandboxStatus = apigen.SandboxStatus
 const (
 	SandboxStatusCreating    SandboxStatus = apigen.SandboxStatusCreating
 	SandboxStatusFailed      SandboxStatus = apigen.SandboxStatusFailed
+	SandboxStatusPaused      SandboxStatus = apigen.SandboxStatusPaused
 	SandboxStatusRunning     SandboxStatus = apigen.SandboxStatusRunning
 	SandboxStatusTerminated  SandboxStatus = apigen.SandboxStatusTerminated
 	SandboxStatusTerminating SandboxStatus = apigen.SandboxStatusTerminating
@@ -1531,7 +1791,34 @@ type SkippedProviderProvider = apigen.SkippedProviderProvider
 // The values of SkippedProviderProvider.
 const (
 	SkippedProviderProviderDaytona SkippedProviderProvider = apigen.SkippedProviderProviderDaytona
+	SkippedProviderProviderE2B     SkippedProviderProvider = apigen.SkippedProviderProviderE2B
 	SkippedProviderProviderModal   SkippedProviderProvider = apigen.SkippedProviderProviderModal
+)
+
+// Snapshot is a Meadow API schema.
+//
+// A saved copy of a sandbox's files, and its memory when `memory` is true. It stays
+// on its provider and key: a sandbox started from it runs there.
+//
+// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T00:56:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"sandbox_ended":false,"sandbox_id":"sbx_0000be20","status":"ready"}
+type Snapshot = apigen.Snapshot
+
+// SnapshotCreate is a Meadow API schema.
+//
+// The body of `POST /v1/sandboxes/{sandbox_id}/snapshot`. Every field is optional. Unknown fields return 400.
+type SnapshotCreate = apigen.SnapshotCreate
+
+// SnapshotList is a Meadow API schema.
+type SnapshotList = apigen.SnapshotList
+
+// SnapshotListObject is a Meadow API enum.
+//
+// Always `list`.
+type SnapshotListObject = apigen.SnapshotListObject
+
+// The values of SnapshotListObject.
+const (
+	SnapshotListObjectList SnapshotListObject = apigen.SnapshotListObjectList
 )
 
 // UsageKeyTotals is a Meadow API schema.

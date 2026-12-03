@@ -35,7 +35,7 @@ func TestWithIdempotencyKeyReachesEveryCreate(t *testing.T) {
 			return err
 		},
 		"Images.Create": func(c *Client) error {
-			_, err := c.Images.Create(ctx, ImageCreate{Dockerfile: "FROM scratch"}, nil, WithIdempotencyKey("chosen-0001"))
+			_, err := c.Images.Create(ctx, ImageCreate{Dockerfile: Ptr("FROM scratch")}, nil, WithIdempotencyKey("chosen-0001"))
 			return err
 		},
 	}

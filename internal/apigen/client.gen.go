@@ -148,6 +148,162 @@ type ClientInterface interface {
 	// Corresponds with POST /v1/access-requests (the `CreateAccessRequest` operationId).
 	CreateAccessRequest(ctx context.Context, body CreateAccessRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListAgentCredentials List the project's stored agent sign-ins
+	//
+	// Returns one entry per stored sign-in in the project in context, sorted by agent
+	// and then name. The sign-in itself is never returned: `last4` shows the last
+	// four characters of the Codex refresh token or of the Claude Code token, so you
+	// can tell which login is stored.
+	//
+	// Scope: `admin`.
+	//
+	// Corresponds with GET /v1/agent-credentials (the `ListAgentCredentials` operationId).
+	ListAgentCredentials(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteAgentCredential Delete the project's sign-in for an agent
+	//
+	// Deletes the stored sign-in. For `claude-code` this acts on the sign-in named
+	// `default`; use `DELETE /v1/agent-credentials/{agent}/{name}` for others. New
+	// sandboxes with this `agent` are refused once the project stores none. A sandbox still starting fails its attempt with a detail
+	// that says the sign-in is gone. Sandboxes that already started keep their copy
+	// until they end. To end that login everywhere, sign out of it at the provider
+	// too.
+	//
+	// Returns 404 when the project stores no sign-in for the agent.
+	//
+	// Scope: `admin`.
+	//
+	// Corresponds with DELETE /v1/agent-credentials/{agent} (the `DeleteAgentCredential` operationId).
+	DeleteAgentCredential(ctx context.Context, agent Agent, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutAgentCredentialWithBody Store or replace the project's sign-in for an agent
+	//
+	// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
+	// returns it. Sandboxes that already started keep the copy they were given.
+	// For `claude-code` this acts on the sign-in named `default`; use
+	// `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+	//
+	// For `claude-code`, run `claude setup-token` on your own machine, sign in
+	// with the Claude account the sandboxes should use, and send the token it
+	// prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
+	// has the shape of such a token. It does not call Anthropic to check it.
+	//
+	// For `codex`, sign in on your own machine with a fresh Codex home, so the login
+	// Meadow holds is separate from the one on your laptop:
+	//
+	// ```bash
+	// CODEX_HOME="$HOME/.codex-meadow" codex login
+	// ```
+	//
+	// Choose Sign in with ChatGPT, then send the content of
+	// `$HOME/.codex-meadow/auth.json` as `credential`. If Codex keeps your login in the
+	// system keyring, no `auth.json` is written: set
+	// `cli_auth_credentials_store = "file"` in that home's `config.toml` and sign in
+	// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
+	// not call OpenAI to check it.
+	//
+	// Scope: `admin`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
+	PutAgentCredentialWithBody(ctx context.Context, agent Agent, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutAgentCredential Store or replace the project's sign-in for an agent
+	//
+	// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
+	// returns it. Sandboxes that already started keep the copy they were given.
+	// For `claude-code` this acts on the sign-in named `default`; use
+	// `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+	//
+	// For `claude-code`, run `claude setup-token` on your own machine, sign in
+	// with the Claude account the sandboxes should use, and send the token it
+	// prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
+	// has the shape of such a token. It does not call Anthropic to check it.
+	//
+	// For `codex`, sign in on your own machine with a fresh Codex home, so the login
+	// Meadow holds is separate from the one on your laptop:
+	//
+	// ```bash
+	// CODEX_HOME="$HOME/.codex-meadow" codex login
+	// ```
+	//
+	// Choose Sign in with ChatGPT, then send the content of
+	// `$HOME/.codex-meadow/auth.json` as `credential`. If Codex keeps your login in the
+	// system keyring, no `auth.json` is written: set
+	// `cli_auth_credentials_store = "file"` in that home's `config.toml` and sign in
+	// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
+	// not call OpenAI to check it.
+	//
+	// Scope: `admin`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
+	PutAgentCredential(ctx context.Context, agent Agent, body PutAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteNamedAgentCredential Delete one named sign-in for an agent
+	//
+	// Deletes the stored sign-in with this name. The `admin` scope or role is
+	// required, so the person who stored it or any admin can delete it. A sandbox
+	// still starting with it
+	// fails its attempt with a detail that says the sign-in is gone. Sandboxes that
+	// already started keep their copy until they end. To end that login everywhere,
+	// sign out of it at the provider too.
+	//
+	// Returns 404 when the project stores no sign-in with this name for the agent.
+	//
+	// Scope: `admin`.
+	//
+	// Corresponds with DELETE /v1/agent-credentials/{agent}/{name} (the `DeleteNamedAgentCredential` operationId).
+	DeleteNamedAgentCredential(ctx context.Context, agent Agent, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutNamedAgentCredentialWithBody Store or replace one named sign-in for an agent
+	//
+	// Stores the sign-in under `name`, encrypted, in place of any earlier one with
+	// that name. Meadow never returns it. A project stores up to 20 `claude-code`
+	// sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
+	// sign-in belongs to the person who stores it: the signed-in person, or the
+	// person who created the calling key. A key no person created, such as one
+	// minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
+	// over a name another person's sign-in holds. A `codex`
+	// sign-in takes only the name `default`, and this route then does the same as
+	// `PUT /v1/agent-credentials/codex`.
+	//
+	// Run `claude setup-token` on your own machine, sign in with the Claude account
+	// this sign-in is for, and send the token it prints as `credential`. Meadow
+	// checks its shape only. It does not call Anthropic to check it.
+	//
+	// Scope: `admin`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
+	PutNamedAgentCredentialWithBody(ctx context.Context, agent Agent, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutNamedAgentCredential Store or replace one named sign-in for an agent
+	//
+	// Stores the sign-in under `name`, encrypted, in place of any earlier one with
+	// that name. Meadow never returns it. A project stores up to 20 `claude-code`
+	// sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
+	// sign-in belongs to the person who stores it: the signed-in person, or the
+	// person who created the calling key. A key no person created, such as one
+	// minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
+	// over a name another person's sign-in holds. A `codex`
+	// sign-in takes only the name `default`, and this route then does the same as
+	// `PUT /v1/agent-credentials/codex`.
+	//
+	// Run `claude setup-token` on your own machine, sign in with the Claude account
+	// this sign-in is for, and send the token it prints as `credential`. Meadow
+	// checks its shape only. It does not call Anthropic to check it.
+	//
+	// Scope: `admin`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
+	PutNamedAgentCredential(ctx context.Context, agent Agent, name string, body PutNamedAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListAuditLogs List changes made to the account
 	//
 	// Returns the record of changes made through the API to keys, projects, provider
@@ -312,10 +468,11 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/images (the `ListImages` operationId).
 	ListImages(ctx context.Context, params *ListImagesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateImageWithBody Build an image from a Dockerfile
+	// CreateImageWithBody Register or build an image
 	//
-	// Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-	// can start from it with `image_id`. The call returns at once. Each vendor's build
+	// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+	// image that already exists at a provider, so that sandboxes can start from it
+	// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
 	// has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 	// `?wait=true` to hold the request until every build is `ready` or `failed`.
 	//
@@ -327,9 +484,22 @@ type ClientInterface interface {
 	// If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
 	// `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 	//
+	// To register an image that already exists in your provider account, send
+	// `builds` instead of `dockerfile`: one entry per provider, each with
+	// `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+	// (`im-...`). Meadow checks each one with the provider key the project's sandbox
+	// route uses for that provider, and answers 400 when the provider has no such
+	// image or it is not ready. Registered builds are `ready` at once and carry
+	// `registered: true`. The same references always give the same image `id` within
+	// a project, and a repeated call returns it with 200. A sandbox from a registered
+	// image runs only on the providers it names. Deleting it deletes only Meadow's
+	// record: Meadow did not make the provider's image, so it never deletes it.
+	//
 	// Rules:
 	//
-	// - `dockerfile` is required and at most 512 KiB.
+	// - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+	//   512 KiB. `builds` cannot be combined with `build_context_id`,
+	//   `registry_auth`, `rebuild` or `build_on`.
 	// - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
 	//   vendor in the project's sandbox order that the account has a key for. A vendor
 	//   that is not built here builds on first use by a sandbox, which counts toward
@@ -355,15 +525,25 @@ type ClientInterface interface {
 	//   -d '{"name":"tools-example","dockerfile":"FROM python:3.12-slim\nRUN pip install --no-cache-dir httpx==0.27.2\n"}'
 	// ```
 	//
+	// Register a Daytona snapshot and a Modal image that already exist:
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
+	// ```
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /v1/images (the `CreateImage` operationId).
 	CreateImageWithBody(ctx context.Context, params *CreateImageParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateImage Build an image from a Dockerfile
+	// CreateImage Register or build an image
 	//
-	// Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-	// can start from it with `image_id`. The call returns at once. Each vendor's build
+	// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+	// image that already exists at a provider, so that sandboxes can start from it
+	// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
 	// has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 	// `?wait=true` to hold the request until every build is `ready` or `failed`.
 	//
@@ -375,9 +555,22 @@ type ClientInterface interface {
 	// If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
 	// `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 	//
+	// To register an image that already exists in your provider account, send
+	// `builds` instead of `dockerfile`: one entry per provider, each with
+	// `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+	// (`im-...`). Meadow checks each one with the provider key the project's sandbox
+	// route uses for that provider, and answers 400 when the provider has no such
+	// image or it is not ready. Registered builds are `ready` at once and carry
+	// `registered: true`. The same references always give the same image `id` within
+	// a project, and a repeated call returns it with 200. A sandbox from a registered
+	// image runs only on the providers it names. Deleting it deletes only Meadow's
+	// record: Meadow did not make the provider's image, so it never deletes it.
+	//
 	// Rules:
 	//
-	// - `dockerfile` is required and at most 512 KiB.
+	// - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+	//   512 KiB. `builds` cannot be combined with `build_context_id`,
+	//   `registry_auth`, `rebuild` or `build_on`.
 	// - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
 	//   vendor in the project's sandbox order that the account has a key for. A vendor
 	//   that is not built here builds on first use by a sandbox, which counts toward
@@ -401,6 +594,15 @@ type ClientInterface interface {
 	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
 	//   -H "Content-Type: application/json" \
 	//   -d '{"name":"tools-example","dockerfile":"FROM python:3.12-slim\nRUN pip install --no-cache-dir httpx==0.27.2\n"}'
+	// ```
+	//
+	// Register a Daytona snapshot and a Modal image that already exist:
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
 	// ```
 	//
 	// Takes a body of the `application/json` content type.
@@ -411,7 +613,11 @@ type ClientInterface interface {
 	// DeleteImage Delete an image
 	//
 	// Deletes the image and its built image on every vendor. Running sandboxes that
-	// were created from it are not affected. The rule is the same as for
+	// were created from it are not affected. A registered build (`registered: true`)
+	// is never deleted at the provider: Meadow removes only its own record, and the
+	// provider's image stays in your account. Neither are the per-size Daytona
+	// snapshots Meadow made from a registered snapshot, named
+	// `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as for
 	// `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
 	//
 	// - 204: every vendor image is gone.
@@ -1489,7 +1695,7 @@ type ClientInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
+	// A `daytona`, `modal` or `e2b` entry also carries `sandbox_health`: whether recent
 	// sandbox creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -1498,13 +1704,85 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/provider-keys (the `ListProviderKeys` operationId).
 	ListProviderKeys(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListModalEnvironmentsWithBody List the environments a Modal token can see
+	//
+	// Asks Modal for the environments a Modal token can see (Modal's
+	// `EnvironmentList` call), so you can pick the `environment` of a `modal` key
+	// before you store it. Send the token in the body. Meadow stores nothing,
+	// writes no audit entry and logs neither field.
+	//
+	// The list is in Modal's order. `default` is true for the workspace's default
+	// environment, the one a key with no `environment` uses. `role` is the token's
+	// role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
+	// out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+	// call on 2026-12-01, a service user with the Contributor role in one
+	// environment got that environment and the default one (as `viewer`), and none
+	// of the other eight. Meadow also leaves out any environment Modal marks with
+	// the no-access role.
+	//
+	// A token Modal refuses returns 400 `provider_credentials_rejected`. A token
+	// Modal accepts but does not let list environments returns 400 `invalid_request`. If
+	// Modal cannot be reached, or sends a reply Meadow cannot read, the call
+	// returns 502 and you can retry. None of these errors carries the token.
+	//
+	// Scope: `admin`. People: `owner` and `admin`, with `x-meadow-project`, as for
+	// `PUT /v1/provider-keys/{provider}`.
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/provider-keys/modal/environments" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"token_id":"'"$MODAL_TOKEN_ID"'","token_secret":"'"$MODAL_TOKEN_SECRET"'"}'
+	// ```
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/provider-keys/modal/environments (the `ListModalEnvironments` operationId).
+	ListModalEnvironmentsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListModalEnvironments List the environments a Modal token can see
+	//
+	// Asks Modal for the environments a Modal token can see (Modal's
+	// `EnvironmentList` call), so you can pick the `environment` of a `modal` key
+	// before you store it. Send the token in the body. Meadow stores nothing,
+	// writes no audit entry and logs neither field.
+	//
+	// The list is in Modal's order. `default` is true for the workspace's default
+	// environment, the one a key with no `environment` uses. `role` is the token's
+	// role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
+	// out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+	// call on 2026-12-01, a service user with the Contributor role in one
+	// environment got that environment and the default one (as `viewer`), and none
+	// of the other eight. Meadow also leaves out any environment Modal marks with
+	// the no-access role.
+	//
+	// A token Modal refuses returns 400 `provider_credentials_rejected`. A token
+	// Modal accepts but does not let list environments returns 400 `invalid_request`. If
+	// Modal cannot be reached, or sends a reply Meadow cannot read, the call
+	// returns 502 and you can retry. None of these errors carries the token.
+	//
+	// Scope: `admin`. People: `owner` and `admin`, with `x-meadow-project`, as for
+	// `PUT /v1/provider-keys/{provider}`.
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/provider-keys/modal/environments" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"token_id":"'"$MODAL_TOKEN_ID"'","token_secret":"'"$MODAL_TOKEN_SECRET"'"}'
+	// ```
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/provider-keys/modal/environments (the `ListModalEnvironments` operationId).
+	ListModalEnvironments(ctx context.Context, body ListModalEnvironmentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DeleteProviderKey Delete a vendor credential
 	//
 	// Removes the provider's first key (the key at position 1). The provider's other
 	// keys stay and move up. Model calls and new sandboxes stop using that key at
 	// once.
 	//
-	// A `daytona` or `modal` key that still has sandboxes starting, running or
+	// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -1538,6 +1816,7 @@ type ClientInterface interface {
 	// | `vertex` | `service_account_json`, `project`, `region` |
 	// | `daytona` | `api_key`, and optionally `organization_id` |
 	// | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 	//
 	// Rules:
 	//
@@ -1618,6 +1897,7 @@ type ClientInterface interface {
 	// | `vertex` | `service_account_json`, `project`, `region` |
 	// | `daytona` | `api_key`, and optionally `organization_id` |
 	// | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 	//
 	// Rules:
 	//
@@ -1685,7 +1965,7 @@ type ClientInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona` or `modal` key that still has sandboxes starting, running or
+	// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -1750,7 +2030,7 @@ type ClientInterface interface {
 	// credential and the settings the body sends. Meadow checks the credential with the
 	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 	//
-	// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+	// A project holds up to 10 keys of each provider, sandbox providers included:
 	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
 	// provider's keys in one project. A sandbox or image keeps the key that made it
 	// for its whole life (see `SandboxRouting`).
@@ -1782,7 +2062,7 @@ type ClientInterface interface {
 	// credential and the settings the body sends. Meadow checks the credential with the
 	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 	//
-	// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+	// A project holds up to 10 keys of each provider, sandbox providers included:
 	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
 	// provider's keys in one project. A sandbox or image keeps the key that made it
 	// for its whole life (see `SandboxRouting`).
@@ -1883,6 +2163,32 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/provider-keys/{provider}/verify (the `VerifyProviderKey` operationId).
 	VerifyProviderKey(ctx context.Context, provider ProviderSlug, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListProviders List sandbox providers and what each can do
+	//
+	// Returns each sandbox provider with the ways it can run a sandbox
+	// (`configurations`), and the meaning of each capability name. Send capability
+	// names as `capabilities` on `POST /v1/sandboxes` to keep only providers that have
+	// them.
+	//
+	// A capability is listed for a configuration only after Meadow tested it live on
+	// that provider. `access` is `direct` when the key's project stores a usable key for
+	// the provider, and `unavailable` otherwise.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Corresponds with GET /v1/providers (the `ListProviders` operationId).
+	ListProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetProvider Get one sandbox provider
+	//
+	// Returns one entry of `GET /v1/providers`. A name that is not a sandbox provider
+	// returns 404 `not_found`.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Corresponds with GET /v1/providers/{provider} (the `GetProvider` operationId).
+	GetProvider(ctx context.Context, provider string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetRetention Read how long Meadow keeps records
 	//
@@ -2242,6 +2548,58 @@ type ClientInterface interface {
 	// Corresponds with PATCH /v1/sandboxes/{sandbox_id} (the `UpdateSandbox` operationId).
 	UpdateSandbox(ctx context.Context, sandboxID SandboxID, body UpdateSandboxJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SendDesktopInputWithBody Send one input to the sandbox's desktop
+	//
+	// Sends a click, a drag, a scroll, text or a key press. Meadow starts the display
+	// first when it is not running. A `click` needs `x` and `y`; a `drag` also needs
+	// `to_x` and `to_y`; a `scroll` needs `x`, `y` and `direction`, and scrolls
+	// `amount` steps (default 1); `text` needs `text`; a `key` needs `keys`. A missing
+	// field returns 400 `parameter_missing`. A negative position, an empty `text` or
+	// key, or a key name the provider does not know returns 400 `parameter_invalid`.
+	// A sandbox without a desktop returns 400 `unsupported`, as for
+	// `GET .../desktop/screen`.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/desktop/input (the `SendDesktopInput` operationId).
+	SendDesktopInputWithBody(ctx context.Context, sandboxID SandboxID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendDesktopInput Send one input to the sandbox's desktop
+	//
+	// Sends a click, a drag, a scroll, text or a key press. Meadow starts the display
+	// first when it is not running. A `click` needs `x` and `y`; a `drag` also needs
+	// `to_x` and `to_y`; a `scroll` needs `x`, `y` and `direction`, and scrolls
+	// `amount` steps (default 1); `text` needs `text`; a `key` needs `keys`. A missing
+	// field returns 400 `parameter_missing`. A negative position, an empty `text` or
+	// key, or a key name the provider does not know returns 400 `parameter_invalid`.
+	// A sandbox without a desktop returns 400 `unsupported`, as for
+	// `GET .../desktop/screen`.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/desktop/input (the `SendDesktopInput` operationId).
+	SendDesktopInput(ctx context.Context, sandboxID SandboxID, body SendDesktopInputJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetDesktopScreen Get a picture of the sandbox's screen
+	//
+	// Returns a PNG of the sandbox's display. Meadow starts the display before the
+	// picture when it is not running, which takes about 4 seconds the first time.
+	//
+	// A sandbox on a provider without the `desktop` capability, such as Modal, returns
+	// 400 with code `unsupported` and `details.capability: desktop`. So does a Daytona
+	// sandbox whose image lacks the desktop packages: `details.missing` lists them as
+	// Debian package names. Daytona's default image `daytonaio/sandbox:0.11.0` has
+	// them all. The sandbox desktop guide lists the packages.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Corresponds with GET /v1/sandboxes/{sandbox_id}/desktop/screen (the `GetDesktopScreen` operationId).
+	GetDesktopScreen(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ExecInSandboxWithBody Run a command
 	//
 	// Runs a command in a running sandbox. There are three modes. Pick by how long the
@@ -2256,14 +2614,17 @@ type ClientInterface interface {
 	// A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 	//
 	// **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-	// command is killed after `timeout_seconds` (default 60), and the response then
+	// command is killed after `timeout_seconds` (default 600), and the response then
 	// has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
 	// still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
 	// response headers `X-Meadow-Stdout-Truncated: true` or
 	// `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 	//
-	// **Stream.** The response is server-sent events. The same 60 second default
-	// timeout applies.
+	// **Stream.** The response is server-sent events. The same 600 second default
+	// timeout applies. When the command writes nothing for 15 seconds, the stream
+	// carries the comment line `: keepalive`, so a client can set a read timeout
+	// that tells a quiet command from a dead connection. Skip lines that start
+	// with `:`.
 	//
 	// A foreground or streamed command keeps running when the client disconnects,
 	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
@@ -2370,14 +2731,17 @@ type ClientInterface interface {
 	// A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 	//
 	// **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-	// command is killed after `timeout_seconds` (default 60), and the response then
+	// command is killed after `timeout_seconds` (default 600), and the response then
 	// has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
 	// still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
 	// response headers `X-Meadow-Stdout-Truncated: true` or
 	// `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 	//
-	// **Stream.** The response is server-sent events. The same 60 second default
-	// timeout applies.
+	// **Stream.** The response is server-sent events. The same 600 second default
+	// timeout applies. When the command writes nothing for 15 seconds, the stream
+	// carries the comment line `: keepalive`, so a client can set a read timeout
+	// that tells a quiet command from a dead connection. Skip lines that start
+	// with `:`.
 	//
 	// A foreground or streamed command keeps running when the client disconnects,
 	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
@@ -2679,6 +3043,26 @@ type ClientInterface interface {
 	// Corresponds with PUT /v1/sandboxes/{sandbox_id}/files (the `UploadFile` operationId).
 	UploadFileWithBody(ctx context.Context, sandboxID SandboxID, params *UploadFileParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PauseSandbox Pause a sandbox
+	//
+	// Stops a `running` sandbox and keeps its files. Its processes end, and each running
+	// command ends as `killed`. The sandbox becomes `paused` with `paused_at` set. A
+	// paused sandbox still counts toward `max_sandboxes`, and its `expires_at` does not
+	// move: it still ends at `expires_at`. Pausing a `paused` sandbox changes nothing
+	// and returns it. Any status other than `running` or `paused` returns 409. The
+	// request has no body.
+	//
+	// Only a provider whose configuration has the `pause` capability can pause
+	// (`GET /v1/providers`), and only a sandbox whose create sent
+	// `capabilities: ["pause"]`: Daytona decides at create whether a stopped sandbox
+	// is kept or deleted. Any other sandbox returns 400 with code `unsupported` and
+	// `details.capability` `pause`.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/pause (the `PauseSandbox` operationId).
+	PauseSandbox(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetPort Get the address of an exposed port
 	//
 	// Returns a URL on the vendor's network for a port inside the sandbox, and the
@@ -2707,6 +3091,83 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /v1/sandboxes/{sandbox_id}/ports/{port} (the `GetPort` operationId).
 	GetPort(ctx context.Context, sandboxID SandboxID, port int, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ResumeSandbox Resume a paused sandbox
+	//
+	// Starts a `paused` sandbox again on the same provider. The files are as they were,
+	// and processes start again from the image. The sandbox becomes `running` and
+	// `paused_at` becomes null. Resuming a `running` sandbox changes nothing and returns
+	// it. Any other status returns 409, and so does a paused sandbox past its
+	// `expires_at`, which Meadow is ending. The request has no body.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/resume (the `ResumeSandbox` operationId).
+	ResumeSandbox(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateSnapshotWithBody Take a snapshot of a sandbox
+	//
+	// Saves the sandbox's files, and its memory when `memory` is true. Start new
+	// sandboxes from it with `snapshot_id` on `POST /v1/sandboxes`, also many at once
+	// with `count`. A snapshot stays on the provider and key of its sandbox, so a
+	// sandbox started from it runs there too.
+	//
+	// - `memory: false` (default): files only. The source sandbox keeps running.
+	//   Needs the `snapshot` capability.
+	// - `memory: true`: files, memory and processes. Needs the `memory_snapshot`
+	//   capability, and on Modal the sandbox must have been created with
+	//   `capabilities: ["memory_snapshot"]`. Modal ends the source sandbox when it takes
+	//   a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
+	//   it the call returns 400 with code `unsupported`. The source sandbox then becomes
+	//   `terminated` and the snapshot reads `sandbox_ended: true`.
+	//
+	// A sandbox that holds credentials Meadow put there, such as an agent sign-in
+	// (`agent`), cannot be snapshotted yet: the call returns 400 with code
+	// `unsupported`. A copy would carry those credentials to every sandbox started
+	// from it.
+	//
+	// Returns 201 when the snapshot is `ready` in the answer, and 202 with `status`
+	// `creating` otherwise. Poll `GET /v1/snapshots/{snapshot_id}`, or add `?wait=true`.
+	// A source sandbox that is not `running` returns 409.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/snapshot (the `CreateSnapshot` operationId).
+	CreateSnapshotWithBody(ctx context.Context, sandboxID SandboxID, params *CreateSnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateSnapshot Take a snapshot of a sandbox
+	//
+	// Saves the sandbox's files, and its memory when `memory` is true. Start new
+	// sandboxes from it with `snapshot_id` on `POST /v1/sandboxes`, also many at once
+	// with `count`. A snapshot stays on the provider and key of its sandbox, so a
+	// sandbox started from it runs there too.
+	//
+	// - `memory: false` (default): files only. The source sandbox keeps running.
+	//   Needs the `snapshot` capability.
+	// - `memory: true`: files, memory and processes. Needs the `memory_snapshot`
+	//   capability, and on Modal the sandbox must have been created with
+	//   `capabilities: ["memory_snapshot"]`. Modal ends the source sandbox when it takes
+	//   a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
+	//   it the call returns 400 with code `unsupported`. The source sandbox then becomes
+	//   `terminated` and the snapshot reads `sandbox_ended: true`.
+	//
+	// A sandbox that holds credentials Meadow put there, such as an agent sign-in
+	// (`agent`), cannot be snapshotted yet: the call returns 400 with code
+	// `unsupported`. A copy would carry those credentials to every sandbox started
+	// from it.
+	//
+	// Returns 201 when the snapshot is `ready` in the answer, and 202 with `status`
+	// `creating` otherwise. Poll `GET /v1/snapshots/{snapshot_id}`, or add `?wait=true`.
+	// A source sandbox that is not `running` returns 409.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/snapshot (the `CreateSnapshot` operationId).
+	CreateSnapshot(ctx context.Context, sandboxID SandboxID, params *CreateSnapshotParams, body CreateSnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateSSHAccess Get SSH access to a sandbox
 	//
@@ -2747,6 +3208,42 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/sandboxes/{sandbox_id}/ssh (the `CreateSSHAccess` operationId).
 	CreateSSHAccess(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListSnapshots List snapshots
+	//
+	// Returns the snapshots of the key's project, newest first.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Corresponds with GET /v1/snapshots (the `ListSnapshots` operationId).
+	ListSnapshots(ctx context.Context, params *ListSnapshotsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteSnapshot Delete a snapshot
+	//
+	// Deletes the snapshot at its provider. Sandboxes started from it keep running.
+	// The answers follow `DELETE /v1/images/{image_id}`:
+	//
+	// - 204: the provider copy is gone.
+	// - 202: the provider delete is still under way. The body is the snapshot with
+	//   `status` `deleting`.
+	// - 200: deleted in Meadow, and a copy may remain at the provider.
+	//   `vendor_copies_may_remain` names it. Modal has no delete for memory snapshots,
+	//   so one stays at Modal until its `expires_at`, 7 days after it was taken.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Corresponds with DELETE /v1/snapshots/{snapshot_id} (the `DeleteSnapshot` operationId).
+	DeleteSnapshot(ctx context.Context, snapshotID string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSnapshot Get a snapshot
+	//
+	// Returns the snapshot. An unknown, expired or deleted snapshot returns 404, except
+	// a deleted one with `vendor_copies_may_remain`.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Corresponds with GET /v1/snapshots/{snapshot_id} (the `GetSnapshot` operationId).
+	GetSnapshot(ctx context.Context, snapshotID string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetUsage Get usage and cost over a date range
 	//
@@ -2871,6 +3368,232 @@ func (c *Client) CreateAccessRequestWithBody(ctx context.Context, contentType st
 // Corresponds with POST /v1/access-requests (the `CreateAccessRequest` operationId).
 func (c *Client) CreateAccessRequest(ctx context.Context, body CreateAccessRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateAccessRequestRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListAgentCredentials List the project's stored agent sign-ins
+//
+// Returns one entry per stored sign-in in the project in context, sorted by agent
+// and then name. The sign-in itself is never returned: `last4` shows the last
+// four characters of the Codex refresh token or of the Claude Code token, so you
+// can tell which login is stored.
+//
+// Scope: `admin`.
+//
+// Corresponds with GET /v1/agent-credentials (the `ListAgentCredentials` operationId).
+func (c *Client) ListAgentCredentials(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAgentCredentialsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteAgentCredential Delete the project's sign-in for an agent
+//
+// Deletes the stored sign-in. For `claude-code` this acts on the sign-in named
+// `default`; use `DELETE /v1/agent-credentials/{agent}/{name}` for others. New
+// sandboxes with this `agent` are refused once the project stores none. A sandbox still starting fails its attempt with a detail
+// that says the sign-in is gone. Sandboxes that already started keep their copy
+// until they end. To end that login everywhere, sign out of it at the provider
+// too.
+//
+// Returns 404 when the project stores no sign-in for the agent.
+//
+// Scope: `admin`.
+//
+// Corresponds with DELETE /v1/agent-credentials/{agent} (the `DeleteAgentCredential` operationId).
+func (c *Client) DeleteAgentCredential(ctx context.Context, agent Agent, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteAgentCredentialRequest(c.Server, agent)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutAgentCredentialWithBody Store or replace the project's sign-in for an agent
+//
+// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
+// returns it. Sandboxes that already started keep the copy they were given.
+// For `claude-code` this acts on the sign-in named `default`; use
+// `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+//
+// For `claude-code`, run `claude setup-token` on your own machine, sign in
+// with the Claude account the sandboxes should use, and send the token it
+// prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
+// has the shape of such a token. It does not call Anthropic to check it.
+//
+// For `codex`, sign in on your own machine with a fresh Codex home, so the login
+// Meadow holds is separate from the one on your laptop:
+//
+// ```bash
+// CODEX_HOME="$HOME/.codex-meadow" codex login
+// ```
+//
+// Choose Sign in with ChatGPT, then send the content of
+// `$HOME/.codex-meadow/auth.json` as `credential`. If Codex keeps your login in the
+// system keyring, no `auth.json` is written: set
+// `cli_auth_credentials_store = "file"` in that home's `config.toml` and sign in
+// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
+// not call OpenAI to check it.
+//
+// Scope: `admin`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
+func (c *Client) PutAgentCredentialWithBody(ctx context.Context, agent Agent, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutAgentCredentialRequestWithBody(c.Server, agent, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutAgentCredential Store or replace the project's sign-in for an agent
+//
+// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
+// returns it. Sandboxes that already started keep the copy they were given.
+// For `claude-code` this acts on the sign-in named `default`; use
+// `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+//
+// For `claude-code`, run `claude setup-token` on your own machine, sign in
+// with the Claude account the sandboxes should use, and send the token it
+// prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
+// has the shape of such a token. It does not call Anthropic to check it.
+//
+// For `codex`, sign in on your own machine with a fresh Codex home, so the login
+// Meadow holds is separate from the one on your laptop:
+//
+// ```bash
+// CODEX_HOME="$HOME/.codex-meadow" codex login
+// ```
+//
+// Choose Sign in with ChatGPT, then send the content of
+// `$HOME/.codex-meadow/auth.json` as `credential`. If Codex keeps your login in the
+// system keyring, no `auth.json` is written: set
+// `cli_auth_credentials_store = "file"` in that home's `config.toml` and sign in
+// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
+// not call OpenAI to check it.
+//
+// Scope: `admin`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
+func (c *Client) PutAgentCredential(ctx context.Context, agent Agent, body PutAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutAgentCredentialRequest(c.Server, agent, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteNamedAgentCredential Delete one named sign-in for an agent
+//
+// Deletes the stored sign-in with this name. The `admin` scope or role is
+// required, so the person who stored it or any admin can delete it. A sandbox
+// still starting with it
+// fails its attempt with a detail that says the sign-in is gone. Sandboxes that
+// already started keep their copy until they end. To end that login everywhere,
+// sign out of it at the provider too.
+//
+// Returns 404 when the project stores no sign-in with this name for the agent.
+//
+// Scope: `admin`.
+//
+// Corresponds with DELETE /v1/agent-credentials/{agent}/{name} (the `DeleteNamedAgentCredential` operationId).
+func (c *Client) DeleteNamedAgentCredential(ctx context.Context, agent Agent, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteNamedAgentCredentialRequest(c.Server, agent, name)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutNamedAgentCredentialWithBody Store or replace one named sign-in for an agent
+//
+// Stores the sign-in under `name`, encrypted, in place of any earlier one with
+// that name. Meadow never returns it. A project stores up to 20 `claude-code`
+// sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
+// sign-in belongs to the person who stores it: the signed-in person, or the
+// person who created the calling key. A key no person created, such as one
+// minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
+// over a name another person's sign-in holds. A `codex`
+// sign-in takes only the name `default`, and this route then does the same as
+// `PUT /v1/agent-credentials/codex`.
+//
+// Run `claude setup-token` on your own machine, sign in with the Claude account
+// this sign-in is for, and send the token it prints as `credential`. Meadow
+// checks its shape only. It does not call Anthropic to check it.
+//
+// Scope: `admin`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
+func (c *Client) PutNamedAgentCredentialWithBody(ctx context.Context, agent Agent, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutNamedAgentCredentialRequestWithBody(c.Server, agent, name, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutNamedAgentCredential Store or replace one named sign-in for an agent
+//
+// Stores the sign-in under `name`, encrypted, in place of any earlier one with
+// that name. Meadow never returns it. A project stores up to 20 `claude-code`
+// sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
+// sign-in belongs to the person who stores it: the signed-in person, or the
+// person who created the calling key. A key no person created, such as one
+// minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
+// over a name another person's sign-in holds. A `codex`
+// sign-in takes only the name `default`, and this route then does the same as
+// `PUT /v1/agent-credentials/codex`.
+//
+// Run `claude setup-token` on your own machine, sign in with the Claude account
+// this sign-in is for, and send the token it prints as `credential`. Meadow
+// checks its shape only. It does not call Anthropic to check it.
+//
+// Scope: `admin`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
+func (c *Client) PutNamedAgentCredential(ctx context.Context, agent Agent, name string, body PutNamedAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutNamedAgentCredentialRequest(c.Server, agent, name, body)
 	if err != nil {
 		return nil, err
 	}
@@ -3127,10 +3850,11 @@ func (c *Client) ListImages(ctx context.Context, params *ListImagesParams, reqEd
 	return c.Client.Do(req)
 }
 
-// CreateImageWithBody Build an image from a Dockerfile
+// CreateImageWithBody Register or build an image
 //
-// Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-// can start from it with `image_id`. The call returns at once. Each vendor's build
+// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+// image that already exists at a provider, so that sandboxes can start from it
+// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
 // has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 // `?wait=true` to hold the request until every build is `ready` or `failed`.
 //
@@ -3142,9 +3866,22 @@ func (c *Client) ListImages(ctx context.Context, params *ListImagesParams, reqEd
 // If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
 // `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 //
+// To register an image that already exists in your provider account, send
+// `builds` instead of `dockerfile`: one entry per provider, each with
+// `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+// (`im-...`). Meadow checks each one with the provider key the project's sandbox
+// route uses for that provider, and answers 400 when the provider has no such
+// image or it is not ready. Registered builds are `ready` at once and carry
+// `registered: true`. The same references always give the same image `id` within
+// a project, and a repeated call returns it with 200. A sandbox from a registered
+// image runs only on the providers it names. Deleting it deletes only Meadow's
+// record: Meadow did not make the provider's image, so it never deletes it.
+//
 // Rules:
 //
-//   - `dockerfile` is required and at most 512 KiB.
+//   - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+//     512 KiB. `builds` cannot be combined with `build_context_id`,
+//     `registry_auth`, `rebuild` or `build_on`.
 //   - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
 //     vendor in the project's sandbox order that the account has a key for. A vendor
 //     that is not built here builds on first use by a sandbox, which counts toward
@@ -3172,6 +3909,17 @@ func (c *Client) ListImages(ctx context.Context, params *ListImagesParams, reqEd
 //
 // ```
 //
+// Register a Daytona snapshot and a Modal image that already exist:
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
+//
+// ```
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /v1/images (the `CreateImage` operationId).
@@ -3187,10 +3935,11 @@ func (c *Client) CreateImageWithBody(ctx context.Context, params *CreateImagePar
 	return c.Client.Do(req)
 }
 
-// CreateImage Build an image from a Dockerfile
+// CreateImage Register or build an image
 //
-// Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-// can start from it with `image_id`. The call returns at once. Each vendor's build
+// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+// image that already exists at a provider, so that sandboxes can start from it
+// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
 // has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 // `?wait=true` to hold the request until every build is `ready` or `failed`.
 //
@@ -3202,9 +3951,22 @@ func (c *Client) CreateImageWithBody(ctx context.Context, params *CreateImagePar
 // If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
 // `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 //
+// To register an image that already exists in your provider account, send
+// `builds` instead of `dockerfile`: one entry per provider, each with
+// `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+// (`im-...`). Meadow checks each one with the provider key the project's sandbox
+// route uses for that provider, and answers 400 when the provider has no such
+// image or it is not ready. Registered builds are `ready` at once and carry
+// `registered: true`. The same references always give the same image `id` within
+// a project, and a repeated call returns it with 200. A sandbox from a registered
+// image runs only on the providers it names. Deleting it deletes only Meadow's
+// record: Meadow did not make the provider's image, so it never deletes it.
+//
 // Rules:
 //
-//   - `dockerfile` is required and at most 512 KiB.
+//   - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+//     512 KiB. `builds` cannot be combined with `build_context_id`,
+//     `registry_auth`, `rebuild` or `build_on`.
 //   - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
 //     vendor in the project's sandbox order that the account has a key for. A vendor
 //     that is not built here builds on first use by a sandbox, which counts toward
@@ -3229,6 +3991,17 @@ func (c *Client) CreateImageWithBody(ctx context.Context, params *CreateImagePar
 //	  -H "Authorization: Bearer $MEADOW_API_KEY" \
 //	  -H "Content-Type: application/json" \
 //	  -d '{"name":"tools-example","dockerfile":"FROM python:3.12-slim\nRUN pip install --no-cache-dir httpx==0.27.2\n"}'
+//
+// ```
+//
+// Register a Daytona snapshot and a Modal image that already exist:
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
 //
 // ```
 //
@@ -3250,7 +4023,11 @@ func (c *Client) CreateImage(ctx context.Context, params *CreateImageParams, bod
 // DeleteImage Delete an image
 //
 // Deletes the image and its built image on every vendor. Running sandboxes that
-// were created from it are not affected. The rule is the same as for
+// were created from it are not affected. A registered build (`registered: true`)
+// is never deleted at the provider: Meadow removes only its own record, and the
+// provider's image stays in your account. Neither are the per-size Daytona
+// snapshots Meadow made from a registered snapshot, named
+// `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as for
 // `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
 //
 //   - 204: every vendor image is gone.
@@ -4770,7 +5547,7 @@ func (c *Client) AddProjectMember(ctx context.Context, projectID string, userID 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
+// A `daytona`, `modal` or `e2b` entry also carries `sandbox_health`: whether recent
 // sandbox creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -4789,13 +5566,109 @@ func (c *Client) ListProviderKeys(ctx context.Context, reqEditors ...RequestEdit
 	return c.Client.Do(req)
 }
 
+// ListModalEnvironmentsWithBody List the environments a Modal token can see
+//
+// Asks Modal for the environments a Modal token can see (Modal's
+// `EnvironmentList` call), so you can pick the `environment` of a `modal` key
+// before you store it. Send the token in the body. Meadow stores nothing,
+// writes no audit entry and logs neither field.
+//
+// The list is in Modal's order. `default` is true for the workspace's default
+// environment, the one a key with no `environment` uses. `role` is the token's
+// role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
+// out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+// call on 2026-12-01, a service user with the Contributor role in one
+// environment got that environment and the default one (as `viewer`), and none
+// of the other eight. Meadow also leaves out any environment Modal marks with
+// the no-access role.
+//
+// A token Modal refuses returns 400 `provider_credentials_rejected`. A token
+// Modal accepts but does not let list environments returns 400 `invalid_request`. If
+// Modal cannot be reached, or sends a reply Meadow cannot read, the call
+// returns 502 and you can retry. None of these errors carries the token.
+//
+// Scope: `admin`. People: `owner` and `admin`, with `x-meadow-project`, as for
+// `PUT /v1/provider-keys/{provider}`.
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/provider-keys/modal/environments" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"token_id":"'"$MODAL_TOKEN_ID"'","token_secret":"'"$MODAL_TOKEN_SECRET"'"}'
+//
+// ```
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/provider-keys/modal/environments (the `ListModalEnvironments` operationId).
+func (c *Client) ListModalEnvironmentsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListModalEnvironmentsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListModalEnvironments List the environments a Modal token can see
+//
+// Asks Modal for the environments a Modal token can see (Modal's
+// `EnvironmentList` call), so you can pick the `environment` of a `modal` key
+// before you store it. Send the token in the body. Meadow stores nothing,
+// writes no audit entry and logs neither field.
+//
+// The list is in Modal's order. `default` is true for the workspace's default
+// environment, the one a key with no `environment` uses. `role` is the token's
+// role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
+// out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+// call on 2026-12-01, a service user with the Contributor role in one
+// environment got that environment and the default one (as `viewer`), and none
+// of the other eight. Meadow also leaves out any environment Modal marks with
+// the no-access role.
+//
+// A token Modal refuses returns 400 `provider_credentials_rejected`. A token
+// Modal accepts but does not let list environments returns 400 `invalid_request`. If
+// Modal cannot be reached, or sends a reply Meadow cannot read, the call
+// returns 502 and you can retry. None of these errors carries the token.
+//
+// Scope: `admin`. People: `owner` and `admin`, with `x-meadow-project`, as for
+// `PUT /v1/provider-keys/{provider}`.
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/provider-keys/modal/environments" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"token_id":"'"$MODAL_TOKEN_ID"'","token_secret":"'"$MODAL_TOKEN_SECRET"'"}'
+//
+// ```
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/provider-keys/modal/environments (the `ListModalEnvironments` operationId).
+func (c *Client) ListModalEnvironments(ctx context.Context, body ListModalEnvironmentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListModalEnvironmentsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // DeleteProviderKey Delete a vendor credential
 //
 // Removes the provider's first key (the key at position 1). The provider's other
 // keys stay and move up. Model calls and new sandboxes stop using that key at
 // once.
 //
-// A `daytona` or `modal` key that still has sandboxes starting, running or
+// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -4839,6 +5712,7 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 // | `vertex` | `service_account_json`, `project`, `region` |
 // | `daytona` | `api_key`, and optionally `organization_id` |
 // | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 //
 // Rules:
 //
@@ -4931,6 +5805,7 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 // | `vertex` | `service_account_json`, `project`, `region` |
 // | `daytona` | `api_key`, and optionally `organization_id` |
 // | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 //
 // Rules:
 //
@@ -5010,7 +5885,7 @@ func (c *Client) PutProviderKey(ctx context.Context, provider ProviderSlug, body
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona` or `modal` key that still has sandboxes starting, running or
+// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -5109,7 +5984,7 @@ func (c *Client) UpdateNamedProviderKey(ctx context.Context, provider ProviderSl
 // credential and the settings the body sends. Meadow checks the credential with the
 // vendor first, as `PUT /v1/provider-keys/{provider}` does.
 //
-// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+// A project holds up to 10 keys of each provider, sandbox providers included:
 // an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
 // provider's keys in one project. A sandbox or image keeps the key that made it
 // for its whole life (see `SandboxRouting`).
@@ -5153,7 +6028,7 @@ func (c *Client) PutNamedProviderKeyWithBody(ctx context.Context, provider Provi
 // credential and the settings the body sends. Meadow checks the credential with the
 // vendor first, as `PUT /v1/provider-keys/{provider}` does.
 //
-// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+// A project holds up to 10 keys of each provider, sandbox providers included:
 // an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
 // provider's keys in one project. A sandbox or image keeps the key that made it
 // for its whole life (see `SandboxRouting`).
@@ -5301,6 +6176,52 @@ func (c *Client) ReorderProviderKeys(ctx context.Context, provider ProviderSlug,
 // Corresponds with POST /v1/provider-keys/{provider}/verify (the `VerifyProviderKey` operationId).
 func (c *Client) VerifyProviderKey(ctx context.Context, provider ProviderSlug, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewVerifyProviderKeyRequest(c.Server, provider)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListProviders List sandbox providers and what each can do
+//
+// Returns each sandbox provider with the ways it can run a sandbox
+// (`configurations`), and the meaning of each capability name. Send capability
+// names as `capabilities` on `POST /v1/sandboxes` to keep only providers that have
+// them.
+//
+// A capability is listed for a configuration only after Meadow tested it live on
+// that provider. `access` is `direct` when the key's project stores a usable key for
+// the provider, and `unavailable` otherwise.
+//
+// Scope: `sandboxes`.
+//
+// Corresponds with GET /v1/providers (the `ListProviders` operationId).
+func (c *Client) ListProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListProvidersRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetProvider Get one sandbox provider
+//
+// Returns one entry of `GET /v1/providers`. A name that is not a sandbox provider
+// returns 404 `not_found`.
+//
+// Scope: `sandboxes`.
+//
+// Corresponds with GET /v1/providers/{provider} (the `GetProvider` operationId).
+func (c *Client) GetProvider(ctx context.Context, provider string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetProviderRequest(c.Server, provider)
 	if err != nil {
 		return nil, err
 	}
@@ -5777,6 +6698,88 @@ func (c *Client) UpdateSandbox(ctx context.Context, sandboxID SandboxID, body Up
 	return c.Client.Do(req)
 }
 
+// SendDesktopInputWithBody Send one input to the sandbox's desktop
+//
+// Sends a click, a drag, a scroll, text or a key press. Meadow starts the display
+// first when it is not running. A `click` needs `x` and `y`; a `drag` also needs
+// `to_x` and `to_y`; a `scroll` needs `x`, `y` and `direction`, and scrolls
+// `amount` steps (default 1); `text` needs `text`; a `key` needs `keys`. A missing
+// field returns 400 `parameter_missing`. A negative position, an empty `text` or
+// key, or a key name the provider does not know returns 400 `parameter_invalid`.
+// A sandbox without a desktop returns 400 `unsupported`, as for
+// `GET .../desktop/screen`.
+//
+// Scope: `sandboxes`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/desktop/input (the `SendDesktopInput` operationId).
+func (c *Client) SendDesktopInputWithBody(ctx context.Context, sandboxID SandboxID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendDesktopInputRequestWithBody(c.Server, sandboxID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendDesktopInput Send one input to the sandbox's desktop
+//
+// Sends a click, a drag, a scroll, text or a key press. Meadow starts the display
+// first when it is not running. A `click` needs `x` and `y`; a `drag` also needs
+// `to_x` and `to_y`; a `scroll` needs `x`, `y` and `direction`, and scrolls
+// `amount` steps (default 1); `text` needs `text`; a `key` needs `keys`. A missing
+// field returns 400 `parameter_missing`. A negative position, an empty `text` or
+// key, or a key name the provider does not know returns 400 `parameter_invalid`.
+// A sandbox without a desktop returns 400 `unsupported`, as for
+// `GET .../desktop/screen`.
+//
+// Scope: `sandboxes`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/desktop/input (the `SendDesktopInput` operationId).
+func (c *Client) SendDesktopInput(ctx context.Context, sandboxID SandboxID, body SendDesktopInputJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendDesktopInputRequest(c.Server, sandboxID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetDesktopScreen Get a picture of the sandbox's screen
+//
+// Returns a PNG of the sandbox's display. Meadow starts the display before the
+// picture when it is not running, which takes about 4 seconds the first time.
+//
+// A sandbox on a provider without the `desktop` capability, such as Modal, returns
+// 400 with code `unsupported` and `details.capability: desktop`. So does a Daytona
+// sandbox whose image lacks the desktop packages: `details.missing` lists them as
+// Debian package names. Daytona's default image `daytonaio/sandbox:0.11.0` has
+// them all. The sandbox desktop guide lists the packages.
+//
+// Scope: `sandboxes`.
+//
+// Corresponds with GET /v1/sandboxes/{sandbox_id}/desktop/screen (the `GetDesktopScreen` operationId).
+func (c *Client) GetDesktopScreen(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDesktopScreenRequest(c.Server, sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ExecInSandboxWithBody Run a command
 //
 // Runs a command in a running sandbox. There are three modes. Pick by how long the
@@ -5791,14 +6794,17 @@ func (c *Client) UpdateSandbox(ctx context.Context, sandboxID SandboxID, body Up
 // A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 //
 // **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-// command is killed after `timeout_seconds` (default 60), and the response then
+// command is killed after `timeout_seconds` (default 600), and the response then
 // has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
 // still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
 // response headers `X-Meadow-Stdout-Truncated: true` or
 // `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 //
-// **Stream.** The response is server-sent events. The same 60 second default
-// timeout applies.
+// **Stream.** The response is server-sent events. The same 600 second default
+// timeout applies. When the command writes nothing for 15 seconds, the stream
+// carries the comment line `: keepalive`, so a client can set a read timeout
+// that tells a quiet command from a dead connection. Skip lines that start
+// with `:`.
 //
 // A foreground or streamed command keeps running when the client disconnects,
 // until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
@@ -5917,14 +6923,17 @@ func (c *Client) ExecInSandboxWithBody(ctx context.Context, sandboxID SandboxID,
 // A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 //
 // **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-// command is killed after `timeout_seconds` (default 60), and the response then
+// command is killed after `timeout_seconds` (default 600), and the response then
 // has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
 // still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
 // response headers `X-Meadow-Stdout-Truncated: true` or
 // `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 //
-// **Stream.** The response is server-sent events. The same 60 second default
-// timeout applies.
+// **Stream.** The response is server-sent events. The same 600 second default
+// timeout applies. When the command writes nothing for 15 seconds, the stream
+// carries the comment line `: keepalive`, so a client can set a read timeout
+// that tells a quiet command from a dead connection. Skip lines that start
+// with `:`.
 //
 // A foreground or streamed command keeps running when the client disconnects,
 // until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
@@ -6302,6 +7311,36 @@ func (c *Client) UploadFileWithBody(ctx context.Context, sandboxID SandboxID, pa
 	return c.Client.Do(req)
 }
 
+// PauseSandbox Pause a sandbox
+//
+// Stops a `running` sandbox and keeps its files. Its processes end, and each running
+// command ends as `killed`. The sandbox becomes `paused` with `paused_at` set. A
+// paused sandbox still counts toward `max_sandboxes`, and its `expires_at` does not
+// move: it still ends at `expires_at`. Pausing a `paused` sandbox changes nothing
+// and returns it. Any status other than `running` or `paused` returns 409. The
+// request has no body.
+//
+// Only a provider whose configuration has the `pause` capability can pause
+// (`GET /v1/providers`), and only a sandbox whose create sent
+// `capabilities: ["pause"]`: Daytona decides at create whether a stopped sandbox
+// is kept or deleted. Any other sandbox returns 400 with code `unsupported` and
+// `details.capability` `pause`.
+//
+// Scope: `sandboxes`.
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/pause (the `PauseSandbox` operationId).
+func (c *Client) PauseSandbox(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPauseSandboxRequest(c.Server, sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetPort Get the address of an exposed port
 //
 // Returns a URL on the vendor's network for a port inside the sandbox, and the
@@ -6333,6 +7372,113 @@ func (c *Client) UploadFileWithBody(ctx context.Context, sandboxID SandboxID, pa
 // Corresponds with GET /v1/sandboxes/{sandbox_id}/ports/{port} (the `GetPort` operationId).
 func (c *Client) GetPort(ctx context.Context, sandboxID SandboxID, port int, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetPortRequest(c.Server, sandboxID, port)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ResumeSandbox Resume a paused sandbox
+//
+// Starts a `paused` sandbox again on the same provider. The files are as they were,
+// and processes start again from the image. The sandbox becomes `running` and
+// `paused_at` becomes null. Resuming a `running` sandbox changes nothing and returns
+// it. Any other status returns 409, and so does a paused sandbox past its
+// `expires_at`, which Meadow is ending. The request has no body.
+//
+// Scope: `sandboxes`.
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/resume (the `ResumeSandbox` operationId).
+func (c *Client) ResumeSandbox(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResumeSandboxRequest(c.Server, sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateSnapshotWithBody Take a snapshot of a sandbox
+//
+// Saves the sandbox's files, and its memory when `memory` is true. Start new
+// sandboxes from it with `snapshot_id` on `POST /v1/sandboxes`, also many at once
+// with `count`. A snapshot stays on the provider and key of its sandbox, so a
+// sandbox started from it runs there too.
+//
+//   - `memory: false` (default): files only. The source sandbox keeps running.
+//     Needs the `snapshot` capability.
+//   - `memory: true`: files, memory and processes. Needs the `memory_snapshot`
+//     capability, and on Modal the sandbox must have been created with
+//     `capabilities: ["memory_snapshot"]`. Modal ends the source sandbox when it takes
+//     a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
+//     it the call returns 400 with code `unsupported`. The source sandbox then becomes
+//     `terminated` and the snapshot reads `sandbox_ended: true`.
+//
+// A sandbox that holds credentials Meadow put there, such as an agent sign-in
+// (`agent`), cannot be snapshotted yet: the call returns 400 with code
+// `unsupported`. A copy would carry those credentials to every sandbox started
+// from it.
+//
+// Returns 201 when the snapshot is `ready` in the answer, and 202 with `status`
+// `creating` otherwise. Poll `GET /v1/snapshots/{snapshot_id}`, or add `?wait=true`.
+// A source sandbox that is not `running` returns 409.
+//
+// Scope: `sandboxes`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/snapshot (the `CreateSnapshot` operationId).
+func (c *Client) CreateSnapshotWithBody(ctx context.Context, sandboxID SandboxID, params *CreateSnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSnapshotRequestWithBody(c.Server, sandboxID, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateSnapshot Take a snapshot of a sandbox
+//
+// Saves the sandbox's files, and its memory when `memory` is true. Start new
+// sandboxes from it with `snapshot_id` on `POST /v1/sandboxes`, also many at once
+// with `count`. A snapshot stays on the provider and key of its sandbox, so a
+// sandbox started from it runs there too.
+//
+//   - `memory: false` (default): files only. The source sandbox keeps running.
+//     Needs the `snapshot` capability.
+//   - `memory: true`: files, memory and processes. Needs the `memory_snapshot`
+//     capability, and on Modal the sandbox must have been created with
+//     `capabilities: ["memory_snapshot"]`. Modal ends the source sandbox when it takes
+//     a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
+//     it the call returns 400 with code `unsupported`. The source sandbox then becomes
+//     `terminated` and the snapshot reads `sandbox_ended: true`.
+//
+// A sandbox that holds credentials Meadow put there, such as an agent sign-in
+// (`agent`), cannot be snapshotted yet: the call returns 400 with code
+// `unsupported`. A copy would carry those credentials to every sandbox started
+// from it.
+//
+// Returns 201 when the snapshot is `ready` in the answer, and 202 with `status`
+// `creating` otherwise. Poll `GET /v1/snapshots/{snapshot_id}`, or add `?wait=true`.
+// A source sandbox that is not `running` returns 409.
+//
+// Scope: `sandboxes`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/snapshot (the `CreateSnapshot` operationId).
+func (c *Client) CreateSnapshot(ctx context.Context, sandboxID SandboxID, params *CreateSnapshotParams, body CreateSnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSnapshotRequest(c.Server, sandboxID, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6385,6 +7531,72 @@ func (c *Client) GetPort(ctx context.Context, sandboxID SandboxID, port int, req
 // Corresponds with POST /v1/sandboxes/{sandbox_id}/ssh (the `CreateSSHAccess` operationId).
 func (c *Client) CreateSSHAccess(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateSSHAccessRequest(c.Server, sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListSnapshots List snapshots
+//
+// Returns the snapshots of the key's project, newest first.
+//
+// Scope: `sandboxes`.
+//
+// Corresponds with GET /v1/snapshots (the `ListSnapshots` operationId).
+func (c *Client) ListSnapshots(ctx context.Context, params *ListSnapshotsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSnapshotsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteSnapshot Delete a snapshot
+//
+// Deletes the snapshot at its provider. Sandboxes started from it keep running.
+// The answers follow `DELETE /v1/images/{image_id}`:
+//
+//   - 204: the provider copy is gone.
+//   - 202: the provider delete is still under way. The body is the snapshot with
+//     `status` `deleting`.
+//   - 200: deleted in Meadow, and a copy may remain at the provider.
+//     `vendor_copies_may_remain` names it. Modal has no delete for memory snapshots,
+//     so one stays at Modal until its `expires_at`, 7 days after it was taken.
+//
+// Scope: `sandboxes`.
+//
+// Corresponds with DELETE /v1/snapshots/{snapshot_id} (the `DeleteSnapshot` operationId).
+func (c *Client) DeleteSnapshot(ctx context.Context, snapshotID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteSnapshotRequest(c.Server, snapshotID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSnapshot Get a snapshot
+//
+// Returns the snapshot. An unknown, expired or deleted snapshot returns 404, except
+// a deleted one with `vendor_copies_may_remain`.
+//
+// Scope: `sandboxes`.
+//
+// Corresponds with GET /v1/snapshots/{snapshot_id} (the `GetSnapshot` operationId).
+func (c *Client) GetSnapshot(ctx context.Context, snapshotID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSnapshotRequest(c.Server, snapshotID)
 	if err != nil {
 		return nil, err
 	}
@@ -6496,6 +7708,209 @@ func NewCreateAccessRequestRequestWithBody(server string, contentType string, bo
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListAgentCredentialsRequest constructs an http.Request for the ListAgentCredentials method
+func NewListAgentCredentialsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-credentials"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteAgentCredentialRequest constructs an http.Request for the DeleteAgentCredential method
+func NewDeleteAgentCredentialRequest(server string, agent Agent) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "agent", agent, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-credentials/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutAgentCredentialRequest calls the generic PutAgentCredential builder with application/json body
+func NewPutAgentCredentialRequest(server string, agent Agent, body PutAgentCredentialJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutAgentCredentialRequestWithBody(server, agent, "application/json", bodyReader)
+}
+
+// NewPutAgentCredentialRequestWithBody constructs an http.Request for the PutAgentCredential method, with any body, and a specified content type
+func NewPutAgentCredentialRequestWithBody(server string, agent Agent, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "agent", agent, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-credentials/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteNamedAgentCredentialRequest constructs an http.Request for the DeleteNamedAgentCredential method
+func NewDeleteNamedAgentCredentialRequest(server string, agent Agent, name string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "agent", agent, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-credentials/" + pathParam0 + "/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutNamedAgentCredentialRequest calls the generic PutNamedAgentCredential builder with application/json body
+func NewPutNamedAgentCredentialRequest(server string, agent Agent, name string, body PutNamedAgentCredentialJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutNamedAgentCredentialRequestWithBody(server, agent, name, "application/json", bodyReader)
+}
+
+// NewPutNamedAgentCredentialRequestWithBody constructs an http.Request for the PutNamedAgentCredential method, with any body, and a specified content type
+func NewPutNamedAgentCredentialRequestWithBody(server string, agent Agent, name string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "agent", agent, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-credentials/" + pathParam0 + "/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -8244,6 +9659,46 @@ func NewListProviderKeysRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListModalEnvironmentsRequest calls the generic ListModalEnvironments builder with application/json body
+func NewListModalEnvironmentsRequest(server string, body ListModalEnvironmentsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewListModalEnvironmentsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewListModalEnvironmentsRequestWithBody constructs an http.Request for the ListModalEnvironments method, with any body, and a specified content type
+func NewListModalEnvironmentsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/provider-keys/modal/environments"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewDeleteProviderKeyRequest constructs an http.Request for the DeleteProviderKey method
 func NewDeleteProviderKeyRequest(server string, provider ProviderSlug) (*http.Request, error) {
 	var err error
@@ -8589,6 +10044,67 @@ func NewVerifyProviderKeyRequest(server string, provider ProviderSlug) (*http.Re
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListProvidersRequest constructs an http.Request for the ListProviders method
+func NewListProvidersRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/providers"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetProviderRequest constructs an http.Request for the GetProvider method
+func NewGetProviderRequest(server string, provider string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/providers/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -8958,6 +10474,87 @@ func NewUpdateSandboxRequestWithBody(server string, sandboxID SandboxID, content
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSendDesktopInputRequest calls the generic SendDesktopInput builder with application/json body
+func NewSendDesktopInputRequest(server string, sandboxID SandboxID, body SendDesktopInputJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSendDesktopInputRequestWithBody(server, sandboxID, "application/json", bodyReader)
+}
+
+// NewSendDesktopInputRequestWithBody constructs an http.Request for the SendDesktopInput method, with any body, and a specified content type
+func NewSendDesktopInputRequestWithBody(server string, sandboxID SandboxID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sandbox_id", sandboxID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/sandboxes/" + pathParam0 + "/desktop/input"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetDesktopScreenRequest constructs an http.Request for the GetDesktopScreen method
+func NewGetDesktopScreenRequest(server string, sandboxID SandboxID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sandbox_id", sandboxID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/sandboxes/" + pathParam0 + "/desktop/screen"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -9351,6 +10948,40 @@ func NewUploadFileRequestWithBody(server string, sandboxID SandboxID, params *Up
 	return req, nil
 }
 
+// NewPauseSandboxRequest constructs an http.Request for the PauseSandbox method
+func NewPauseSandboxRequest(server string, sandboxID SandboxID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sandbox_id", sandboxID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/sandboxes/" + pathParam0 + "/pause"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetPortRequest constructs an http.Request for the GetPort method
 func NewGetPortRequest(server string, sandboxID SandboxID, port int) (*http.Request, error) {
 	var err error
@@ -9392,6 +11023,141 @@ func NewGetPortRequest(server string, sandboxID SandboxID, port int) (*http.Requ
 	return req, nil
 }
 
+// NewResumeSandboxRequest constructs an http.Request for the ResumeSandbox method
+func NewResumeSandboxRequest(server string, sandboxID SandboxID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sandbox_id", sandboxID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/sandboxes/" + pathParam0 + "/resume"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateSnapshotRequest calls the generic CreateSnapshot builder with application/json body
+func NewCreateSnapshotRequest(server string, sandboxID SandboxID, params *CreateSnapshotParams, body CreateSnapshotJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateSnapshotRequestWithBody(server, sandboxID, params, "application/json", bodyReader)
+}
+
+// NewCreateSnapshotRequestWithBody constructs an http.Request for the CreateSnapshot method, with any body, and a specified content type
+func NewCreateSnapshotRequestWithBody(server string, sandboxID SandboxID, params *CreateSnapshotParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sandbox_id", sandboxID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/sandboxes/" + pathParam0 + "/snapshot"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Wait != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "wait", *params.Wait, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.WaitTimeoutSeconds != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "wait_timeout_seconds", *params.WaitTimeoutSeconds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.IdempotencyKey != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", *params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Idempotency-Key", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewCreateSSHAccessRequest constructs an http.Request for the CreateSSHAccess method
 func NewCreateSSHAccessRequest(server string, sandboxID SandboxID) (*http.Request, error) {
 	var err error
@@ -9419,6 +11185,152 @@ func NewCreateSSHAccessRequest(server string, sandboxID SandboxID) (*http.Reques
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListSnapshotsRequest constructs an http.Request for the ListSnapshots method
+func NewListSnapshotsRequest(server string, params *ListSnapshotsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/snapshots"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SandboxID != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sandbox_id", *params.SandboxID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteSnapshotRequest constructs an http.Request for the DeleteSnapshot method
+func NewDeleteSnapshotRequest(server string, snapshotID string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "snapshot_id", snapshotID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/snapshots/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetSnapshotRequest constructs an http.Request for the GetSnapshot method
+func NewGetSnapshotRequest(server string, snapshotID string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "snapshot_id", snapshotID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/snapshots/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -9840,6 +11752,168 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/access-requests (the `CreateAccessRequest` operationId).
 	CreateAccessRequestWithResponse(ctx context.Context, body CreateAccessRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateAccessRequestResponse, error)
 
+	// ListAgentCredentialsWithResponse List the project's stored agent sign-ins
+	//
+	// Returns one entry per stored sign-in in the project in context, sorted by agent
+	// and then name. The sign-in itself is never returned: `last4` shows the last
+	// four characters of the Codex refresh token or of the Claude Code token, so you
+	// can tell which login is stored.
+	//
+	// Scope: `admin`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/agent-credentials (the `ListAgentCredentials` operationId).
+	ListAgentCredentialsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListAgentCredentialsResponse, error)
+
+	// DeleteAgentCredentialWithResponse Delete the project's sign-in for an agent
+	//
+	// Deletes the stored sign-in. For `claude-code` this acts on the sign-in named
+	// `default`; use `DELETE /v1/agent-credentials/{agent}/{name}` for others. New
+	// sandboxes with this `agent` are refused once the project stores none. A sandbox still starting fails its attempt with a detail
+	// that says the sign-in is gone. Sandboxes that already started keep their copy
+	// until they end. To end that login everywhere, sign out of it at the provider
+	// too.
+	//
+	// Returns 404 when the project stores no sign-in for the agent.
+	//
+	// Scope: `admin`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1/agent-credentials/{agent} (the `DeleteAgentCredential` operationId).
+	DeleteAgentCredentialWithResponse(ctx context.Context, agent Agent, reqEditors ...RequestEditorFn) (*DeleteAgentCredentialResponse, error)
+
+	// PutAgentCredentialWithBodyWithResponse Store or replace the project's sign-in for an agent
+	//
+	// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
+	// returns it. Sandboxes that already started keep the copy they were given.
+	// For `claude-code` this acts on the sign-in named `default`; use
+	// `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+	//
+	// For `claude-code`, run `claude setup-token` on your own machine, sign in
+	// with the Claude account the sandboxes should use, and send the token it
+	// prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
+	// has the shape of such a token. It does not call Anthropic to check it.
+	//
+	// For `codex`, sign in on your own machine with a fresh Codex home, so the login
+	// Meadow holds is separate from the one on your laptop:
+	//
+	// ```bash
+	// CODEX_HOME="$HOME/.codex-meadow" codex login
+	// ```
+	//
+	// Choose Sign in with ChatGPT, then send the content of
+	// `$HOME/.codex-meadow/auth.json` as `credential`. If Codex keeps your login in the
+	// system keyring, no `auth.json` is written: set
+	// `cli_auth_credentials_store = "file"` in that home's `config.toml` and sign in
+	// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
+	// not call OpenAI to check it.
+	//
+	// Scope: `admin`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
+	PutAgentCredentialWithBodyWithResponse(ctx context.Context, agent Agent, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutAgentCredentialResponse, error)
+
+	// PutAgentCredentialWithResponse Store or replace the project's sign-in for an agent
+	//
+	// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
+	// returns it. Sandboxes that already started keep the copy they were given.
+	// For `claude-code` this acts on the sign-in named `default`; use
+	// `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+	//
+	// For `claude-code`, run `claude setup-token` on your own machine, sign in
+	// with the Claude account the sandboxes should use, and send the token it
+	// prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
+	// has the shape of such a token. It does not call Anthropic to check it.
+	//
+	// For `codex`, sign in on your own machine with a fresh Codex home, so the login
+	// Meadow holds is separate from the one on your laptop:
+	//
+	// ```bash
+	// CODEX_HOME="$HOME/.codex-meadow" codex login
+	// ```
+	//
+	// Choose Sign in with ChatGPT, then send the content of
+	// `$HOME/.codex-meadow/auth.json` as `credential`. If Codex keeps your login in the
+	// system keyring, no `auth.json` is written: set
+	// `cli_auth_credentials_store = "file"` in that home's `config.toml` and sign in
+	// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
+	// not call OpenAI to check it.
+	//
+	// Scope: `admin`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
+	PutAgentCredentialWithResponse(ctx context.Context, agent Agent, body PutAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*PutAgentCredentialResponse, error)
+
+	// DeleteNamedAgentCredentialWithResponse Delete one named sign-in for an agent
+	//
+	// Deletes the stored sign-in with this name. The `admin` scope or role is
+	// required, so the person who stored it or any admin can delete it. A sandbox
+	// still starting with it
+	// fails its attempt with a detail that says the sign-in is gone. Sandboxes that
+	// already started keep their copy until they end. To end that login everywhere,
+	// sign out of it at the provider too.
+	//
+	// Returns 404 when the project stores no sign-in with this name for the agent.
+	//
+	// Scope: `admin`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1/agent-credentials/{agent}/{name} (the `DeleteNamedAgentCredential` operationId).
+	DeleteNamedAgentCredentialWithResponse(ctx context.Context, agent Agent, name string, reqEditors ...RequestEditorFn) (*DeleteNamedAgentCredentialResponse, error)
+
+	// PutNamedAgentCredentialWithBodyWithResponse Store or replace one named sign-in for an agent
+	//
+	// Stores the sign-in under `name`, encrypted, in place of any earlier one with
+	// that name. Meadow never returns it. A project stores up to 20 `claude-code`
+	// sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
+	// sign-in belongs to the person who stores it: the signed-in person, or the
+	// person who created the calling key. A key no person created, such as one
+	// minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
+	// over a name another person's sign-in holds. A `codex`
+	// sign-in takes only the name `default`, and this route then does the same as
+	// `PUT /v1/agent-credentials/codex`.
+	//
+	// Run `claude setup-token` on your own machine, sign in with the Claude account
+	// this sign-in is for, and send the token it prints as `credential`. Meadow
+	// checks its shape only. It does not call Anthropic to check it.
+	//
+	// Scope: `admin`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
+	PutNamedAgentCredentialWithBodyWithResponse(ctx context.Context, agent Agent, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutNamedAgentCredentialResponse, error)
+
+	// PutNamedAgentCredentialWithResponse Store or replace one named sign-in for an agent
+	//
+	// Stores the sign-in under `name`, encrypted, in place of any earlier one with
+	// that name. Meadow never returns it. A project stores up to 20 `claude-code`
+	// sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
+	// sign-in belongs to the person who stores it: the signed-in person, or the
+	// person who created the calling key. A key no person created, such as one
+	// minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
+	// over a name another person's sign-in holds. A `codex`
+	// sign-in takes only the name `default`, and this route then does the same as
+	// `PUT /v1/agent-credentials/codex`.
+	//
+	// Run `claude setup-token` on your own machine, sign in with the Claude account
+	// this sign-in is for, and send the token it prints as `credential`. Meadow
+	// checks its shape only. It does not call Anthropic to check it.
+	//
+	// Scope: `admin`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
+	PutNamedAgentCredentialWithResponse(ctx context.Context, agent Agent, name string, body PutNamedAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*PutNamedAgentCredentialResponse, error)
+
 	// ListAuditLogsWithResponse List changes made to the account
 	//
 	// Returns the record of changes made through the API to keys, projects, provider
@@ -10014,10 +12088,11 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/images (the `ListImages` operationId).
 	ListImagesWithResponse(ctx context.Context, params *ListImagesParams, reqEditors ...RequestEditorFn) (*ListImagesResponse, error)
 
-	// CreateImageWithBodyWithResponse Build an image from a Dockerfile
+	// CreateImageWithBodyWithResponse Register or build an image
 	//
-	// Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-	// can start from it with `image_id`. The call returns at once. Each vendor's build
+	// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+	// image that already exists at a provider, so that sandboxes can start from it
+	// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
 	// has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 	// `?wait=true` to hold the request until every build is `ready` or `failed`.
 	//
@@ -10029,9 +12104,22 @@ type ClientWithResponsesInterface interface {
 	// If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
 	// `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 	//
+	// To register an image that already exists in your provider account, send
+	// `builds` instead of `dockerfile`: one entry per provider, each with
+	// `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+	// (`im-...`). Meadow checks each one with the provider key the project's sandbox
+	// route uses for that provider, and answers 400 when the provider has no such
+	// image or it is not ready. Registered builds are `ready` at once and carry
+	// `registered: true`. The same references always give the same image `id` within
+	// a project, and a repeated call returns it with 200. A sandbox from a registered
+	// image runs only on the providers it names. Deleting it deletes only Meadow's
+	// record: Meadow did not make the provider's image, so it never deletes it.
+	//
 	// Rules:
 	//
-	// - `dockerfile` is required and at most 512 KiB.
+	// - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+	//   512 KiB. `builds` cannot be combined with `build_context_id`,
+	//   `registry_auth`, `rebuild` or `build_on`.
 	// - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
 	//   vendor in the project's sandbox order that the account has a key for. A vendor
 	//   that is not built here builds on first use by a sandbox, which counts toward
@@ -10057,15 +12145,25 @@ type ClientWithResponsesInterface interface {
 	//   -d '{"name":"tools-example","dockerfile":"FROM python:3.12-slim\nRUN pip install --no-cache-dir httpx==0.27.2\n"}'
 	// ```
 	//
+	// Register a Daytona snapshot and a Modal image that already exist:
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
+	// ```
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /v1/images (the `CreateImage` operationId).
 	CreateImageWithBodyWithResponse(ctx context.Context, params *CreateImageParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateImageResponse, error)
 
-	// CreateImageWithResponse Build an image from a Dockerfile
+	// CreateImageWithResponse Register or build an image
 	//
-	// Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-	// can start from it with `image_id`. The call returns at once. Each vendor's build
+	// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+	// image that already exists at a provider, so that sandboxes can start from it
+	// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
 	// has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 	// `?wait=true` to hold the request until every build is `ready` or `failed`.
 	//
@@ -10077,9 +12175,22 @@ type ClientWithResponsesInterface interface {
 	// If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
 	// `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 	//
+	// To register an image that already exists in your provider account, send
+	// `builds` instead of `dockerfile`: one entry per provider, each with
+	// `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+	// (`im-...`). Meadow checks each one with the provider key the project's sandbox
+	// route uses for that provider, and answers 400 when the provider has no such
+	// image or it is not ready. Registered builds are `ready` at once and carry
+	// `registered: true`. The same references always give the same image `id` within
+	// a project, and a repeated call returns it with 200. A sandbox from a registered
+	// image runs only on the providers it names. Deleting it deletes only Meadow's
+	// record: Meadow did not make the provider's image, so it never deletes it.
+	//
 	// Rules:
 	//
-	// - `dockerfile` is required and at most 512 KiB.
+	// - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+	//   512 KiB. `builds` cannot be combined with `build_context_id`,
+	//   `registry_auth`, `rebuild` or `build_on`.
 	// - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
 	//   vendor in the project's sandbox order that the account has a key for. A vendor
 	//   that is not built here builds on first use by a sandbox, which counts toward
@@ -10103,6 +12214,15 @@ type ClientWithResponsesInterface interface {
 	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
 	//   -H "Content-Type: application/json" \
 	//   -d '{"name":"tools-example","dockerfile":"FROM python:3.12-slim\nRUN pip install --no-cache-dir httpx==0.27.2\n"}'
+	// ```
+	//
+	// Register a Daytona snapshot and a Modal image that already exist:
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
 	// ```
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -10113,7 +12233,11 @@ type ClientWithResponsesInterface interface {
 	// DeleteImageWithResponse Delete an image
 	//
 	// Deletes the image and its built image on every vendor. Running sandboxes that
-	// were created from it are not affected. The rule is the same as for
+	// were created from it are not affected. A registered build (`registered: true`)
+	// is never deleted at the provider: Meadow removes only its own record, and the
+	// provider's image stays in your account. Neither are the per-size Daytona
+	// snapshots Meadow made from a registered snapshot, named
+	// `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as for
 	// `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
 	//
 	// - 204: every vendor image is gone.
@@ -11239,7 +13363,7 @@ type ClientWithResponsesInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
+	// A `daytona`, `modal` or `e2b` entry also carries `sandbox_health`: whether recent
 	// sandbox creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -11250,13 +13374,85 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/provider-keys (the `ListProviderKeys` operationId).
 	ListProviderKeysWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListProviderKeysResponse, error)
 
+	// ListModalEnvironmentsWithBodyWithResponse List the environments a Modal token can see
+	//
+	// Asks Modal for the environments a Modal token can see (Modal's
+	// `EnvironmentList` call), so you can pick the `environment` of a `modal` key
+	// before you store it. Send the token in the body. Meadow stores nothing,
+	// writes no audit entry and logs neither field.
+	//
+	// The list is in Modal's order. `default` is true for the workspace's default
+	// environment, the one a key with no `environment` uses. `role` is the token's
+	// role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
+	// out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+	// call on 2026-12-01, a service user with the Contributor role in one
+	// environment got that environment and the default one (as `viewer`), and none
+	// of the other eight. Meadow also leaves out any environment Modal marks with
+	// the no-access role.
+	//
+	// A token Modal refuses returns 400 `provider_credentials_rejected`. A token
+	// Modal accepts but does not let list environments returns 400 `invalid_request`. If
+	// Modal cannot be reached, or sends a reply Meadow cannot read, the call
+	// returns 502 and you can retry. None of these errors carries the token.
+	//
+	// Scope: `admin`. People: `owner` and `admin`, with `x-meadow-project`, as for
+	// `PUT /v1/provider-keys/{provider}`.
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/provider-keys/modal/environments" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"token_id":"'"$MODAL_TOKEN_ID"'","token_secret":"'"$MODAL_TOKEN_SECRET"'"}'
+	// ```
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/provider-keys/modal/environments (the `ListModalEnvironments` operationId).
+	ListModalEnvironmentsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ListModalEnvironmentsResponse, error)
+
+	// ListModalEnvironmentsWithResponse List the environments a Modal token can see
+	//
+	// Asks Modal for the environments a Modal token can see (Modal's
+	// `EnvironmentList` call), so you can pick the `environment` of a `modal` key
+	// before you store it. Send the token in the body. Meadow stores nothing,
+	// writes no audit entry and logs neither field.
+	//
+	// The list is in Modal's order. `default` is true for the workspace's default
+	// environment, the one a key with no `environment` uses. `role` is the token's
+	// role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
+	// out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+	// call on 2026-12-01, a service user with the Contributor role in one
+	// environment got that environment and the default one (as `viewer`), and none
+	// of the other eight. Meadow also leaves out any environment Modal marks with
+	// the no-access role.
+	//
+	// A token Modal refuses returns 400 `provider_credentials_rejected`. A token
+	// Modal accepts but does not let list environments returns 400 `invalid_request`. If
+	// Modal cannot be reached, or sends a reply Meadow cannot read, the call
+	// returns 502 and you can retry. None of these errors carries the token.
+	//
+	// Scope: `admin`. People: `owner` and `admin`, with `x-meadow-project`, as for
+	// `PUT /v1/provider-keys/{provider}`.
+	//
+	// ```bash
+	// curl -sS -X POST "$MEADOW_BASE_URL/v1/provider-keys/modal/environments" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"token_id":"'"$MODAL_TOKEN_ID"'","token_secret":"'"$MODAL_TOKEN_SECRET"'"}'
+	// ```
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/provider-keys/modal/environments (the `ListModalEnvironments` operationId).
+	ListModalEnvironmentsWithResponse(ctx context.Context, body ListModalEnvironmentsJSONRequestBody, reqEditors ...RequestEditorFn) (*ListModalEnvironmentsResponse, error)
+
 	// DeleteProviderKeyWithResponse Delete a vendor credential
 	//
 	// Removes the provider's first key (the key at position 1). The provider's other
 	// keys stay and move up. Model calls and new sandboxes stop using that key at
 	// once.
 	//
-	// A `daytona` or `modal` key that still has sandboxes starting, running or
+	// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -11292,6 +13488,7 @@ type ClientWithResponsesInterface interface {
 	// | `vertex` | `service_account_json`, `project`, `region` |
 	// | `daytona` | `api_key`, and optionally `organization_id` |
 	// | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 	//
 	// Rules:
 	//
@@ -11372,6 +13569,7 @@ type ClientWithResponsesInterface interface {
 	// | `vertex` | `service_account_json`, `project`, `region` |
 	// | `daytona` | `api_key`, and optionally `organization_id` |
 	// | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 	//
 	// Rules:
 	//
@@ -11439,7 +13637,7 @@ type ClientWithResponsesInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona` or `modal` key that still has sandboxes starting, running or
+	// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -11506,7 +13704,7 @@ type ClientWithResponsesInterface interface {
 	// credential and the settings the body sends. Meadow checks the credential with the
 	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 	//
-	// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+	// A project holds up to 10 keys of each provider, sandbox providers included:
 	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
 	// provider's keys in one project. A sandbox or image keeps the key that made it
 	// for its whole life (see `SandboxRouting`).
@@ -11538,7 +13736,7 @@ type ClientWithResponsesInterface interface {
 	// credential and the settings the body sends. Meadow checks the credential with the
 	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
 	//
-	// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+	// A project holds up to 10 keys of each provider, sandbox providers included:
 	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
 	// provider's keys in one project. A sandbox or image keeps the key that made it
 	// for its whole life (see `SandboxRouting`).
@@ -11643,6 +13841,36 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/provider-keys/{provider}/verify (the `VerifyProviderKey` operationId).
 	VerifyProviderKeyWithResponse(ctx context.Context, provider ProviderSlug, reqEditors ...RequestEditorFn) (*VerifyProviderKeyResponse, error)
+
+	// ListProvidersWithResponse List sandbox providers and what each can do
+	//
+	// Returns each sandbox provider with the ways it can run a sandbox
+	// (`configurations`), and the meaning of each capability name. Send capability
+	// names as `capabilities` on `POST /v1/sandboxes` to keep only providers that have
+	// them.
+	//
+	// A capability is listed for a configuration only after Meadow tested it live on
+	// that provider. `access` is `direct` when the key's project stores a usable key for
+	// the provider, and `unavailable` otherwise.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/providers (the `ListProviders` operationId).
+	ListProvidersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListProvidersResponse, error)
+
+	// GetProviderWithResponse Get one sandbox provider
+	//
+	// Returns one entry of `GET /v1/providers`. A name that is not a sandbox provider
+	// returns 404 `not_found`.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/providers/{provider} (the `GetProvider` operationId).
+	GetProviderWithResponse(ctx context.Context, provider string, reqEditors ...RequestEditorFn) (*GetProviderResponse, error)
 
 	// GetRetentionWithResponse Read how long Meadow keeps records
 	//
@@ -12010,6 +14238,60 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PATCH /v1/sandboxes/{sandbox_id} (the `UpdateSandbox` operationId).
 	UpdateSandboxWithResponse(ctx context.Context, sandboxID SandboxID, body UpdateSandboxJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateSandboxResponse, error)
 
+	// SendDesktopInputWithBodyWithResponse Send one input to the sandbox's desktop
+	//
+	// Sends a click, a drag, a scroll, text or a key press. Meadow starts the display
+	// first when it is not running. A `click` needs `x` and `y`; a `drag` also needs
+	// `to_x` and `to_y`; a `scroll` needs `x`, `y` and `direction`, and scrolls
+	// `amount` steps (default 1); `text` needs `text`; a `key` needs `keys`. A missing
+	// field returns 400 `parameter_missing`. A negative position, an empty `text` or
+	// key, or a key name the provider does not know returns 400 `parameter_invalid`.
+	// A sandbox without a desktop returns 400 `unsupported`, as for
+	// `GET .../desktop/screen`.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/desktop/input (the `SendDesktopInput` operationId).
+	SendDesktopInputWithBodyWithResponse(ctx context.Context, sandboxID SandboxID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendDesktopInputResponse, error)
+
+	// SendDesktopInputWithResponse Send one input to the sandbox's desktop
+	//
+	// Sends a click, a drag, a scroll, text or a key press. Meadow starts the display
+	// first when it is not running. A `click` needs `x` and `y`; a `drag` also needs
+	// `to_x` and `to_y`; a `scroll` needs `x`, `y` and `direction`, and scrolls
+	// `amount` steps (default 1); `text` needs `text`; a `key` needs `keys`. A missing
+	// field returns 400 `parameter_missing`. A negative position, an empty `text` or
+	// key, or a key name the provider does not know returns 400 `parameter_invalid`.
+	// A sandbox without a desktop returns 400 `unsupported`, as for
+	// `GET .../desktop/screen`.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/desktop/input (the `SendDesktopInput` operationId).
+	SendDesktopInputWithResponse(ctx context.Context, sandboxID SandboxID, body SendDesktopInputJSONRequestBody, reqEditors ...RequestEditorFn) (*SendDesktopInputResponse, error)
+
+	// GetDesktopScreenWithResponse Get a picture of the sandbox's screen
+	//
+	// Returns a PNG of the sandbox's display. Meadow starts the display before the
+	// picture when it is not running, which takes about 4 seconds the first time.
+	//
+	// A sandbox on a provider without the `desktop` capability, such as Modal, returns
+	// 400 with code `unsupported` and `details.capability: desktop`. So does a Daytona
+	// sandbox whose image lacks the desktop packages: `details.missing` lists them as
+	// Debian package names. Daytona's default image `daytonaio/sandbox:0.11.0` has
+	// them all. The sandbox desktop guide lists the packages.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/sandboxes/{sandbox_id}/desktop/screen (the `GetDesktopScreen` operationId).
+	GetDesktopScreenWithResponse(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*GetDesktopScreenResponse, error)
+
 	// ExecInSandboxWithBodyWithResponse Run a command
 	//
 	// Runs a command in a running sandbox. There are three modes. Pick by how long the
@@ -12024,14 +14306,17 @@ type ClientWithResponsesInterface interface {
 	// A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 	//
 	// **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-	// command is killed after `timeout_seconds` (default 60), and the response then
+	// command is killed after `timeout_seconds` (default 600), and the response then
 	// has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
 	// still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
 	// response headers `X-Meadow-Stdout-Truncated: true` or
 	// `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 	//
-	// **Stream.** The response is server-sent events. The same 60 second default
-	// timeout applies.
+	// **Stream.** The response is server-sent events. The same 600 second default
+	// timeout applies. When the command writes nothing for 15 seconds, the stream
+	// carries the comment line `: keepalive`, so a client can set a read timeout
+	// that tells a quiet command from a dead connection. Skip lines that start
+	// with `:`.
 	//
 	// A foreground or streamed command keeps running when the client disconnects,
 	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
@@ -12138,14 +14423,17 @@ type ClientWithResponsesInterface interface {
 	// A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 	//
 	// **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-	// command is killed after `timeout_seconds` (default 60), and the response then
+	// command is killed after `timeout_seconds` (default 600), and the response then
 	// has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
 	// still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
 	// response headers `X-Meadow-Stdout-Truncated: true` or
 	// `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 	//
-	// **Stream.** The response is server-sent events. The same 60 second default
-	// timeout applies.
+	// **Stream.** The response is server-sent events. The same 600 second default
+	// timeout applies. When the command writes nothing for 15 seconds, the stream
+	// carries the comment line `: keepalive`, so a client can set a read timeout
+	// that tells a quiet command from a dead connection. Skip lines that start
+	// with `:`.
 	//
 	// A foreground or streamed command keeps running when the client disconnects,
 	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
@@ -12453,6 +14741,28 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /v1/sandboxes/{sandbox_id}/files (the `UploadFile` operationId).
 	UploadFileWithBodyWithResponse(ctx context.Context, sandboxID SandboxID, params *UploadFileParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UploadFileResponse, error)
 
+	// PauseSandboxWithResponse Pause a sandbox
+	//
+	// Stops a `running` sandbox and keeps its files. Its processes end, and each running
+	// command ends as `killed`. The sandbox becomes `paused` with `paused_at` set. A
+	// paused sandbox still counts toward `max_sandboxes`, and its `expires_at` does not
+	// move: it still ends at `expires_at`. Pausing a `paused` sandbox changes nothing
+	// and returns it. Any status other than `running` or `paused` returns 409. The
+	// request has no body.
+	//
+	// Only a provider whose configuration has the `pause` capability can pause
+	// (`GET /v1/providers`), and only a sandbox whose create sent
+	// `capabilities: ["pause"]`: Daytona decides at create whether a stopped sandbox
+	// is kept or deleted. Any other sandbox returns 400 with code `unsupported` and
+	// `details.capability` `pause`.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/pause (the `PauseSandbox` operationId).
+	PauseSandboxWithResponse(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*PauseSandboxResponse, error)
+
 	// GetPortWithResponse Get the address of an exposed port
 	//
 	// Returns a URL on the vendor's network for a port inside the sandbox, and the
@@ -12483,6 +14793,85 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /v1/sandboxes/{sandbox_id}/ports/{port} (the `GetPort` operationId).
 	GetPortWithResponse(ctx context.Context, sandboxID SandboxID, port int, reqEditors ...RequestEditorFn) (*GetPortResponse, error)
+
+	// ResumeSandboxWithResponse Resume a paused sandbox
+	//
+	// Starts a `paused` sandbox again on the same provider. The files are as they were,
+	// and processes start again from the image. The sandbox becomes `running` and
+	// `paused_at` becomes null. Resuming a `running` sandbox changes nothing and returns
+	// it. Any other status returns 409, and so does a paused sandbox past its
+	// `expires_at`, which Meadow is ending. The request has no body.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/resume (the `ResumeSandbox` operationId).
+	ResumeSandboxWithResponse(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*ResumeSandboxResponse, error)
+
+	// CreateSnapshotWithBodyWithResponse Take a snapshot of a sandbox
+	//
+	// Saves the sandbox's files, and its memory when `memory` is true. Start new
+	// sandboxes from it with `snapshot_id` on `POST /v1/sandboxes`, also many at once
+	// with `count`. A snapshot stays on the provider and key of its sandbox, so a
+	// sandbox started from it runs there too.
+	//
+	// - `memory: false` (default): files only. The source sandbox keeps running.
+	//   Needs the `snapshot` capability.
+	// - `memory: true`: files, memory and processes. Needs the `memory_snapshot`
+	//   capability, and on Modal the sandbox must have been created with
+	//   `capabilities: ["memory_snapshot"]`. Modal ends the source sandbox when it takes
+	//   a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
+	//   it the call returns 400 with code `unsupported`. The source sandbox then becomes
+	//   `terminated` and the snapshot reads `sandbox_ended: true`.
+	//
+	// A sandbox that holds credentials Meadow put there, such as an agent sign-in
+	// (`agent`), cannot be snapshotted yet: the call returns 400 with code
+	// `unsupported`. A copy would carry those credentials to every sandbox started
+	// from it.
+	//
+	// Returns 201 when the snapshot is `ready` in the answer, and 202 with `status`
+	// `creating` otherwise. Poll `GET /v1/snapshots/{snapshot_id}`, or add `?wait=true`.
+	// A source sandbox that is not `running` returns 409.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/snapshot (the `CreateSnapshot` operationId).
+	CreateSnapshotWithBodyWithResponse(ctx context.Context, sandboxID SandboxID, params *CreateSnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSnapshotResponse, error)
+
+	// CreateSnapshotWithResponse Take a snapshot of a sandbox
+	//
+	// Saves the sandbox's files, and its memory when `memory` is true. Start new
+	// sandboxes from it with `snapshot_id` on `POST /v1/sandboxes`, also many at once
+	// with `count`. A snapshot stays on the provider and key of its sandbox, so a
+	// sandbox started from it runs there too.
+	//
+	// - `memory: false` (default): files only. The source sandbox keeps running.
+	//   Needs the `snapshot` capability.
+	// - `memory: true`: files, memory and processes. Needs the `memory_snapshot`
+	//   capability, and on Modal the sandbox must have been created with
+	//   `capabilities: ["memory_snapshot"]`. Modal ends the source sandbox when it takes
+	//   a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
+	//   it the call returns 400 with code `unsupported`. The source sandbox then becomes
+	//   `terminated` and the snapshot reads `sandbox_ended: true`.
+	//
+	// A sandbox that holds credentials Meadow put there, such as an agent sign-in
+	// (`agent`), cannot be snapshotted yet: the call returns 400 with code
+	// `unsupported`. A copy would carry those credentials to every sandbox started
+	// from it.
+	//
+	// Returns 201 when the snapshot is `ready` in the answer, and 202 with `status`
+	// `creating` otherwise. Poll `GET /v1/snapshots/{snapshot_id}`, or add `?wait=true`.
+	// A source sandbox that is not `running` returns 409.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/sandboxes/{sandbox_id}/snapshot (the `CreateSnapshot` operationId).
+	CreateSnapshotWithResponse(ctx context.Context, sandboxID SandboxID, params *CreateSnapshotParams, body CreateSnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSnapshotResponse, error)
 
 	// CreateSSHAccessWithResponse Get SSH access to a sandbox
 	//
@@ -12525,6 +14914,48 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/sandboxes/{sandbox_id}/ssh (the `CreateSSHAccess` operationId).
 	CreateSSHAccessWithResponse(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*CreateSSHAccessResponse, error)
+
+	// ListSnapshotsWithResponse List snapshots
+	//
+	// Returns the snapshots of the key's project, newest first.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/snapshots (the `ListSnapshots` operationId).
+	ListSnapshotsWithResponse(ctx context.Context, params *ListSnapshotsParams, reqEditors ...RequestEditorFn) (*ListSnapshotsResponse, error)
+
+	// DeleteSnapshotWithResponse Delete a snapshot
+	//
+	// Deletes the snapshot at its provider. Sandboxes started from it keep running.
+	// The answers follow `DELETE /v1/images/{image_id}`:
+	//
+	// - 204: the provider copy is gone.
+	// - 202: the provider delete is still under way. The body is the snapshot with
+	//   `status` `deleting`.
+	// - 200: deleted in Meadow, and a copy may remain at the provider.
+	//   `vendor_copies_may_remain` names it. Modal has no delete for memory snapshots,
+	//   so one stays at Modal until its `expires_at`, 7 days after it was taken.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1/snapshots/{snapshot_id} (the `DeleteSnapshot` operationId).
+	DeleteSnapshotWithResponse(ctx context.Context, snapshotID string, reqEditors ...RequestEditorFn) (*DeleteSnapshotResponse, error)
+
+	// GetSnapshotWithResponse Get a snapshot
+	//
+	// Returns the snapshot. An unknown, expired or deleted snapshot returns 404, except
+	// a deleted one with `vendor_copies_may_remain`.
+	//
+	// Scope: `sandboxes`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/snapshots/{snapshot_id} (the `GetSnapshot` operationId).
+	GetSnapshotWithResponse(ctx context.Context, snapshotID string, reqEditors ...RequestEditorFn) (*GetSnapshotResponse, error)
 
 	// GetUsageWithResponse Get usage and cost over a date range
 	//
@@ -12696,6 +15127,736 @@ func (r CreateAccessRequestResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateAccessRequestResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListAgentCredentialsResponse200Headers the declared response headers of an HTTP 200 response for ListAgentCredentials
+type ListAgentCredentialsResponse200Headers struct {
+	XRequestID *string
+}
+
+// ListAgentCredentialsResponse400Headers the declared response headers of an HTTP 400 response for ListAgentCredentials
+type ListAgentCredentialsResponse400Headers struct {
+	XRequestID *string
+}
+
+// ListAgentCredentialsResponse401Headers the declared response headers of an HTTP 401 response for ListAgentCredentials
+type ListAgentCredentialsResponse401Headers struct {
+	XRequestID *string
+}
+
+// ListAgentCredentialsResponse403Headers the declared response headers of an HTTP 403 response for ListAgentCredentials
+type ListAgentCredentialsResponse403Headers struct {
+	XRequestID *string
+}
+
+// ListAgentCredentialsResponse429Headers the declared response headers of an HTTP 429 response for ListAgentCredentials
+type ListAgentCredentialsResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ListAgentCredentialsResponse500Headers the declared response headers of an HTTP 500 response for ListAgentCredentials
+type ListAgentCredentialsResponse500Headers struct {
+	XRequestID *string
+}
+
+// ListAgentCredentialsResponseDefaultHeaders the declared response headers of an HTTP default response for ListAgentCredentials
+type ListAgentCredentialsResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type ListAgentCredentialsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// Data One entry per stored sign-in.
+		Data []AgentCredential `json:"data"`
+
+		// HasMore Always false. This list is not paged.
+		HasMore bool `json:"has_more"`
+
+		// Object Always `list`.
+		Object ListAgentCredentials200JSONResponseBodyObject `json:"object"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListAgentCredentialsResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *ListAgentCredentialsResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ListAgentCredentialsResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ListAgentCredentialsResponse403Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListAgentCredentialsResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ListAgentCredentialsResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ListAgentCredentialsResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListAgentCredentialsResponse) GetJSON200() *struct {
+	// Data One entry per stored sign-in.
+	Data []AgentCredential `json:"data"`
+
+	// HasMore Always false. This list is not paged.
+	HasMore bool `json:"has_more"`
+
+	// Object Always `list`.
+	Object ListAgentCredentials200JSONResponseBodyObject `json:"object"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListAgentCredentialsResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListAgentCredentialsResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListAgentCredentialsResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListAgentCredentialsResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListAgentCredentialsResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListAgentCredentialsResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListAgentCredentialsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAgentCredentialsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAgentCredentialsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListAgentCredentialsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteAgentCredentialResponse204Headers the declared response headers of an HTTP 204 response for DeleteAgentCredential
+type DeleteAgentCredentialResponse204Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentCredentialResponse400Headers the declared response headers of an HTTP 400 response for DeleteAgentCredential
+type DeleteAgentCredentialResponse400Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentCredentialResponse401Headers the declared response headers of an HTTP 401 response for DeleteAgentCredential
+type DeleteAgentCredentialResponse401Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentCredentialResponse403Headers the declared response headers of an HTTP 403 response for DeleteAgentCredential
+type DeleteAgentCredentialResponse403Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentCredentialResponse404Headers the declared response headers of an HTTP 404 response for DeleteAgentCredential
+type DeleteAgentCredentialResponse404Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentCredentialResponse429Headers the declared response headers of an HTTP 429 response for DeleteAgentCredential
+type DeleteAgentCredentialResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteAgentCredentialResponse500Headers the declared response headers of an HTTP 500 response for DeleteAgentCredential
+type DeleteAgentCredentialResponse500Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentCredentialResponseDefaultHeaders the declared response headers of an HTTP default response for DeleteAgentCredential
+type DeleteAgentCredentialResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type DeleteAgentCredentialResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *DeleteAgentCredentialResponse204Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *DeleteAgentCredentialResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DeleteAgentCredentialResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *DeleteAgentCredentialResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *DeleteAgentCredentialResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *DeleteAgentCredentialResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *DeleteAgentCredentialResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DeleteAgentCredentialResponseDefaultHeaders
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteAgentCredentialResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteAgentCredentialResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteAgentCredentialResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteAgentCredentialResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r DeleteAgentCredentialResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteAgentCredentialResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DeleteAgentCredentialResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteAgentCredentialResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteAgentCredentialResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteAgentCredentialResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteAgentCredentialResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PutAgentCredentialResponse200Headers the declared response headers of an HTTP 200 response for PutAgentCredential
+type PutAgentCredentialResponse200Headers struct {
+	XRequestID *string
+}
+
+// PutAgentCredentialResponse400Headers the declared response headers of an HTTP 400 response for PutAgentCredential
+type PutAgentCredentialResponse400Headers struct {
+	XRequestID *string
+}
+
+// PutAgentCredentialResponse401Headers the declared response headers of an HTTP 401 response for PutAgentCredential
+type PutAgentCredentialResponse401Headers struct {
+	XRequestID *string
+}
+
+// PutAgentCredentialResponse403Headers the declared response headers of an HTTP 403 response for PutAgentCredential
+type PutAgentCredentialResponse403Headers struct {
+	XRequestID *string
+}
+
+// PutAgentCredentialResponse404Headers the declared response headers of an HTTP 404 response for PutAgentCredential
+type PutAgentCredentialResponse404Headers struct {
+	XRequestID *string
+}
+
+// PutAgentCredentialResponse429Headers the declared response headers of an HTTP 429 response for PutAgentCredential
+type PutAgentCredentialResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PutAgentCredentialResponse500Headers the declared response headers of an HTTP 500 response for PutAgentCredential
+type PutAgentCredentialResponse500Headers struct {
+	XRequestID *string
+}
+
+// PutAgentCredentialResponseDefaultHeaders the declared response headers of an HTTP default response for PutAgentCredential
+type PutAgentCredentialResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type PutAgentCredentialResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AgentCredential
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ProjectNotFound
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *PutAgentCredentialResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *PutAgentCredentialResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PutAgentCredentialResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *PutAgentCredentialResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *PutAgentCredentialResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PutAgentCredentialResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *PutAgentCredentialResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *PutAgentCredentialResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutAgentCredentialResponse) GetJSON200() *AgentCredential {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PutAgentCredentialResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PutAgentCredentialResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PutAgentCredentialResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PutAgentCredentialResponse) GetJSON404() *ProjectNotFound {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r PutAgentCredentialResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PutAgentCredentialResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r PutAgentCredentialResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r PutAgentCredentialResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutAgentCredentialResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutAgentCredentialResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutAgentCredentialResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteNamedAgentCredentialResponse204Headers the declared response headers of an HTTP 204 response for DeleteNamedAgentCredential
+type DeleteNamedAgentCredentialResponse204Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedAgentCredentialResponse400Headers the declared response headers of an HTTP 400 response for DeleteNamedAgentCredential
+type DeleteNamedAgentCredentialResponse400Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedAgentCredentialResponse401Headers the declared response headers of an HTTP 401 response for DeleteNamedAgentCredential
+type DeleteNamedAgentCredentialResponse401Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedAgentCredentialResponse403Headers the declared response headers of an HTTP 403 response for DeleteNamedAgentCredential
+type DeleteNamedAgentCredentialResponse403Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedAgentCredentialResponse404Headers the declared response headers of an HTTP 404 response for DeleteNamedAgentCredential
+type DeleteNamedAgentCredentialResponse404Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedAgentCredentialResponse429Headers the declared response headers of an HTTP 429 response for DeleteNamedAgentCredential
+type DeleteNamedAgentCredentialResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteNamedAgentCredentialResponse500Headers the declared response headers of an HTTP 500 response for DeleteNamedAgentCredential
+type DeleteNamedAgentCredentialResponse500Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedAgentCredentialResponseDefaultHeaders the declared response headers of an HTTP default response for DeleteNamedAgentCredential
+type DeleteNamedAgentCredentialResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type DeleteNamedAgentCredentialResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *DeleteNamedAgentCredentialResponse204Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *DeleteNamedAgentCredentialResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DeleteNamedAgentCredentialResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *DeleteNamedAgentCredentialResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *DeleteNamedAgentCredentialResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *DeleteNamedAgentCredentialResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *DeleteNamedAgentCredentialResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DeleteNamedAgentCredentialResponseDefaultHeaders
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteNamedAgentCredentialResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteNamedAgentCredentialResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteNamedAgentCredentialResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteNamedAgentCredentialResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r DeleteNamedAgentCredentialResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteNamedAgentCredentialResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DeleteNamedAgentCredentialResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteNamedAgentCredentialResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteNamedAgentCredentialResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteNamedAgentCredentialResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteNamedAgentCredentialResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PutNamedAgentCredentialResponse200Headers the declared response headers of an HTTP 200 response for PutNamedAgentCredential
+type PutNamedAgentCredentialResponse200Headers struct {
+	XRequestID *string
+}
+
+// PutNamedAgentCredentialResponse400Headers the declared response headers of an HTTP 400 response for PutNamedAgentCredential
+type PutNamedAgentCredentialResponse400Headers struct {
+	XRequestID *string
+}
+
+// PutNamedAgentCredentialResponse401Headers the declared response headers of an HTTP 401 response for PutNamedAgentCredential
+type PutNamedAgentCredentialResponse401Headers struct {
+	XRequestID *string
+}
+
+// PutNamedAgentCredentialResponse403Headers the declared response headers of an HTTP 403 response for PutNamedAgentCredential
+type PutNamedAgentCredentialResponse403Headers struct {
+	XRequestID *string
+}
+
+// PutNamedAgentCredentialResponse404Headers the declared response headers of an HTTP 404 response for PutNamedAgentCredential
+type PutNamedAgentCredentialResponse404Headers struct {
+	XRequestID *string
+}
+
+// PutNamedAgentCredentialResponse429Headers the declared response headers of an HTTP 429 response for PutNamedAgentCredential
+type PutNamedAgentCredentialResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PutNamedAgentCredentialResponse500Headers the declared response headers of an HTTP 500 response for PutNamedAgentCredential
+type PutNamedAgentCredentialResponse500Headers struct {
+	XRequestID *string
+}
+
+// PutNamedAgentCredentialResponseDefaultHeaders the declared response headers of an HTTP default response for PutNamedAgentCredential
+type PutNamedAgentCredentialResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type PutNamedAgentCredentialResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AgentCredential
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ProjectNotFound
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *PutNamedAgentCredentialResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *PutNamedAgentCredentialResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PutNamedAgentCredentialResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *PutNamedAgentCredentialResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *PutNamedAgentCredentialResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PutNamedAgentCredentialResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *PutNamedAgentCredentialResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *PutNamedAgentCredentialResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutNamedAgentCredentialResponse) GetJSON200() *AgentCredential {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PutNamedAgentCredentialResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PutNamedAgentCredentialResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PutNamedAgentCredentialResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PutNamedAgentCredentialResponse) GetJSON404() *ProjectNotFound {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r PutNamedAgentCredentialResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PutNamedAgentCredentialResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r PutNamedAgentCredentialResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r PutNamedAgentCredentialResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutNamedAgentCredentialResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutNamedAgentCredentialResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutNamedAgentCredentialResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -15356,6 +18517,34 @@ type CreateKeyResponse struct {
 		// revokes only the keys they minted, and reads every key.
 		CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
+		// DefaultOutputCap The output token cap Meadow sends on a model call made with this key when
+		// the call sets none: `max_output_tokens` on Responses, and
+		// `max_completion_tokens` on Chat Completions (`max_tokens` to `deepseek`,
+		// which documents only that field). A Chat Completions call converted to
+		// Messages gets it as `max_tokens`. A call that sets its own cap is sent
+		// unchanged, also when its cap is larger. Messages calls already require
+		// `max_tokens`, and Gemini route calls get no default cap. A model stops
+		// writing at the cap, so a cap set too low cuts long answers short.
+		//
+		// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
+		// the price of the cap instead of the model's largest output when every
+		// provider in its route documents that the cap counts every output token it
+		// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+		// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
+		// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
+		// the largest-output hold, and the cap is still sent. A call that is
+		// cancelled after it is sent is charged its hold, so the cap also bounds
+		// that charge.
+		//
+		// It wins over the project's `default_output_cap`. It is not passed down: a
+		// key minted from this one gets the value sent when it is minted, or none.
+		// Null or left out, the default, sends the call unchanged, or with the
+		// project's cap.
+		//
+		//
+		// Examples: 20000
+		DefaultOutputCap nullable.Nullable[int] `json:"default_output_cap,omitempty"`
+
 		// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
 		// disabled key and the keys minted from it are refused with 401.
 		Disabled *bool `json:"disabled,omitempty"`
@@ -15406,8 +18595,8 @@ type CreateKeyResponse struct {
 		// refused until the limit resets or is raised above what it was at that
 		// refusal.
 		//
-		// A key with this limit, or under a key with one, must send an output cap on
-		// every model request. It can only call models Meadow holds a price for at
+		// A model request with no output cap under this limit holds the model's
+		// largest output. A key with this limit can only call models Meadow holds a price for at
 		// the provider that serves them: a route that includes any other provider
 		// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
 		// price for the size asked is left out of the route, and a create with no
@@ -15492,7 +18681,7 @@ type CreateKeyResponse struct {
 		// Examples: 20
 		MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
 
-		// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
+		// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A request on a key with this limit that sends no output cap reserves the model's largest output. The check uses an estimate, so one call can pass the limit before later calls are refused.
 		MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
 		// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
@@ -15671,6 +18860,34 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// revokes only the keys they minted, and reads every key.
 	CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
+	// DefaultOutputCap The output token cap Meadow sends on a model call made with this key when
+	// the call sets none: `max_output_tokens` on Responses, and
+	// `max_completion_tokens` on Chat Completions (`max_tokens` to `deepseek`,
+	// which documents only that field). A Chat Completions call converted to
+	// Messages gets it as `max_tokens`. A call that sets its own cap is sent
+	// unchanged, also when its cap is larger. Messages calls already require
+	// `max_tokens`, and Gemini route calls get no default cap. A model stops
+	// writing at the cap, so a cap set too low cuts long answers short.
+	//
+	// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
+	// the price of the cap instead of the model's largest output when every
+	// provider in its route documents that the cap counts every output token it
+	// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+	// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
+	// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
+	// the largest-output hold, and the cap is still sent. A call that is
+	// cancelled after it is sent is charged its hold, so the cap also bounds
+	// that charge.
+	//
+	// It wins over the project's `default_output_cap`. It is not passed down: a
+	// key minted from this one gets the value sent when it is minted, or none.
+	// Null or left out, the default, sends the call unchanged, or with the
+	// project's cap.
+	//
+	//
+	// Examples: 20000
+	DefaultOutputCap nullable.Nullable[int] `json:"default_output_cap,omitempty"`
+
 	// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
 	// disabled key and the keys minted from it are refused with 401.
 	Disabled *bool `json:"disabled,omitempty"`
@@ -15721,8 +18938,8 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// refused until the limit resets or is raised above what it was at that
 	// refusal.
 	//
-	// A key with this limit, or under a key with one, must send an output cap on
-	// every model request. It can only call models Meadow holds a price for at
+	// A model request with no output cap under this limit holds the model's
+	// largest output. A key with this limit can only call models Meadow holds a price for at
 	// the provider that serves them: a route that includes any other provider
 	// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
 	// price for the size asked is left out of the route, and a create with no
@@ -15807,7 +19024,7 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// Examples: 20
 	MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
 
-	// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
+	// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A request on a key with this limit that sends no output cap reserves the model's largest output. The check uses an estimate, so one call can pass the limit before later calls are refused.
 	MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
 	// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
@@ -16525,6 +19742,34 @@ type RotateKeyResponse struct {
 		// revokes only the keys they minted, and reads every key.
 		CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
+		// DefaultOutputCap The output token cap Meadow sends on a model call made with this key when
+		// the call sets none: `max_output_tokens` on Responses, and
+		// `max_completion_tokens` on Chat Completions (`max_tokens` to `deepseek`,
+		// which documents only that field). A Chat Completions call converted to
+		// Messages gets it as `max_tokens`. A call that sets its own cap is sent
+		// unchanged, also when its cap is larger. Messages calls already require
+		// `max_tokens`, and Gemini route calls get no default cap. A model stops
+		// writing at the cap, so a cap set too low cuts long answers short.
+		//
+		// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
+		// the price of the cap instead of the model's largest output when every
+		// provider in its route documents that the cap counts every output token it
+		// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+		// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
+		// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
+		// the largest-output hold, and the cap is still sent. A call that is
+		// cancelled after it is sent is charged its hold, so the cap also bounds
+		// that charge.
+		//
+		// It wins over the project's `default_output_cap`. It is not passed down: a
+		// key minted from this one gets the value sent when it is minted, or none.
+		// Null or left out, the default, sends the call unchanged, or with the
+		// project's cap.
+		//
+		//
+		// Examples: 20000
+		DefaultOutputCap nullable.Nullable[int] `json:"default_output_cap,omitempty"`
+
 		// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
 		// disabled key and the keys minted from it are refused with 401.
 		Disabled *bool `json:"disabled,omitempty"`
@@ -16575,8 +19820,8 @@ type RotateKeyResponse struct {
 		// refused until the limit resets or is raised above what it was at that
 		// refusal.
 		//
-		// A key with this limit, or under a key with one, must send an output cap on
-		// every model request. It can only call models Meadow holds a price for at
+		// A model request with no output cap under this limit holds the model's
+		// largest output. A key with this limit can only call models Meadow holds a price for at
 		// the provider that serves them: a route that includes any other provider
 		// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
 		// price for the size asked is left out of the route, and a create with no
@@ -16661,7 +19906,7 @@ type RotateKeyResponse struct {
 		// Examples: 20
 		MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
 
-		// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
+		// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A request on a key with this limit that sends no output cap reserves the model's largest output. The check uses an estimate, so one call can pass the limit before later calls are refused.
 		MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
 		// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
@@ -16836,6 +20081,34 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// revokes only the keys they minted, and reads every key.
 	CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
+	// DefaultOutputCap The output token cap Meadow sends on a model call made with this key when
+	// the call sets none: `max_output_tokens` on Responses, and
+	// `max_completion_tokens` on Chat Completions (`max_tokens` to `deepseek`,
+	// which documents only that field). A Chat Completions call converted to
+	// Messages gets it as `max_tokens`. A call that sets its own cap is sent
+	// unchanged, also when its cap is larger. Messages calls already require
+	// `max_tokens`, and Gemini route calls get no default cap. A model stops
+	// writing at the cap, so a cap set too low cuts long answers short.
+	//
+	// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
+	// the price of the cap instead of the model's largest output when every
+	// provider in its route documents that the cap counts every output token it
+	// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+	// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
+	// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
+	// the largest-output hold, and the cap is still sent. A call that is
+	// cancelled after it is sent is charged its hold, so the cap also bounds
+	// that charge.
+	//
+	// It wins over the project's `default_output_cap`. It is not passed down: a
+	// key minted from this one gets the value sent when it is minted, or none.
+	// Null or left out, the default, sends the call unchanged, or with the
+	// project's cap.
+	//
+	//
+	// Examples: 20000
+	DefaultOutputCap nullable.Nullable[int] `json:"default_output_cap,omitempty"`
+
 	// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
 	// disabled key and the keys minted from it are refused with 401.
 	Disabled *bool `json:"disabled,omitempty"`
@@ -16886,8 +20159,8 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// refused until the limit resets or is raised above what it was at that
 	// refusal.
 	//
-	// A key with this limit, or under a key with one, must send an output cap on
-	// every model request. It can only call models Meadow holds a price for at
+	// A model request with no output cap under this limit holds the model's
+	// largest output. A key with this limit can only call models Meadow holds a price for at
 	// the provider that serves them: a route that includes any other provider
 	// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
 	// price for the size asked is left out of the route, and a create with no
@@ -16972,7 +20245,7 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// Examples: 20
 	MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
 
-	// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
+	// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A request on a key with this limit that sends no output cap reserves the model's largest output. The check uses an estimate, so one call can pass the limit before later calls are refused.
 	MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
 	// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
@@ -19613,6 +22886,172 @@ func (r ListProviderKeysResponse) ContentType() string {
 	return ""
 }
 
+// ListModalEnvironmentsResponse200Headers the declared response headers of an HTTP 200 response for ListModalEnvironments
+type ListModalEnvironmentsResponse200Headers struct {
+	XRequestID *string
+}
+
+// ListModalEnvironmentsResponse400Headers the declared response headers of an HTTP 400 response for ListModalEnvironments
+type ListModalEnvironmentsResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ListModalEnvironmentsResponse401Headers the declared response headers of an HTTP 401 response for ListModalEnvironments
+type ListModalEnvironmentsResponse401Headers struct {
+	XRequestID *string
+}
+
+// ListModalEnvironmentsResponse403Headers the declared response headers of an HTTP 403 response for ListModalEnvironments
+type ListModalEnvironmentsResponse403Headers struct {
+	XRequestID *string
+}
+
+// ListModalEnvironmentsResponse429Headers the declared response headers of an HTTP 429 response for ListModalEnvironments
+type ListModalEnvironmentsResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ListModalEnvironmentsResponse500Headers the declared response headers of an HTTP 500 response for ListModalEnvironments
+type ListModalEnvironmentsResponse500Headers struct {
+	XRequestID *string
+}
+
+// ListModalEnvironmentsResponse502Headers the declared response headers of an HTTP 502 response for ListModalEnvironments
+type ListModalEnvironmentsResponse502Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ListModalEnvironmentsResponseDefaultHeaders the declared response headers of an HTTP default response for ListModalEnvironments
+type ListModalEnvironmentsResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type ListModalEnvironmentsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []ModalEnvironment `json:"data"`
+
+		// HasMore Always false. This list is not paged.
+		HasMore bool `json:"has_more"`
+
+		// Object Always `list`.
+		Object ListModalEnvironments200JSONResponseBodyObject `json:"object"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *Error
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListModalEnvironmentsResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *ListModalEnvironmentsResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ListModalEnvironmentsResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ListModalEnvironmentsResponse403Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListModalEnvironmentsResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ListModalEnvironmentsResponse500Headers
+	// Headers502 the parsed response headers for an HTTP 502 response
+	Headers502 *ListModalEnvironmentsResponse502Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ListModalEnvironmentsResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListModalEnvironmentsResponse) GetJSON200() *struct {
+	Data []ModalEnvironment `json:"data"`
+
+	// HasMore Always false. This list is not paged.
+	HasMore bool `json:"has_more"`
+
+	// Object Always `list`.
+	Object ListModalEnvironments200JSONResponseBodyObject `json:"object"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListModalEnvironmentsResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListModalEnvironmentsResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListModalEnvironmentsResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListModalEnvironmentsResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListModalEnvironmentsResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r ListModalEnvironmentsResponse) GetJSON502() *Error {
+	return r.JSON502
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListModalEnvironmentsResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListModalEnvironmentsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListModalEnvironmentsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListModalEnvironmentsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListModalEnvironmentsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // DeleteProviderKeyResponse204Headers the declared response headers of an HTTP 204 response for DeleteProviderKey
 type DeleteProviderKeyResponse204Headers struct {
 	XRequestID *string
@@ -20964,6 +24403,260 @@ func (r VerifyProviderKeyResponse) ContentType() string {
 	return ""
 }
 
+// ListProvidersResponse200Headers the declared response headers of an HTTP 200 response for ListProviders
+type ListProvidersResponse200Headers struct {
+	XRequestID *string
+}
+
+// ListProvidersResponse401Headers the declared response headers of an HTTP 401 response for ListProviders
+type ListProvidersResponse401Headers struct {
+	XRequestID *string
+}
+
+// ListProvidersResponse403Headers the declared response headers of an HTTP 403 response for ListProviders
+type ListProvidersResponse403Headers struct {
+	XRequestID *string
+}
+
+// ListProvidersResponse429Headers the declared response headers of an HTTP 429 response for ListProviders
+type ListProvidersResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ListProvidersResponse500Headers the declared response headers of an HTTP 500 response for ListProviders
+type ListProvidersResponse500Headers struct {
+	XRequestID *string
+}
+
+// ListProvidersResponseDefaultHeaders the declared response headers of an HTTP default response for ListProviders
+type ListProvidersResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type ListProvidersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProviderList
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenSandboxes
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListProvidersResponse200Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ListProvidersResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ListProvidersResponse403Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListProvidersResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ListProvidersResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ListProvidersResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListProvidersResponse) GetJSON200() *ProviderList {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListProvidersResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListProvidersResponse) GetJSON403() *ForbiddenSandboxes {
+	return r.JSON403
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListProvidersResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListProvidersResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListProvidersResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListProvidersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListProvidersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListProvidersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListProvidersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetProviderResponse200Headers the declared response headers of an HTTP 200 response for GetProvider
+type GetProviderResponse200Headers struct {
+	XRequestID *string
+}
+
+// GetProviderResponse401Headers the declared response headers of an HTTP 401 response for GetProvider
+type GetProviderResponse401Headers struct {
+	XRequestID *string
+}
+
+// GetProviderResponse403Headers the declared response headers of an HTTP 403 response for GetProvider
+type GetProviderResponse403Headers struct {
+	XRequestID *string
+}
+
+// GetProviderResponse404Headers the declared response headers of an HTTP 404 response for GetProvider
+type GetProviderResponse404Headers struct {
+	XRequestID *string
+}
+
+// GetProviderResponse429Headers the declared response headers of an HTTP 429 response for GetProvider
+type GetProviderResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetProviderResponse500Headers the declared response headers of an HTTP 500 response for GetProvider
+type GetProviderResponse500Headers struct {
+	XRequestID *string
+}
+
+// GetProviderResponseDefaultHeaders the declared response headers of an HTTP default response for GetProvider
+type GetProviderResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type GetProviderResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Provider
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenSandboxes
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ResourceNotFound
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetProviderResponse200Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetProviderResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetProviderResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *GetProviderResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetProviderResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *GetProviderResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetProviderResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetProviderResponse) GetJSON200() *Provider {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetProviderResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetProviderResponse) GetJSON403() *ForbiddenSandboxes {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetProviderResponse) GetJSON404() *ResourceNotFound {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetProviderResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetProviderResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetProviderResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetProviderResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetProviderResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetProviderResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetProviderResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetRetentionResponse200Headers the declared response headers of an HTTP 200 response for GetRetention
 type GetRetentionResponse200Headers struct {
 	XRequestID *string
@@ -21294,7 +24987,7 @@ type CreateSandboxResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON202 the response for an HTTP 202 `application/json` response
-	JSON202 *Sandbox
+	JSON202 *CreateSandbox202JSONResponseBody
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -21344,7 +25037,7 @@ type CreateSandboxResponse struct {
 }
 
 // GetJSON202 returns the response for an HTTP 202 `application/json` response
-func (r CreateSandboxResponse) GetJSON202() *Sandbox {
+func (r CreateSandboxResponse) GetJSON202() *CreateSandbox202JSONResponseBody {
 	return r.JSON202
 }
 
@@ -22039,6 +25732,346 @@ func (r UpdateSandboxResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateSandboxResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// SendDesktopInputResponse204Headers the declared response headers of an HTTP 204 response for SendDesktopInput
+type SendDesktopInputResponse204Headers struct {
+	XRequestID *string
+}
+
+// SendDesktopInputResponse400Headers the declared response headers of an HTTP 400 response for SendDesktopInput
+type SendDesktopInputResponse400Headers struct {
+	XRequestID *string
+}
+
+// SendDesktopInputResponse401Headers the declared response headers of an HTTP 401 response for SendDesktopInput
+type SendDesktopInputResponse401Headers struct {
+	XRequestID *string
+}
+
+// SendDesktopInputResponse403Headers the declared response headers of an HTTP 403 response for SendDesktopInput
+type SendDesktopInputResponse403Headers struct {
+	XRequestID *string
+}
+
+// SendDesktopInputResponse404Headers the declared response headers of an HTTP 404 response for SendDesktopInput
+type SendDesktopInputResponse404Headers struct {
+	XRequestID *string
+}
+
+// SendDesktopInputResponse409Headers the declared response headers of an HTTP 409 response for SendDesktopInput
+type SendDesktopInputResponse409Headers struct {
+	XRequestID *string
+}
+
+// SendDesktopInputResponse429Headers the declared response headers of an HTTP 429 response for SendDesktopInput
+type SendDesktopInputResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// SendDesktopInputResponse500Headers the declared response headers of an HTTP 500 response for SendDesktopInput
+type SendDesktopInputResponse500Headers struct {
+	XRequestID *string
+}
+
+// SendDesktopInputResponse502Headers the declared response headers of an HTTP 502 response for SendDesktopInput
+type SendDesktopInputResponse502Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// SendDesktopInputResponseDefaultHeaders the declared response headers of an HTTP default response for SendDesktopInput
+type SendDesktopInputResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type SendDesktopInputResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Unsupported
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenSandboxes
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SandboxNotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *SandboxNotRunning
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *SandboxProviderError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *SendDesktopInputResponse204Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *SendDesktopInputResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *SendDesktopInputResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *SendDesktopInputResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *SendDesktopInputResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *SendDesktopInputResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *SendDesktopInputResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *SendDesktopInputResponse500Headers
+	// Headers502 the parsed response headers for an HTTP 502 response
+	Headers502 *SendDesktopInputResponse502Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *SendDesktopInputResponseDefaultHeaders
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SendDesktopInputResponse) GetJSON400() *Unsupported {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SendDesktopInputResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SendDesktopInputResponse) GetJSON403() *ForbiddenSandboxes {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SendDesktopInputResponse) GetJSON404() *SandboxNotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SendDesktopInputResponse) GetJSON409() *SandboxNotRunning {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r SendDesktopInputResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r SendDesktopInputResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r SendDesktopInputResponse) GetJSON502() *SandboxProviderError {
+	return r.JSON502
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r SendDesktopInputResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r SendDesktopInputResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SendDesktopInputResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SendDesktopInputResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SendDesktopInputResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetDesktopScreenResponse200Headers the declared response headers of an HTTP 200 response for GetDesktopScreen
+type GetDesktopScreenResponse200Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopScreenResponse400Headers the declared response headers of an HTTP 400 response for GetDesktopScreen
+type GetDesktopScreenResponse400Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopScreenResponse401Headers the declared response headers of an HTTP 401 response for GetDesktopScreen
+type GetDesktopScreenResponse401Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopScreenResponse403Headers the declared response headers of an HTTP 403 response for GetDesktopScreen
+type GetDesktopScreenResponse403Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopScreenResponse404Headers the declared response headers of an HTTP 404 response for GetDesktopScreen
+type GetDesktopScreenResponse404Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopScreenResponse409Headers the declared response headers of an HTTP 409 response for GetDesktopScreen
+type GetDesktopScreenResponse409Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopScreenResponse429Headers the declared response headers of an HTTP 429 response for GetDesktopScreen
+type GetDesktopScreenResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetDesktopScreenResponse500Headers the declared response headers of an HTTP 500 response for GetDesktopScreen
+type GetDesktopScreenResponse500Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopScreenResponse502Headers the declared response headers of an HTTP 502 response for GetDesktopScreen
+type GetDesktopScreenResponse502Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetDesktopScreenResponseDefaultHeaders the declared response headers of an HTTP default response for GetDesktopScreen
+type GetDesktopScreenResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type GetDesktopScreenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Unsupported
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenSandboxes
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SandboxNotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *SandboxNotRunning
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *SandboxProviderError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetDesktopScreenResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *GetDesktopScreenResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetDesktopScreenResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetDesktopScreenResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *GetDesktopScreenResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *GetDesktopScreenResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetDesktopScreenResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *GetDesktopScreenResponse500Headers
+	// Headers502 the parsed response headers for an HTTP 502 response
+	Headers502 *GetDesktopScreenResponse502Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetDesktopScreenResponseDefaultHeaders
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetDesktopScreenResponse) GetJSON400() *Unsupported {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetDesktopScreenResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetDesktopScreenResponse) GetJSON403() *ForbiddenSandboxes {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetDesktopScreenResponse) GetJSON404() *SandboxNotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetDesktopScreenResponse) GetJSON409() *SandboxNotRunning {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetDesktopScreenResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetDesktopScreenResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r GetDesktopScreenResponse) GetJSON502() *SandboxProviderError {
+	return r.JSON502
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetDesktopScreenResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetDesktopScreenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDesktopScreenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDesktopScreenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetDesktopScreenResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23133,6 +27166,183 @@ func (r UploadFileResponse) ContentType() string {
 	return ""
 }
 
+// PauseSandboxResponse200Headers the declared response headers of an HTTP 200 response for PauseSandbox
+type PauseSandboxResponse200Headers struct {
+	XRequestID *string
+}
+
+// PauseSandboxResponse400Headers the declared response headers of an HTTP 400 response for PauseSandbox
+type PauseSandboxResponse400Headers struct {
+	XRequestID *string
+}
+
+// PauseSandboxResponse401Headers the declared response headers of an HTTP 401 response for PauseSandbox
+type PauseSandboxResponse401Headers struct {
+	XRequestID *string
+}
+
+// PauseSandboxResponse403Headers the declared response headers of an HTTP 403 response for PauseSandbox
+type PauseSandboxResponse403Headers struct {
+	XRequestID *string
+}
+
+// PauseSandboxResponse404Headers the declared response headers of an HTTP 404 response for PauseSandbox
+type PauseSandboxResponse404Headers struct {
+	XRequestID *string
+}
+
+// PauseSandboxResponse409Headers the declared response headers of an HTTP 409 response for PauseSandbox
+type PauseSandboxResponse409Headers struct {
+	XRequestID *string
+}
+
+// PauseSandboxResponse429Headers the declared response headers of an HTTP 429 response for PauseSandbox
+type PauseSandboxResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PauseSandboxResponse500Headers the declared response headers of an HTTP 500 response for PauseSandbox
+type PauseSandboxResponse500Headers struct {
+	XRequestID *string
+}
+
+// PauseSandboxResponse502Headers the declared response headers of an HTTP 502 response for PauseSandbox
+type PauseSandboxResponse502Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PauseSandboxResponseDefaultHeaders the declared response headers of an HTTP default response for PauseSandbox
+type PauseSandboxResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type PauseSandboxResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Sandbox
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Unsupported
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenSandboxes
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SandboxNotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *SandboxNotRunning
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *SandboxProviderError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *PauseSandboxResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *PauseSandboxResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PauseSandboxResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *PauseSandboxResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *PauseSandboxResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *PauseSandboxResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PauseSandboxResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *PauseSandboxResponse500Headers
+	// Headers502 the parsed response headers for an HTTP 502 response
+	Headers502 *PauseSandboxResponse502Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *PauseSandboxResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PauseSandboxResponse) GetJSON200() *Sandbox {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PauseSandboxResponse) GetJSON400() *Unsupported {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PauseSandboxResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PauseSandboxResponse) GetJSON403() *ForbiddenSandboxes {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PauseSandboxResponse) GetJSON404() *SandboxNotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PauseSandboxResponse) GetJSON409() *SandboxNotRunning {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r PauseSandboxResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PauseSandboxResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r PauseSandboxResponse) GetJSON502() *SandboxProviderError {
+	return r.JSON502
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r PauseSandboxResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r PauseSandboxResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PauseSandboxResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PauseSandboxResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PauseSandboxResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetPortResponse200Headers the declared response headers of an HTTP 200 response for GetPort
 type GetPortResponse200Headers struct {
 	XRequestID *string
@@ -23310,6 +27520,376 @@ func (r GetPortResponse) ContentType() string {
 	return ""
 }
 
+// ResumeSandboxResponse200Headers the declared response headers of an HTTP 200 response for ResumeSandbox
+type ResumeSandboxResponse200Headers struct {
+	XRequestID *string
+}
+
+// ResumeSandboxResponse400Headers the declared response headers of an HTTP 400 response for ResumeSandbox
+type ResumeSandboxResponse400Headers struct {
+	XRequestID *string
+}
+
+// ResumeSandboxResponse401Headers the declared response headers of an HTTP 401 response for ResumeSandbox
+type ResumeSandboxResponse401Headers struct {
+	XRequestID *string
+}
+
+// ResumeSandboxResponse403Headers the declared response headers of an HTTP 403 response for ResumeSandbox
+type ResumeSandboxResponse403Headers struct {
+	XRequestID *string
+}
+
+// ResumeSandboxResponse404Headers the declared response headers of an HTTP 404 response for ResumeSandbox
+type ResumeSandboxResponse404Headers struct {
+	XRequestID *string
+}
+
+// ResumeSandboxResponse409Headers the declared response headers of an HTTP 409 response for ResumeSandbox
+type ResumeSandboxResponse409Headers struct {
+	XRequestID *string
+}
+
+// ResumeSandboxResponse429Headers the declared response headers of an HTTP 429 response for ResumeSandbox
+type ResumeSandboxResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ResumeSandboxResponse500Headers the declared response headers of an HTTP 500 response for ResumeSandbox
+type ResumeSandboxResponse500Headers struct {
+	XRequestID *string
+}
+
+// ResumeSandboxResponse502Headers the declared response headers of an HTTP 502 response for ResumeSandbox
+type ResumeSandboxResponse502Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ResumeSandboxResponseDefaultHeaders the declared response headers of an HTTP default response for ResumeSandbox
+type ResumeSandboxResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type ResumeSandboxResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Sandbox
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Unsupported
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenSandboxes
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SandboxNotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *SandboxNotRunning
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *SandboxProviderError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ResumeSandboxResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *ResumeSandboxResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ResumeSandboxResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ResumeSandboxResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *ResumeSandboxResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *ResumeSandboxResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ResumeSandboxResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ResumeSandboxResponse500Headers
+	// Headers502 the parsed response headers for an HTTP 502 response
+	Headers502 *ResumeSandboxResponse502Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ResumeSandboxResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ResumeSandboxResponse) GetJSON200() *Sandbox {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ResumeSandboxResponse) GetJSON400() *Unsupported {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ResumeSandboxResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ResumeSandboxResponse) GetJSON403() *ForbiddenSandboxes {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ResumeSandboxResponse) GetJSON404() *SandboxNotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ResumeSandboxResponse) GetJSON409() *SandboxNotRunning {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ResumeSandboxResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ResumeSandboxResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r ResumeSandboxResponse) GetJSON502() *SandboxProviderError {
+	return r.JSON502
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ResumeSandboxResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ResumeSandboxResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ResumeSandboxResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ResumeSandboxResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ResumeSandboxResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreateSnapshotResponse201Headers the declared response headers of an HTTP 201 response for CreateSnapshot
+type CreateSnapshotResponse201Headers struct {
+	IdempotentReplayed *string
+	XRequestID         *string
+}
+
+// CreateSnapshotResponse202Headers the declared response headers of an HTTP 202 response for CreateSnapshot
+type CreateSnapshotResponse202Headers struct {
+	IdempotentReplayed *string
+	XRequestID         *string
+}
+
+// CreateSnapshotResponse400Headers the declared response headers of an HTTP 400 response for CreateSnapshot
+type CreateSnapshotResponse400Headers struct {
+	XRequestID *string
+}
+
+// CreateSnapshotResponse401Headers the declared response headers of an HTTP 401 response for CreateSnapshot
+type CreateSnapshotResponse401Headers struct {
+	XRequestID *string
+}
+
+// CreateSnapshotResponse403Headers the declared response headers of an HTTP 403 response for CreateSnapshot
+type CreateSnapshotResponse403Headers struct {
+	XRequestID *string
+}
+
+// CreateSnapshotResponse404Headers the declared response headers of an HTTP 404 response for CreateSnapshot
+type CreateSnapshotResponse404Headers struct {
+	XRequestID *string
+}
+
+// CreateSnapshotResponse409Headers the declared response headers of an HTTP 409 response for CreateSnapshot
+type CreateSnapshotResponse409Headers struct {
+	XRequestID *string
+}
+
+// CreateSnapshotResponse429Headers the declared response headers of an HTTP 429 response for CreateSnapshot
+type CreateSnapshotResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CreateSnapshotResponse500Headers the declared response headers of an HTTP 500 response for CreateSnapshot
+type CreateSnapshotResponse500Headers struct {
+	XRequestID *string
+}
+
+// CreateSnapshotResponse502Headers the declared response headers of an HTTP 502 response for CreateSnapshot
+type CreateSnapshotResponse502Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CreateSnapshotResponseDefaultHeaders the declared response headers of an HTTP default response for CreateSnapshot
+type CreateSnapshotResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type CreateSnapshotResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *Snapshot
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *Snapshot
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Unsupported
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenSandboxes
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SandboxNotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *SandboxNotRunning
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *SandboxProviderError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *CreateSnapshotResponse201Headers
+	// Headers202 the parsed response headers for an HTTP 202 response
+	Headers202 *CreateSnapshotResponse202Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *CreateSnapshotResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CreateSnapshotResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *CreateSnapshotResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *CreateSnapshotResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *CreateSnapshotResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CreateSnapshotResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *CreateSnapshotResponse500Headers
+	// Headers502 the parsed response headers for an HTTP 502 response
+	Headers502 *CreateSnapshotResponse502Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *CreateSnapshotResponseDefaultHeaders
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateSnapshotResponse) GetJSON201() *Snapshot {
+	return r.JSON201
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r CreateSnapshotResponse) GetJSON202() *Snapshot {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateSnapshotResponse) GetJSON400() *Unsupported {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreateSnapshotResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateSnapshotResponse) GetJSON403() *ForbiddenSandboxes {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateSnapshotResponse) GetJSON404() *SandboxNotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CreateSnapshotResponse) GetJSON409() *SandboxNotRunning {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r CreateSnapshotResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CreateSnapshotResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r CreateSnapshotResponse) GetJSON502() *SandboxProviderError {
+	return r.JSON502
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r CreateSnapshotResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateSnapshotResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateSnapshotResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateSnapshotResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateSnapshotResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CreateSSHAccessResponse200Headers the declared response headers of an HTTP 200 response for CreateSSHAccess
 type CreateSSHAccessResponse200Headers struct {
 	XRequestID *string
@@ -23467,6 +28047,429 @@ func (r CreateSSHAccessResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateSSHAccessResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListSnapshotsResponse200Headers the declared response headers of an HTTP 200 response for ListSnapshots
+type ListSnapshotsResponse200Headers struct {
+	XRequestID *string
+}
+
+// ListSnapshotsResponse400Headers the declared response headers of an HTTP 400 response for ListSnapshots
+type ListSnapshotsResponse400Headers struct {
+	XRequestID *string
+}
+
+// ListSnapshotsResponse401Headers the declared response headers of an HTTP 401 response for ListSnapshots
+type ListSnapshotsResponse401Headers struct {
+	XRequestID *string
+}
+
+// ListSnapshotsResponse403Headers the declared response headers of an HTTP 403 response for ListSnapshots
+type ListSnapshotsResponse403Headers struct {
+	XRequestID *string
+}
+
+// ListSnapshotsResponse429Headers the declared response headers of an HTTP 429 response for ListSnapshots
+type ListSnapshotsResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ListSnapshotsResponse500Headers the declared response headers of an HTTP 500 response for ListSnapshots
+type ListSnapshotsResponse500Headers struct {
+	XRequestID *string
+}
+
+// ListSnapshotsResponseDefaultHeaders the declared response headers of an HTTP default response for ListSnapshots
+type ListSnapshotsResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type ListSnapshotsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SnapshotList
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *BadListQuery
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenSandboxes
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListSnapshotsResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *ListSnapshotsResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ListSnapshotsResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ListSnapshotsResponse403Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListSnapshotsResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ListSnapshotsResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ListSnapshotsResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSnapshotsResponse) GetJSON200() *SnapshotList {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListSnapshotsResponse) GetJSON400() *BadListQuery {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListSnapshotsResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListSnapshotsResponse) GetJSON403() *ForbiddenSandboxes {
+	return r.JSON403
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListSnapshotsResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListSnapshotsResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListSnapshotsResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSnapshotsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSnapshotsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSnapshotsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSnapshotsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteSnapshotResponse200Headers the declared response headers of an HTTP 200 response for DeleteSnapshot
+type DeleteSnapshotResponse200Headers struct {
+	XRequestID *string
+}
+
+// DeleteSnapshotResponse202Headers the declared response headers of an HTTP 202 response for DeleteSnapshot
+type DeleteSnapshotResponse202Headers struct {
+	XRequestID *string
+}
+
+// DeleteSnapshotResponse204Headers the declared response headers of an HTTP 204 response for DeleteSnapshot
+type DeleteSnapshotResponse204Headers struct {
+	XRequestID *string
+}
+
+// DeleteSnapshotResponse401Headers the declared response headers of an HTTP 401 response for DeleteSnapshot
+type DeleteSnapshotResponse401Headers struct {
+	XRequestID *string
+}
+
+// DeleteSnapshotResponse403Headers the declared response headers of an HTTP 403 response for DeleteSnapshot
+type DeleteSnapshotResponse403Headers struct {
+	XRequestID *string
+}
+
+// DeleteSnapshotResponse404Headers the declared response headers of an HTTP 404 response for DeleteSnapshot
+type DeleteSnapshotResponse404Headers struct {
+	XRequestID *string
+}
+
+// DeleteSnapshotResponse429Headers the declared response headers of an HTTP 429 response for DeleteSnapshot
+type DeleteSnapshotResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteSnapshotResponse500Headers the declared response headers of an HTTP 500 response for DeleteSnapshot
+type DeleteSnapshotResponse500Headers struct {
+	XRequestID *string
+}
+
+// DeleteSnapshotResponseDefaultHeaders the declared response headers of an HTTP default response for DeleteSnapshot
+type DeleteSnapshotResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type DeleteSnapshotResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Snapshot
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *Snapshot
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenSandboxes
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ResourceNotFound
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *DeleteSnapshotResponse200Headers
+	// Headers202 the parsed response headers for an HTTP 202 response
+	Headers202 *DeleteSnapshotResponse202Headers
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *DeleteSnapshotResponse204Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DeleteSnapshotResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *DeleteSnapshotResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *DeleteSnapshotResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *DeleteSnapshotResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *DeleteSnapshotResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DeleteSnapshotResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DeleteSnapshotResponse) GetJSON200() *Snapshot {
+	return r.JSON200
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r DeleteSnapshotResponse) GetJSON202() *Snapshot {
+	return r.JSON202
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteSnapshotResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteSnapshotResponse) GetJSON403() *ForbiddenSandboxes {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteSnapshotResponse) GetJSON404() *ResourceNotFound {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r DeleteSnapshotResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteSnapshotResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DeleteSnapshotResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteSnapshotResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteSnapshotResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteSnapshotResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteSnapshotResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetSnapshotResponse200Headers the declared response headers of an HTTP 200 response for GetSnapshot
+type GetSnapshotResponse200Headers struct {
+	XRequestID *string
+}
+
+// GetSnapshotResponse401Headers the declared response headers of an HTTP 401 response for GetSnapshot
+type GetSnapshotResponse401Headers struct {
+	XRequestID *string
+}
+
+// GetSnapshotResponse403Headers the declared response headers of an HTTP 403 response for GetSnapshot
+type GetSnapshotResponse403Headers struct {
+	XRequestID *string
+}
+
+// GetSnapshotResponse404Headers the declared response headers of an HTTP 404 response for GetSnapshot
+type GetSnapshotResponse404Headers struct {
+	XRequestID *string
+}
+
+// GetSnapshotResponse429Headers the declared response headers of an HTTP 429 response for GetSnapshot
+type GetSnapshotResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetSnapshotResponse500Headers the declared response headers of an HTTP 500 response for GetSnapshot
+type GetSnapshotResponse500Headers struct {
+	XRequestID *string
+}
+
+// GetSnapshotResponseDefaultHeaders the declared response headers of an HTTP default response for GetSnapshot
+type GetSnapshotResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type GetSnapshotResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Snapshot
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenSandboxes
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ResourceNotFound
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetSnapshotResponse200Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetSnapshotResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetSnapshotResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *GetSnapshotResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetSnapshotResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *GetSnapshotResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetSnapshotResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSnapshotResponse) GetJSON200() *Snapshot {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetSnapshotResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetSnapshotResponse) GetJSON403() *ForbiddenSandboxes {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetSnapshotResponse) GetJSON404() *ResourceNotFound {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetSnapshotResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetSnapshotResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetSnapshotResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSnapshotResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSnapshotResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSnapshotResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSnapshotResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23811,6 +28814,210 @@ func (c *ClientWithResponses) CreateAccessRequestWithResponse(ctx context.Contex
 	return ParseCreateAccessRequestResponse(rsp)
 }
 
+// ListAgentCredentialsWithResponse List the project's stored agent sign-ins
+//
+// Returns one entry per stored sign-in in the project in context, sorted by agent
+// and then name. The sign-in itself is never returned: `last4` shows the last
+// four characters of the Codex refresh token or of the Claude Code token, so you
+// can tell which login is stored.
+//
+// Scope: `admin`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/agent-credentials (the `ListAgentCredentials` operationId).
+func (c *ClientWithResponses) ListAgentCredentialsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListAgentCredentialsResponse, error) {
+	rsp, err := c.ListAgentCredentials(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAgentCredentialsResponse(rsp)
+}
+
+// DeleteAgentCredentialWithResponse Delete the project's sign-in for an agent
+//
+// Deletes the stored sign-in. For `claude-code` this acts on the sign-in named
+// `default`; use `DELETE /v1/agent-credentials/{agent}/{name}` for others. New
+// sandboxes with this `agent` are refused once the project stores none. A sandbox still starting fails its attempt with a detail
+// that says the sign-in is gone. Sandboxes that already started keep their copy
+// until they end. To end that login everywhere, sign out of it at the provider
+// too.
+//
+// Returns 404 when the project stores no sign-in for the agent.
+//
+// Scope: `admin`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1/agent-credentials/{agent} (the `DeleteAgentCredential` operationId).
+func (c *ClientWithResponses) DeleteAgentCredentialWithResponse(ctx context.Context, agent Agent, reqEditors ...RequestEditorFn) (*DeleteAgentCredentialResponse, error) {
+	rsp, err := c.DeleteAgentCredential(ctx, agent, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteAgentCredentialResponse(rsp)
+}
+
+// PutAgentCredentialWithBodyWithResponse Store or replace the project's sign-in for an agent
+//
+// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
+// returns it. Sandboxes that already started keep the copy they were given.
+// For `claude-code` this acts on the sign-in named `default`; use
+// `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+//
+// For `claude-code`, run `claude setup-token` on your own machine, sign in
+// with the Claude account the sandboxes should use, and send the token it
+// prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
+// has the shape of such a token. It does not call Anthropic to check it.
+//
+// For `codex`, sign in on your own machine with a fresh Codex home, so the login
+// Meadow holds is separate from the one on your laptop:
+//
+// ```bash
+// CODEX_HOME="$HOME/.codex-meadow" codex login
+// ```
+//
+// Choose Sign in with ChatGPT, then send the content of
+// `$HOME/.codex-meadow/auth.json` as `credential`. If Codex keeps your login in the
+// system keyring, no `auth.json` is written: set
+// `cli_auth_credentials_store = "file"` in that home's `config.toml` and sign in
+// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
+// not call OpenAI to check it.
+//
+// Scope: `admin`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
+func (c *ClientWithResponses) PutAgentCredentialWithBodyWithResponse(ctx context.Context, agent Agent, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutAgentCredentialResponse, error) {
+	rsp, err := c.PutAgentCredentialWithBody(ctx, agent, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutAgentCredentialResponse(rsp)
+}
+
+// PutAgentCredentialWithResponse Store or replace the project's sign-in for an agent
+//
+// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
+// returns it. Sandboxes that already started keep the copy they were given.
+// For `claude-code` this acts on the sign-in named `default`; use
+// `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+//
+// For `claude-code`, run `claude setup-token` on your own machine, sign in
+// with the Claude account the sandboxes should use, and send the token it
+// prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
+// has the shape of such a token. It does not call Anthropic to check it.
+//
+// For `codex`, sign in on your own machine with a fresh Codex home, so the login
+// Meadow holds is separate from the one on your laptop:
+//
+// ```bash
+// CODEX_HOME="$HOME/.codex-meadow" codex login
+// ```
+//
+// Choose Sign in with ChatGPT, then send the content of
+// `$HOME/.codex-meadow/auth.json` as `credential`. If Codex keeps your login in the
+// system keyring, no `auth.json` is written: set
+// `cli_auth_credentials_store = "file"` in that home's `config.toml` and sign in
+// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
+// not call OpenAI to check it.
+//
+// Scope: `admin`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
+func (c *ClientWithResponses) PutAgentCredentialWithResponse(ctx context.Context, agent Agent, body PutAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*PutAgentCredentialResponse, error) {
+	rsp, err := c.PutAgentCredential(ctx, agent, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutAgentCredentialResponse(rsp)
+}
+
+// DeleteNamedAgentCredentialWithResponse Delete one named sign-in for an agent
+//
+// Deletes the stored sign-in with this name. The `admin` scope or role is
+// required, so the person who stored it or any admin can delete it. A sandbox
+// still starting with it
+// fails its attempt with a detail that says the sign-in is gone. Sandboxes that
+// already started keep their copy until they end. To end that login everywhere,
+// sign out of it at the provider too.
+//
+// Returns 404 when the project stores no sign-in with this name for the agent.
+//
+// Scope: `admin`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1/agent-credentials/{agent}/{name} (the `DeleteNamedAgentCredential` operationId).
+func (c *ClientWithResponses) DeleteNamedAgentCredentialWithResponse(ctx context.Context, agent Agent, name string, reqEditors ...RequestEditorFn) (*DeleteNamedAgentCredentialResponse, error) {
+	rsp, err := c.DeleteNamedAgentCredential(ctx, agent, name, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteNamedAgentCredentialResponse(rsp)
+}
+
+// PutNamedAgentCredentialWithBodyWithResponse Store or replace one named sign-in for an agent
+//
+// Stores the sign-in under `name`, encrypted, in place of any earlier one with
+// that name. Meadow never returns it. A project stores up to 20 `claude-code`
+// sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
+// sign-in belongs to the person who stores it: the signed-in person, or the
+// person who created the calling key. A key no person created, such as one
+// minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
+// over a name another person's sign-in holds. A `codex`
+// sign-in takes only the name `default`, and this route then does the same as
+// `PUT /v1/agent-credentials/codex`.
+//
+// Run `claude setup-token` on your own machine, sign in with the Claude account
+// this sign-in is for, and send the token it prints as `credential`. Meadow
+// checks its shape only. It does not call Anthropic to check it.
+//
+// Scope: `admin`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
+func (c *ClientWithResponses) PutNamedAgentCredentialWithBodyWithResponse(ctx context.Context, agent Agent, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutNamedAgentCredentialResponse, error) {
+	rsp, err := c.PutNamedAgentCredentialWithBody(ctx, agent, name, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutNamedAgentCredentialResponse(rsp)
+}
+
+// PutNamedAgentCredentialWithResponse Store or replace one named sign-in for an agent
+//
+// Stores the sign-in under `name`, encrypted, in place of any earlier one with
+// that name. Meadow never returns it. A project stores up to 20 `claude-code`
+// sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
+// sign-in belongs to the person who stores it: the signed-in person, or the
+// person who created the calling key. A key no person created, such as one
+// minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
+// over a name another person's sign-in holds. A `codex`
+// sign-in takes only the name `default`, and this route then does the same as
+// `PUT /v1/agent-credentials/codex`.
+//
+// Run `claude setup-token` on your own machine, sign in with the Claude account
+// this sign-in is for, and send the token it prints as `credential`. Meadow
+// checks its shape only. It does not call Anthropic to check it.
+//
+// Scope: `admin`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
+func (c *ClientWithResponses) PutNamedAgentCredentialWithResponse(ctx context.Context, agent Agent, name string, body PutNamedAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*PutNamedAgentCredentialResponse, error) {
+	rsp, err := c.PutNamedAgentCredential(ctx, agent, name, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutNamedAgentCredentialResponse(rsp)
+}
+
 // ListAuditLogsWithResponse List changes made to the account
 //
 // Returns the record of changes made through the API to keys, projects, provider
@@ -24035,10 +29242,11 @@ func (c *ClientWithResponses) ListImagesWithResponse(ctx context.Context, params
 	return ParseListImagesResponse(rsp)
 }
 
-// CreateImageWithBodyWithResponse Build an image from a Dockerfile
+// CreateImageWithBodyWithResponse Register or build an image
 //
-// Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-// can start from it with `image_id`. The call returns at once. Each vendor's build
+// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+// image that already exists at a provider, so that sandboxes can start from it
+// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
 // has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 // `?wait=true` to hold the request until every build is `ready` or `failed`.
 //
@@ -24050,9 +29258,22 @@ func (c *ClientWithResponses) ListImagesWithResponse(ctx context.Context, params
 // If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
 // `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 //
+// To register an image that already exists in your provider account, send
+// `builds` instead of `dockerfile`: one entry per provider, each with
+// `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+// (`im-...`). Meadow checks each one with the provider key the project's sandbox
+// route uses for that provider, and answers 400 when the provider has no such
+// image or it is not ready. Registered builds are `ready` at once and carry
+// `registered: true`. The same references always give the same image `id` within
+// a project, and a repeated call returns it with 200. A sandbox from a registered
+// image runs only on the providers it names. Deleting it deletes only Meadow's
+// record: Meadow did not make the provider's image, so it never deletes it.
+//
 // Rules:
 //
-//   - `dockerfile` is required and at most 512 KiB.
+//   - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+//     512 KiB. `builds` cannot be combined with `build_context_id`,
+//     `registry_auth`, `rebuild` or `build_on`.
 //   - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
 //     vendor in the project's sandbox order that the account has a key for. A vendor
 //     that is not built here builds on first use by a sandbox, which counts toward
@@ -24080,6 +29301,17 @@ func (c *ClientWithResponses) ListImagesWithResponse(ctx context.Context, params
 //
 // ```
 //
+// Register a Daytona snapshot and a Modal image that already exist:
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
+//
+// ```
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /v1/images (the `CreateImage` operationId).
@@ -24091,10 +29323,11 @@ func (c *ClientWithResponses) CreateImageWithBodyWithResponse(ctx context.Contex
 	return ParseCreateImageResponse(rsp)
 }
 
-// CreateImageWithResponse Build an image from a Dockerfile
+// CreateImageWithResponse Register or build an image
 //
-// Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-// can start from it with `image_id`. The call returns at once. Each vendor's build
+// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+// image that already exists at a provider, so that sandboxes can start from it
+// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
 // has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 // `?wait=true` to hold the request until every build is `ready` or `failed`.
 //
@@ -24106,9 +29339,22 @@ func (c *ClientWithResponses) CreateImageWithBodyWithResponse(ctx context.Contex
 // If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
 // `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 //
+// To register an image that already exists in your provider account, send
+// `builds` instead of `dockerfile`: one entry per provider, each with
+// `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+// (`im-...`). Meadow checks each one with the provider key the project's sandbox
+// route uses for that provider, and answers 400 when the provider has no such
+// image or it is not ready. Registered builds are `ready` at once and carry
+// `registered: true`. The same references always give the same image `id` within
+// a project, and a repeated call returns it with 200. A sandbox from a registered
+// image runs only on the providers it names. Deleting it deletes only Meadow's
+// record: Meadow did not make the provider's image, so it never deletes it.
+//
 // Rules:
 //
-//   - `dockerfile` is required and at most 512 KiB.
+//   - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+//     512 KiB. `builds` cannot be combined with `build_context_id`,
+//     `registry_auth`, `rebuild` or `build_on`.
 //   - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
 //     vendor in the project's sandbox order that the account has a key for. A vendor
 //     that is not built here builds on first use by a sandbox, which counts toward
@@ -24133,6 +29379,17 @@ func (c *ClientWithResponses) CreateImageWithBodyWithResponse(ctx context.Contex
 //	  -H "Authorization: Bearer $MEADOW_API_KEY" \
 //	  -H "Content-Type: application/json" \
 //	  -d '{"name":"tools-example","dockerfile":"FROM python:3.12-slim\nRUN pip install --no-cache-dir httpx==0.27.2\n"}'
+//
+// ```
+//
+// Register a Daytona snapshot and a Modal image that already exist:
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
 //
 // ```
 //
@@ -24150,7 +29407,11 @@ func (c *ClientWithResponses) CreateImageWithResponse(ctx context.Context, param
 // DeleteImageWithResponse Delete an image
 //
 // Deletes the image and its built image on every vendor. Running sandboxes that
-// were created from it are not affected. The rule is the same as for
+// were created from it are not affected. A registered build (`registered: true`)
+// is never deleted at the provider: Meadow removes only its own record, and the
+// provider's image stays in your account. Neither are the per-size Daytona
+// snapshots Meadow made from a registered snapshot, named
+// `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as for
 // `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
 //
 //   - 204: every vendor image is gone.
@@ -25550,7 +30811,7 @@ func (c *ClientWithResponses) AddProjectMemberWithResponse(ctx context.Context, 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
+// A `daytona`, `modal` or `e2b` entry also carries `sandbox_health`: whether recent
 // sandbox creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -25567,13 +30828,101 @@ func (c *ClientWithResponses) ListProviderKeysWithResponse(ctx context.Context, 
 	return ParseListProviderKeysResponse(rsp)
 }
 
+// ListModalEnvironmentsWithBodyWithResponse List the environments a Modal token can see
+//
+// Asks Modal for the environments a Modal token can see (Modal's
+// `EnvironmentList` call), so you can pick the `environment` of a `modal` key
+// before you store it. Send the token in the body. Meadow stores nothing,
+// writes no audit entry and logs neither field.
+//
+// The list is in Modal's order. `default` is true for the workspace's default
+// environment, the one a key with no `environment` uses. `role` is the token's
+// role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
+// out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+// call on 2026-12-01, a service user with the Contributor role in one
+// environment got that environment and the default one (as `viewer`), and none
+// of the other eight. Meadow also leaves out any environment Modal marks with
+// the no-access role.
+//
+// A token Modal refuses returns 400 `provider_credentials_rejected`. A token
+// Modal accepts but does not let list environments returns 400 `invalid_request`. If
+// Modal cannot be reached, or sends a reply Meadow cannot read, the call
+// returns 502 and you can retry. None of these errors carries the token.
+//
+// Scope: `admin`. People: `owner` and `admin`, with `x-meadow-project`, as for
+// `PUT /v1/provider-keys/{provider}`.
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/provider-keys/modal/environments" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"token_id":"'"$MODAL_TOKEN_ID"'","token_secret":"'"$MODAL_TOKEN_SECRET"'"}'
+//
+// ```
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/provider-keys/modal/environments (the `ListModalEnvironments` operationId).
+func (c *ClientWithResponses) ListModalEnvironmentsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ListModalEnvironmentsResponse, error) {
+	rsp, err := c.ListModalEnvironmentsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListModalEnvironmentsResponse(rsp)
+}
+
+// ListModalEnvironmentsWithResponse List the environments a Modal token can see
+//
+// Asks Modal for the environments a Modal token can see (Modal's
+// `EnvironmentList` call), so you can pick the `environment` of a `modal` key
+// before you store it. Send the token in the body. Meadow stores nothing,
+// writes no audit entry and logs neither field.
+//
+// The list is in Modal's order. `default` is true for the workspace's default
+// environment, the one a key with no `environment` uses. `role` is the token's
+// role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
+// out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+// call on 2026-12-01, a service user with the Contributor role in one
+// environment got that environment and the default one (as `viewer`), and none
+// of the other eight. Meadow also leaves out any environment Modal marks with
+// the no-access role.
+//
+// A token Modal refuses returns 400 `provider_credentials_rejected`. A token
+// Modal accepts but does not let list environments returns 400 `invalid_request`. If
+// Modal cannot be reached, or sends a reply Meadow cannot read, the call
+// returns 502 and you can retry. None of these errors carries the token.
+//
+// Scope: `admin`. People: `owner` and `admin`, with `x-meadow-project`, as for
+// `PUT /v1/provider-keys/{provider}`.
+//
+// ```bash
+//
+//	curl -sS -X POST "$MEADOW_BASE_URL/v1/provider-keys/modal/environments" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"token_id":"'"$MODAL_TOKEN_ID"'","token_secret":"'"$MODAL_TOKEN_SECRET"'"}'
+//
+// ```
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/provider-keys/modal/environments (the `ListModalEnvironments` operationId).
+func (c *ClientWithResponses) ListModalEnvironmentsWithResponse(ctx context.Context, body ListModalEnvironmentsJSONRequestBody, reqEditors ...RequestEditorFn) (*ListModalEnvironmentsResponse, error) {
+	rsp, err := c.ListModalEnvironments(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListModalEnvironmentsResponse(rsp)
+}
+
 // DeleteProviderKeyWithResponse Delete a vendor credential
 //
 // Removes the provider's first key (the key at position 1). The provider's other
 // keys stay and move up. Model calls and new sandboxes stop using that key at
 // once.
 //
-// A `daytona` or `modal` key that still has sandboxes starting, running or
+// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -25615,6 +30964,7 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 // | `vertex` | `service_account_json`, `project`, `region` |
 // | `daytona` | `api_key`, and optionally `organization_id` |
 // | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 //
 // Rules:
 //
@@ -25703,6 +31053,7 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 // | `vertex` | `service_account_json`, `project`, `region` |
 // | `daytona` | `api_key`, and optionally `organization_id` |
 // | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 //
 // Rules:
 //
@@ -25778,7 +31129,7 @@ func (c *ClientWithResponses) PutProviderKeyWithResponse(ctx context.Context, pr
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona` or `modal` key that still has sandboxes starting, running or
+// A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -25867,7 +31218,7 @@ func (c *ClientWithResponses) UpdateNamedProviderKeyWithResponse(ctx context.Con
 // credential and the settings the body sends. Meadow checks the credential with the
 // vendor first, as `PUT /v1/provider-keys/{provider}` does.
 //
-// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+// A project holds up to 10 keys of each provider, sandbox providers included:
 // an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
 // provider's keys in one project. A sandbox or image keeps the key that made it
 // for its whole life (see `SandboxRouting`).
@@ -25907,7 +31258,7 @@ func (c *ClientWithResponses) PutNamedProviderKeyWithBodyWithResponse(ctx contex
 // credential and the settings the body sends. Meadow checks the credential with the
 // vendor first, as `PUT /v1/provider-keys/{provider}` does.
 //
-// A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+// A project holds up to 10 keys of each provider, sandbox providers included:
 // an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
 // provider's keys in one project. A sandbox or image keeps the key that made it
 // for its whole life (see `SandboxRouting`).
@@ -26047,6 +31398,48 @@ func (c *ClientWithResponses) VerifyProviderKeyWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseVerifyProviderKeyResponse(rsp)
+}
+
+// ListProvidersWithResponse List sandbox providers and what each can do
+//
+// Returns each sandbox provider with the ways it can run a sandbox
+// (`configurations`), and the meaning of each capability name. Send capability
+// names as `capabilities` on `POST /v1/sandboxes` to keep only providers that have
+// them.
+//
+// A capability is listed for a configuration only after Meadow tested it live on
+// that provider. `access` is `direct` when the key's project stores a usable key for
+// the provider, and `unavailable` otherwise.
+//
+// Scope: `sandboxes`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/providers (the `ListProviders` operationId).
+func (c *ClientWithResponses) ListProvidersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListProvidersResponse, error) {
+	rsp, err := c.ListProviders(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListProvidersResponse(rsp)
+}
+
+// GetProviderWithResponse Get one sandbox provider
+//
+// Returns one entry of `GET /v1/providers`. A name that is not a sandbox provider
+// returns 404 `not_found`.
+//
+// Scope: `sandboxes`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/providers/{provider} (the `GetProvider` operationId).
+func (c *ClientWithResponses) GetProviderWithResponse(ctx context.Context, provider string, reqEditors ...RequestEditorFn) (*GetProviderResponse, error) {
+	rsp, err := c.GetProvider(ctx, provider, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetProviderResponse(rsp)
 }
 
 // GetRetentionWithResponse Read how long Meadow keeps records
@@ -26483,6 +31876,78 @@ func (c *ClientWithResponses) UpdateSandboxWithResponse(ctx context.Context, san
 	return ParseUpdateSandboxResponse(rsp)
 }
 
+// SendDesktopInputWithBodyWithResponse Send one input to the sandbox's desktop
+//
+// Sends a click, a drag, a scroll, text or a key press. Meadow starts the display
+// first when it is not running. A `click` needs `x` and `y`; a `drag` also needs
+// `to_x` and `to_y`; a `scroll` needs `x`, `y` and `direction`, and scrolls
+// `amount` steps (default 1); `text` needs `text`; a `key` needs `keys`. A missing
+// field returns 400 `parameter_missing`. A negative position, an empty `text` or
+// key, or a key name the provider does not know returns 400 `parameter_invalid`.
+// A sandbox without a desktop returns 400 `unsupported`, as for
+// `GET .../desktop/screen`.
+//
+// Scope: `sandboxes`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/desktop/input (the `SendDesktopInput` operationId).
+func (c *ClientWithResponses) SendDesktopInputWithBodyWithResponse(ctx context.Context, sandboxID SandboxID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendDesktopInputResponse, error) {
+	rsp, err := c.SendDesktopInputWithBody(ctx, sandboxID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendDesktopInputResponse(rsp)
+}
+
+// SendDesktopInputWithResponse Send one input to the sandbox's desktop
+//
+// Sends a click, a drag, a scroll, text or a key press. Meadow starts the display
+// first when it is not running. A `click` needs `x` and `y`; a `drag` also needs
+// `to_x` and `to_y`; a `scroll` needs `x`, `y` and `direction`, and scrolls
+// `amount` steps (default 1); `text` needs `text`; a `key` needs `keys`. A missing
+// field returns 400 `parameter_missing`. A negative position, an empty `text` or
+// key, or a key name the provider does not know returns 400 `parameter_invalid`.
+// A sandbox without a desktop returns 400 `unsupported`, as for
+// `GET .../desktop/screen`.
+//
+// Scope: `sandboxes`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/desktop/input (the `SendDesktopInput` operationId).
+func (c *ClientWithResponses) SendDesktopInputWithResponse(ctx context.Context, sandboxID SandboxID, body SendDesktopInputJSONRequestBody, reqEditors ...RequestEditorFn) (*SendDesktopInputResponse, error) {
+	rsp, err := c.SendDesktopInput(ctx, sandboxID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendDesktopInputResponse(rsp)
+}
+
+// GetDesktopScreenWithResponse Get a picture of the sandbox's screen
+//
+// Returns a PNG of the sandbox's display. Meadow starts the display before the
+// picture when it is not running, which takes about 4 seconds the first time.
+//
+// A sandbox on a provider without the `desktop` capability, such as Modal, returns
+// 400 with code `unsupported` and `details.capability: desktop`. So does a Daytona
+// sandbox whose image lacks the desktop packages: `details.missing` lists them as
+// Debian package names. Daytona's default image `daytonaio/sandbox:0.11.0` has
+// them all. The sandbox desktop guide lists the packages.
+//
+// Scope: `sandboxes`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/sandboxes/{sandbox_id}/desktop/screen (the `GetDesktopScreen` operationId).
+func (c *ClientWithResponses) GetDesktopScreenWithResponse(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*GetDesktopScreenResponse, error) {
+	rsp, err := c.GetDesktopScreen(ctx, sandboxID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDesktopScreenResponse(rsp)
+}
+
 // ExecInSandboxWithBodyWithResponse Run a command
 //
 // Runs a command in a running sandbox. There are three modes. Pick by how long the
@@ -26497,14 +31962,17 @@ func (c *ClientWithResponses) UpdateSandboxWithResponse(ctx context.Context, san
 // A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 //
 // **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-// command is killed after `timeout_seconds` (default 60), and the response then
+// command is killed after `timeout_seconds` (default 600), and the response then
 // has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
 // still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
 // response headers `X-Meadow-Stdout-Truncated: true` or
 // `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 //
-// **Stream.** The response is server-sent events. The same 60 second default
-// timeout applies.
+// **Stream.** The response is server-sent events. The same 600 second default
+// timeout applies. When the command writes nothing for 15 seconds, the stream
+// carries the comment line `: keepalive`, so a client can set a read timeout
+// that tells a quiet command from a dead connection. Skip lines that start
+// with `:`.
 //
 // A foreground or streamed command keeps running when the client disconnects,
 // until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
@@ -26619,14 +32087,17 @@ func (c *ClientWithResponses) ExecInSandboxWithBodyWithResponse(ctx context.Cont
 // A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 //
 // **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-// command is killed after `timeout_seconds` (default 60), and the response then
+// command is killed after `timeout_seconds` (default 600), and the response then
 // has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
 // still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
 // response headers `X-Meadow-Stdout-Truncated: true` or
 // `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 //
-// **Stream.** The response is server-sent events. The same 60 second default
-// timeout applies.
+// **Stream.** The response is server-sent events. The same 600 second default
+// timeout applies. When the command writes nothing for 15 seconds, the stream
+// carries the comment line `: keepalive`, so a client can set a read timeout
+// that tells a quiet command from a dead connection. Skip lines that start
+// with `:`.
 //
 // A foreground or streamed command keeps running when the client disconnects,
 // until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
@@ -26982,6 +32453,34 @@ func (c *ClientWithResponses) UploadFileWithBodyWithResponse(ctx context.Context
 	return ParseUploadFileResponse(rsp)
 }
 
+// PauseSandboxWithResponse Pause a sandbox
+//
+// Stops a `running` sandbox and keeps its files. Its processes end, and each running
+// command ends as `killed`. The sandbox becomes `paused` with `paused_at` set. A
+// paused sandbox still counts toward `max_sandboxes`, and its `expires_at` does not
+// move: it still ends at `expires_at`. Pausing a `paused` sandbox changes nothing
+// and returns it. Any status other than `running` or `paused` returns 409. The
+// request has no body.
+//
+// Only a provider whose configuration has the `pause` capability can pause
+// (`GET /v1/providers`), and only a sandbox whose create sent
+// `capabilities: ["pause"]`: Daytona decides at create whether a stopped sandbox
+// is kept or deleted. Any other sandbox returns 400 with code `unsupported` and
+// `details.capability` `pause`.
+//
+// Scope: `sandboxes`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/pause (the `PauseSandbox` operationId).
+func (c *ClientWithResponses) PauseSandboxWithResponse(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*PauseSandboxResponse, error) {
+	rsp, err := c.PauseSandbox(ctx, sandboxID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePauseSandboxResponse(rsp)
+}
+
 // GetPortWithResponse Get the address of an exposed port
 //
 // Returns a URL on the vendor's network for a port inside the sandbox, and the
@@ -27019,6 +32518,103 @@ func (c *ClientWithResponses) GetPortWithResponse(ctx context.Context, sandboxID
 		return nil, err
 	}
 	return ParseGetPortResponse(rsp)
+}
+
+// ResumeSandboxWithResponse Resume a paused sandbox
+//
+// Starts a `paused` sandbox again on the same provider. The files are as they were,
+// and processes start again from the image. The sandbox becomes `running` and
+// `paused_at` becomes null. Resuming a `running` sandbox changes nothing and returns
+// it. Any other status returns 409, and so does a paused sandbox past its
+// `expires_at`, which Meadow is ending. The request has no body.
+//
+// Scope: `sandboxes`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/resume (the `ResumeSandbox` operationId).
+func (c *ClientWithResponses) ResumeSandboxWithResponse(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*ResumeSandboxResponse, error) {
+	rsp, err := c.ResumeSandbox(ctx, sandboxID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResumeSandboxResponse(rsp)
+}
+
+// CreateSnapshotWithBodyWithResponse Take a snapshot of a sandbox
+//
+// Saves the sandbox's files, and its memory when `memory` is true. Start new
+// sandboxes from it with `snapshot_id` on `POST /v1/sandboxes`, also many at once
+// with `count`. A snapshot stays on the provider and key of its sandbox, so a
+// sandbox started from it runs there too.
+//
+//   - `memory: false` (default): files only. The source sandbox keeps running.
+//     Needs the `snapshot` capability.
+//   - `memory: true`: files, memory and processes. Needs the `memory_snapshot`
+//     capability, and on Modal the sandbox must have been created with
+//     `capabilities: ["memory_snapshot"]`. Modal ends the source sandbox when it takes
+//     a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
+//     it the call returns 400 with code `unsupported`. The source sandbox then becomes
+//     `terminated` and the snapshot reads `sandbox_ended: true`.
+//
+// A sandbox that holds credentials Meadow put there, such as an agent sign-in
+// (`agent`), cannot be snapshotted yet: the call returns 400 with code
+// `unsupported`. A copy would carry those credentials to every sandbox started
+// from it.
+//
+// Returns 201 when the snapshot is `ready` in the answer, and 202 with `status`
+// `creating` otherwise. Poll `GET /v1/snapshots/{snapshot_id}`, or add `?wait=true`.
+// A source sandbox that is not `running` returns 409.
+//
+// Scope: `sandboxes`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/snapshot (the `CreateSnapshot` operationId).
+func (c *ClientWithResponses) CreateSnapshotWithBodyWithResponse(ctx context.Context, sandboxID SandboxID, params *CreateSnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSnapshotResponse, error) {
+	rsp, err := c.CreateSnapshotWithBody(ctx, sandboxID, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateSnapshotResponse(rsp)
+}
+
+// CreateSnapshotWithResponse Take a snapshot of a sandbox
+//
+// Saves the sandbox's files, and its memory when `memory` is true. Start new
+// sandboxes from it with `snapshot_id` on `POST /v1/sandboxes`, also many at once
+// with `count`. A snapshot stays on the provider and key of its sandbox, so a
+// sandbox started from it runs there too.
+//
+//   - `memory: false` (default): files only. The source sandbox keeps running.
+//     Needs the `snapshot` capability.
+//   - `memory: true`: files, memory and processes. Needs the `memory_snapshot`
+//     capability, and on Modal the sandbox must have been created with
+//     `capabilities: ["memory_snapshot"]`. Modal ends the source sandbox when it takes
+//     a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
+//     it the call returns 400 with code `unsupported`. The source sandbox then becomes
+//     `terminated` and the snapshot reads `sandbox_ended: true`.
+//
+// A sandbox that holds credentials Meadow put there, such as an agent sign-in
+// (`agent`), cannot be snapshotted yet: the call returns 400 with code
+// `unsupported`. A copy would carry those credentials to every sandbox started
+// from it.
+//
+// Returns 201 when the snapshot is `ready` in the answer, and 202 with `status`
+// `creating` otherwise. Poll `GET /v1/snapshots/{snapshot_id}`, or add `?wait=true`.
+// A source sandbox that is not `running` returns 409.
+//
+// Scope: `sandboxes`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/sandboxes/{sandbox_id}/snapshot (the `CreateSnapshot` operationId).
+func (c *ClientWithResponses) CreateSnapshotWithResponse(ctx context.Context, sandboxID SandboxID, params *CreateSnapshotParams, body CreateSnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSnapshotResponse, error) {
+	rsp, err := c.CreateSnapshot(ctx, sandboxID, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateSnapshotResponse(rsp)
 }
 
 // CreateSSHAccessWithResponse Get SSH access to a sandbox
@@ -27069,6 +32665,66 @@ func (c *ClientWithResponses) CreateSSHAccessWithResponse(ctx context.Context, s
 		return nil, err
 	}
 	return ParseCreateSSHAccessResponse(rsp)
+}
+
+// ListSnapshotsWithResponse List snapshots
+//
+// Returns the snapshots of the key's project, newest first.
+//
+// Scope: `sandboxes`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/snapshots (the `ListSnapshots` operationId).
+func (c *ClientWithResponses) ListSnapshotsWithResponse(ctx context.Context, params *ListSnapshotsParams, reqEditors ...RequestEditorFn) (*ListSnapshotsResponse, error) {
+	rsp, err := c.ListSnapshots(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSnapshotsResponse(rsp)
+}
+
+// DeleteSnapshotWithResponse Delete a snapshot
+//
+// Deletes the snapshot at its provider. Sandboxes started from it keep running.
+// The answers follow `DELETE /v1/images/{image_id}`:
+//
+//   - 204: the provider copy is gone.
+//   - 202: the provider delete is still under way. The body is the snapshot with
+//     `status` `deleting`.
+//   - 200: deleted in Meadow, and a copy may remain at the provider.
+//     `vendor_copies_may_remain` names it. Modal has no delete for memory snapshots,
+//     so one stays at Modal until its `expires_at`, 7 days after it was taken.
+//
+// Scope: `sandboxes`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1/snapshots/{snapshot_id} (the `DeleteSnapshot` operationId).
+func (c *ClientWithResponses) DeleteSnapshotWithResponse(ctx context.Context, snapshotID string, reqEditors ...RequestEditorFn) (*DeleteSnapshotResponse, error) {
+	rsp, err := c.DeleteSnapshot(ctx, snapshotID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteSnapshotResponse(rsp)
+}
+
+// GetSnapshotWithResponse Get a snapshot
+//
+// Returns the snapshot. An unknown, expired or deleted snapshot returns 404, except
+// a deleted one with `vendor_copies_may_remain`.
+//
+// Scope: `sandboxes`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/snapshots/{snapshot_id} (the `GetSnapshot` operationId).
+func (c *ClientWithResponses) GetSnapshotWithResponse(ctx context.Context, snapshotID string, reqEditors ...RequestEditorFn) (*GetSnapshotResponse, error) {
+	rsp, err := c.GetSnapshot(ctx, snapshotID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSnapshotResponse(rsp)
 }
 
 // GetUsageWithResponse Get usage and cost over a date range
@@ -27262,6 +32918,850 @@ func ParseCreateAccessRequestResponse(rsp *http.Response) (*CreateAccessRequestR
 		response.Headers500 = &headers
 	case true:
 		var headers CreateAccessRequestResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListAgentCredentialsResponse parses an HTTP response from a ListAgentCredentialsWithResponse call
+func ParseListAgentCredentialsResponse(rsp *http.Response) (*ListAgentCredentialsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAgentCredentialsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Data One entry per stored sign-in.
+			Data []AgentCredential `json:"data"`
+
+			// HasMore Always false. This list is not paged.
+			HasMore bool `json:"has_more"`
+
+			// Object Always `list`.
+			Object ListAgentCredentials200JSONResponseBodyObject `json:"object"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ListAgentCredentialsResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers ListAgentCredentialsResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers ListAgentCredentialsResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ListAgentCredentialsResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 429:
+		var headers ListAgentCredentialsResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers ListAgentCredentialsResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers ListAgentCredentialsResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteAgentCredentialResponse parses an HTTP response from a DeleteAgentCredentialWithResponse call
+func ParseDeleteAgentCredentialResponse(rsp *http.Response) (*DeleteAgentCredentialResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteAgentCredentialResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		var headers DeleteAgentCredentialResponse204Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 400:
+		var headers DeleteAgentCredentialResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers DeleteAgentCredentialResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers DeleteAgentCredentialResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers DeleteAgentCredentialResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers DeleteAgentCredentialResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers DeleteAgentCredentialResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers DeleteAgentCredentialResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParsePutAgentCredentialResponse parses an HTTP response from a PutAgentCredentialWithResponse call
+func ParsePutAgentCredentialResponse(rsp *http.Response) (*PutAgentCredentialResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutAgentCredentialResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AgentCredential
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ProjectNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers PutAgentCredentialResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers PutAgentCredentialResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers PutAgentCredentialResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers PutAgentCredentialResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers PutAgentCredentialResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers PutAgentCredentialResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers PutAgentCredentialResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers PutAgentCredentialResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteNamedAgentCredentialResponse parses an HTTP response from a DeleteNamedAgentCredentialWithResponse call
+func ParseDeleteNamedAgentCredentialResponse(rsp *http.Response) (*DeleteNamedAgentCredentialResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteNamedAgentCredentialResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		var headers DeleteNamedAgentCredentialResponse204Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 400:
+		var headers DeleteNamedAgentCredentialResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers DeleteNamedAgentCredentialResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers DeleteNamedAgentCredentialResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers DeleteNamedAgentCredentialResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers DeleteNamedAgentCredentialResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers DeleteNamedAgentCredentialResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers DeleteNamedAgentCredentialResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParsePutNamedAgentCredentialResponse parses an HTTP response from a PutNamedAgentCredentialWithResponse call
+func ParsePutNamedAgentCredentialResponse(rsp *http.Response) (*PutNamedAgentCredentialResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutNamedAgentCredentialResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AgentCredential
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ProjectNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers PutNamedAgentCredentialResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers PutNamedAgentCredentialResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers PutNamedAgentCredentialResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers PutNamedAgentCredentialResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers PutNamedAgentCredentialResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers PutNamedAgentCredentialResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers PutNamedAgentCredentialResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers PutNamedAgentCredentialResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
@@ -30297,6 +36797,34 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// revokes only the keys they minted, and reads every key.
 			CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
+			// DefaultOutputCap The output token cap Meadow sends on a model call made with this key when
+			// the call sets none: `max_output_tokens` on Responses, and
+			// `max_completion_tokens` on Chat Completions (`max_tokens` to `deepseek`,
+			// which documents only that field). A Chat Completions call converted to
+			// Messages gets it as `max_tokens`. A call that sets its own cap is sent
+			// unchanged, also when its cap is larger. Messages calls already require
+			// `max_tokens`, and Gemini route calls get no default cap. A model stops
+			// writing at the cap, so a cap set too low cuts long answers short.
+			//
+			// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
+			// the price of the cap instead of the model's largest output when every
+			// provider in its route documents that the cap counts every output token it
+			// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+			// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
+			// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
+			// the largest-output hold, and the cap is still sent. A call that is
+			// cancelled after it is sent is charged its hold, so the cap also bounds
+			// that charge.
+			//
+			// It wins over the project's `default_output_cap`. It is not passed down: a
+			// key minted from this one gets the value sent when it is minted, or none.
+			// Null or left out, the default, sends the call unchanged, or with the
+			// project's cap.
+			//
+			//
+			// Examples: 20000
+			DefaultOutputCap nullable.Nullable[int] `json:"default_output_cap,omitempty"`
+
 			// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
 			// disabled key and the keys minted from it are refused with 401.
 			Disabled *bool `json:"disabled,omitempty"`
@@ -30347,8 +36875,8 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// refused until the limit resets or is raised above what it was at that
 			// refusal.
 			//
-			// A key with this limit, or under a key with one, must send an output cap on
-			// every model request. It can only call models Meadow holds a price for at
+			// A model request with no output cap under this limit holds the model's
+			// largest output. A key with this limit can only call models Meadow holds a price for at
 			// the provider that serves them: a route that includes any other provider
 			// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
 			// price for the size asked is left out of the route, and a create with no
@@ -30433,7 +36961,7 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// Examples: 20
 			MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
 
-			// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
+			// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A request on a key with this limit that sends no output cap reserves the model's largest output. The check uses an estimate, so one call can pass the limit before later calls are refused.
 			MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
 			// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
@@ -31312,6 +37840,34 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// revokes only the keys they minted, and reads every key.
 			CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
 
+			// DefaultOutputCap The output token cap Meadow sends on a model call made with this key when
+			// the call sets none: `max_output_tokens` on Responses, and
+			// `max_completion_tokens` on Chat Completions (`max_tokens` to `deepseek`,
+			// which documents only that field). A Chat Completions call converted to
+			// Messages gets it as `max_tokens`. A call that sets its own cap is sent
+			// unchanged, also when its cap is larger. Messages calls already require
+			// `max_tokens`, and Gemini route calls get no default cap. A model stops
+			// writing at the cap, so a cap set too low cuts long answers short.
+			//
+			// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
+			// the price of the cap instead of the model's largest output when every
+			// provider in its route documents that the cap counts every output token it
+			// bills: `openai` and `azure`, and Anthropic Messages after a conversion
+			// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
+			// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
+			// the largest-output hold, and the cap is still sent. A call that is
+			// cancelled after it is sent is charged its hold, so the cap also bounds
+			// that charge.
+			//
+			// It wins over the project's `default_output_cap`. It is not passed down: a
+			// key minted from this one gets the value sent when it is minted, or none.
+			// Null or left out, the default, sends the call unchanged, or with the
+			// project's cap.
+			//
+			//
+			// Examples: 20000
+			DefaultOutputCap nullable.Nullable[int] `json:"default_output_cap,omitempty"`
+
 			// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
 			// disabled key and the keys minted from it are refused with 401.
 			Disabled *bool `json:"disabled,omitempty"`
@@ -31362,8 +37918,8 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// refused until the limit resets or is raised above what it was at that
 			// refusal.
 			//
-			// A key with this limit, or under a key with one, must send an output cap on
-			// every model request. It can only call models Meadow holds a price for at
+			// A model request with no output cap under this limit holds the model's
+			// largest output. A key with this limit can only call models Meadow holds a price for at
 			// the provider that serves them: a route that includes any other provider
 			// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
 			// price for the size asked is left out of the route, and a create with no
@@ -31448,7 +38004,7 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// Examples: 20
 			MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
 
-			// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A key with this limit must send an output cap on every model request. The check uses an estimate, so one call can pass the limit before later calls are refused.
+			// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A request on a key with this limit that sends no output cap reserves the model's largest output. The check uses an estimate, so one call can pass the limit before later calls are refused.
 			MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
 
 			// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
@@ -34581,6 +41137,200 @@ func ParseListProviderKeysResponse(rsp *http.Response) (*ListProviderKeysRespons
 	return response, nil
 }
 
+// ParseListModalEnvironmentsResponse parses an HTTP response from a ListModalEnvironmentsWithResponse call
+func ParseListModalEnvironmentsResponse(rsp *http.Response) (*ListModalEnvironmentsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListModalEnvironmentsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []ModalEnvironment `json:"data"`
+
+			// HasMore Always false. This list is not paged.
+			HasMore bool `json:"has_more"`
+
+			// Object Always `list`.
+			Object ListModalEnvironments200JSONResponseBodyObject `json:"object"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ListModalEnvironmentsResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers ListModalEnvironmentsResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers ListModalEnvironmentsResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ListModalEnvironmentsResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 429:
+		var headers ListModalEnvironmentsResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers ListModalEnvironmentsResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 502:
+		var headers ListModalEnvironmentsResponse502Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers502 = &headers
+	case true:
+		var headers ListModalEnvironmentsResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
 // ParseDeleteProviderKeyResponse parses an HTTP response from a DeleteProviderKeyWithResponse call
 func ParseDeleteProviderKeyResponse(rsp *http.Response) (*DeleteProviderKeyResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -36273,6 +43023,299 @@ func ParseVerifyProviderKeyResponse(rsp *http.Response) (*VerifyProviderKeyRespo
 	return response, nil
 }
 
+// ParseListProvidersResponse parses an HTTP response from a ListProvidersWithResponse call
+func ParseListProvidersResponse(rsp *http.Response) (*ListProvidersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListProvidersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProviderList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenSandboxes
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ListProvidersResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 401:
+		var headers ListProvidersResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ListProvidersResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 429:
+		var headers ListProvidersResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers ListProvidersResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers ListProvidersResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetProviderResponse parses an HTTP response from a GetProviderWithResponse call
+func ParseGetProviderResponse(rsp *http.Response) (*GetProviderResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetProviderResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Provider
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenSandboxes
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ResourceNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetProviderResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 401:
+		var headers GetProviderResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers GetProviderResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers GetProviderResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetProviderResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers GetProviderResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers GetProviderResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
 // ParseGetRetentionResponse parses an HTTP response from a GetRetentionWithResponse call
 func ParseGetRetentionResponse(rsp *http.Response) (*GetRetentionResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -36569,7 +43612,7 @@ func ParseCreateSandboxResponse(rsp *http.Response) (*CreateSandboxResponse, err
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
-		var dest Sandbox
+		var dest CreateSandbox202JSONResponseBody
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37499,6 +44542,421 @@ func ParseUpdateSandboxResponse(rsp *http.Response) (*UpdateSandboxResponse, err
 		response.Headers502 = &headers
 	case true:
 		var headers UpdateSandboxResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSendDesktopInputResponse parses an HTTP response from a SendDesktopInputWithResponse call
+func ParseSendDesktopInputResponse(rsp *http.Response) (*SendDesktopInputResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SendDesktopInputResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Unsupported
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenSandboxes
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SandboxNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest SandboxNotRunning
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest SandboxProviderError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		var headers SendDesktopInputResponse204Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 400:
+		var headers SendDesktopInputResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers SendDesktopInputResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers SendDesktopInputResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers SendDesktopInputResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers SendDesktopInputResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers SendDesktopInputResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers SendDesktopInputResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 502:
+		var headers SendDesktopInputResponse502Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers502 = &headers
+	case true:
+		var headers SendDesktopInputResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetDesktopScreenResponse parses an HTTP response from a GetDesktopScreenWithResponse call
+func ParseGetDesktopScreenResponse(rsp *http.Response) (*GetDesktopScreenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDesktopScreenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Unsupported
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenSandboxes
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SandboxNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest SandboxNotRunning
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest SandboxProviderError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetDesktopScreenResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers GetDesktopScreenResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers GetDesktopScreenResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers GetDesktopScreenResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers GetDesktopScreenResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers GetDesktopScreenResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetDesktopScreenResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers GetDesktopScreenResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 502:
+		var headers GetDesktopScreenResponse502Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers502 = &headers
+	case true:
+		var headers GetDesktopScreenResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
@@ -38871,6 +46329,219 @@ func ParseUploadFileResponse(rsp *http.Response) (*UploadFileResponse, error) {
 	return response, nil
 }
 
+// ParsePauseSandboxResponse parses an HTTP response from a PauseSandboxWithResponse call
+func ParsePauseSandboxResponse(rsp *http.Response) (*PauseSandboxResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PauseSandboxResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Sandbox
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Unsupported
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenSandboxes
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SandboxNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest SandboxNotRunning
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest SandboxProviderError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers PauseSandboxResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers PauseSandboxResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers PauseSandboxResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers PauseSandboxResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers PauseSandboxResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers PauseSandboxResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers PauseSandboxResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers PauseSandboxResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 502:
+		var headers PauseSandboxResponse502Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers502 = &headers
+	case true:
+		var headers PauseSandboxResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
 // ParseGetPortResponse parses an HTTP response from a GetPortWithResponse call
 func ParseGetPortResponse(rsp *http.Response) (*GetPortResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -39084,6 +46755,463 @@ func ParseGetPortResponse(rsp *http.Response) (*GetPortResponse, error) {
 	return response, nil
 }
 
+// ParseResumeSandboxResponse parses an HTTP response from a ResumeSandboxWithResponse call
+func ParseResumeSandboxResponse(rsp *http.Response) (*ResumeSandboxResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ResumeSandboxResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Sandbox
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Unsupported
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenSandboxes
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SandboxNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest SandboxNotRunning
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest SandboxProviderError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ResumeSandboxResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers ResumeSandboxResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers ResumeSandboxResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ResumeSandboxResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers ResumeSandboxResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers ResumeSandboxResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers ResumeSandboxResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers ResumeSandboxResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 502:
+		var headers ResumeSandboxResponse502Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers502 = &headers
+	case true:
+		var headers ResumeSandboxResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCreateSnapshotResponse parses an HTTP response from a CreateSnapshotWithResponse call
+func ParseCreateSnapshotResponse(rsp *http.Response) (*CreateSnapshotResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateSnapshotResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest Snapshot
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest Snapshot
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Unsupported
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenSandboxes
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SandboxNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest SandboxNotRunning
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest SandboxProviderError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers CreateSnapshotResponse201Headers
+		if values := rsp.Header.Values("Idempotent-Replayed"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Idempotent-Replayed", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.IdempotentReplayed = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers201 = &headers
+	case rsp.StatusCode == 202:
+		var headers CreateSnapshotResponse202Headers
+		if values := rsp.Header.Values("Idempotent-Replayed"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Idempotent-Replayed", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.IdempotentReplayed = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers202 = &headers
+	case rsp.StatusCode == 400:
+		var headers CreateSnapshotResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers CreateSnapshotResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers CreateSnapshotResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers CreateSnapshotResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers CreateSnapshotResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers CreateSnapshotResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers CreateSnapshotResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 502:
+		var headers CreateSnapshotResponse502Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers502 = &headers
+	case true:
+		var headers CreateSnapshotResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
 // ParseCreateSSHAccessResponse parses an HTTP response from a CreateSSHAccessWithResponse call
 func ParseCreateSSHAccessResponse(rsp *http.Response) (*CreateSSHAccessResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -39260,6 +47388,501 @@ func ParseCreateSSHAccessResponse(rsp *http.Response) (*CreateSSHAccessResponse,
 		response.Headers502 = &headers
 	case true:
 		var headers CreateSSHAccessResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListSnapshotsResponse parses an HTTP response from a ListSnapshotsWithResponse call
+func ParseListSnapshotsResponse(rsp *http.Response) (*ListSnapshotsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSnapshotsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SnapshotList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadListQuery
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenSandboxes
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ListSnapshotsResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers ListSnapshotsResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers ListSnapshotsResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ListSnapshotsResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 429:
+		var headers ListSnapshotsResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers ListSnapshotsResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers ListSnapshotsResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteSnapshotResponse parses an HTTP response from a DeleteSnapshotWithResponse call
+func ParseDeleteSnapshotResponse(rsp *http.Response) (*DeleteSnapshotResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteSnapshotResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Snapshot
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest Snapshot
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenSandboxes
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ResourceNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers DeleteSnapshotResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 202:
+		var headers DeleteSnapshotResponse202Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers202 = &headers
+	case rsp.StatusCode == 204:
+		var headers DeleteSnapshotResponse204Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 401:
+		var headers DeleteSnapshotResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers DeleteSnapshotResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers DeleteSnapshotResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers DeleteSnapshotResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers DeleteSnapshotResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers DeleteSnapshotResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetSnapshotResponse parses an HTTP response from a GetSnapshotWithResponse call
+func ParseGetSnapshotResponse(rsp *http.Response) (*GetSnapshotResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSnapshotResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Snapshot
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenSandboxes
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ResourceNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetSnapshotResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 401:
+		var headers GetSnapshotResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers GetSnapshotResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers GetSnapshotResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetSnapshotResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers GetSnapshotResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers GetSnapshotResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

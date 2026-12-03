@@ -123,7 +123,44 @@ actions:
       x-deprecated-reason: Set ProjectID instead.
   - target: $.components.schemas.ProviderKeyUpdate.properties.project_ids
     update:
-      x-deprecated-reason: A key cannot move between projects. Use ProviderKeysService.Copy to give another project the same credential.
+      x-deprecated-reason: A key cannot move between projects. To use the same credential in another project, store it there with ProviderKeysService.SetKey.
   - target: $.components.schemas.ProviderKey.properties.project_ids
     update:
       x-deprecated-reason: Read ProjectID instead.
+  # SandboxCreate.gpu takes a GPU type, or the object of resources.gpu. The
+  # two forms get component names, as Command's do, so the accessors read
+  # FromGPUType and FromSandboxGpu.
+  - target: $.components.schemas.SandboxCreate.properties.gpu.oneOf
+    remove: true
+  - target: $.components.schemas.SandboxCreate.properties.gpu
+    update:
+      x-go-type-name: SandboxCreateGPU
+      oneOf:
+        - $ref: '#/components/schemas/GPUType'
+        - $ref: '#/components/schemas/SandboxGpu'
+  - target: $.components.schemas
+    update:
+      GPUType:
+        type: string
+        description: One GPU of this type, such as `H100`.
+  # Volumes are not on the API yet: their routes answer 404 and the create
+  # field returns 400 until they ship. The generated code leaves them out
+  # until then. openapi.yaml keeps them, and coverage_test.go lists their
+  # operations as left out on purpose. Both scripts/generate passes apply
+  # this overlay, so the client has no request builders for them either.
+  - target: $.paths['/v1/volumes']
+    remove: true
+  - target: $.paths['/v1/volumes/{volume_id}']
+    remove: true
+  - target: $.components.schemas.SandboxCreate.properties.volumes
+    remove: true
+  - target: $.components.schemas.Sandbox.properties.volumes
+    remove: true
+  - target: $.components.schemas.Volume
+    remove: true
+  - target: $.components.schemas.VolumeCreate
+    remove: true
+  - target: $.components.schemas.VolumeList
+    remove: true
+  - target: $.components.schemas.VolumeMount
+    remove: true

@@ -4,6 +4,10 @@ generate:
   client: true
 output-options:
   name-normalizer: ToCamelCaseWithInitialisms
+  # The same overlay as types.cfg.yaml, so the request builders match the
+  # types (volumes are left out of both).
+  overlay:
+    path: internal/apigen/overlay.yaml
   nullable-type: true
   # The same type mapping as types.cfg.yaml.
   type-mapping:
