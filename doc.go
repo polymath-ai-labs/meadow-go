@@ -87,7 +87,8 @@
 // No answer at all is a [*ConnectionError]. A call that runs past its
 // deadline is a [*TimeoutError]. A command stream that ends badly is a
 // [*StreamError]. A sandbox that fails to start is a
-// [*SandboxFailedError], with the failure reason and the request id. When the context ends a call, the error is the context's
+// [*SandboxFailedError], with the failure reason and the request id.
+// When the context ends a call, the error is the context's
 // error. [ErrNoAPIKey], [ErrInvalidParam] and [ErrResponseTooLarge] are
 // values to test with [errors.Is]. No error prints the API key.
 //
