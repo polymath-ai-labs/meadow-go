@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 )
 
 var validIDs = []string{"sbx_0000a1", "a:b", "a.b", "a-b", "a_b", "...", strings.Repeat("a", 256)}
@@ -64,12 +65,37 @@ func pathMethods() []pathMethod {
 			return err
 		}),
 		one("Sandboxes.WaitRunning", func(c *Client, a string) error {
-			_, err := c.Sandboxes.WaitRunning(ctx, a, nil)
+			// The answer has no status, which the wait reads as not running
+			// yet: a short wait sends one request.
+			_, err := c.Sandboxes.WaitRunning(ctx, a, &WaitRunningParams{Timeout: 50 * time.Millisecond})
 			if errors.Is(err, ErrInvalidParam) {
 				return err
 			}
 			return nil
 		}),
+		one("Sandboxes.Pause", func(c *Client, a string) error { return ignore(c.Sandboxes.Pause(ctx, a)) }),
+		one("Sandboxes.Resume", func(c *Client, a string) error { return ignore(c.Sandboxes.Resume(ctx, a)) }),
+		one("Sandboxes.Snapshot", func(c *Client, a string) error { return ignore(c.Sandboxes.Snapshot(ctx, a, SnapshotCreate{}, nil)) }),
+		one("Sandboxes.GetDesktopScreen", func(c *Client, a string) error { return ignore(c.Sandboxes.GetDesktopScreen(ctx, a)) }),
+		one("Sandboxes.SendDesktopInput", func(c *Client, a string) error {
+			return c.Sandboxes.SendDesktopInput(ctx, a, DesktopInput{Type: DesktopInputTypeText, Text: Ptr("x")})
+		}),
+		one("Snapshots.Get", func(c *Client, a string) error { return ignore(c.Snapshots.Get(ctx, a)) }),
+		one("Snapshots.Delete", func(c *Client, a string) error { return ignore(c.Snapshots.Delete(ctx, a)) }),
+		one("Snapshots.WaitReady", func(c *Client, a string) error {
+			_, err := c.Snapshots.WaitReady(ctx, a, &WaitReadyParams{Timeout: 50 * time.Millisecond})
+			if errors.Is(err, ErrInvalidParam) {
+				return err
+			}
+			return nil
+		}),
+		one("Volumes.Get", func(c *Client, a string) error { return ignore(c.Volumes.Get(ctx, a)) }),
+		one("Volumes.Delete", func(c *Client, a string) error { return ignore(c.Volumes.Delete(ctx, a)) }),
+		one("Providers.Get", func(c *Client, a string) error { return ignore(c.Providers.Get(ctx, a)) }),
+		one("AgentCredentials.Put", func(c *Client, a string) error {
+			return ignore(c.AgentCredentials.Put(ctx, Agent(a), "", "sk-ant-oat01-x"))
+		}),
+		one("AgentCredentials.Delete", func(c *Client, a string) error { return c.AgentCredentials.Delete(ctx, Agent(a), "") }),
 		one("Images.Get", func(c *Client, a string) error { return ignore(c.Images.Get(ctx, a)) }),
 		one("Images.Delete", func(c *Client, a string) error { return ignore(c.Images.Delete(ctx, a)) }),
 		one("Projects.Get", func(c *Client, a string) error { return ignore(c.Projects.Get(ctx, a)) }),
@@ -173,6 +199,42 @@ func TestPortIsChecked(t *testing.T) {
 		c, paths := countingClient(t)
 		if _, err := c.Sandboxes.GetPortAccess(context.Background(), "sbx_0000000000000000000000a1", port); errors.Is(err, ErrInvalidParam) || len(*paths) != 1 {
 			t.Errorf("port %d: %v after %d requests", port, err, len(*paths))
+		}
+	}
+}
+
+// TestAgentCredentialNameChoosesRoute checks that an empty name sends the
+// unnamed route, that a name sends the named one, and that a name that is
+// not a valid id is refused before any request.
+func TestAgentCredentialNameChoosesRoute(t *testing.T) {
+	ctx := context.Background()
+	c, paths := countingClient(t)
+	if _, err := c.AgentCredentials.Put(ctx, AgentCodex, "", "{}"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.AgentCredentials.Put(ctx, AgentClaudeCode, "experts", "sk-ant-oat01-x"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.AgentCredentials.Delete(ctx, AgentCodex, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.AgentCredentials.Delete(ctx, AgentClaudeCode, "experts"); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"/v1/agent-credentials/codex", "/v1/agent-credentials/claude-code/experts",
+		"/v1/agent-credentials/codex", "/v1/agent-credentials/claude-code/experts"}
+	if strings.Join(*paths, " ") != strings.Join(want, " ") {
+		t.Fatalf("paths %q, want %q", *paths, want)
+	}
+	for _, bad := range invalidIDs {
+		if bad == "" {
+			continue // the unnamed route
+		}
+		c, paths := countingClient(t)
+		_, putErr := c.AgentCredentials.Put(ctx, AgentClaudeCode, bad, "sk-ant-oat01-x")
+		deleteErr := c.AgentCredentials.Delete(ctx, AgentClaudeCode, bad)
+		if !errors.Is(putErr, ErrInvalidParam) || !errors.Is(deleteErr, ErrInvalidParam) || len(*paths) != 0 {
+			t.Errorf("name %q: %v, %v after %d requests", bad, putErr, deleteErr, len(*paths))
 		}
 	}
 }

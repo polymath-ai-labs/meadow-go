@@ -143,24 +143,3 @@ actions:
       GPUType:
         type: string
         description: One GPU of this type, such as `H100`.
-  # Volumes are not on the API yet: their routes answer 404 and the create
-  # field returns 400 until they ship. The generated code leaves them out
-  # until then. openapi.yaml keeps them, and coverage_test.go lists their
-  # operations as left out on purpose. Both scripts/generate passes apply
-  # this overlay, so the client has no request builders for them either.
-  - target: $.paths['/v1/volumes']
-    remove: true
-  - target: $.paths['/v1/volumes/{volume_id}']
-    remove: true
-  - target: $.components.schemas.SandboxCreate.properties.volumes
-    remove: true
-  - target: $.components.schemas.Sandbox.properties.volumes
-    remove: true
-  - target: $.components.schemas.Volume
-    remove: true
-  - target: $.components.schemas.VolumeCreate
-    remove: true
-  - target: $.components.schemas.VolumeList
-    remove: true
-  - target: $.components.schemas.VolumeMount
-    remove: true

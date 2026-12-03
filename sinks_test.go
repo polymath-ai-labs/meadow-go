@@ -174,8 +174,11 @@ func TestErrorsNeverEchoIDs(t *testing.T) {
 	}
 	failed := strings.Replace(string(fixture(t, "sandbox_running.json")), `"status":"running"`, `"status":"failed"`, 1)
 	_, c = newFakeAPI(t, reply(200, failed))
+	// A failed sandbox is named by the id the server sent, sanitized, so the
+	// caller can find it; the id the caller passed is not echoed.
 	_, err = c.Sandboxes.WaitRunning(context.Background(), "sbx_0000000000000000000000a1", nil)
-	if err == nil || strings.Contains(err.Error(), "sbx_") || !strings.Contains(err.Error(), "the sandbox is failed") {
+	var sandboxFailed *SandboxFailedError
+	if !errors.As(err, &sandboxFailed) || !strings.HasPrefix(err.Error(), "meadow: sandbox ") || !strings.Contains(err.Error(), " failed") {
 		t.Fatalf("got %v", err)
 	}
 }

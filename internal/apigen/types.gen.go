@@ -1874,6 +1874,21 @@ func (e UserPreferencesObject) Valid() bool {
 	}
 }
 
+// Defines values for VolumeListObject.
+const (
+	VolumeListObjectList VolumeListObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the VolumeListObject enum.
+func (e VolumeListObject) Valid() bool {
+	switch e {
+	case VolumeListObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListAgentCredentials200JSONResponseBodyObject.
 const (
 	ListAgentCredentials200JSONResponseBodyObjectList ListAgentCredentials200JSONResponseBodyObject = "list"
@@ -5693,6 +5708,9 @@ type Sandbox struct {
 
 	// TerminatedAt When the sandbox became `terminated`. Null otherwise.
 	TerminatedAt *time.Time `json:"terminated_at,omitempty"`
+
+	// Volumes The volumes mounted at create. Empty when none.
+	Volumes *[]VolumeMount `json:"volumes,omitempty"`
 }
 
 // SandboxAgent The `agent` asked for at create. Null when none was.
@@ -6023,6 +6041,16 @@ type SandboxCreate struct {
 	// `unsupported` attempt that says so (checked on Daytona, which reports the
 	// time it will end a sandbox).
 	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
+
+	// Volumes Not available yet: a request with this field returns 400 `parameter_invalid`
+	// until it ships. See Known limits.
+	//
+	// Volumes to mount, at most 8. A volume bound to a provider keeps the create on
+	// that provider and key. Every unbound volume in the request is bound to one
+	// provider and key, the one the create picks, in one step before any sandbox
+	// starts, so every copy of a `count` batch mounts the same volumes. A volume
+	// bound elsewhere leaves that provider out with reason `volume_on_other_provider`.
+	Volumes *[]VolumeMount `json:"volumes,omitempty"`
 
 	// WebhookURL Where to send this sandbox's status events. Must be `https`, and its host must resolve now, only to public addresses. Left out, the project's `webhook_url` is used.
 	WebhookURL *string `json:"webhook_url,omitempty"`
@@ -7339,6 +7367,90 @@ type UserPreferencesWrite struct {
 	HomeLayout map[string]any `json:"home_layout"`
 }
 
+// Volume Named storage that outlives a sandbox. It mounts on one provider and key, chosen by the first create that mounts it.
+//
+// Examples: {"bound_at":null,"created_at":"2026-01-01T00:49:00Z","id":"vol_0000d2f7","name":"pip-cache","project_id":"prj_0000a1b2","provider":null,"provider_key":null,"status":"unbound"}
+type Volume struct {
+	// BoundAt When a create chose its provider. Null until then.
+	BoundAt *time.Time `json:"bound_at,omitempty"`
+
+	// CreatedAt When the volume was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// ID Pass as `volumes[].id` on `POST /v1/sandboxes`.
+	//
+	// Examples: vol_0000d2f7
+	ID string `json:"id"`
+
+	// Name The name given at create. Unique in the project among volumes that are not deleted.
+	Name string `json:"name"`
+
+	// ProjectID The project the volume belongs to.
+	ProjectID *string `json:"project_id,omitempty"`
+
+	// Provider The provider that holds the volume. Null until the first create that mounts it.
+	Provider *string `json:"provider,omitempty"`
+
+	// ProviderKey The name of the stored provider key the volume lives under. Null until bound.
+	ProviderKey *string `json:"provider_key,omitempty"`
+
+	// Status - `unbound`: no provider yet.
+	// - `bound`: a create chose its provider and key, and the provider volume is
+	//   being made.
+	// - `ready`: the provider volume exists.
+	// - `deleting`: the provider copy is still being removed.
+	// - `deleted`: shown only with `vendor_copies_may_remain`.
+	//
+	//
+	// Examples: unbound
+	Status string `json:"status"`
+
+	// VendorCopiesMayRemain Providers where a copy may still exist after a delete.
+	VendorCopiesMayRemain *[]string `json:"vendor_copies_may_remain,omitempty"`
+}
+
+// VolumeCreate The body of `POST /v1/volumes`. Unknown fields return 400.
+type VolumeCreate struct {
+	// Name A name for the volume, 1 to 64 characters. Unique in the project among volumes that are not deleted.
+	Name string `json:"name"`
+}
+
+// VolumeList defines model for VolumeList.
+type VolumeList struct {
+	Data []Volume `json:"data"`
+
+	// HasMore True when another page follows. Then `next_cursor` is set.
+	HasMore *bool `json:"has_more,omitempty"`
+
+	// NextCursor Pass as `cursor` to get the next page. `null` on the last page.
+	NextCursor *string `json:"next_cursor,omitempty"`
+
+	// Object Always `list`.
+	Object VolumeListObject `json:"object"`
+}
+
+// VolumeListObject Always `list`.
+type VolumeListObject string
+
+// VolumeMount defines model for VolumeMount.
+type VolumeMount struct {
+	// ID A volume `id` from `POST /v1/volumes`.
+	//
+	// Examples: vol_0000d2f7
+	ID string `json:"id"`
+
+	// Path Where the volume appears in the sandbox. An absolute path, not `/`, with no
+	// `.` or `..` part, and not under `/proc`, `/sys`, `/dev`, `/boot`, `/etc`,
+	// `/bin`, `/sbin`, `/lib` or `/lib64`. Each path once per create.
+	//
+	//
+	// Examples: /data
+	Path string `json:"path"`
+
+	// ReadOnly Mount the volume read-only.
+	ReadOnly *bool `json:"read_only,omitempty"`
+}
+
 // IdempotencyKey defines model for IdempotencyKey.
 type IdempotencyKey = string
 
@@ -7362,6 +7474,12 @@ type BadUsageQuery = Error
 //
 // Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type BudgetNotFound = Error
+
+// Conflict The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type Conflict = Error
 
 // ExecNotFound The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.
@@ -7876,6 +7994,32 @@ type ListUsageRequestsParamsStatus string
 // ListUsageRequests200JSONResponseBodyObject defines model for ListUsageRequests200JSONResponseBody.Object.
 type ListUsageRequests200JSONResponseBodyObject string
 
+// ListVolumesParams defines parameters for ListVolumes.
+type ListVolumesParams struct {
+	// Limit Page size, from 1 to 200. A value outside that range returns 400.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor The `next_cursor` of the previous page. Leave out for the first page. A value Meadow did not issue returns 400.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// CreateVolumeParams defines parameters for CreateVolume.
+type CreateVolumeParams struct {
+	// IdempotencyKey Makes a retry safe. A repeat with the same key and the same body returns the
+	// result of the first call instead of starting again. The same key with a
+	// different body returns 409. On `POST /v1/keys`, `POST /v1/projects` and
+	// `POST /v1/images` a value is scoped to the API key that sent it: another key
+	// that sends the same value starts its own request. The sandbox and exec
+	// routes scope it to the API key too. On the exec route the header only has an
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
+	// long a value is kept.
+	//
+	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
+	// or the header sent twice, returns 400. A UUID works well.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // CreateAccessRequestJSONRequestBody defines body for CreateAccessRequest for application/json ContentType.
 type CreateAccessRequestJSONRequestBody = AccessRequestCreate
 
@@ -7953,6 +8097,9 @@ type WriteExecStdinJSONRequestBody WriteExecStdinJSONBody
 
 // CreateSnapshotJSONRequestBody defines body for CreateSnapshot for application/json ContentType.
 type CreateSnapshotJSONRequestBody = SnapshotCreate
+
+// CreateVolumeJSONRequestBody defines body for CreateVolume for application/json ContentType.
+type CreateVolumeJSONRequestBody = VolumeCreate
 
 // BudgetEventJSONRequestBody defines body for BudgetEvent for application/json ContentType.
 type BudgetEventJSONRequestBody = BudgetEvent

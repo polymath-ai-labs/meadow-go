@@ -479,3 +479,127 @@ func (c ExecRequest_Command) String() string { return fmt.Sprint(c) }
 
 // GoString prints the command as its JSON.
 func (c ExecRequest_Command) GoString() string { return fmt.Sprint(c) }
+
+// The types below came with snapshots, volumes, providers, agent sign-ins,
+// the Modal environment check and the desktop.
+
+// Format prints the agent sign-in write with the credential hidden.
+func (p AgentCredentialPut) Format(f fmt.State, _ rune) {
+	type plain AgentCredentialPut
+	FormatRedacted(f, "meadow.AgentCredentialPut", plain(p), "credential")
+}
+
+// String prints the agent sign-in write with the credential hidden.
+func (p AgentCredentialPut) String() string { return fmt.Sprint(p) }
+
+// GoString prints the agent sign-in write with the credential hidden.
+func (p AgentCredentialPut) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the Modal token check with the token hidden.
+func (r ModalEnvironmentsRequest) Format(f fmt.State, _ rune) {
+	type plain ModalEnvironmentsRequest
+	FormatRedacted(f, "meadow.ModalEnvironmentsRequest", plain(r), "token_id", "token_secret")
+}
+
+// String prints the Modal token check with the token hidden.
+func (r ModalEnvironmentsRequest) String() string { return fmt.Sprint(r) }
+
+// GoString prints the Modal token check with the token hidden.
+func (r ModalEnvironmentsRequest) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the desktop input with the length of its text in place
+// of the text.
+func (d DesktopInput) Format(f fmt.State, _ rune) {
+	type plain DesktopInput
+	FormatRedacted(f, "meadow.DesktopInput", plain(d), lengthPrefix+"text")
+}
+
+// String prints the desktop input with the length of its text.
+func (d DesktopInput) String() string { return fmt.Sprint(d) }
+
+// GoString prints the desktop input with the length of its text.
+func (d DesktopInput) GoString() string { return fmt.Sprint(d) }
+
+// Format prints the snapshot create.
+func (c SnapshotCreate) Format(f fmt.State, _ rune) {
+	type plain SnapshotCreate
+	FormatRedacted(f, "meadow.SnapshotCreate", plain(c))
+}
+
+// String prints the snapshot create.
+func (c SnapshotCreate) String() string { return fmt.Sprint(c) }
+
+// GoString prints the snapshot create.
+func (c SnapshotCreate) GoString() string { return fmt.Sprint(c) }
+
+// Format prints the snapshot.
+func (s Snapshot) Format(f fmt.State, _ rune) {
+	type plain Snapshot
+	FormatRedacted(f, "meadow.Snapshot", plain(s))
+}
+
+// String prints the snapshot.
+func (s Snapshot) String() string { return fmt.Sprint(s) }
+
+// GoString prints the snapshot.
+func (s Snapshot) GoString() string { return fmt.Sprint(s) }
+
+// Format prints the provider.
+func (p Provider) Format(f fmt.State, _ rune) {
+	type plain Provider
+	FormatRedacted(f, "meadow.Provider", plain(p))
+}
+
+// String prints the provider.
+func (p Provider) String() string { return fmt.Sprint(p) }
+
+// GoString prints the provider.
+func (p Provider) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the providers.
+func (l ProviderList) Format(f fmt.State, _ rune) {
+	type plain ProviderList
+	FormatRedacted(f, "meadow.ProviderList", plain(l))
+}
+
+// String prints the providers.
+func (l ProviderList) String() string { return fmt.Sprint(l) }
+
+// GoString prints the providers.
+func (l ProviderList) GoString() string { return fmt.Sprint(l) }
+
+// Format prints the stored agent sign-in, which holds no secret.
+func (a AgentCredential) Format(f fmt.State, _ rune) {
+	type plain AgentCredential
+	FormatRedacted(f, "meadow.AgentCredential", plain(a))
+}
+
+// String prints the stored agent sign-in.
+func (a AgentCredential) String() string { return fmt.Sprint(a) }
+
+// GoString prints the stored agent sign-in.
+func (a AgentCredential) GoString() string { return fmt.Sprint(a) }
+
+// Format prints the Modal environment.
+func (m ModalEnvironment) Format(f fmt.State, _ rune) {
+	type plain ModalEnvironment
+	FormatRedacted(f, "meadow.ModalEnvironment", plain(m))
+}
+
+// String prints the Modal environment.
+func (m ModalEnvironment) String() string { return fmt.Sprint(m) }
+
+// GoString prints the Modal environment.
+func (m ModalEnvironment) GoString() string { return fmt.Sprint(m) }
+
+// Format prints the volume.
+func (v Volume) Format(f fmt.State, _ rune) {
+	type plain Volume
+	FormatRedacted(f, "meadow.Volume", plain(v))
+}
+
+// String prints the volume.
+func (v Volume) String() string { return fmt.Sprint(v) }
+
+// GoString prints the volume.
+func (v Volume) GoString() string { return fmt.Sprint(v) }

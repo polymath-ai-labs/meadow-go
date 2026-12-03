@@ -266,6 +266,9 @@ type CreateSandboxParams = apigen.CreateSandboxParams
 // CreateSnapshotParams holds the query and header parameters of createSnapshot.
 type CreateSnapshotParams = apigen.CreateSnapshotParams
 
+// CreateVolumeParams holds the query and header parameters of createVolume.
+type CreateVolumeParams = apigen.CreateVolumeParams
+
 // DesktopInput is a Meadow API schema.
 //
 // The body of `POST /v1/sandboxes/{sandbox_id}/desktop/input`. Unknown fields return 400.
@@ -955,6 +958,9 @@ const (
 	ListUsageRequestsParamsStatusFailed ListUsageRequestsParamsStatus = apigen.ListUsageRequestsParamsStatusFailed
 	ListUsageRequestsParamsStatusServed ListUsageRequestsParamsStatus = apigen.ListUsageRequestsParamsStatusServed
 )
+
+// ListVolumesParams holds the query and header parameters of listVolumes.
+type ListVolumesParams = apigen.ListVolumesParams
 
 // Me is a Meadow API schema.
 type Me = apigen.Me
@@ -1947,3 +1953,31 @@ const (
 
 // UserPreferencesWrite is a Meadow API schema.
 type UserPreferencesWrite = apigen.UserPreferencesWrite
+
+// Volume is a Meadow API schema.
+//
+// Named storage that outlives a sandbox. It mounts on one provider and key, chosen by the first create that mounts it.
+//
+// Examples: {"bound_at":null,"created_at":"2026-01-01T00:49:00Z","id":"vol_0000d2f7","name":"pip-cache","project_id":"prj_0000a1b2","provider":null,"provider_key":null,"status":"unbound"}
+type Volume = apigen.Volume
+
+// VolumeCreate is a Meadow API schema.
+//
+// The body of `POST /v1/volumes`. Unknown fields return 400.
+type VolumeCreate = apigen.VolumeCreate
+
+// VolumeList is a Meadow API schema.
+type VolumeList = apigen.VolumeList
+
+// VolumeListObject is a Meadow API enum.
+//
+// Always `list`.
+type VolumeListObject = apigen.VolumeListObject
+
+// The values of VolumeListObject.
+const (
+	VolumeListObjectList VolumeListObject = apigen.VolumeListObjectList
+)
+
+// VolumeMount is a Meadow API schema.
+type VolumeMount = apigen.VolumeMount

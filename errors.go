@@ -45,8 +45,12 @@ type Error struct {
 	Message string `json:"message,omitempty"`
 	// RequestID is Meadow's id for the request. Quote it to support.
 	RequestID string `json:"request_id,omitempty"`
-	// Attempts lists the vendors Meadow tried, when it tried any.
+	// Attempts lists the providers Meadow tried, when it tried any.
 	Attempts []Attempt `json:"attempts,omitempty"`
+	// Details holds the error's details object, when the API sent one, such
+	// as the providers a create left out (details.excluded) with
+	// no_eligible_provider. Each string in it is sanitized as Message is.
+	Details map[string]any `json:"details,omitempty"`
 	// Header holds the response headers. It is raw: fmt and encoding/json
 	// leave it out.
 	Header http.Header `json:"-"`
@@ -110,6 +114,22 @@ func sandboxEnded(status SandboxStatus, reason *SandboxFailureReason, secrets []
 // while the sandbox was still creating.
 func sandboxWaitEnded() error {
 	return errors.New("meadow: the sandbox was still creating when the wait ended")
+}
+
+// snapshotEnded is the error of a wait on a snapshot that will not become
+// ready. It does not name the snapshot.
+func snapshotEnded(status string, detail *string, secrets []string) error {
+	text := "the snapshot is " + status
+	if detail != nil && *detail != "" {
+		text += ": " + *detail
+	}
+	return fmt.Errorf("meadow: %s", sanitize(text, secrets, maxMessageRune))
+}
+
+// snapshotWaitEnded is the error of a wait for a snapshot that ended while
+// the snapshot was not yet ready.
+func snapshotWaitEnded() error {
+	return errors.New("meadow: the snapshot was not ready when the wait ended")
 }
 
 // readError translates a failed read of a response body: past the call's
@@ -202,15 +222,51 @@ func (e *Error) errorFields(data []byte, secrets []string) bool {
 	if raw, ok := env.Error["attempts"]; ok && json.Unmarshal(raw, &attempts) == nil {
 		e.Attempts = safeAttempts(attempts, secrets)
 	}
+	var details map[string]any
+	if raw, ok := env.Error["details"]; ok && json.Unmarshal(raw, &details) == nil && len(details) > 0 {
+		e.Details, _ = safeDetails(details, secrets).(map[string]any)
+	}
 	return true
+}
+
+// safeDetails sanitizes every string inside a details value, keys included.
+func safeDetails(v any, secrets []string) any {
+	switch t := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(t))
+		for k, inner := range t {
+			out[sanitize(k, secrets, maxFieldRune)] = safeDetails(inner, secrets)
+		}
+		return out
+	case []any:
+		out := make([]any, len(t))
+		for i, inner := range t {
+			out[i] = safeDetails(inner, secrets)
+		}
+		return out
+	case string:
+		return sanitize(t, secrets, maxMessageRune)
+	default:
+		return t
+	}
+}
+
+// detailsText is the compact JSON of sanitized details, cut to
+// maxMessageRune characters.
+func detailsText(details map[string]any) string {
+	raw, err := json.Marshal(details)
+	if err != nil {
+		return ""
+	}
+	return sanitize(string(raw), nil, maxMessageRune)
 }
 
 // Format prints the sanitized fields only, never Header or Body. It has a
 // value receiver, so an Error and a *Error print the same.
 func (e Error) Format(f fmt.State, verb rune) {
 	if verb == 'v' && (f.Flag('+') || f.Flag('#')) {
-		_, _ = fmt.Fprintf(f, "meadow.Error{StatusCode: %d, Type: %q, Code: %q, Param: %q, Message: %q, RequestID: %q, Attempts: %d}",
-			e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.RequestID, len(e.Attempts))
+		_, _ = fmt.Fprintf(f, "meadow.Error{StatusCode: %d, Type: %q, Code: %q, Param: %q, Message: %q, RequestID: %q, Attempts: %d, Details: %s}",
+			e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.RequestID, len(e.Attempts), detailsText(e.Details))
 		return
 	}
 	_, _ = io.WriteString(f, e.Error())
@@ -222,23 +278,30 @@ func (e Error) GoString() string { return fmt.Sprintf("%#v", e) }
 // String prints the sanitized fields only, never Header or Body.
 func (e Error) String() string { return e.Error() }
 
-// MarshalJSON writes the sanitized fields and attempts, never Header or Body.
+// MarshalJSON writes the sanitized fields, attempts and details, never
+// Header or Body.
 func (e Error) MarshalJSON() ([]byte, error) {
 	type safe struct {
-		StatusCode int       `json:"status_code"`
-		Type       string    `json:"type,omitempty"`
-		Code       string    `json:"code,omitempty"`
-		Param      string    `json:"param,omitempty"`
-		Message    string    `json:"message,omitempty"`
-		RequestID  string    `json:"request_id,omitempty"`
-		Attempts   []Attempt `json:"attempts,omitempty"`
+		StatusCode int            `json:"status_code"`
+		Type       string         `json:"type,omitempty"`
+		Code       string         `json:"code,omitempty"`
+		Param      string         `json:"param,omitempty"`
+		Message    string         `json:"message,omitempty"`
+		RequestID  string         `json:"request_id,omitempty"`
+		Attempts   []Attempt      `json:"attempts,omitempty"`
+		Details    map[string]any `json:"details,omitempty"`
 	}
-	return json.Marshal(safe{e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.RequestID, safeAttempts(e.Attempts, nil)})
+	var details map[string]any
+	if e.Details != nil {
+		details, _ = safeDetails(e.Details, nil).(map[string]any)
+	}
+	return json.Marshal(safe{e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.RequestID, safeAttempts(e.Attempts, nil), details})
 }
 
-// Error returns the status, the code, the message and the request id, such
-// as "404 sandbox_not_found: no such sandbox (request_id: req_123)". An error
-// with no status, from an exec stream's error event, starts at the code.
+// Error returns the status, the code, the message, the details when there
+// are any, and the request id, such as "404 sandbox_not_found: no such
+// sandbox (request_id: req_123)". An error with no status, from an exec
+// stream's error event, starts at the code.
 func (e *Error) Error() string {
 	var head []string
 	if e.StatusCode != 0 {
@@ -256,6 +319,9 @@ func (e *Error) Error() string {
 		b.WriteString(strings.Join(head, " ") + ": ")
 	}
 	b.WriteString(message)
+	if len(e.Details) > 0 {
+		b.WriteString(" details: " + detailsText(e.Details))
+	}
 	if e.RequestID != "" {
 		b.WriteString(" (request_id: " + e.RequestID + ")")
 	}
@@ -322,8 +388,8 @@ func IsNotFound(err error) bool { return statusIs(err, func(s int) bool { return
 // request, such as a command sent to a sandbox that is not running.
 func IsConflict(err error) bool { return statusIs(err, func(s int) bool { return s == 409 }) }
 
-// IsUnprocessable reports whether err is a 422: no stored vendor key can serve
-// the request.
+// IsUnprocessable reports whether err is a 422: no stored provider key can
+// serve the request.
 func IsUnprocessable(err error) bool { return statusIs(err, func(s int) bool { return s == 422 }) }
 
 // IsRateLimited reports whether err is a 429.
@@ -454,4 +520,116 @@ func (e *StreamError) Unwrap() error {
 		return nil
 	}
 	return e.Err
+}
+
+// SandboxFailedError is returned when a sandbox ends as failed: by
+// [SandboxesService.Create] when the answer holds a failed sandbox, by
+// [SandboxesService.WaitRunning] when the sandbox it waits on fails, and by
+// [SandboxesService.CreateBatch] when any copy failed or could not be
+// created. Match it with [errors.As]:
+//
+//	var failed *meadow.SandboxFailedError
+//	if errors.As(err, &failed) { log.Println(failed.Code, failed.RequestID) }
+//
+// Every string in it comes from the server and is sanitized as the fields of
+// [Error] are.
+type SandboxFailedError struct {
+	// SandboxID is the id of the sandbox that failed. In a batch it is the
+	// first copy that failed, and empty when that copy was never created.
+	SandboxID string `json:"sandbox_id,omitempty"`
+	// Code is the sandbox's failure_reason, such as "image_pull_failed".
+	// For a batch copy that was never created it is that copy's error code.
+	Code string `json:"code,omitempty"`
+	// Message is the error message of a batch copy that was never created.
+	Message string `json:"message,omitempty"`
+	// RequestID is the x-request-id of the response that showed the failure.
+	RequestID string `json:"request_id,omitempty"`
+	// Attempts lists the providers Meadow tried for the failed sandbox.
+	Attempts []Attempt `json:"attempts,omitempty"`
+	// Failed counts the copies of a batch that failed: 1 outside a batch.
+	Failed int `json:"failed"`
+	// StartedIDs lists, for a batch, the copies that were created and did not
+	// fail. They are still yours: delete them with [SandboxesService.Delete]
+	// when you do not want them.
+	StartedIDs []string `json:"started_ids,omitempty"`
+}
+
+// newSandboxFailedError builds the error of a failed sandbox from its object
+// and the x-request-id of the answer that showed it.
+func newSandboxFailedError(sb SandboxObject, requestID string, secrets []string) *SandboxFailedError {
+	e := &SandboxFailedError{
+		SandboxID: sanitize(sb.ID, secrets, maxFieldRune),
+		RequestID: sanitize(requestID, secrets, maxFieldRune),
+		Failed:    1,
+	}
+	if sb.FailureReason != nil {
+		e.Code = sanitize(string(*sb.FailureReason), secrets, maxFieldRune)
+	}
+	if sb.Attempts != nil {
+		e.Attempts = safeAttempts(*sb.Attempts, secrets)
+	}
+	return e
+}
+
+// newBatchItemError builds the error of a batch copy that was never created.
+func newBatchItemError(item SandboxBatchError, requestID string, secrets []string) *SandboxFailedError {
+	return &SandboxFailedError{
+		Code:      sanitize(item.Code, secrets, maxFieldRune),
+		Message:   sanitize(item.Message, secrets, maxMessageRune),
+		RequestID: sanitize(requestID, secrets, maxFieldRune),
+		Failed:    1,
+	}
+}
+
+// Error returns, for example, "meadow: sandbox sbx_123 failed:
+// image_pull_failed (request id req_456): daytona: the image was not found".
+func (e *SandboxFailedError) Error() string {
+	var b strings.Builder
+	b.WriteString("meadow: ")
+	if e.Failed > 1 {
+		b.WriteString(strconv.Itoa(e.Failed) + " sandboxes of the batch failed; first: ")
+	}
+	b.WriteString("sandbox ")
+	if e.SandboxID != "" {
+		b.WriteString(e.SandboxID + " ")
+	}
+	b.WriteString("failed")
+	if e.Code != "" {
+		b.WriteString(": " + e.Code)
+	}
+	if e.RequestID != "" {
+		b.WriteString(" (request id " + e.RequestID + ")")
+	}
+	var details []string
+	if e.Message != "" {
+		details = append(details, e.Message)
+	}
+	for _, a := range e.Attempts {
+		text := string(a.Outcome)
+		switch {
+		case a.Detail != nil && *a.Detail != "":
+			text = *a.Detail
+		case a.Reason != nil && *a.Reason != "":
+			text = string(*a.Reason)
+		}
+		details = append(details, string(a.Provider)+": "+text)
+	}
+	if len(details) > 0 {
+		b.WriteString(": " + strings.Join(details, "; "))
+	}
+	if len(e.StartedIDs) > 0 {
+		b.WriteString(" (" + strconv.Itoa(len(e.StartedIDs)) + " other copies started: " + strings.Join(e.StartedIDs, ", ") + ")")
+	}
+	return b.String()
+}
+
+// Format prints what Error returns, whatever the verb.
+func (e SandboxFailedError) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, e.Error()) }
+
+// MarshalJSON writes the sanitized fields and attempts.
+func (e SandboxFailedError) MarshalJSON() ([]byte, error) {
+	type safe SandboxFailedError
+	out := safe(e)
+	out.Attempts = safeAttempts(e.Attempts, nil)
+	return json.Marshal(out)
 }

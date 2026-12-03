@@ -48,6 +48,7 @@ var sinkAllowlist = map[string][]string{
 		"errors.go:invalidParam",
 		"errors.go:tooLarge",
 		"errors.go:sandboxEnded",
+		"errors.go:snapshotEnded",
 	},
 	// (a) error types: only the constructors build them.
 	"error literal": {
@@ -55,6 +56,8 @@ var sinkAllowlist = map[string][]string{
 		"errors.go:newConnectionError",
 		"errors.go:newTimeoutError",
 		"errors.go:closeError",
+		"errors.go:newSandboxFailedError",
+		"errors.go:newBatchItemError",
 		"execstream.go:streamError",
 		"execstream.go:ExecStream.readEvent",
 		"execstream.go:ExecStream.readLine",
@@ -73,6 +76,7 @@ var sinkAllowlist = map[string][]string{
 		"transport.go:Client.send",
 		"transport.go:Client.try",
 		"transport.go:Client.readJSON",
+		"transport.go:callBytes",
 		"errors.go:newError",
 		"sandboxes.go:SandboxesService.ExecStream",
 		"sandboxes.go:SandboxesService.DownloadFile",
@@ -104,6 +108,9 @@ var formatters = map[string]string{
 	"errors.go:StreamError.Error":              "SDK text or a sanitized Error",
 	"errors.go:StreamError.Format":             "calls Error",
 	"errors.go:StreamError.MarshalJSON":        "calls Error",
+	"errors.go:SandboxFailedError.Error":       "sanitized fields only",
+	"errors.go:SandboxFailedError.Format":      "calls Error",
+	"errors.go:SandboxFailedError.MarshalJSON": "sanitized fields and safeAttempts",
 	"transport.go:buildError.Error":            "constant text",
 	"transport.go:limitedBody.Format":          "limits and the translated error, no body",
 	"secrets.go:requestValues.Format":          "the number of values only",
@@ -132,6 +139,7 @@ var serviceTypes = map[string]bool{
 	"SandboxesService": true, "ImagesService": true, "ProjectsService": true, "KeysService": true,
 	"ProviderKeysService": true, "UsageService": true, "BudgetsService": true, "AuditLogsService": true,
 	"MembersService": true, "InvitesService": true, "MeService": true, "AccessRequestsService": true,
+	"SnapshotsService": true, "ProvidersService": true, "AgentCredentialsService": true, "VolumesService": true,
 }
 
 // redactTypes are the generated types whose formatters, in redact.go, all go
@@ -143,6 +151,9 @@ var redactTypes = map[string]bool{
 	"Budget": true, "AuditLog": true, "ExecRequest_Command": true, "SandboxRoute": true, "PricingTable": true,
 	"Retention": true, "ProjectMember": true, "Member": true, "Invite": true, "InviteLink": true, "Me": true,
 	"Membership": true, "UserPreferences": true, "AccessRequestReceived": true, "Generation": true,
+	"Snapshot": true, "Provider": true, "ProviderList": true, "AgentCredential": true, "AgentCredentialPut": true,
+	"ModalEnvironment": true, "ModalEnvironmentsRequest": true, "DesktopInput": true, "SnapshotCreate": true,
+	"Volume": true,
 }
 
 // unformattedResults are the named types an exported function may return
@@ -172,7 +183,7 @@ var escapeFuncs = map[string]bool{"net/url.PathEscape": true, "net/url.QueryEsca
 	"net/url.QueryUnescape": true}
 var printFuncs = map[string]bool{"fmt.Print": true, "fmt.Printf": true, "fmt.Println": true}
 var loggingPackages = map[string]bool{"log": true, "log/slog": true}
-var errorTypes = map[string]bool{"Error": true, "ConnectionError": true, "TimeoutError": true, "StreamError": true}
+var errorTypes = map[string]bool{"Error": true, "ConnectionError": true, "TimeoutError": true, "StreamError": true, "SandboxFailedError": true}
 var builtinTypes = map[string]bool{"error": true, "bool": true, "string": true, "int": true, "int64": true, "int32": true,
 	"uint": true, "uint64": true, "float64": true, "float32": true, "byte": true, "rune": true, "any": true}
 
@@ -640,7 +651,7 @@ func (s *scanner) idRules(key string, fn *ast.FuncDecl, add func(ast.Node, strin
 }
 
 // sendHelpers are the generic helpers that send a request, as doJSON does.
-var sendHelpers = map[string]bool{"callJSON": true, "callMaybeJSON": true, "callList": true, "getPage": true}
+var sendHelpers = map[string]bool{"callJSON": true, "callJSONHeader": true, "callMaybeJSON": true, "callList": true, "getPage": true}
 
 // genericFunc is the function an instantiated generic call names, such as
 // callJSON in callJSON[Image](...), or nil.

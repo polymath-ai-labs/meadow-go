@@ -38,17 +38,27 @@ var ErrNoAPIKey = errors.New("meadow: no API key: set MEADOW_API_KEY, or pass me
 // Client calls the Meadow API. It is safe for concurrent use. It holds no
 // resources of its own beyond its [http.Client], so it needs no Close.
 type Client struct {
-	// Sandboxes creates, lists and deletes sandboxes, runs commands in them and
-	// copies files to and from them.
+	// Sandboxes creates, lists and deletes sandboxes, runs commands in them,
+	// copies files to and from them, pauses them and takes snapshots.
 	Sandboxes *SandboxesService
+	// Snapshots lists, reads and deletes the snapshots of sandboxes.
+	Snapshots *SnapshotsService
+	// Volumes creates, lists and deletes volumes, storage that outlives a
+	// sandbox.
+	Volumes *VolumesService
+	// Providers lists the sandbox providers and what each can do.
+	Providers *ProvidersService
 	// Images builds and lists sandbox images and uploads build contexts.
 	Images *ImagesService
 	// Projects manages the projects of the account.
 	Projects *ProjectsService
 	// Keys mints, lists, updates and revokes Meadow API keys.
 	Keys *KeysService
-	// ProviderKeys stores and removes the vendor credentials Meadow uses.
+	// ProviderKeys stores and removes the provider credentials Meadow uses.
 	ProviderKeys *ProviderKeysService
+	// AgentCredentials stores the coding agent sign-ins a sandbox can start
+	// with.
+	AgentCredentials *AgentCredentialsService
 	// Usage reports the usage and cost of the account.
 	Usage *UsageService
 	// Budgets sets and reads the spend budgets of the account and its projects.
@@ -274,6 +284,10 @@ func NewClient(opts ...Option) (*Client, error) {
 	refusing.Transport = redirectGuard{base: refusing.Transport}
 	c.httpClient = &refusing
 	c.Sandboxes = &SandboxesService{c: c}
+	c.Snapshots = &SnapshotsService{c: c}
+	c.Volumes = &VolumesService{c: c}
+	c.Providers = &ProvidersService{c: c}
+	c.AgentCredentials = &AgentCredentialsService{c: c}
 	c.Images = &ImagesService{c: c}
 	c.Projects = &ProjectsService{c: c}
 	c.Keys = &KeysService{c: c}

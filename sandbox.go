@@ -67,6 +67,46 @@ func (s *Sandbox) DownloadFileBytes(ctx context.Context, path string, opts ...Re
 	return s.service.DownloadFileBytes(ctx, s.ID, path, opts...)
 }
 
+// Pause stops the sandbox and keeps its files, and updates its fields. See
+// [SandboxesService.Pause].
+func (s *Sandbox) Pause(ctx context.Context, opts ...RequestOption) error {
+	fresh, err := s.service.Pause(ctx, s.ID, opts...)
+	if err != nil {
+		return err
+	}
+	s.SandboxObject = fresh.SandboxObject
+	return nil
+}
+
+// Resume starts the paused sandbox again, and updates its fields. See
+// [SandboxesService.Resume].
+func (s *Sandbox) Resume(ctx context.Context, opts ...RequestOption) error {
+	fresh, err := s.service.Resume(ctx, s.ID, opts...)
+	if err != nil {
+		return err
+	}
+	s.SandboxObject = fresh.SandboxObject
+	return nil
+}
+
+// Snapshot saves the sandbox's files, and its memory when body.Memory is
+// true. See [SandboxesService.Snapshot].
+func (s *Sandbox) Snapshot(ctx context.Context, body SnapshotCreate, params *CreateSnapshotParams, opts ...RequestOption) (*Snapshot, error) {
+	return s.service.Snapshot(ctx, s.ID, body, params, opts...)
+}
+
+// GetDesktopScreen returns a PNG of the sandbox's screen. See
+// [SandboxesService.GetDesktopScreen].
+func (s *Sandbox) GetDesktopScreen(ctx context.Context, opts ...RequestOption) ([]byte, error) {
+	return s.service.GetDesktopScreen(ctx, s.ID, opts...)
+}
+
+// SendDesktopInput sends one input to the sandbox's desktop. See
+// [SandboxesService.SendDesktopInput].
+func (s *Sandbox) SendDesktopInput(ctx context.Context, input DesktopInput, opts ...RequestOption) error {
+	return s.service.SendDesktopInput(ctx, s.ID, input, opts...)
+}
+
 // Refresh reads the sandbox again and updates its fields.
 func (s *Sandbox) Refresh(ctx context.Context, opts ...RequestOption) error {
 	fresh, err := s.service.Get(ctx, s.ID, opts...)
@@ -78,9 +118,10 @@ func (s *Sandbox) Refresh(ctx context.Context, opts ...RequestOption) error {
 }
 
 // WaitRunning polls until the sandbox runs, and updates its fields. It
-// returns an error when the sandbox ends as failed or terminated, or when
-// the wait ends while it is still creating. nil params wait 5 minutes and
-// poll every second (see [WaitRunningParams]).
+// returns a [*SandboxFailedError] when the sandbox fails, an error when it
+// ends as paused, terminating or terminated, and an error when the wait
+// ends first. nil params wait 5 minutes and poll every second (see
+// [WaitRunningParams]).
 func (s *Sandbox) WaitRunning(ctx context.Context, params *WaitRunningParams, opts ...RequestOption) error {
 	fresh, err := s.service.WaitRunning(ctx, s.ID, params, opts...)
 	if fresh != nil {

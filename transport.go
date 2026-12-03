@@ -390,6 +390,39 @@ func callMaybeJSON[T any](ctx context.Context, c *Client, cl call) (*T, error) {
 	return &out, nil
 }
 
+// callJSONHeader is callJSON that also returns the response headers, for a
+// caller that quotes the x-request-id of a success, such as a create whose
+// sandbox failed.
+func callJSONHeader[T any](ctx context.Context, c *Client, cl call) (*T, http.Header, error) {
+	resp, err := c.send(ctx, cl) //nolint:bodyclose // readJSON closes the body
+	if err != nil {
+		return nil, nil, err
+	}
+	var out T
+	if _, err := c.readJSON(resp, &out); err != nil {
+		return nil, nil, err
+	}
+	return &out, resp.Header, nil
+}
+
+// callBytes sends cl and returns its whole body, at most the client's
+// response limit, for an answer that is not JSON, such as a PNG.
+func callBytes(ctx context.Context, c *Client, cl call) ([]byte, error) {
+	resp, err := c.send(ctx, cl)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	data, err := readBounded(resp.Body, c.maxResponseBytes)
+	switch {
+	case errors.Is(err, ErrResponseTooLarge):
+		return nil, tooLarge("response", c.maxResponseBytes)
+	case err != nil:
+		return nil, readError(err)
+	}
+	return data, nil
+}
+
 // callList sends cl and returns the items of the {"data": [...]} list it
 // answers, for a list that has no pages.
 func callList[T any](ctx context.Context, c *Client, cl call) ([]T, error) {

@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// An answer from the server can echo what the request sent: a vendor key, a
+// An answer from the server can echo what the request sent: a provider key, a
 // registry password, an environment value. Before anything else, the
 // sanitizer hides every such value of the request that the answer is for.
 // It matches exact text only. A secret the request did not send still
@@ -26,10 +26,11 @@ const (
 
 // secretFields are the JSON fields whose value, or whose object's values, is
 // a credential: provider key credentials, a registry password, environment
-// values, a webhook secret.
+// values, a webhook secret, an agent sign-in, a Modal token.
 var secretFields = map[string]bool{
 	"credentials": true, "password": true, "env": true, "secret": true,
 	"private_key": true, "webhook_secret": true, "token": true, "api_key": true,
+	"credential": true, "token_id": true, "token_secret": true,
 }
 
 // fixedHeaders are the request headers the SDK sets to public values, and

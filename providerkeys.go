@@ -7,8 +7,8 @@ import (
 	"github.com/polymath-ai-labs/meadow-go/internal/apigen"
 )
 
-// ProviderKeysService holds the vendor credential operations. Get it from
-// [Client].
+// ProviderKeysService holds the provider credential operations. Get it
+// from [Client].
 //
 // A provider key belongs to one project, and a project holds up to 10 keys
 // of each provider. Every method but [ProviderKeysService.List] acts on the
@@ -140,5 +140,18 @@ func (s *ProviderKeysService) Reorder(ctx context.Context, provider ProviderSlug
 	body := apigen.ProviderKeyOrder{Order: names}
 	return callList[ProviderKey](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
 		return apigen.NewReorderProviderKeysRequest(server, provider, body)
+	}})
+}
+
+// ListModalEnvironments asks Modal for the environments a Modal token can
+// see, so you can pick the environment of a modal key before you store it
+// (listModalEnvironments). Default is true for the workspace's default
+// environment, and Role is the token's role there; creating sandboxes needs
+// "contributor". Meadow stores nothing. A token Modal refuses returns 400
+// provider_credentials_rejected. It needs the admin scope, or an owner or
+// admin with x-meadow-project, as [ProviderKeysService.Set] does.
+func (s *ProviderKeysService) ListModalEnvironments(ctx context.Context, body ModalEnvironmentsRequest, opts ...RequestOption) ([]ModalEnvironment, error) {
+	return callList[ModalEnvironment](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewListModalEnvironmentsRequest(server, body)
 	}})
 }
