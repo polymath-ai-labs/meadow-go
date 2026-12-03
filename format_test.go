@@ -117,8 +117,8 @@ func publicCalls() []publicCall {
 			return []any{c, c.BaseURL(), c.Sandboxes, c.Images, c.Projects, c.Keys, c.ProviderKeys, c.Usage, c.Budgets, c.AuditLogs, c.Members, c.Invites, c.Me, c.AccessRequests,
 				c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials}, nil
 		}},
-		{covers: []string{"Shell", "Argv"}, local: true, run: func(context.Context, *Client) ([]any, error) {
-			return []any{Shell("echo hi"), Argv("echo", "hi")}, nil
+		{covers: []string{"Shell", "Argv", "GPU", "GPUs"}, local: true, run: func(context.Context, *Client) ([]any, error) {
+			return []any{Shell("echo hi"), Argv("echo", "hi"), GPU("H100"), GPUs(2, "H100", "A100")}, nil
 		}},
 		{covers: []string{"SandboxesService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Sandboxes.Create(ctx, SandboxCreate{}, nil))

@@ -48,10 +48,13 @@ func (s *SandboxesService) Create(ctx context.Context, body SandboxCreate, param
 	if err := json.Unmarshal(raw, &obj); err != nil {
 		return nil, errors.New("meadow: the response is not the JSON the API describes")
 	}
+	sent := s.sentValues(body)
 	if obj.Status == SandboxStatusFailed {
-		return nil, newSandboxFailedError(obj, header.Get("X-Request-Id"), s.sentSecrets(body))
+		return nil, newSandboxFailedError(obj, header.Get("X-Request-Id"), s.c.secrets(sent))
 	}
-	return s.handle(obj), nil
+	h := s.handle(obj)
+	h.sent = &sent
+	return h, nil
 }
 
 // CreateBatch starts count copies of one sandbox from one request
@@ -91,7 +94,8 @@ func (s *SandboxesService) CreateBatch(ctx context.Context, count int, body Sand
 		batch.Data = []SandboxBatchItem{{Sandbox: &obj}}
 	}
 	requestID := header.Get("X-Request-Id")
-	secrets := s.sentSecrets(body)
+	sent := s.sentValues(body)
+	secrets := s.c.secrets(sent)
 	var failed *SandboxFailedError
 	var started []string
 	out := make([]*Sandbox, 0, len(batch.Data))
@@ -102,7 +106,9 @@ func (s *SandboxesService) CreateBatch(ctx context.Context, count int, body Sand
 		case item.Sandbox != nil && item.Sandbox.Status == SandboxStatusFailed:
 			itemErr = newSandboxFailedError(*item.Sandbox, requestID, secrets)
 		case item.Sandbox != nil:
-			out = append(out, s.handle(*item.Sandbox))
+			h := s.handle(*item.Sandbox)
+			h.sent = &sent
+			out = append(out, h)
 			started = append(started, sanitize(item.Sandbox.ID, secrets, maxFieldRune))
 			continue
 		case item.Error != nil:
@@ -142,11 +148,12 @@ func (s *SandboxesService) create(ctx context.Context, body SandboxCreate, param
 	return *raw, header, nil
 }
 
-// sentSecrets is what sanitize hides in an error built from the answer to
-// a create: the strings body sent and the client's key.
-func (s *SandboxesService) sentSecrets(body SandboxCreate) []string {
-	sent, _ := json.Marshal(body)
-	return s.c.secrets(s.c.jsonValues(sent))
+// sentValues are the strings a create body sends, which sanitize hides in
+// an error built from the answer, as it does in an API error: env values,
+// the registry password and every other string of the body.
+func (s *SandboxesService) sentValues(body SandboxCreate) requestValues {
+	raw, _ := json.Marshal(body)
+	return s.c.jsonValues(raw)
 }
 
 // Get reads a sandbox (getSandbox).
@@ -448,6 +455,15 @@ func (s *SandboxesService) WaitRunning(ctx context.Context, sandboxID string, pa
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
+	return s.waitRunning(ctx, sandboxID, params, nil, opts)
+}
+
+// waitRunning is WaitRunning. sent are the values the create sent, when the
+// caller has them, which the error of a failed sandbox hides with the key.
+func (s *SandboxesService) waitRunning(ctx context.Context, sandboxID string, params *WaitRunningParams, sent requestValues, opts []RequestOption) (*Sandbox, error) {
+	if err := pathIDs("sandboxID", sandboxID); err != nil {
+		return nil, err
+	}
 	timeout, interval := defaultWaitTimeout*time.Second, pollInterval
 	if params != nil {
 		if params.Timeout > 0 {
@@ -464,15 +480,16 @@ func (s *SandboxesService) WaitRunning(ctx context.Context, sandboxID string, pa
 		if err != nil {
 			return false, err
 		}
+		sb.sent = &sent
 		last = sb
 		switch sb.Status {
 		case SandboxStatusRunning:
 			return true, nil
 		case SandboxStatusFailed:
-			statusErr = newSandboxFailedError(sb.SandboxObject, header.Get("X-Request-Id"), s.c.secrets(nil))
+			statusErr = newSandboxFailedError(sb.SandboxObject, header.Get("X-Request-Id"), s.c.secrets(sent))
 			return false, statusErr
 		case SandboxStatusPaused, SandboxStatusTerminating, SandboxStatusTerminated:
-			statusErr = sandboxEnded(sb.Status, sb.FailureReason, s.c.secrets(nil))
+			statusErr = sandboxEnded(sb.Status, sb.FailureReason, s.c.secrets(sent))
 			return false, statusErr
 		default:
 			// creating, or a status added after this SDK: not running yet.
@@ -655,4 +672,20 @@ func Argv(args ...string) Command {
 	var c Command
 	_ = c.FromArgvCommand(args)
 	return c
+}
+
+// GPU returns the Gpu of a [SandboxCreate] that asks for one GPU of
+// gpuType, such as "H100".
+func GPU(gpuType string) *SandboxCreateGPU {
+	var g SandboxCreateGPU
+	_ = g.FromGPUType(gpuType)
+	return &g
+}
+
+// GPUs returns the Gpu of a [SandboxCreate] that asks for count GPUs of the
+// first of types a provider can serve, in order of preference.
+func GPUs(count int, types ...string) *SandboxCreateGPU {
+	var g SandboxCreateGPU
+	_ = g.FromSandboxGpu(SandboxGpu{Count: &count, Type: &types})
+	return &g
 }

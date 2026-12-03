@@ -603,3 +603,18 @@ func (v Volume) String() string { return fmt.Sprint(v) }
 
 // GoString prints the volume.
 func (v Volume) GoString() string { return fmt.Sprint(v) }
+
+// Format prints the GPU request as its JSON.
+func (g SandboxCreateGPU) Format(f fmt.State, _ rune) {
+	raw, err := g.MarshalJSON()
+	if err != nil {
+		raw = []byte("null")
+	}
+	_, _ = io.WriteString(f, "meadow.SandboxCreateGPU("+string(raw)+")")
+}
+
+// String prints the GPU request as its JSON.
+func (g SandboxCreateGPU) String() string { return fmt.Sprint(g) }
+
+// GoString prints the GPU request as its JSON.
+func (g SandboxCreateGPU) GoString() string { return fmt.Sprint(g) }

@@ -153,7 +153,7 @@ var redactTypes = map[string]bool{
 	"Membership": true, "UserPreferences": true, "AccessRequestReceived": true, "Generation": true,
 	"Snapshot": true, "Provider": true, "ProviderList": true, "AgentCredential": true, "AgentCredentialPut": true,
 	"ModalEnvironment": true, "ModalEnvironmentsRequest": true, "DesktopInput": true, "SnapshotCreate": true,
-	"Volume": true,
+	"Volume": true, "SandboxCreateGPU": true,
 }
 
 // unformattedResults are the named types an exported function may return

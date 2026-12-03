@@ -24,6 +24,10 @@ const closeTimeout = 60 * time.Second
 type Sandbox struct {
 	SandboxObject
 	service *SandboxesService
+	// sent are the values the create of this handle sent, hidden in the
+	// error of a later WaitRunning. Nil on a handle from Get or List. A
+	// pointer, so a Sandbox stays comparable.
+	sent *requestValues
 }
 
 // Format prints the sandbox's fields, never the client.
@@ -123,7 +127,14 @@ func (s *Sandbox) Refresh(ctx context.Context, opts ...RequestOption) error {
 // ends first. nil params wait 5 minutes and poll every second (see
 // [WaitRunningParams]).
 func (s *Sandbox) WaitRunning(ctx context.Context, params *WaitRunningParams, opts ...RequestOption) error {
-	fresh, err := s.service.WaitRunning(ctx, s.ID, params, opts...)
+	if err := pathIDs("sandboxID", s.ID); err != nil {
+		return err
+	}
+	var sent requestValues
+	if s.sent != nil {
+		sent = *s.sent
+	}
+	fresh, err := s.service.waitRunning(ctx, s.ID, params, sent, opts)
 	if fresh != nil {
 		s.SandboxObject = fresh.SandboxObject
 	}
