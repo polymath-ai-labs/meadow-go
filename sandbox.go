@@ -105,6 +105,12 @@ func (s *Sandbox) GetDesktopScreen(ctx context.Context, opts ...RequestOption) (
 	return s.service.GetDesktopScreen(ctx, s.ID, opts...)
 }
 
+// GetDesktopStream returns a short-lived link to the sandbox's live
+// desktop. See [SandboxesService.GetDesktopStream].
+func (s *Sandbox) GetDesktopStream(ctx context.Context, params *GetDesktopStreamParams, opts ...RequestOption) (*DesktopStream, error) {
+	return s.service.GetDesktopStream(ctx, s.ID, params, opts...)
+}
+
 // SendDesktopInput sends one input to the sandbox's desktop. See
 // [SandboxesService.SendDesktopInput].
 func (s *Sandbox) SendDesktopInput(ctx context.Context, input DesktopInput, opts ...RequestOption) error {

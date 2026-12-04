@@ -163,6 +163,9 @@ func safeAttempts(attempts []Attempt, secrets []string) []Attempt {
 		if a.Detail != nil {
 			a.Detail = Ptr(sanitize(*a.Detail, secrets, maxMessageRune))
 		}
+		if a.SpendCode != nil {
+			a.SpendCode = Ptr(AttemptSpendCode(sanitize(string(*a.SpendCode), secrets, maxFieldRune)))
+		}
 		out[i] = a
 	}
 	return out
@@ -544,6 +547,10 @@ type SandboxFailedError struct {
 	Message string `json:"message,omitempty"`
 	// RequestID is the x-request-id of the response that showed the failure.
 	RequestID string `json:"request_id,omitempty"`
+	// SpendCode is the spend_code of the first attempt that has one, such as
+	// "key_spend_limit_exceeded" or "budget_exceeded": the spend check that
+	// left a macOS sandbox with no Mac to run on.
+	SpendCode string `json:"spend_code,omitempty"`
 	// Attempts lists the providers Meadow tried for the failed sandbox.
 	Attempts []Attempt `json:"attempts,omitempty"`
 	// Failed counts the copies of a batch that failed: 1 outside a batch.
@@ -567,6 +574,12 @@ func newSandboxFailedError(sb SandboxObject, requestID string, secrets []string)
 	}
 	if sb.Attempts != nil {
 		e.Attempts = safeAttempts(*sb.Attempts, secrets)
+		for _, a := range e.Attempts {
+			if a.SpendCode != nil && *a.SpendCode != "" {
+				e.SpendCode = string(*a.SpendCode)
+				break
+			}
+		}
 	}
 	return e
 }
@@ -596,6 +609,9 @@ func (e *SandboxFailedError) Error() string {
 	b.WriteString("failed")
 	if e.Code != "" {
 		b.WriteString(": " + e.Code)
+	}
+	if e.SpendCode != "" {
+		b.WriteString(" (spend code " + e.SpendCode + ")")
 	}
 	if e.RequestID != "" {
 		b.WriteString(" (request id " + e.RequestID + ")")
@@ -632,4 +648,73 @@ func (e SandboxFailedError) MarshalJSON() ([]byte, error) {
 	out := safe(e)
 	out.Attempts = safeAttempts(e.Attempts, nil)
 	return json.Marshal(out)
+}
+
+// FeatureDisabledError is returned for a 403 feature_disabled: a feature
+// flag the call needs is off for the account or project, such as
+// "provider-blaxel" or "desktop-stream". Match it with [errors.As]:
+//
+//	var off *meadow.FeatureDisabledError
+//	if errors.As(err, &off) { log.Println("turned off:", off.Feature) }
+//
+// Its Err is the [*Error] of the response, so [errors.As] to *Error,
+// [IsPermissionDenied] and the other status helpers still match it.
+// [Client.Keys] GetCurrent returns the flags in Features.
+type FeatureDisabledError struct {
+	// Feature is the key of the flag that is off, from details.feature, or
+	// from the message when details has none.
+	Feature string
+	// Err is the 403 the API sent.
+	Err *Error
+}
+
+// featureText finds "(feature name)" at the end of a message.
+var featureText = regexp.MustCompile(`\(feature ([A-Za-z0-9._-]+)\)`)
+
+// asFeatureDisabled returns e as a [*FeatureDisabledError] when its code is
+// feature_disabled, and e itself otherwise.
+func asFeatureDisabled(e *Error) error {
+	if e.Code != "feature_disabled" {
+		return e
+	}
+	feature, _ := e.Details["feature"].(string)
+	if feature == "" {
+		if m := featureText.FindStringSubmatch(e.Message); m != nil {
+			feature = m[1]
+		}
+	}
+	return &FeatureDisabledError{Feature: sanitize(feature, nil, maxFieldRune), Err: e}
+}
+
+// Error names the feature, then gives the text of the 403, such as
+// "meadow: feature provider-blaxel is turned off: 403 feature_disabled:
+// ... (request_id: req_123)".
+func (e *FeatureDisabledError) Error() string {
+	head := "meadow: a feature is turned off: "
+	if e.Feature != "" {
+		head = "meadow: feature " + e.Feature + " is turned off: "
+	}
+	if e.Err == nil {
+		return strings.TrimSuffix(head, ": ")
+	}
+	return head + e.Err.Error()
+}
+
+// Unwrap returns the 403 as an [*Error], or nil when there is none.
+func (e *FeatureDisabledError) Unwrap() error {
+	if e.Err == nil {
+		return nil
+	}
+	return e.Err
+}
+
+// Format prints what Error returns, whatever the verb.
+func (e FeatureDisabledError) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, e.Error()) }
+
+// MarshalJSON writes the feature and the sanitized 403.
+func (e FeatureDisabledError) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Feature string `json:"feature,omitempty"`
+		Err     *Error `json:"error,omitempty"`
+	}{e.Feature, e.Err})
 }

@@ -618,3 +618,16 @@ func (g SandboxCreateGPU) String() string { return fmt.Sprint(g) }
 
 // GoString prints the GPU request as its JSON.
 func (g SandboxCreateGPU) GoString() string { return fmt.Sprint(g) }
+
+// Format prints the desktop link with url and websocket_url hidden: each
+// is a bearer credential to the desktop.
+func (d DesktopStream) Format(f fmt.State, _ rune) {
+	type plain DesktopStream
+	FormatRedacted(f, "meadow.DesktopStream", plain(d), "url", "websocket_url")
+}
+
+// String prints the desktop link with its URLs hidden.
+func (d DesktopStream) String() string { return fmt.Sprint(d) }
+
+// GoString prints the desktop link with its URLs hidden.
+func (d DesktopStream) GoString() string { return fmt.Sprint(d) }
