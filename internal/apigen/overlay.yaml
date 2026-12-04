@@ -143,3 +143,8 @@ actions:
       GPUType:
         type: string
         description: One GPU of this type, such as `H100`.
+  # SandboxCreate.reservation is the macOS lease. Named, so a caller can
+  # build it without spelling an anonymous struct.
+  - target: $.components.schemas.SandboxCreate.properties.reservation
+    update:
+      x-go-type-name: SandboxReservation

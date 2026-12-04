@@ -162,7 +162,7 @@ func (c *Client) send(ctx context.Context, cl call) (*http.Response, error) {
 		}
 		if !canRetry || !retriesStatus(cl.safe, apiErr) {
 			dead.stop()
-			return nil, apiErr
+			return nil, asFeatureDisabled(apiErr)
 		}
 		delay := c.backoff(attempt)
 		if after, ok := parseRetryAfter(resp.Header.Get("Retry-After"), time.Now()); ok {

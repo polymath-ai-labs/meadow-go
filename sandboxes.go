@@ -618,6 +618,30 @@ func (s *SandboxesService) GetDesktopScreen(ctx context.Context, sandboxID strin
 	}})
 }
 
+// GetDesktopStream returns a short-lived link to the sandbox's live
+// desktop, which a person or an agent can watch and drive in a browser or
+// a VNC client (getDesktopStream). Kind says how: "novnc_page" with URL, or
+// "vnc_websocket" with only WebsocketURL. Set params.TTLSeconds for how long
+// the link works (60 to 14400 seconds, 900 by default) and params.ViewOnly
+// for a link that sends no input.
+//
+// The link is a bearer credential: anyone who holds URL or WebsocketURL can
+// use the desktop until ExpiresAt, with no Meadow key. fmt prints both
+// hidden; do not log them. While the desktop-stream feature is off for the
+// account, the call returns a [*FeatureDisabledError].
+func (s *SandboxesService) GetDesktopStream(ctx context.Context, sandboxID string, params *GetDesktopStreamParams, opts ...RequestOption) (*DesktopStream, error) {
+	if err := pathIDs("sandboxID", sandboxID); err != nil {
+		return nil, err
+	}
+	var p GetDesktopStreamParams
+	if params != nil {
+		p = *params
+	}
+	return callJSON[DesktopStream](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewGetDesktopStreamRequest(server, sandboxID, &p)
+	}})
+}
+
 // SendDesktopInput sends one click, drag, scroll, text or key press to the
 // sandbox's desktop (sendDesktopInput). Set Type and the fields that type
 // needs: X and Y for a click; ToX and ToY too for a drag; X, Y and Direction

@@ -850,6 +850,9 @@ type ClientInterface interface {
 	// only at this key's own limits. A limit on a key above it can still refuse a
 	// call first.
 	//
+	// `features` lists every feature flag and whether it is on for this key's account
+	// and project, so an SDK or the CLI can check a feature before calling it.
+	//
 	// Scope: any.
 	//
 	// ```bash
@@ -1227,7 +1230,8 @@ type ClientInterface interface {
 	// GetMe Get the signed-in person, their account and the invites they can accept
 	//
 	// Returns the person the session token names, their memberships, each with the
-	// account name and the person's role, and the invites they can accept. Any
+	// account name and the person's role, the invites they can accept, and which
+	// features are on for them (`features`). Any
 	// signed-in person gets 200, also one who belongs to no account yet: then
 	// `memberships` is empty and `open_invites` lists the open invites to their email.
 	// Every other route answers a person in no account with 403 `no_account_access`.
@@ -1695,7 +1699,7 @@ type ClientInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`: whether recent
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also carries `sandbox_health`: whether recent
 	// sandbox creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -1782,7 +1786,7 @@ type ClientInterface interface {
 	// keys stay and move up. Model calls and new sandboxes stop using that key at
 	// once.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -1819,6 +1823,9 @@ type ClientInterface interface {
 	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 	// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
 	// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
+	// | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+	// | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+	// | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the `sandbox` scope, and the team that holds and pays for the sandboxes) |
 	//
 	// Rules:
 	//
@@ -1902,6 +1909,9 @@ type ClientInterface interface {
 	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 	// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
 	// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
+	// | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+	// | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+	// | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the `sandbox` scope, and the team that holds and pays for the sandboxes) |
 	//
 	// Rules:
 	//
@@ -1969,7 +1979,7 @@ type ClientInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -2275,9 +2285,9 @@ type ClientInterface interface {
 	//   `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
 	//   serve skips that vendor with an `unsupported` attempt that carries the
 	//   reason. See `resources`.
-	// - The response does not echo `image`, `image_id`, `env`,
-	//   `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-	//   side if you need them later. `network` is returned.
+	// - The response does not echo `env` or `webhook_url`. Keep them on your side if
+	//   you need them later. `image` (also for `image_id`), `timeout_seconds`,
+	//   `idle_timeout_seconds` and `network` are returned.
 	//
 	// Scope: `sandboxes`.
 	//
@@ -2348,9 +2358,9 @@ type ClientInterface interface {
 	//   `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
 	//   serve skips that vendor with an `unsupported` attempt that carries the
 	//   reason. See `resources`.
-	// - The response does not echo `image`, `image_id`, `env`,
-	//   `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-	//   side if you need them later. `network` is returned.
+	// - The response does not echo `env` or `webhook_url`. Keep them on your side if
+	//   you need them later. `image` (also for `image_id`), `timeout_seconds`,
+	//   `idle_timeout_seconds` and `network` are returned.
 	//
 	// Scope: `sandboxes`.
 	//
@@ -2603,6 +2613,57 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /v1/sandboxes/{sandbox_id}/desktop/screen (the `GetDesktopScreen` operationId).
 	GetDesktopScreen(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetDesktopStream Get a short-lived link to the sandbox's live desktop
+	//
+	// Returns a link to the sandbox's live desktop, where a person or a computer-use
+	// agent harness can watch it and take over with the mouse and keyboard. Meadow
+	// starts the display first when it is not running. Read `kind` first:
+	//
+	// - `novnc_page` (Daytona Linux): open `url` in a browser; the provider's noVNC
+	//   page connects at once. `websocket_url` serves a VNC client of your own.
+	// - `vnc_websocket` (Daytona macOS): the provider hosts no page, so `url` is null.
+	//   Connect a VNC client that speaks WebSocket, such as noVNC, to `websocket_url`.
+	//
+	// The link is a bearer link: anyone who holds `url` or `websocket_url` can watch
+	// the desktop, and drive it unless `view_only` is true, with no Meadow key, until
+	// `expires_at`. Share it only with whoever should see or control the sandbox.
+	// Meadow does not store or log it. The provider ends the link at `expires_at` and
+	// closes a session opened with it then. To keep watching, call this route again
+	// before `expires_at` and open the new link; each call returns a new link and
+	// leaves earlier ones working until their own expiry.
+	//
+	// `ttl_seconds` sets how long the link works: 900 (15 minutes) by default, from 60
+	// to 14400 (4 hours). Meadow shortens it to the sandbox's remaining lifetime, so a
+	// link never outlives its sandbox; `expires_at` says when it ends.
+	//
+	// `view_only: true` returns a link that shows the desktop and sends no input. On
+	// Daytona Meadow starts a second VNC server in the sandbox that drops every input,
+	// on its own port, and signs a link to that port, so editing the page cannot turn
+	// input on.
+	// To let a teammate watch, send them the sandbox's dashboard page instead of the
+	// link: they sign in, and the dashboard asks for its own link. On macOS the provider
+	// also closes a session when the sandbox is deleted.
+	//
+	// On Daytona Linux the link is a signed preview link to the noVNC port alone. On
+	// Daytona macOS its token grants the desktop operation and no preview port. Neither
+	// opens the sandbox's toolbox, terminal or any other port.
+	//
+	// Off by default, behind the `desktop-stream` feature flag. While the flag is off
+	// for your account or project, this returns 403 `feature_disabled` with
+	// `details.feature: desktop-stream`, a create or route dry run that asks for the
+	// `desktop_stream` capability returns the same 403, and `GET /v1/providers` lists no
+	// `desktop_stream`. A sandbox whose provider cannot sign such a link returns 400
+	// `unsupported` with `details.capability: desktop_stream`. A sandbox on a provider without a desktop, such as
+	// Modal or E2B, returns 400 `unsupported` with `details.capability: desktop`, as
+	// `GET .../desktop/screen` does, and so does a Daytona sandbox whose image lacks
+	// the desktop packages. A paused sandbox returns 409.
+	//
+	// Scope: `sandboxes`. A dashboard session needs the member role on the project,
+	// because the link gives control of the sandbox.
+	//
+	// Corresponds with GET /v1/sandboxes/{sandbox_id}/desktop/stream (the `GetDesktopStream` operationId).
+	GetDesktopStream(ctx context.Context, sandboxID SandboxID, params *GetDesktopStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ExecInSandboxWithBody Run a command
 	//
@@ -4421,6 +4482,9 @@ func (c *Client) ResendInvite(ctx context.Context, inviteID string, reqEditors .
 // only at this key's own limits. A limit on a key above it can still refuse a
 // call first.
 //
+// `features` lists every feature flag and whether it is on for this key's account
+// and project, so an SDK or the CLI can check a feature before calling it.
+//
 // Scope: any.
 //
 // ```bash
@@ -4906,7 +4970,8 @@ func (c *Client) RotateKey(ctx context.Context, keyID string, params *RotateKeyP
 // GetMe Get the signed-in person, their account and the invites they can accept
 //
 // Returns the person the session token names, their memberships, each with the
-// account name and the person's role, and the invites they can accept. Any
+// account name and the person's role, the invites they can accept, and which
+// features are on for them (`features`). Any
 // signed-in person gets 200, also one who belongs to no account yet: then
 // `memberships` is empty and `open_invites` lists the open invites to their email.
 // Every other route answers a person in no account with 403 `no_account_access`.
@@ -5614,7 +5679,7 @@ func (c *Client) AddProjectMember(ctx context.Context, projectID string, userID 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`: whether recent
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also carries `sandbox_health`: whether recent
 // sandbox creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -5735,7 +5800,7 @@ func (c *Client) ListModalEnvironments(ctx context.Context, body ListModalEnviro
 // keys stay and move up. Model calls and new sandboxes stop using that key at
 // once.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -5782,6 +5847,9 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 // | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 // | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
 // | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
+// | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+// | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+// | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the `sandbox` scope, and the team that holds and pays for the sandboxes) |
 //
 // Rules:
 //
@@ -5877,6 +5945,9 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 // | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 // | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
 // | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
+// | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+// | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+// | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the `sandbox` scope, and the team that holds and pays for the sandboxes) |
 //
 // Rules:
 //
@@ -5956,7 +6027,7 @@ func (c *Client) PutProviderKey(ctx context.Context, provider ProviderSlug, body
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -6404,9 +6475,9 @@ func (c *Client) ListSandboxes(ctx context.Context, params *ListSandboxesParams,
 //     `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
 //     serve skips that vendor with an `unsupported` attempt that carries the
 //     reason. See `resources`.
-//   - The response does not echo `image`, `image_id`, `env`,
-//     `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-//     side if you need them later. `network` is returned.
+//   - The response does not echo `env` or `webhook_url`. Keep them on your side if
+//     you need them later. `image` (also for `image_id`), `timeout_seconds`,
+//     `idle_timeout_seconds` and `network` are returned.
 //
 // Scope: `sandboxes`.
 //
@@ -6489,9 +6560,9 @@ func (c *Client) CreateSandboxWithBody(ctx context.Context, params *CreateSandbo
 //     `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
 //     serve skips that vendor with an `unsupported` attempt that carries the
 //     reason. See `resources`.
-//   - The response does not echo `image`, `image_id`, `env`,
-//     `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-//     side if you need them later. `network` is returned.
+//   - The response does not echo `env` or `webhook_url`. Keep them on your side if
+//     you need them later. `image` (also for `image_id`), `timeout_seconds`,
+//     `idle_timeout_seconds` and `network` are returned.
 //
 // Scope: `sandboxes`.
 //
@@ -6841,6 +6912,67 @@ func (c *Client) SendDesktopInput(ctx context.Context, sandboxID SandboxID, body
 // Corresponds with GET /v1/sandboxes/{sandbox_id}/desktop/screen (the `GetDesktopScreen` operationId).
 func (c *Client) GetDesktopScreen(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetDesktopScreenRequest(c.Server, sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetDesktopStream Get a short-lived link to the sandbox's live desktop
+//
+// Returns a link to the sandbox's live desktop, where a person or a computer-use
+// agent harness can watch it and take over with the mouse and keyboard. Meadow
+// starts the display first when it is not running. Read `kind` first:
+//
+//   - `novnc_page` (Daytona Linux): open `url` in a browser; the provider's noVNC
+//     page connects at once. `websocket_url` serves a VNC client of your own.
+//   - `vnc_websocket` (Daytona macOS): the provider hosts no page, so `url` is null.
+//     Connect a VNC client that speaks WebSocket, such as noVNC, to `websocket_url`.
+//
+// The link is a bearer link: anyone who holds `url` or `websocket_url` can watch
+// the desktop, and drive it unless `view_only` is true, with no Meadow key, until
+// `expires_at`. Share it only with whoever should see or control the sandbox.
+// Meadow does not store or log it. The provider ends the link at `expires_at` and
+// closes a session opened with it then. To keep watching, call this route again
+// before `expires_at` and open the new link; each call returns a new link and
+// leaves earlier ones working until their own expiry.
+//
+// `ttl_seconds` sets how long the link works: 900 (15 minutes) by default, from 60
+// to 14400 (4 hours). Meadow shortens it to the sandbox's remaining lifetime, so a
+// link never outlives its sandbox; `expires_at` says when it ends.
+//
+// `view_only: true` returns a link that shows the desktop and sends no input. On
+// Daytona Meadow starts a second VNC server in the sandbox that drops every input,
+// on its own port, and signs a link to that port, so editing the page cannot turn
+// input on.
+// To let a teammate watch, send them the sandbox's dashboard page instead of the
+// link: they sign in, and the dashboard asks for its own link. On macOS the provider
+// also closes a session when the sandbox is deleted.
+//
+// On Daytona Linux the link is a signed preview link to the noVNC port alone. On
+// Daytona macOS its token grants the desktop operation and no preview port. Neither
+// opens the sandbox's toolbox, terminal or any other port.
+//
+// Off by default, behind the `desktop-stream` feature flag. While the flag is off
+// for your account or project, this returns 403 `feature_disabled` with
+// `details.feature: desktop-stream`, a create or route dry run that asks for the
+// `desktop_stream` capability returns the same 403, and `GET /v1/providers` lists no
+// `desktop_stream`. A sandbox whose provider cannot sign such a link returns 400
+// `unsupported` with `details.capability: desktop_stream`. A sandbox on a provider without a desktop, such as
+// Modal or E2B, returns 400 `unsupported` with `details.capability: desktop`, as
+// `GET .../desktop/screen` does, and so does a Daytona sandbox whose image lacks
+// the desktop packages. A paused sandbox returns 409.
+//
+// Scope: `sandboxes`. A dashboard session needs the member role on the project,
+// because the link gives control of the sandbox.
+//
+// Corresponds with GET /v1/sandboxes/{sandbox_id}/desktop/stream (the `GetDesktopStream` operationId).
+func (c *Client) GetDesktopStream(ctx context.Context, sandboxID SandboxID, params *GetDesktopStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDesktopStreamRequest(c.Server, sandboxID, params)
 	if err != nil {
 		return nil, err
 	}
@@ -10743,6 +10875,79 @@ func NewGetDesktopScreenRequest(server string, sandboxID SandboxID) (*http.Reque
 	return req, nil
 }
 
+// NewGetDesktopStreamRequest constructs an http.Request for the GetDesktopStream method
+func NewGetDesktopStreamRequest(server string, sandboxID SandboxID, params *GetDesktopStreamParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sandbox_id", sandboxID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/sandboxes/" + pathParam0 + "/desktop/stream"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.TTLSeconds != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ttl_seconds", *params.TTLSeconds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ViewOnly != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "view_only", *params.ViewOnly, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewExecInSandboxRequest calls the generic ExecInSandbox builder with application/json body
 func NewExecInSandboxRequest(server string, sandboxID SandboxID, params *ExecInSandboxParams, body ExecInSandboxJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -12857,6 +13062,9 @@ type ClientWithResponsesInterface interface {
 	// only at this key's own limits. A limit on a key above it can still refuse a
 	// call first.
 	//
+	// `features` lists every feature flag and whether it is on for this key's account
+	// and project, so an SDK or the CLI can check a feature before calling it.
+	//
 	// Scope: any.
 	//
 	// ```bash
@@ -13242,7 +13450,8 @@ type ClientWithResponsesInterface interface {
 	// GetMeWithResponse Get the signed-in person, their account and the invites they can accept
 	//
 	// Returns the person the session token names, their memberships, each with the
-	// account name and the person's role, and the invites they can accept. Any
+	// account name and the person's role, the invites they can accept, and which
+	// features are on for them (`features`). Any
 	// signed-in person gets 200, also one who belongs to no account yet: then
 	// `memberships` is empty and `open_invites` lists the open invites to their email.
 	// Every other route answers a person in no account with 403 `no_account_access`.
@@ -13736,7 +13945,7 @@ type ClientWithResponsesInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`: whether recent
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also carries `sandbox_health`: whether recent
 	// sandbox creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -13825,7 +14034,7 @@ type ClientWithResponsesInterface interface {
 	// keys stay and move up. Model calls and new sandboxes stop using that key at
 	// once.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -13864,6 +14073,9 @@ type ClientWithResponsesInterface interface {
 	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 	// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
 	// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
+	// | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+	// | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+	// | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the `sandbox` scope, and the team that holds and pays for the sandboxes) |
 	//
 	// Rules:
 	//
@@ -13947,6 +14159,9 @@ type ClientWithResponsesInterface interface {
 	// | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 	// | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
 	// | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
+	// | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+	// | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+	// | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the `sandbox` scope, and the team that holds and pays for the sandboxes) |
 	//
 	// Rules:
 	//
@@ -14014,7 +14229,7 @@ type ClientWithResponsesInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that still has sandboxes starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -14334,9 +14549,9 @@ type ClientWithResponsesInterface interface {
 	//   `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
 	//   serve skips that vendor with an `unsupported` attempt that carries the
 	//   reason. See `resources`.
-	// - The response does not echo `image`, `image_id`, `env`,
-	//   `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-	//   side if you need them later. `network` is returned.
+	// - The response does not echo `env` or `webhook_url`. Keep them on your side if
+	//   you need them later. `image` (also for `image_id`), `timeout_seconds`,
+	//   `idle_timeout_seconds` and `network` are returned.
 	//
 	// Scope: `sandboxes`.
 	//
@@ -14407,9 +14622,9 @@ type ClientWithResponsesInterface interface {
 	//   `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
 	//   serve skips that vendor with an `unsupported` attempt that carries the
 	//   reason. See `resources`.
-	// - The response does not echo `image`, `image_id`, `env`,
-	//   `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-	//   side if you need them later. `network` is returned.
+	// - The response does not echo `env` or `webhook_url`. Keep them on your side if
+	//   you need them later. `image` (also for `image_id`), `timeout_seconds`,
+	//   `idle_timeout_seconds` and `network` are returned.
 	//
 	// Scope: `sandboxes`.
 	//
@@ -14668,6 +14883,59 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /v1/sandboxes/{sandbox_id}/desktop/screen (the `GetDesktopScreen` operationId).
 	GetDesktopScreenWithResponse(ctx context.Context, sandboxID SandboxID, reqEditors ...RequestEditorFn) (*GetDesktopScreenResponse, error)
+
+	// GetDesktopStreamWithResponse Get a short-lived link to the sandbox's live desktop
+	//
+	// Returns a link to the sandbox's live desktop, where a person or a computer-use
+	// agent harness can watch it and take over with the mouse and keyboard. Meadow
+	// starts the display first when it is not running. Read `kind` first:
+	//
+	// - `novnc_page` (Daytona Linux): open `url` in a browser; the provider's noVNC
+	//   page connects at once. `websocket_url` serves a VNC client of your own.
+	// - `vnc_websocket` (Daytona macOS): the provider hosts no page, so `url` is null.
+	//   Connect a VNC client that speaks WebSocket, such as noVNC, to `websocket_url`.
+	//
+	// The link is a bearer link: anyone who holds `url` or `websocket_url` can watch
+	// the desktop, and drive it unless `view_only` is true, with no Meadow key, until
+	// `expires_at`. Share it only with whoever should see or control the sandbox.
+	// Meadow does not store or log it. The provider ends the link at `expires_at` and
+	// closes a session opened with it then. To keep watching, call this route again
+	// before `expires_at` and open the new link; each call returns a new link and
+	// leaves earlier ones working until their own expiry.
+	//
+	// `ttl_seconds` sets how long the link works: 900 (15 minutes) by default, from 60
+	// to 14400 (4 hours). Meadow shortens it to the sandbox's remaining lifetime, so a
+	// link never outlives its sandbox; `expires_at` says when it ends.
+	//
+	// `view_only: true` returns a link that shows the desktop and sends no input. On
+	// Daytona Meadow starts a second VNC server in the sandbox that drops every input,
+	// on its own port, and signs a link to that port, so editing the page cannot turn
+	// input on.
+	// To let a teammate watch, send them the sandbox's dashboard page instead of the
+	// link: they sign in, and the dashboard asks for its own link. On macOS the provider
+	// also closes a session when the sandbox is deleted.
+	//
+	// On Daytona Linux the link is a signed preview link to the noVNC port alone. On
+	// Daytona macOS its token grants the desktop operation and no preview port. Neither
+	// opens the sandbox's toolbox, terminal or any other port.
+	//
+	// Off by default, behind the `desktop-stream` feature flag. While the flag is off
+	// for your account or project, this returns 403 `feature_disabled` with
+	// `details.feature: desktop-stream`, a create or route dry run that asks for the
+	// `desktop_stream` capability returns the same 403, and `GET /v1/providers` lists no
+	// `desktop_stream`. A sandbox whose provider cannot sign such a link returns 400
+	// `unsupported` with `details.capability: desktop_stream`. A sandbox on a provider without a desktop, such as
+	// Modal or E2B, returns 400 `unsupported` with `details.capability: desktop`, as
+	// `GET .../desktop/screen` does, and so does a Daytona sandbox whose image lacks
+	// the desktop packages. A paused sandbox returns 409.
+	//
+	// Scope: `sandboxes`. A dashboard session needs the member role on the project,
+	// because the link gives control of the sandbox.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/sandboxes/{sandbox_id}/desktop/stream (the `GetDesktopStream` operationId).
+	GetDesktopStreamWithResponse(ctx context.Context, sandboxID SandboxID, params *GetDesktopStreamParams, reqEditors ...RequestEditorFn) (*GetDesktopStreamResponse, error)
 
 	// ExecInSandboxWithBodyWithResponse Run a command
 	//
@@ -18897,6 +19165,10 @@ type CreateKeyResponse struct {
 	HTTPResponse *http.Response
 	// JSON201 the response for an HTTP 201 `application/json` response
 	JSON201 *struct {
+		// AccountID Only on `GET /v1/key`: the id of the key's account (`acc_...`). Feature flags
+		// target it as `account_id`, and the key's `project_id` as `project_id`.
+		AccountID *string `json:"account_id,omitempty"`
+
 		// AllowedModels Model ids the key may call. Left out, the key may call any model. An empty
 		// list returns 400: leave the field out instead. Absent from responses when
 		// not set.
@@ -18997,6 +19269,13 @@ type CreateKeyResponse struct {
 
 		// ExpiresAt When the key stops working. Must be in the future. Null or left out means it does not expire.
 		ExpiresAt nullable.Nullable[time.Time] `json:"expires_at,omitempty"`
+
+		// Features Only on `GET /v1/key`: every feature flag and whether it is on for this
+		// key's account and project, keyed by flag key, such as `sandboxes-create`
+		// or `provider-e2b`. A route whose flag is off answers 403
+		// `feature_disabled`. The same map a signed-in person gets from
+		// `GET /v1/me`.
+		Features *map[string]bool `json:"features,omitempty"`
 
 		// ID The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
 		ID string `json:"id"`
@@ -19111,6 +19390,28 @@ type CreateKeyResponse struct {
 		// OpenRouter returns no such field. It is here so that you need not compute
 		// the boundary.
 		LimitResetAt nullable.Nullable[time.Time] `json:"limit_reset_at,omitempty"`
+
+		// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox made with this key may send
+		// out. Meadow checks it at each reading of the sandbox's network counters,
+		// about once a minute. When a sandbox reaches it, Meadow blocks the
+		// sandbox's outbound network, or ends the sandbox where the provider cannot
+		// block it, and sends the `sandbox.egress_cap_reached` event.
+		// `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+		// sends between two readings, so it can end above the cap.
+		//
+		// It wins over the project's `max_egress_gb`, higher or lower. A key minted
+		// from this one is held to it too: the lowest `max_egress_gb` on the key and
+		// the keys above it applies, so a minted key's own value can only lower it.
+		// Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+		// It acts only on a sandbox whose provider configuration
+		// measures network use (`network_usage` in `GET /v1/providers`), and only
+		// while the feature `sandbox-egress-cap` is on for the account (`features`
+		// on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+		// uses the project's.
+		//
+		//
+		// Examples: 10
+		MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
 
 		// MaxRequests The most model requests the key may make in one period: its whole life, or each day, week or month when `limit_reset` is set. Null or left out means no limit.
 		MaxRequests nullable.Nullable[int] `json:"max_requests,omitempty"`
@@ -19240,6 +19541,10 @@ type CreateKeyResponse struct {
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
 func (r CreateKeyResponse) GetJSON201() *struct {
+	// AccountID Only on `GET /v1/key`: the id of the key's account (`acc_...`). Feature flags
+	// target it as `account_id`, and the key's `project_id` as `project_id`.
+	AccountID *string `json:"account_id,omitempty"`
+
 	// AllowedModels Model ids the key may call. Left out, the key may call any model. An empty
 	// list returns 400: leave the field out instead. Absent from responses when
 	// not set.
@@ -19340,6 +19645,13 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 
 	// ExpiresAt When the key stops working. Must be in the future. Null or left out means it does not expire.
 	ExpiresAt nullable.Nullable[time.Time] `json:"expires_at,omitempty"`
+
+	// Features Only on `GET /v1/key`: every feature flag and whether it is on for this
+	// key's account and project, keyed by flag key, such as `sandboxes-create`
+	// or `provider-e2b`. A route whose flag is off answers 403
+	// `feature_disabled`. The same map a signed-in person gets from
+	// `GET /v1/me`.
+	Features *map[string]bool `json:"features,omitempty"`
 
 	// ID The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
 	ID string `json:"id"`
@@ -19454,6 +19766,28 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// OpenRouter returns no such field. It is here so that you need not compute
 	// the boundary.
 	LimitResetAt nullable.Nullable[time.Time] `json:"limit_reset_at,omitempty"`
+
+	// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox made with this key may send
+	// out. Meadow checks it at each reading of the sandbox's network counters,
+	// about once a minute. When a sandbox reaches it, Meadow blocks the
+	// sandbox's outbound network, or ends the sandbox where the provider cannot
+	// block it, and sends the `sandbox.egress_cap_reached` event.
+	// `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+	// sends between two readings, so it can end above the cap.
+	//
+	// It wins over the project's `max_egress_gb`, higher or lower. A key minted
+	// from this one is held to it too: the lowest `max_egress_gb` on the key and
+	// the keys above it applies, so a minted key's own value can only lower it.
+	// Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+	// It acts only on a sandbox whose provider configuration
+	// measures network use (`network_usage` in `GET /v1/providers`), and only
+	// while the feature `sandbox-egress-cap` is on for the account (`features`
+	// on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+	// uses the project's.
+	//
+	//
+	// Examples: 10
+	MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
 
 	// MaxRequests The most model requests the key may make in one period: its whole life, or each day, week or month when `limit_reset` is set. Null or left out means no limit.
 	MaxRequests nullable.Nullable[int] `json:"max_requests,omitempty"`
@@ -20122,6 +20456,10 @@ type RotateKeyResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *struct {
+		// AccountID Only on `GET /v1/key`: the id of the key's account (`acc_...`). Feature flags
+		// target it as `account_id`, and the key's `project_id` as `project_id`.
+		AccountID *string `json:"account_id,omitempty"`
+
 		// AllowedModels Model ids the key may call. Left out, the key may call any model. An empty
 		// list returns 400: leave the field out instead. Absent from responses when
 		// not set.
@@ -20222,6 +20560,13 @@ type RotateKeyResponse struct {
 
 		// ExpiresAt When the key stops working. Must be in the future. Null or left out means it does not expire.
 		ExpiresAt nullable.Nullable[time.Time] `json:"expires_at,omitempty"`
+
+		// Features Only on `GET /v1/key`: every feature flag and whether it is on for this
+		// key's account and project, keyed by flag key, such as `sandboxes-create`
+		// or `provider-e2b`. A route whose flag is off answers 403
+		// `feature_disabled`. The same map a signed-in person gets from
+		// `GET /v1/me`.
+		Features *map[string]bool `json:"features,omitempty"`
 
 		// ID The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
 		ID string `json:"id"`
@@ -20336,6 +20681,28 @@ type RotateKeyResponse struct {
 		// OpenRouter returns no such field. It is here so that you need not compute
 		// the boundary.
 		LimitResetAt nullable.Nullable[time.Time] `json:"limit_reset_at,omitempty"`
+
+		// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox made with this key may send
+		// out. Meadow checks it at each reading of the sandbox's network counters,
+		// about once a minute. When a sandbox reaches it, Meadow blocks the
+		// sandbox's outbound network, or ends the sandbox where the provider cannot
+		// block it, and sends the `sandbox.egress_cap_reached` event.
+		// `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+		// sends between two readings, so it can end above the cap.
+		//
+		// It wins over the project's `max_egress_gb`, higher or lower. A key minted
+		// from this one is held to it too: the lowest `max_egress_gb` on the key and
+		// the keys above it applies, so a minted key's own value can only lower it.
+		// Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+		// It acts only on a sandbox whose provider configuration
+		// measures network use (`network_usage` in `GET /v1/providers`), and only
+		// while the feature `sandbox-egress-cap` is on for the account (`features`
+		// on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+		// uses the project's.
+		//
+		//
+		// Examples: 10
+		MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
 
 		// MaxRequests The most model requests the key may make in one period: its whole life, or each day, week or month when `limit_reset` is set. Null or left out means no limit.
 		MaxRequests nullable.Nullable[int] `json:"max_requests,omitempty"`
@@ -20461,6 +20828,10 @@ type RotateKeyResponse struct {
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r RotateKeyResponse) GetJSON200() *struct {
+	// AccountID Only on `GET /v1/key`: the id of the key's account (`acc_...`). Feature flags
+	// target it as `account_id`, and the key's `project_id` as `project_id`.
+	AccountID *string `json:"account_id,omitempty"`
+
 	// AllowedModels Model ids the key may call. Left out, the key may call any model. An empty
 	// list returns 400: leave the field out instead. Absent from responses when
 	// not set.
@@ -20561,6 +20932,13 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 
 	// ExpiresAt When the key stops working. Must be in the future. Null or left out means it does not expire.
 	ExpiresAt nullable.Nullable[time.Time] `json:"expires_at,omitempty"`
+
+	// Features Only on `GET /v1/key`: every feature flag and whether it is on for this
+	// key's account and project, keyed by flag key, such as `sandboxes-create`
+	// or `provider-e2b`. A route whose flag is off answers 403
+	// `feature_disabled`. The same map a signed-in person gets from
+	// `GET /v1/me`.
+	Features *map[string]bool `json:"features,omitempty"`
 
 	// ID The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
 	ID string `json:"id"`
@@ -20675,6 +21053,28 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// OpenRouter returns no such field. It is here so that you need not compute
 	// the boundary.
 	LimitResetAt nullable.Nullable[time.Time] `json:"limit_reset_at,omitempty"`
+
+	// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox made with this key may send
+	// out. Meadow checks it at each reading of the sandbox's network counters,
+	// about once a minute. When a sandbox reaches it, Meadow blocks the
+	// sandbox's outbound network, or ends the sandbox where the provider cannot
+	// block it, and sends the `sandbox.egress_cap_reached` event.
+	// `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+	// sends between two readings, so it can end above the cap.
+	//
+	// It wins over the project's `max_egress_gb`, higher or lower. A key minted
+	// from this one is held to it too: the lowest `max_egress_gb` on the key and
+	// the keys above it applies, so a minted key's own value can only lower it.
+	// Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+	// It acts only on a sandbox whose provider configuration
+	// measures network use (`network_usage` in `GET /v1/providers`), and only
+	// while the feature `sandbox-egress-cap` is on for the account (`features`
+	// on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+	// uses the project's.
+	//
+	//
+	// Examples: 10
+	MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
 
 	// MaxRequests The most model requests the key may make in one period: its whole life, or each day, week or month when `limit_reset` is set. Null or left out means no limit.
 	MaxRequests nullable.Nullable[int] `json:"max_requests,omitempty"`
@@ -26524,6 +26924,184 @@ func (r GetDesktopScreenResponse) ContentType() string {
 	return ""
 }
 
+// GetDesktopStreamResponse200Headers the declared response headers of an HTTP 200 response for GetDesktopStream
+type GetDesktopStreamResponse200Headers struct {
+	CacheControl *string
+	XRequestID   *string
+}
+
+// GetDesktopStreamResponse400Headers the declared response headers of an HTTP 400 response for GetDesktopStream
+type GetDesktopStreamResponse400Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopStreamResponse401Headers the declared response headers of an HTTP 401 response for GetDesktopStream
+type GetDesktopStreamResponse401Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopStreamResponse403Headers the declared response headers of an HTTP 403 response for GetDesktopStream
+type GetDesktopStreamResponse403Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopStreamResponse404Headers the declared response headers of an HTTP 404 response for GetDesktopStream
+type GetDesktopStreamResponse404Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopStreamResponse409Headers the declared response headers of an HTTP 409 response for GetDesktopStream
+type GetDesktopStreamResponse409Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopStreamResponse429Headers the declared response headers of an HTTP 429 response for GetDesktopStream
+type GetDesktopStreamResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetDesktopStreamResponse500Headers the declared response headers of an HTTP 500 response for GetDesktopStream
+type GetDesktopStreamResponse500Headers struct {
+	XRequestID *string
+}
+
+// GetDesktopStreamResponse502Headers the declared response headers of an HTTP 502 response for GetDesktopStream
+type GetDesktopStreamResponse502Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetDesktopStreamResponseDefaultHeaders the declared response headers of an HTTP default response for GetDesktopStream
+type GetDesktopStreamResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type GetDesktopStreamResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DesktopStream
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Unsupported
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenSandboxes
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SandboxNotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *SandboxNotRunning
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *SandboxProviderError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetDesktopStreamResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *GetDesktopStreamResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetDesktopStreamResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetDesktopStreamResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *GetDesktopStreamResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *GetDesktopStreamResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetDesktopStreamResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *GetDesktopStreamResponse500Headers
+	// Headers502 the parsed response headers for an HTTP 502 response
+	Headers502 *GetDesktopStreamResponse502Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetDesktopStreamResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetDesktopStreamResponse) GetJSON200() *DesktopStream {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetDesktopStreamResponse) GetJSON400() *Unsupported {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetDesktopStreamResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetDesktopStreamResponse) GetJSON403() *ForbiddenSandboxes {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetDesktopStreamResponse) GetJSON404() *SandboxNotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetDesktopStreamResponse) GetJSON409() *SandboxNotRunning {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetDesktopStreamResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetDesktopStreamResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r GetDesktopStreamResponse) GetJSON502() *SandboxProviderError {
+	return r.JSON502
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetDesktopStreamResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetDesktopStreamResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDesktopStreamResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDesktopStreamResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetDesktopStreamResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ExecInSandboxResponse200Headers the declared response headers of an HTTP 200 response for ExecInSandbox
 type ExecInSandboxResponse200Headers struct {
 	XMeadowStderrTruncated *string
@@ -30735,6 +31313,9 @@ func (c *ClientWithResponses) ResendInviteWithResponse(ctx context.Context, invi
 // only at this key's own limits. A limit on a key above it can still refuse a
 // call first.
 //
+// `features` lists every feature flag and whether it is on for this key's account
+// and project, so an SDK or the CLI can check a feature before calling it.
+//
 // Scope: any.
 //
 // ```bash
@@ -31188,7 +31769,8 @@ func (c *ClientWithResponses) RotateKeyWithResponse(ctx context.Context, keyID s
 // GetMeWithResponse Get the signed-in person, their account and the invites they can accept
 //
 // Returns the person the session token names, their memberships, each with the
-// account name and the person's role, and the invites they can accept. Any
+// account name and the person's role, the invites they can accept, and which
+// features are on for them (`features`). Any
 // signed-in person gets 200, also one who belongs to no account yet: then
 // `memberships` is empty and `open_invites` lists the open invites to their email.
 // Every other route answers a person in no account with 403 `no_account_access`.
@@ -31830,7 +32412,7 @@ func (c *ClientWithResponses) AddProjectMemberWithResponse(ctx context.Context, 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`: whether recent
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also carries `sandbox_health`: whether recent
 // sandbox creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -31941,7 +32523,7 @@ func (c *ClientWithResponses) ListModalEnvironmentsWithResponse(ctx context.Cont
 // keys stay and move up. Model calls and new sandboxes stop using that key at
 // once.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -31986,6 +32568,9 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 // | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 // | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
 // | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
+// | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+// | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+// | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the `sandbox` scope, and the team that holds and pays for the sandboxes) |
 //
 // Rules:
 //
@@ -32077,6 +32662,9 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 // | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 // | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
 // | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and the project that holds the sandboxes) |
+// | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+// | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+// | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the `sandbox` scope, and the team that holds and pays for the sandboxes) |
 //
 // Rules:
 //
@@ -32152,7 +32740,7 @@ func (c *ClientWithResponses) PutProviderKeyWithResponse(ctx context.Context, pr
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that still has sandboxes starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -32562,9 +33150,9 @@ func (c *ClientWithResponses) ListSandboxesWithResponse(ctx context.Context, par
 //     `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
 //     serve skips that vendor with an `unsupported` attempt that carries the
 //     reason. See `resources`.
-//   - The response does not echo `image`, `image_id`, `env`,
-//     `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-//     side if you need them later. `network` is returned.
+//   - The response does not echo `env` or `webhook_url`. Keep them on your side if
+//     you need them later. `image` (also for `image_id`), `timeout_seconds`,
+//     `idle_timeout_seconds` and `network` are returned.
 //
 // Scope: `sandboxes`.
 //
@@ -32643,9 +33231,9 @@ func (c *ClientWithResponses) CreateSandboxWithBodyWithResponse(ctx context.Cont
 //     `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
 //     serve skips that vendor with an `unsupported` attempt that carries the
 //     reason. See `resources`.
-//   - The response does not echo `image`, `image_id`, `env`,
-//     `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-//     side if you need them later. `network` is returned.
+//   - The response does not echo `env` or `webhook_url`. Keep them on your side if
+//     you need them later. `image` (also for `image_id`), `timeout_seconds`,
+//     `idle_timeout_seconds` and `network` are returned.
 //
 // Scope: `sandboxes`.
 //
@@ -32969,6 +33557,65 @@ func (c *ClientWithResponses) GetDesktopScreenWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseGetDesktopScreenResponse(rsp)
+}
+
+// GetDesktopStreamWithResponse Get a short-lived link to the sandbox's live desktop
+//
+// Returns a link to the sandbox's live desktop, where a person or a computer-use
+// agent harness can watch it and take over with the mouse and keyboard. Meadow
+// starts the display first when it is not running. Read `kind` first:
+//
+//   - `novnc_page` (Daytona Linux): open `url` in a browser; the provider's noVNC
+//     page connects at once. `websocket_url` serves a VNC client of your own.
+//   - `vnc_websocket` (Daytona macOS): the provider hosts no page, so `url` is null.
+//     Connect a VNC client that speaks WebSocket, such as noVNC, to `websocket_url`.
+//
+// The link is a bearer link: anyone who holds `url` or `websocket_url` can watch
+// the desktop, and drive it unless `view_only` is true, with no Meadow key, until
+// `expires_at`. Share it only with whoever should see or control the sandbox.
+// Meadow does not store or log it. The provider ends the link at `expires_at` and
+// closes a session opened with it then. To keep watching, call this route again
+// before `expires_at` and open the new link; each call returns a new link and
+// leaves earlier ones working until their own expiry.
+//
+// `ttl_seconds` sets how long the link works: 900 (15 minutes) by default, from 60
+// to 14400 (4 hours). Meadow shortens it to the sandbox's remaining lifetime, so a
+// link never outlives its sandbox; `expires_at` says when it ends.
+//
+// `view_only: true` returns a link that shows the desktop and sends no input. On
+// Daytona Meadow starts a second VNC server in the sandbox that drops every input,
+// on its own port, and signs a link to that port, so editing the page cannot turn
+// input on.
+// To let a teammate watch, send them the sandbox's dashboard page instead of the
+// link: they sign in, and the dashboard asks for its own link. On macOS the provider
+// also closes a session when the sandbox is deleted.
+//
+// On Daytona Linux the link is a signed preview link to the noVNC port alone. On
+// Daytona macOS its token grants the desktop operation and no preview port. Neither
+// opens the sandbox's toolbox, terminal or any other port.
+//
+// Off by default, behind the `desktop-stream` feature flag. While the flag is off
+// for your account or project, this returns 403 `feature_disabled` with
+// `details.feature: desktop-stream`, a create or route dry run that asks for the
+// `desktop_stream` capability returns the same 403, and `GET /v1/providers` lists no
+// `desktop_stream`. A sandbox whose provider cannot sign such a link returns 400
+// `unsupported` with `details.capability: desktop_stream`. A sandbox on a provider without a desktop, such as
+// Modal or E2B, returns 400 `unsupported` with `details.capability: desktop`, as
+// `GET .../desktop/screen` does, and so does a Daytona sandbox whose image lacks
+// the desktop packages. A paused sandbox returns 409.
+//
+// Scope: `sandboxes`. A dashboard session needs the member role on the project,
+// because the link gives control of the sandbox.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/sandboxes/{sandbox_id}/desktop/stream (the `GetDesktopStream` operationId).
+func (c *ClientWithResponses) GetDesktopStreamWithResponse(ctx context.Context, sandboxID SandboxID, params *GetDesktopStreamParams, reqEditors ...RequestEditorFn) (*GetDesktopStreamResponse, error) {
+	rsp, err := c.GetDesktopStream(ctx, sandboxID, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDesktopStreamResponse(rsp)
 }
 
 // ExecInSandboxWithBodyWithResponse Run a command
@@ -37853,6 +38500,10 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
 		var dest struct {
+			// AccountID Only on `GET /v1/key`: the id of the key's account (`acc_...`). Feature flags
+			// target it as `account_id`, and the key's `project_id` as `project_id`.
+			AccountID *string `json:"account_id,omitempty"`
+
 			// AllowedModels Model ids the key may call. Left out, the key may call any model. An empty
 			// list returns 400: leave the field out instead. Absent from responses when
 			// not set.
@@ -37953,6 +38604,13 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 
 			// ExpiresAt When the key stops working. Must be in the future. Null or left out means it does not expire.
 			ExpiresAt nullable.Nullable[time.Time] `json:"expires_at,omitempty"`
+
+			// Features Only on `GET /v1/key`: every feature flag and whether it is on for this
+			// key's account and project, keyed by flag key, such as `sandboxes-create`
+			// or `provider-e2b`. A route whose flag is off answers 403
+			// `feature_disabled`. The same map a signed-in person gets from
+			// `GET /v1/me`.
+			Features *map[string]bool `json:"features,omitempty"`
 
 			// ID The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
 			ID string `json:"id"`
@@ -38067,6 +38725,28 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// OpenRouter returns no such field. It is here so that you need not compute
 			// the boundary.
 			LimitResetAt nullable.Nullable[time.Time] `json:"limit_reset_at,omitempty"`
+
+			// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox made with this key may send
+			// out. Meadow checks it at each reading of the sandbox's network counters,
+			// about once a minute. When a sandbox reaches it, Meadow blocks the
+			// sandbox's outbound network, or ends the sandbox where the provider cannot
+			// block it, and sends the `sandbox.egress_cap_reached` event.
+			// `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+			// sends between two readings, so it can end above the cap.
+			//
+			// It wins over the project's `max_egress_gb`, higher or lower. A key minted
+			// from this one is held to it too: the lowest `max_egress_gb` on the key and
+			// the keys above it applies, so a minted key's own value can only lower it.
+			// Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+			// It acts only on a sandbox whose provider configuration
+			// measures network use (`network_usage` in `GET /v1/providers`), and only
+			// while the feature `sandbox-egress-cap` is on for the account (`features`
+			// on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+			// uses the project's.
+			//
+			//
+			// Examples: 10
+			MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
 
 			// MaxRequests The most model requests the key may make in one period: its whole life, or each day, week or month when `limit_reset` is set. Null or left out means no limit.
 			MaxRequests nullable.Nullable[int] `json:"max_requests,omitempty"`
@@ -38896,6 +39576,10 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
+			// AccountID Only on `GET /v1/key`: the id of the key's account (`acc_...`). Feature flags
+			// target it as `account_id`, and the key's `project_id` as `project_id`.
+			AccountID *string `json:"account_id,omitempty"`
+
 			// AllowedModels Model ids the key may call. Left out, the key may call any model. An empty
 			// list returns 400: leave the field out instead. Absent from responses when
 			// not set.
@@ -38996,6 +39680,13 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 
 			// ExpiresAt When the key stops working. Must be in the future. Null or left out means it does not expire.
 			ExpiresAt nullable.Nullable[time.Time] `json:"expires_at,omitempty"`
+
+			// Features Only on `GET /v1/key`: every feature flag and whether it is on for this
+			// key's account and project, keyed by flag key, such as `sandboxes-create`
+			// or `provider-e2b`. A route whose flag is off answers 403
+			// `feature_disabled`. The same map a signed-in person gets from
+			// `GET /v1/me`.
+			Features *map[string]bool `json:"features,omitempty"`
 
 			// ID The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
 			ID string `json:"id"`
@@ -39110,6 +39801,28 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// OpenRouter returns no such field. It is here so that you need not compute
 			// the boundary.
 			LimitResetAt nullable.Nullable[time.Time] `json:"limit_reset_at,omitempty"`
+
+			// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox made with this key may send
+			// out. Meadow checks it at each reading of the sandbox's network counters,
+			// about once a minute. When a sandbox reaches it, Meadow blocks the
+			// sandbox's outbound network, or ends the sandbox where the provider cannot
+			// block it, and sends the `sandbox.egress_cap_reached` event.
+			// `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+			// sends between two readings, so it can end above the cap.
+			//
+			// It wins over the project's `max_egress_gb`, higher or lower. A key minted
+			// from this one is held to it too: the lowest `max_egress_gb` on the key and
+			// the keys above it applies, so a minted key's own value can only lower it.
+			// Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+			// It acts only on a sandbox whose provider configuration
+			// measures network use (`network_usage` in `GET /v1/providers`), and only
+			// while the feature `sandbox-egress-cap` is on for the account (`features`
+			// on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+			// uses the project's.
+			//
+			//
+			// Examples: 10
+			MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
 
 			// MaxRequests The most model requests the key may make in one period: its whole life, or each day, week or month when `limit_reset` is set. Null or left out means no limit.
 			MaxRequests nullable.Nullable[int] `json:"max_requests,omitempty"`
@@ -46079,6 +46792,226 @@ func ParseGetDesktopScreenResponse(rsp *http.Response) (*GetDesktopScreenRespons
 		response.Headers502 = &headers
 	case true:
 		var headers GetDesktopScreenResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetDesktopStreamResponse parses an HTTP response from a GetDesktopStreamWithResponse call
+func ParseGetDesktopStreamResponse(rsp *http.Response) (*GetDesktopStreamResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDesktopStreamResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DesktopStream
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Unsupported
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenSandboxes
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SandboxNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest SandboxNotRunning
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest SandboxProviderError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetDesktopStreamResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers GetDesktopStreamResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers GetDesktopStreamResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers GetDesktopStreamResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers GetDesktopStreamResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers GetDesktopStreamResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetDesktopStreamResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers GetDesktopStreamResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 502:
+		var headers GetDesktopStreamResponse502Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers502 = &headers
+	case true:
+		var headers GetDesktopStreamResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

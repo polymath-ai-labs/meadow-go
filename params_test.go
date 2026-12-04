@@ -77,6 +77,7 @@ func pathMethods() []pathMethod {
 		one("Sandboxes.Resume", func(c *Client, a string) error { return ignore(c.Sandboxes.Resume(ctx, a)) }),
 		one("Sandboxes.Snapshot", func(c *Client, a string) error { return ignore(c.Sandboxes.Snapshot(ctx, a, SnapshotCreate{}, nil)) }),
 		one("Sandboxes.GetDesktopScreen", func(c *Client, a string) error { return ignore(c.Sandboxes.GetDesktopScreen(ctx, a)) }),
+		one("Sandboxes.GetDesktopStream", func(c *Client, a string) error { return ignore(c.Sandboxes.GetDesktopStream(ctx, a, nil)) }),
 		one("Sandboxes.SendDesktopInput", func(c *Client, a string) error {
 			return c.Sandboxes.SendDesktopInput(ctx, a, DesktopInput{Type: DesktopInputTypeText, Text: Ptr("x")})
 		}),

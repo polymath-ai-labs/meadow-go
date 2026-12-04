@@ -2,7 +2,7 @@
 
 The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: sandboxes, snapshots, volumes, images, sandbox providers, projects, keys, provider keys, agent sign-ins, usage, budgets, the audit log, and the people of an account. It has a method for every operation of the API outside the model routes.
 
-Preview, version 0.2.0. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
+Preview, version 0.3.0. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
 
 Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, OpenAI Responses and Anthropic Messages formats, so keep the official OpenAI and Anthropic Go SDKs for those and pass your Meadow key (see [Model calls](#model-calls)).
 
@@ -11,13 +11,7 @@ Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, Open
 Needs Go 1.26 or newer.
 
 ```bash
-go get github.com/polymath-ai-labs/meadow-go@v0.2.0
-```
-
-That is the latest release. The changes listed under Unreleased in [CHANGELOG.md](CHANGELOG.md), such as snapshots, volumes and `CreateBatch`, are not in a release yet. To use them before the next release, take the newest commit of `main`:
-
-```bash
-go get github.com/polymath-ai-labs/meadow-go@main
+go get github.com/polymath-ai-labs/meadow-go@v0.3.0
 ```
 
 ## Set your key
@@ -127,7 +121,7 @@ The client has one field per group of operations:
 
 | Field | Methods |
 | --- | --- |
-| `Sandboxes` | `Create`, `CreateBatch`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `DownloadFileBytes`, `WaitRunning`, `Pause`, `Resume`, `Snapshot`, `GetDesktopScreen`, `SendDesktopInput` |
+| `Sandboxes` | `Create`, `CreateBatch`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `DownloadFileBytes`, `WaitRunning`, `Pause`, `Resume`, `Snapshot`, `GetDesktopScreen`, `SendDesktopInput`, `GetDesktopStream` |
 | `Snapshots` | `List`, `Get`, `Delete`, `WaitReady` |
 | `Volumes` | `Create`, `List`, `Get`, `Delete` |
 | `Providers` | `List`, `Get` |
@@ -302,6 +296,22 @@ err = sandbox.SendDesktopInput(ctx, meadow.DesktopInput{Type: meadow.DesktopInpu
 ```
 
 `SendDesktopInput` is sent once, so a retry never clicks twice. A sandbox without a desktop returns 400 `unsupported`.
+
+`GetDesktopStream` returns a short-lived link to the live desktop, for a person or an agent to watch and drive. `Kind` is `novnc_page`, with a `URL` to open in a browser, or `vnc_websocket`, with only `WebsocketURL` for a VNC client of your own:
+
+```go
+link, err := sandbox.GetDesktopStream(ctx, &meadow.GetDesktopStreamParams{TTLSeconds: meadow.Ptr(900), ViewOnly: meadow.Ptr(true)})
+```
+
+The link is a bearer credential: anyone who holds it can use the desktop until `ExpiresAt`, with no Meadow key. `fmt` prints `URL` and `WebsocketURL` hidden. It is behind the `desktop-stream` feature flag; while that is off for your account the call returns a `*meadow.FeatureDisabledError`.
+
+### Feature flags, always-on sandboxes and network use
+
+`client.Keys.GetCurrent` returns the key's `AccountID` and `Features`, a map of every feature flag and whether it is on for the key's account and project. A call that needs a flag that is off returns a `*meadow.FeatureDisabledError` (see [Errors](#errors)).
+
+`Capabilities: &[]string{"always_on"}`, with `TimeoutSeconds` left out, asks for a sandbox with no end time. A project allows them with `MaxAlwaysOnSandboxes`. The sandbox reports `AlwaysOn`, `AlwaysOnWindow` (what Meadow holds and has charged) and `StatusReason` when Meadow paused it.
+
+A sandbox read has `NetworkUsage` (bytes sent and received, and `EgressCap` once it reached its cap) and `Cost.EgressCost`. `MaxEgressGb` on a key or a project caps the data a sandbox may send; on an update, `meadow.Null[float64]()` removes the cap. `client.Providers.List` gives each provider's `Egress` price, and the usage report counts egress per provider.
 
 ### Agent sign-ins
 
@@ -498,7 +508,20 @@ A missing code leaves only the status (`409: sandbox is not running`), and a mis
 400 no_eligible_provider: no provider in the route can serve this request: daytona (...) details: {"excluded":[{"detail":"...","provider":"daytona","reason":"isolation","requirement":"isolation"}]} (request_id: req_123)
 ```
 
-A sandbox that fails to start is a `*meadow.SandboxFailedError`, not a `*meadow.Error`: the create was accepted, and the sandbox ended as `failed`. `Sandboxes.Create` returns it when the answer holds a failed sandbox (with `Wait`), `WaitRunning` when the sandbox it waits on fails, and `CreateBatch` when any copy failed. It has `SandboxID`, `Code` (the `failure_reason`), `RequestID` (the `x-request-id` of the answer that showed the failure), `Attempts`, and for a batch `Failed` and `StartedIDs`. It hides what the create sent, such as `Env` values, in its text and fields:
+A 403 `feature_disabled` is a `*meadow.FeatureDisabledError`, whose `Feature` names the flag that is off, such as `provider-blaxel`. It wraps the `*meadow.Error`, so `errors.As` to `*meadow.Error` and `IsPermissionDenied` still match:
+
+```go
+var off *meadow.FeatureDisabledError
+if errors.As(err, &off) {
+	fmt.Println("turned off for this account:", off.Feature)
+}
+```
+
+```text
+meadow: feature provider-blaxel is turned off: 403 feature_disabled: The Blaxel sandbox provider is turned off for this account or project (feature provider-blaxel) details: {"feature":"provider-blaxel"} (request_id: req_123)
+```
+
+A sandbox that fails to start is a `*meadow.SandboxFailedError`, not a `*meadow.Error`: the create was accepted, and the sandbox ended as `failed`. `Sandboxes.Create` returns it when the answer holds a failed sandbox (with `Wait`), `WaitRunning` when the sandbox it waits on fails, and `CreateBatch` when any copy failed. It has `SandboxID`, `Code` (the `failure_reason`), `SpendCode` (when a spend check left a macOS sandbox with no Mac), `RequestID` (the `x-request-id` of the answer that showed the failure), `Attempts`, and for a batch `Failed` and `StartedIDs`. It hides what the create sent, such as `Env` values, in its text and fields:
 
 ```go
 var failed *meadow.SandboxFailedError
@@ -551,7 +574,7 @@ The context ends any call sooner.
 
 - Redirects are never followed. A 3xx answer is returned as a `*meadow.Error` that names the status and only `scheme://host[:port]` of the place it pointed to, or "an unreadable location" for a `Location` that is empty, does not parse, or is not http or https. The message goes through the same sanitizer as the error fields. Your key and request bodies never reach another address. A client you pass with `meadow.WithHTTPClient` is copied with a `CheckRedirect` that refuses redirects, and its transport is wrapped so `net/http` never reads `Location`. The raw value stays in `Error.Header` as `Meadow-Sdk-Original-Location`.
 - A base URL that is refused is never repeated in the error, which says only what is wrong.
-- Printing never shows a secret. `%v`, `%+v`, `%#v`, `String` and `encoding/json` on a `meadow.Client` show only the scheme, host and port of the base URL, never its path, and leave out the key. `BaseURL()` returns the full value. A `*meadow.ExecStream` prints its state only, and the reader `DownloadFile` returns prints its limits only. Every value a public function returns, except the `Option` values of the `With` functions, has a `Format` that prints no key, by value or by pointer: the services, pages, sandbox handles, streams and the download reader included. No value you receive holds the key: only the client does. Every error type (`*meadow.Error`, `*meadow.ConnectionError`, `*meadow.TimeoutError`, `*meadow.StreamError`, `*meadow.SandboxFailedError`) prints and marshals only sanitized text, by value or by pointer, and every string of `Error.Attempts` and `Error.Details` is sanitized. These fields print `[redacted]`: `Secret` on `meadow.CreatedKey` and `meadow.RotatedKey`, `WebhookSecret` on `meadow.Project`, `Username` and `PrivateKey` on `meadow.SSHAccess` (on some providers the username is the credential), `URL` and `Headers` on `meadow.PortAccess`, the values of `Credentials` on `meadow.ProviderKeyWrite`, the values of `Env` on `meadow.SandboxCreate` and `meadow.ExecRequest`, registry passwords, `Credential` on `meadow.AgentCredentialPut`, `TokenID` and `TokenSecret` on `meadow.ModalEnvironmentsRequest`, and the values in `Details.Values` on `meadow.AuditLog`. Command output (`Stdout` and `Stderr` on `meadow.ExecResult` and `meadow.Exec`, `Data` on `meadow.ExecEvent`) and the `Text` of a `meadow.DesktopInput` print as their length. `encoding/json` still writes the real values, so a response holds its secret: do not log its JSON.
+- Printing never shows a secret. `%v`, `%+v`, `%#v`, `String` and `encoding/json` on a `meadow.Client` show only the scheme, host and port of the base URL, never its path, and leave out the key. `BaseURL()` returns the full value. A `*meadow.ExecStream` prints its state only, and the reader `DownloadFile` returns prints its limits only. Every value a public function returns, except the `Option` values of the `With` functions, has a `Format` that prints no key, by value or by pointer: the services, pages, sandbox handles, streams and the download reader included. No value you receive holds the key: only the client does. Every error type (`*meadow.Error`, `*meadow.ConnectionError`, `*meadow.TimeoutError`, `*meadow.StreamError`, `*meadow.SandboxFailedError`, `*meadow.FeatureDisabledError`) prints and marshals only sanitized text, by value or by pointer, and every string of `Error.Attempts` and `Error.Details` is sanitized. These fields print `[redacted]`: `Secret` on `meadow.CreatedKey` and `meadow.RotatedKey`, `WebhookSecret` on `meadow.Project`, `Username` and `PrivateKey` on `meadow.SSHAccess` (on some providers the username is the credential), `URL` and `Headers` on `meadow.PortAccess`, the values of `Credentials` on `meadow.ProviderKeyWrite`, the values of `Env` on `meadow.SandboxCreate` and `meadow.ExecRequest`, registry passwords, `Credential` on `meadow.AgentCredentialPut`, `TokenID` and `TokenSecret` on `meadow.ModalEnvironmentsRequest`, `URL` and `WebsocketURL` on `meadow.DesktopStream`, and the values in `Details.Values` on `meadow.AuditLog`. Command output (`Stdout` and `Stderr` on `meadow.ExecResult` and `meadow.Exec`, `Data` on `meadow.ExecEvent`) and the `Text` of a `meadow.DesktopInput` print as their length. `encoding/json` still writes the real values, so a response holds its secret: do not log its JSON.
 - Error fields are sanitized. `Type`, `Code`, `Param`, `Message` and `RequestID` hold only what the server sent as a string. First, every value the request sent becomes `[redacted]`: its header values (except `Accept`, `Content-Type` and `User-Agent`), its query values, and every string of a JSON request body of 8 characters or more, or of 4 or more under a credential field (`credentials`, `credential`, `password`, `env`, `secret`, `private_key`, `webhook_secret`, `token`, `token_id`, `token_secret`, `api_key`). A `*meadow.SandboxFailedError` hides the strings of the create's body the same way. An error event of an `ExecStream` is sanitized the same way with the values of its `ExecRequest`. Then your key and anything shaped like a credential become `[redacted]`. Control characters are escaped as `\uXXXX`, and the result is cut to 500 characters for `Message` and 128 for the others. Matching is on exact text: a secret the request did not send, such as a provider key the server already holds, is hidden only when it has a known credential shape, and the bytes of an upload or a build context are not matched. `Error.Body` and `Error.Header` are raw and unsanitized: `fmt` and `encoding/json` leave them out.
 - Ids are checked before a request. An id in a URL must be 1 to 256 characters of letters, digits, `.`, `_`, `:` and `-`, and not `.` or `..`. A port must be 1 to 65535. Anything else returns an error wrapping `meadow.ErrInvalidParam` with no request sent. The error names the parameter, never its value, and a failed `WaitRunning` says "the sandbox" without its id.
 - Streams are bounded. A line over 1 MiB or an event over 4 MiB ends an `ExecStream` with a `*meadow.StreamError` and closes the connection. An error answer is read up to 1 MiB. An `exit` event must carry an `exit_code` that is an integer from 0 to 255: anything else ends the stream with a `*meadow.StreamError`, because the command's outcome is unknown. `Close`, or cancelling the context, ends the request.

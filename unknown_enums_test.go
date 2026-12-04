@@ -140,6 +140,10 @@ func enumCalls() []enumCall {
 		{"Images.CreateBuildContext", reflect.TypeFor[BuildContext](), false, func(ctx context.Context, c *Client) (any, error) {
 			return c.Images.CreateBuildContext(ctx, []byte("x"))
 		}},
+		{"Keys.GetCurrent", reflect.TypeFor[Key](), false, func(ctx context.Context, c *Client) (any, error) { return c.Keys.GetCurrent(ctx) }},
+		{"Sandboxes.GetDesktopStream", reflect.TypeFor[DesktopStream](), false, func(ctx context.Context, c *Client) (any, error) {
+			return c.Sandboxes.GetDesktopStream(ctx, "sbx_1", nil)
+		}},
 		{"Keys.Get", reflect.TypeFor[Key](), false, func(ctx context.Context, c *Client) (any, error) { return c.Keys.Get(ctx, "key_1") }},
 		{"Projects.Get", reflect.TypeFor[Project](), false, func(ctx context.Context, c *Client) (any, error) { return c.Projects.Get(ctx, "prj_1") }},
 		{"Projects.ListMembers", reflect.TypeFor[ProjectMember](), true, func(ctx context.Context, c *Client) (any, error) {

@@ -4,45 +4,53 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
-Generated from the Meadow API spec at commit `95e1227f142bcfcdc3dfdf7bcd378087df968c3e`.
+## [0.3.0] - 2026-12-04
+
+Generated from the Meadow API spec at commit `530b30529136a925a8bd489a0a44d28ffaf57547`.
 
 ### Added
 
-- `Sandboxes.Pause` and `Resume`, and `Pause` and `Resume` on a `Sandbox`. A sandbox created with `Capabilities: ["pause"]` stops and keeps its files.
-- Snapshots: `Sandboxes.Snapshot` (and `Snapshot` on a `Sandbox`) saves a sandbox's files, or its memory too. `Snapshots.List`, `Get` and `Delete` read and delete them, and `Snapshots.WaitReady` polls until one is ready. `SnapshotID` on `SandboxCreate` starts a sandbox from one.
-- Volumes: `Volumes.Create`, `List`, `Get` and `Delete`, and `Volumes` on `SandboxCreate` to mount them (`[]meadow.VolumeMount`).
-- `Sandboxes.CreateBatch` starts up to 20 copies of one sandbox from one request (`count`) and returns them in order.
-- `Sandboxes.GetDesktopScreen` returns a PNG of a sandbox's screen, and `SendDesktopInput` sends one click, drag, scroll, text or key press. Both are on a `Sandbox` too.
-- `Providers.List` and `Providers.Get` list each sandbox provider's configurations, capabilities and access.
-- `AgentCredentials.List`, `Put` and `Delete` store the coding agent sign-ins (Codex, Claude Code) a sandbox can start with. `Put` and `Delete` act on a named sign-in, or on `default` when the name is empty. `Agent` and `AgentSignIn` on `SandboxCreate` use them.
-- `Images.Register` records images you already have at a provider (`builds`). `Images.Create` stays for a Dockerfile.
+- Pause and resume: `Sandboxes.Pause` and `Resume`, also on a `Sandbox`. A sandbox created with `Capabilities: &[]string{"pause"}` stops and keeps its files.
+- Snapshots: `Sandboxes.Snapshot`, also on a `Sandbox`, saves a sandbox's files, or its memory too. `Snapshots.List`, `Get` and `Delete` read and delete them, and `Snapshots.WaitReady` waits until one is ready. `SnapshotID` on `SandboxCreate` starts a sandbox from one.
+- Volumes: `Volumes.Create`, `List`, `Get` and `Delete`, and `Volumes` on `SandboxCreate` to mount them.
+- `Sandboxes.CreateBatch` starts up to 20 copies of one sandbox from one request and returns them in order.
+- The desktop: `Sandboxes.GetDesktopScreen` returns a PNG of the screen, `SendDesktopInput` sends one click, drag, scroll, text or key press, and `GetDesktopStream` returns a short-lived link to the live desktop (`Kind`, `URL`, `WebsocketURL`, `ViewOnly`, `ExpiresAt`), with `TTLSeconds` and `ViewOnly` in its params. All three are on a `Sandbox` too. The link is a bearer credential, and it prints hidden.
+- `Providers.List` and `Get` list each sandbox provider's configurations, capabilities, access and egress price.
+- `AgentCredentials.List`, `Put` and `Delete` store the Codex and Claude Code sign-ins a sandbox can start with. `Agent` and `AgentSignIn` on `SandboxCreate` use them.
+- `Images.Register` records images you already have at a provider. `Images.Create` stays for a Dockerfile.
 - `ProviderKeys.ListModalEnvironments` lists the environments a Modal token can see.
-- On `SandboxCreate`: `Capabilities`, `Isolation`, `Os`, a top-level `Gpu` (`meadow.GPU("H100")` or `meadow.GPUs(2, "H100", "A100")`), and `Ignore` on `SandboxRouting`. A create with no `Image`, `ImageID` or `SnapshotID` starts each provider's default image.
-- `DefaultOutputCap` on `KeyCreate`, `KeyUpdate`, `ProjectCreate` and `ProjectUpdate`. On an update, `meadow.Null[int]()` clears it.
-- `e2b`, `blaxel` and `vercel` as sandbox providers in the enums that name one. Meadow stores keys for `blaxel` and `vercel` but cannot run sandboxes on them yet.
-- `SandboxStatusPaused`, and the `sandbox.paused` and `sandbox.resumed` webhook event types.
-- `Error.Details` holds the details object of an API error, such as the providers a create left out with `no_eligible_provider` (`details.excluded`). `Error()` adds it before the request id.
-- `SandboxFailedError`, returned when a sandbox fails to start. It has `SandboxID`, `Code` (the `failure_reason`), `RequestID`, `Attempts`, and for a batch `Failed` and `StartedIDs`. It hides the strings the create sent.
-- `Invites.Resend` emails an open invite again and returns it with the new email status.
-- `Invite` has `EmailStatus` (`sent`, `pending`, `failed` or `not_sent`), `EmailSentAt` and `EmailError`: Meadow now emails an invite when it is made.
-- `ProviderKey.ProjectID`, and `ProjectID` on `ProviderKeyWrite` and `NamedProviderKeyWrite`. A provider key belongs to one project.
-- `FormatConversion` in project routing (`on` or `off`).
+- `Invites.Resend` emails an open invite again. `Invite` has `EmailStatus`, `EmailSentAt` and `EmailError`.
+- More create options on `SandboxCreate`: `Capabilities` (such as `"pause"` or `"always_on"`), `Isolation`, `Os`, a top-level `Gpu` (`meadow.GPU("H100")` or `meadow.GPUs(2, "H100", "A100")`), `Reservation` for a macOS sandbox, and `Ignore` on `SandboxRouting`. A create with no image starts each provider's default image.
+- `Keys.GetCurrent` returns `Features`, the feature flags of the key's account and project, and `AccountID`. `Me.Get` returns `AccountID` too.
+- Always-on sandboxes: `AlwaysOn`, `AlwaysOnWindow` and `StatusReason` on a sandbox, and `MaxAlwaysOnSandboxes` on a project.
+- Network use: `NetworkUsage` (bytes sent and received, and the egress cap when it was reached) and `Cost.EgressCost` on a sandbox, network figures in the usage report, and `MaxEgressGb` on keys and projects.
+- `DefaultOutputCap` on keys and projects.
+- `TimeoutSeconds` and `IdleTimeoutSeconds` on a sandbox.
+- `Error.Details` holds the details object of an API error, such as the providers a create left out with `no_eligible_provider`. The error text includes it.
+- `SandboxFailedError` when a sandbox fails to start, with `SandboxID`, `Code` (the failure reason), `SpendCode`, `RequestID`, `Attempts`, and for a batch `Failed` and `StartedIDs`. It hides what the create sent.
+- `FeatureDisabledError` for a 403 `feature_disabled`, with `Feature`, the flag that is off. It still matches `*meadow.Error` and `IsPermissionDenied`.
+- `ProviderKey.ProjectID`, and `ProjectID` on `ProviderKeyWrite` and `NamedProviderKeyWrite`.
+- `FormatConversion` in project routing.
+- The sandbox providers `e2b`, `blaxel`, `vercel`, `instabox`, `primeintellect` and `boat` in the enums that name a provider.
 
 ### Changed
 
-- `Sandboxes.Create` returns a `*meadow.SandboxFailedError` when the answer holds a sandbox that failed. It returned the failed sandbox with no error. `WaitRunning` returns a `*meadow.SandboxFailedError` in place of its plain error when the sandbox fails. This breaks code that read `Status` for `failed` after a create with `Wait`.
-- `WaitRunning` reads a sandbox status it does not know as not running yet and keeps polling until its timeout. It returned an error at once. A `paused` sandbox ends the wait with an error.
-- `ImageCreate.Dockerfile` is a `*string`, because an image create takes `Dockerfile` or `Builds`. This breaks code that sets it to a string: use `meadow.Ptr("FROM ...")`.
-- `Sandboxes.Create` refuses `Count` above 1 before any request. Use `CreateBatch`.
-- `Sandboxes.Exec` with no `TimeoutSeconds` now waits 630 seconds. It waited 90. Since 2026-12-02 Meadow kills such a command after 600 seconds; it was 60.
-- A provider key belongs to one project, and a project holds up to 10 keys of each provider, `daytona` and `modal` included. The named-key methods and the provider-level methods act on the keys of the project in context: the API key's own project, or for a session token the project in the `x-meadow-project` header, which a session token must send with `WithHeader` or `WithDefaultHeader`. The doc comments and the README say so.
-- `ProviderKeys.Delete` and `DeleteKey` return 409 `provider_key_in_use` for a `daytona` or `modal` key that still has sandboxes on it. Disable the key with `UpdateKey` instead.
-- The `Only` and `Order` fields of `SandboxRouting` are `[]meadow.SandboxProviderRef` (a string) instead of `[]meadow.SandboxRoutingOnly` and `[]meadow.SandboxRoutingOrder`, so they can name one key, such as `"daytona:ci"`. Those two types and their constants are removed. This breaks code that names them.
+- `WaitRunning` keeps polling a sandbox status it does not know, until its timeout, and never reports success for one. It used to return an error at once. A `paused` sandbox ends the wait with an error.
+- `Sandboxes.Exec` with no `TimeoutSeconds` waits 630 seconds, past Meadow's 600 second default. It waited 90.
+- A provider key belongs to one project, and a project holds up to 10 keys of each provider. The provider key methods act on the project in context: the API key's own project, or for a session token the project in the `x-meadow-project` header.
+- `ProviderKeys.Delete` and `DeleteKey` return 409 `provider_key_in_use` for a key that still has sandboxes on it.
+
+### Breaking
+
+- `Sandboxes.Create` returns a `*meadow.SandboxFailedError` when the sandbox failed. It used to return the failed sandbox and no error. `WaitRunning` returns one too when the sandbox fails.
+- `ImageCreate.Dockerfile` is a `*string`, because an image create takes `Dockerfile` or `Builds`. Write `meadow.Ptr("FROM ...")`.
+- `Sandboxes.Create` refuses `Count` above 1 before sending anything. Use `CreateBatch`.
+- `Only` and `Order` on `SandboxRouting` are `[]meadow.SandboxProviderRef`, so they can name one key, such as `"daytona:ci"`. `SandboxRoutingOnly` and `SandboxRoutingOrder` are removed.
 
 ### Deprecated
 
 - `ProjectIds` on `ProviderKeyWrite`, `NamedProviderKeyWrite` and `ProviderKey`. Use `ProjectID`.
-- `ProjectIds` on `ProviderKeyUpdate`, with no replacement: leave it out. A key cannot move between projects: to use the same credential in another project, store it there with `SetKey`.
+- `ProjectIds` on `ProviderKeyUpdate`, with no replacement. A key cannot move between projects: store the credential in the other project with `SetKey`.
 
 ## [0.2.0] - 2026-11-30
 

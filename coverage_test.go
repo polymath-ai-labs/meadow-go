@@ -36,6 +36,7 @@ var operationMethods = map[string]string{
 	"createSnapshot":             "Sandboxes.Snapshot",
 	"getDesktopScreen":           "Sandboxes.GetDesktopScreen",
 	"sendDesktopInput":           "Sandboxes.SendDesktopInput",
+	"getDesktopStream":           "Sandboxes.GetDesktopStream",
 	"listSnapshots":              "Snapshots.List",
 	"getSnapshot":                "Snapshots.Get",
 	"deleteSnapshot":             "Snapshots.Delete",
@@ -157,7 +158,7 @@ func TestEveryOperationHasAMethod(t *testing.T) {
 			t.Errorf("%s is in operationMethods but not in openapi.yaml", id)
 		}
 	}
-	if len(inSpec) != 88 {
+	if len(inSpec) != 89 {
 		t.Errorf("openapi.yaml has %d operations; update this count and operationMethods together", len(inSpec))
 	}
 }
