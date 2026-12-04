@@ -29,3 +29,25 @@ func (s *ProvidersService) Get(ctx context.Context, provider string, opts ...Req
 		return apigen.NewGetProviderRequest(server, provider)
 	}})
 }
+
+// GetAccountFacts calls the provider with the project's stored key and
+// returns read-only facts about the account, such as its balance, enabled
+// features, regions or team metrics, without creating a sandbox
+// (getProviderAccountFacts). What it holds depends on the provider.
+// params.Region filters Blaxel's public IP ranges; params.Start and End set
+// the window of E2B's team metrics. A provider with no facts reader returns
+// 400 unsupported. It is behind the provider-account-facts feature flag,
+// which may be off for the account: then it returns a
+// [*FeatureDisabledError].
+func (s *ProvidersService) GetAccountFacts(ctx context.Context, provider string, params *GetProviderAccountFactsParams, opts ...RequestOption) (*ProviderAccountFacts, error) {
+	if err := pathIDs("provider", provider); err != nil {
+		return nil, err
+	}
+	var p GetProviderAccountFactsParams
+	if params != nil {
+		p = *params
+	}
+	return callJSON[ProviderAccountFacts](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewGetProviderAccountFactsRequest(server, provider, &p)
+	}})
+}

@@ -586,10 +586,6 @@ const (
 	DownloadFileParamsArchiveTar DownloadFileParamsArchive = apigen.DownloadFileParamsArchiveTar
 )
 
-// DownloadSandboxSidecarFileParams holds the query and header parameters of
-// downloadSandboxSidecarFile.
-type DownloadSandboxSidecarFileParams = apigen.DownloadSandboxSidecarFileParams
-
 // EgressSecret is a Meadow API schema.
 //
 // One of a project's egress secrets, without its value.
@@ -1777,10 +1773,6 @@ type ListImagesParams = apigen.ListImagesParams
 
 // ListKeysParams holds the query and header parameters of listKeys.
 type ListKeysParams = apigen.ListKeysParams
-
-// ListProviderTemplateTagsParams holds the query and header parameters of
-// listProviderTemplateTags.
-type ListProviderTemplateTagsParams = apigen.ListProviderTemplateTagsParams
 
 // ListProviderTemplatesParams holds the query and header parameters of
 // listProviderTemplates.
@@ -3821,10 +3813,6 @@ const (
 // SnapshotMount is a Meadow API schema.
 type SnapshotMount = apigen.SnapshotMount
 
-// UnmountSandboxSnapshotParams holds the query and header parameters of
-// unmountSandboxSnapshot.
-type UnmountSandboxSnapshotParams = apigen.UnmountSandboxSnapshotParams
-
 // UploadFileParamsArchive is a Meadow API enum.
 type UploadFileParamsArchive = apigen.UploadFileParamsArchive
 
@@ -3832,10 +3820,6 @@ type UploadFileParamsArchive = apigen.UploadFileParamsArchive
 const (
 	UploadFileParamsArchiveTar UploadFileParamsArchive = apigen.UploadFileParamsArchiveTar
 )
-
-// UploadSandboxSidecarFileParams holds the query and header parameters of
-// uploadSandboxSidecarFile.
-type UploadSandboxSidecarFileParams = apigen.UploadSandboxSidecarFileParams
 
 // UsageKeyTotals is a Meadow API schema.
 //

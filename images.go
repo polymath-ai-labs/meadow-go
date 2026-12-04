@@ -92,3 +92,24 @@ func (s *ImagesService) CreateBuildContext(ctx context.Context, tarGzip []byte, 
 		return apigen.NewCreateBuildContextRequestWithBody(server, "application/gzip", bytes.NewReader(tarGzip))
 	}})
 }
+
+// GetBuildLogs returns the provider's build log of one provider build of
+// an image, oldest first (getImageBuildLogs). params.Limit caps the lines,
+// 500 by default and 2000 at most. Meadow stores none of it. A build log
+// can hold anything a Dockerfile printed, secrets included, so fmt prints
+// each message as its length. Daytona, Modal and E2B have build logs;
+// others return 400 unsupported. It is behind the image-build-logs feature
+// flag, which may be off for the account: then it returns a
+// [*FeatureDisabledError].
+func (s *ImagesService) GetBuildLogs(ctx context.Context, imageID, provider string, params *GetImageBuildLogsParams, opts ...RequestOption) (*ImageBuildLogList, error) {
+	if err := pathIDs("imageID", imageID, "provider", provider); err != nil {
+		return nil, err
+	}
+	var p GetImageBuildLogsParams
+	if params != nil {
+		p = *params
+	}
+	return callJSON[ImageBuildLogList](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewGetImageBuildLogsRequest(server, imageID, provider, &p)
+	}})
+}

@@ -46,17 +46,21 @@ var (
 // response envelope the method unwraps. names_test.go fails when a public
 // Params type is in no signature.
 var internalOnly = map[string]string{
-	"CreateKeyParams":     "Keys.Create sets the Idempotency-Key",
-	"RotateKeyParams":     "Keys.Rotate sets the Idempotency-Key",
-	"CreateProjectParams": "Projects.Create sets the Idempotency-Key",
-	"ExecInSandboxParams": "the Exec methods set the Idempotency-Key",
-	"UploadFileParams":    "UploadFile takes the path",
-	"DownloadFileParams":  "DownloadFile takes the path",
-	"GetGenerationParams": "Usage.GetGeneration takes the id",
-	"StatFileParams":      "Files.Stat takes the path",
-	"MakeDirectoryParams": "Files.Mkdir takes the path",
-	"GenerationResponse":  "Usage.GetGeneration returns its Data",
-	"ProviderKeyOrder":    "ProviderKeys.Reorder takes the names",
+	"CreateKeyParams":                  "Keys.Create sets the Idempotency-Key",
+	"RotateKeyParams":                  "Keys.Rotate sets the Idempotency-Key",
+	"CreateProjectParams":              "Projects.Create sets the Idempotency-Key",
+	"ExecInSandboxParams":              "the Exec methods set the Idempotency-Key",
+	"UploadFileParams":                 "UploadFile takes the path",
+	"DownloadFileParams":               "DownloadFile takes the path",
+	"GetGenerationParams":              "Usage.GetGeneration takes the id",
+	"StatFileParams":                   "Files.Stat takes the path",
+	"MakeDirectoryParams":              "Files.Mkdir takes the path",
+	"GenerationResponse":               "Usage.GetGeneration returns its Data",
+	"ProviderKeyOrder":                 "ProviderKeys.Reorder takes the names",
+	"UnmountSandboxSnapshotParams":     "Sandboxes.Unmount takes the path",
+	"ListProviderTemplateTagsParams":   "ProviderTemplates.ListTags takes the template",
+	"DownloadSandboxSidecarFileParams": "Sidecars.ReadFile takes the path",
+	"UploadSandboxSidecarFileParams":   "Sidecars.WriteFile takes the path",
 }
 
 // hidden reports whether the public package leaves a generated type out:

@@ -823,3 +823,341 @@ func (l ExecPortList) String() string { return fmt.Sprint(l) }
 
 // GoString prints the ports of the command.
 func (l ExecPortList) GoString() string { return fmt.Sprint(l) }
+
+// The types below came with the second round of operations: sidecars,
+// code runs, recordings, networks, secrets and the rest.
+
+// Format prints the attach ticket with ticket and websocket_url hidden: the
+// ticket opens the terminal.
+func (e ExecAttach) Format(f fmt.State, _ rune) {
+	type plain ExecAttach
+	FormatRedacted(f, "meadow.ExecAttach", plain(e), "ticket", "websocket_url")
+}
+
+// String prints the attach ticket with its secrets hidden.
+func (e ExecAttach) String() string { return fmt.Sprint(e) }
+
+// GoString prints the attach ticket with its secrets hidden.
+func (e ExecAttach) GoString() string { return fmt.Sprint(e) }
+
+// Format prints the code run with the length of each output in place of the
+// output.
+func (c CodeRunResult) Format(f fmt.State, _ rune) {
+	type plain CodeRunResult
+	FormatRedacted(f, "meadow.CodeRunResult", plain(c),
+		"len:stdout", "len:stderr", "len:error.value", "len:error.traceback",
+		"len:results.text", "len:results.html", "len:results.markdown", "len:results.svg",
+		"len:results.png", "len:results.jpeg", "len:results.latex", "len:results.javascript",
+		"results.json", "results.chart")
+}
+
+// String prints the code run with its secrets hidden.
+func (c CodeRunResult) String() string { return fmt.Sprint(c) }
+
+// GoString prints the code run with its secrets hidden.
+func (c CodeRunResult) GoString() string { return fmt.Sprint(c) }
+
+// Format prints the code context.
+func (c CodeContext) Format(f fmt.State, _ rune) {
+	type plain CodeContext
+	FormatRedacted(f, "meadow.CodeContext", plain(c))
+}
+
+// String prints the code context.
+func (c CodeContext) String() string { return fmt.Sprint(c) }
+
+// GoString prints the code context.
+func (c CodeContext) GoString() string { return fmt.Sprint(c) }
+
+// Format prints the desktop's displays and cursor.
+func (d DesktopInfo) Format(f fmt.State, _ rune) {
+	type plain DesktopInfo
+	FormatRedacted(f, "meadow.DesktopInfo", plain(d))
+}
+
+// String prints the desktop's displays and cursor.
+func (d DesktopInfo) String() string { return fmt.Sprint(d) }
+
+// GoString prints the desktop's displays and cursor.
+func (d DesktopInfo) GoString() string { return fmt.Sprint(d) }
+
+// Format prints the window list.
+func (d DesktopWindowList) Format(f fmt.State, _ rune) {
+	type plain DesktopWindowList
+	FormatRedacted(f, "meadow.DesktopWindowList", plain(d))
+}
+
+// String prints the window list.
+func (d DesktopWindowList) String() string { return fmt.Sprint(d) }
+
+// GoString prints the window list.
+func (d DesktopWindowList) GoString() string { return fmt.Sprint(d) }
+
+// Format prints the accessibility tree.
+func (d DesktopA11YTree) Format(f fmt.State, _ rune) {
+	type plain DesktopA11YTree
+	FormatRedacted(f, "meadow.DesktopA11YTree", plain(d))
+}
+
+// String prints the accessibility tree.
+func (d DesktopA11YTree) String() string { return fmt.Sprint(d) }
+
+// GoString prints the accessibility tree.
+func (d DesktopA11YTree) GoString() string { return fmt.Sprint(d) }
+
+// Format prints the accessibility nodes found.
+func (d DesktopA11YFindResult) Format(f fmt.State, _ rune) {
+	type plain DesktopA11YFindResult
+	FormatRedacted(f, "meadow.DesktopA11YFindResult", plain(d))
+}
+
+// String prints the accessibility nodes found.
+func (d DesktopA11YFindResult) String() string { return fmt.Sprint(d) }
+
+// GoString prints the accessibility nodes found.
+func (d DesktopA11YFindResult) GoString() string { return fmt.Sprint(d) }
+
+// Format prints the MCP gateway with token and url hidden: together they
+// reach the sandbox's MCP servers.
+func (m MCPGatewayToken) Format(f fmt.State, _ rune) {
+	type plain MCPGatewayToken
+	FormatRedacted(f, "meadow.MCPGatewayToken", plain(m), "token", "url")
+}
+
+// String prints the MCP gateway with its secrets hidden.
+func (m MCPGatewayToken) String() string { return fmt.Sprint(m) }
+
+// GoString prints the MCP gateway with its secrets hidden.
+func (m MCPGatewayToken) GoString() string { return fmt.Sprint(m) }
+
+// Format prints the recording.
+func (d DesktopRecording) Format(f fmt.State, _ rune) {
+	type plain DesktopRecording
+	FormatRedacted(f, "meadow.DesktopRecording", plain(d))
+}
+
+// String prints the recording.
+func (d DesktopRecording) String() string { return fmt.Sprint(d) }
+
+// GoString prints the recording.
+func (d DesktopRecording) GoString() string { return fmt.Sprint(d) }
+
+// Format prints the metrics sample.
+func (s SandboxMetrics) Format(f fmt.State, _ rune) {
+	type plain SandboxMetrics
+	FormatRedacted(f, "meadow.SandboxMetrics", plain(s))
+}
+
+// String prints the metrics sample.
+func (s SandboxMetrics) String() string { return fmt.Sprint(s) }
+
+// GoString prints the metrics sample.
+func (s SandboxMetrics) GoString() string { return fmt.Sprint(s) }
+
+// Format prints the log line with the length of the message in place of its
+// text, and the values of fields hidden: a log line can hold secrets.
+func (s SandboxLogEntry) Format(f fmt.State, _ rune) {
+	type plain SandboxLogEntry
+	FormatRedacted(f, "meadow.SandboxLogEntry", plain(s), "len:message", "fields")
+}
+
+// String prints the log line with its secrets hidden.
+func (s SandboxLogEntry) String() string { return fmt.Sprint(s) }
+
+// GoString prints the log line with its secrets hidden.
+func (s SandboxLogEntry) GoString() string { return fmt.Sprint(s) }
+
+// Format prints the sidecars.
+func (s SandboxSidecarList) Format(f fmt.State, _ rune) {
+	type plain SandboxSidecarList
+	FormatRedacted(f, "meadow.SandboxSidecarList", plain(s))
+}
+
+// String prints the sidecars.
+func (s SandboxSidecarList) String() string { return fmt.Sprint(s) }
+
+// GoString prints the sidecars.
+func (s SandboxSidecarList) GoString() string { return fmt.Sprint(s) }
+
+// Format prints the sidecar.
+func (s SandboxSidecar) Format(f fmt.State, _ rune) {
+	type plain SandboxSidecar
+	FormatRedacted(f, "meadow.SandboxSidecar", plain(s))
+}
+
+// String prints the sidecar.
+func (s SandboxSidecar) String() string { return fmt.Sprint(s) }
+
+// GoString prints the sidecar.
+func (s SandboxSidecar) GoString() string { return fmt.Sprint(s) }
+
+// Format prints the sidecar command's result with the length of stdout and
+// stderr in place of the output.
+func (s SandboxSidecarExecResult) Format(f fmt.State, _ rune) {
+	type plain SandboxSidecarExecResult
+	FormatRedacted(f, "meadow.SandboxSidecarExecResult", plain(s), "len:stdout", "len:stderr")
+}
+
+// String prints the sidecar command's result with output as its length.
+func (s SandboxSidecarExecResult) String() string { return fmt.Sprint(s) }
+
+// GoString prints the sidecar command's result with output as its length.
+func (s SandboxSidecarExecResult) GoString() string { return fmt.Sprint(s) }
+
+// Format prints the provider account facts.
+func (p ProviderAccountFacts) Format(f fmt.State, _ rune) {
+	type plain ProviderAccountFacts
+	FormatRedacted(f, "meadow.ProviderAccountFacts", plain(p))
+}
+
+// String prints the provider account facts.
+func (p ProviderAccountFacts) String() string { return fmt.Sprint(p) }
+
+// GoString prints the provider account facts.
+func (p ProviderAccountFacts) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the template list.
+func (p ProviderTemplateList) Format(f fmt.State, _ rune) {
+	type plain ProviderTemplateList
+	FormatRedacted(f, "meadow.ProviderTemplateList", plain(p))
+}
+
+// String prints the template list.
+func (p ProviderTemplateList) String() string { return fmt.Sprint(p) }
+
+// GoString prints the template list.
+func (p ProviderTemplateList) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the cleanup outcome.
+func (p ProviderTemplateCleanupResult) Format(f fmt.State, _ rune) {
+	type plain ProviderTemplateCleanupResult
+	FormatRedacted(f, "meadow.ProviderTemplateCleanupResult", plain(p))
+}
+
+// String prints the cleanup outcome.
+func (p ProviderTemplateCleanupResult) String() string { return fmt.Sprint(p) }
+
+// GoString prints the cleanup outcome.
+func (p ProviderTemplateCleanupResult) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the tag list.
+func (p ProviderTemplateTagList) Format(f fmt.State, _ rune) {
+	type plain ProviderTemplateTagList
+	FormatRedacted(f, "meadow.ProviderTemplateTagList", plain(p))
+}
+
+// String prints the tag list.
+func (p ProviderTemplateTagList) String() string { return fmt.Sprint(p) }
+
+// GoString prints the tag list.
+func (p ProviderTemplateTagList) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the tags assigned.
+func (p ProviderTemplateTagsAssignResult) Format(f fmt.State, _ rune) {
+	type plain ProviderTemplateTagsAssignResult
+	FormatRedacted(f, "meadow.ProviderTemplateTagsAssignResult", plain(p))
+}
+
+// String prints the tags assigned.
+func (p ProviderTemplateTagsAssignResult) String() string { return fmt.Sprint(p) }
+
+// GoString prints the tags assigned.
+func (p ProviderTemplateTagsAssignResult) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the build log with the length of each message in place of
+// its text: a build log can hold secrets.
+func (i ImageBuildLogList) Format(f fmt.State, _ rune) {
+	type plain ImageBuildLogList
+	FormatRedacted(f, "meadow.ImageBuildLogList", plain(i), "len:data.message")
+}
+
+// String prints the build log with output as its length.
+func (i ImageBuildLogList) String() string { return fmt.Sprint(i) }
+
+// GoString prints the build log with output as its length.
+func (i ImageBuildLogList) GoString() string { return fmt.Sprint(i) }
+
+// Format prints the network.
+func (s SandboxNetwork) Format(f fmt.State, _ rune) {
+	type plain SandboxNetwork
+	FormatRedacted(f, "meadow.SandboxNetwork", plain(s))
+}
+
+// String prints the network.
+func (s SandboxNetwork) String() string { return fmt.Sprint(s) }
+
+// GoString prints the network.
+func (s SandboxNetwork) GoString() string { return fmt.Sprint(s) }
+
+// Format prints the egress secret, which holds no value.
+func (e EgressSecret) Format(f fmt.State, _ rune) {
+	type plain EgressSecret
+	FormatRedacted(f, "meadow.EgressSecret", plain(e))
+}
+
+// String prints the egress secret, which holds no value.
+func (e EgressSecret) String() string { return fmt.Sprint(e) }
+
+// GoString prints the egress secret, which holds no value.
+func (e EgressSecret) GoString() string { return fmt.Sprint(e) }
+
+// Format prints the egress secret write with value hidden.
+func (e EgressSecretPut) Format(f fmt.State, _ rune) {
+	type plain EgressSecretPut
+	FormatRedacted(f, "meadow.EgressSecretPut", plain(e), "value")
+}
+
+// String prints the egress secret write with its secrets hidden.
+func (e EgressSecretPut) String() string { return fmt.Sprint(e) }
+
+// GoString prints the egress secret write with its secrets hidden.
+func (e EgressSecretPut) GoString() string { return fmt.Sprint(e) }
+
+// Format prints the MCP secret, which holds no value.
+func (m MCPSecret) Format(f fmt.State, _ rune) {
+	type plain MCPSecret
+	FormatRedacted(f, "meadow.MCPSecret", plain(m))
+}
+
+// String prints the MCP secret, which holds no value.
+func (m MCPSecret) String() string { return fmt.Sprint(m) }
+
+// GoString prints the MCP secret, which holds no value.
+func (m MCPSecret) GoString() string { return fmt.Sprint(m) }
+
+// Format prints the MCP secret write with value hidden.
+func (m MCPSecretPut) Format(f fmt.State, _ rune) {
+	type plain MCPSecretPut
+	FormatRedacted(f, "meadow.MCPSecretPut", plain(m), "value")
+}
+
+// String prints the MCP secret write with its secrets hidden.
+func (m MCPSecretPut) String() string { return fmt.Sprint(m) }
+
+// GoString prints the MCP secret write with its secrets hidden.
+func (m MCPSecretPut) GoString() string { return fmt.Sprint(m) }
+
+// Format prints the webhook receiver.
+func (p ProviderWebhook) Format(f fmt.State, _ rune) {
+	type plain ProviderWebhook
+	FormatRedacted(f, "meadow.ProviderWebhook", plain(p))
+}
+
+// String prints the webhook receiver.
+func (p ProviderWebhook) String() string { return fmt.Sprint(p) }
+
+// GoString prints the webhook receiver.
+func (p ProviderWebhook) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the new webhook receiver with secret hidden: it signs
+// deliveries.
+func (p ProviderWebhookCreated) Format(f fmt.State, _ rune) {
+	type plain ProviderWebhookCreated
+	FormatRedacted(f, "meadow.ProviderWebhookCreated", plain(p), "secret")
+}
+
+// String prints the new webhook receiver with its secrets hidden.
+func (p ProviderWebhookCreated) String() string { return fmt.Sprint(p) }
+
+// GoString prints the new webhook receiver with its secrets hidden.
+func (p ProviderWebhookCreated) GoString() string { return fmt.Sprint(p) }

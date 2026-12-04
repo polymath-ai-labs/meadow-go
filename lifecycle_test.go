@@ -169,14 +169,14 @@ func TestPauseExecResume(t *testing.T) {
 		reply(200, string(fixture(t, "sandbox_resumed.json"))),
 	)
 	h := c.Sandboxes.handle(SandboxObject{ID: "sbx_000000000000000000000001", Status: SandboxStatusRunning})
-	if err := h.Pause(ctx); err != nil || h.Status != SandboxStatusPaused || h.PausedAt == nil {
+	if err := h.Pause(ctx, nil); err != nil || h.Status != SandboxStatusPaused || h.PausedAt == nil {
 		t.Fatalf("pause: %v %v", h, err)
 	}
 	_, err := h.Exec(ctx, ExecRequest{Command: Shell("true")})
 	if !IsConflict(err) || !strings.Contains(err.Error(), "sandbox is paused; resume it first") {
 		t.Fatalf("exec while paused: %v", err)
 	}
-	if err := h.Resume(ctx); err != nil || h.Status != SandboxStatusRunning || h.PausedAt != nil {
+	if err := h.Resume(ctx, nil); err != nil || h.Status != SandboxStatusRunning || h.PausedAt != nil {
 		t.Fatalf("resume: %v %v", h, err)
 	}
 	paths := []string{f.calls[0].Method + " " + f.calls[0].Path, f.calls[2].Method + " " + f.calls[2].Path}

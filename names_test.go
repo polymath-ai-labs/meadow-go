@@ -201,10 +201,10 @@ type overlaySchema struct {
 }
 
 // pendingParams reports whether name is the Params type of an operation in
-// notYetCovered, which has no method to take it yet.
+// noMethod, which no client calls, so no method takes it.
 func pendingParams(name string) bool {
 	op := strings.ToLower(strings.TrimSuffix(name, "Params"))
-	for id := range notYetCovered {
+	for id := range noMethod {
 		if strings.ToLower(id) == op {
 			return true
 		}

@@ -17,6 +17,9 @@ Thank you for helping with the Meadow Go SDK. Open an issue before a large chang
 | `client.go`, `options.go` | `NewClient`, the client options and the options of one call. |
 | `sandboxes.go`, `images.go`, `projects.go`, `keys.go`, `providerkeys.go`, `usage.go`, `budgets.go`, `auditlogs.go`, `members.go`, `invites.go`, `me.go`, `accessrequests.go` | One file per service of `Client`, with its methods. `services.go` holds how every service prints. |
 | `files.go`, `models.go`, `ports.go` | `FilesService` and the `SandboxFiles` of one sandbox, with the `FileWatch` reader; `ModelsService` and the base URLs for the official model SDKs; the port methods and the `SandboxPorts` of one sandbox. |
+| `sidecars.go`, `code.go`, `recordings.go`, `accessibility.go` | One service of `Client` each, and the group of one sandbox it gives a `Sandbox` (`SandboxSidecarOps`, `SandboxCode`, `SandboxRecordings`, `SandboxAccessibility`). `code.go` holds the `CodeRunStream` reader. |
+| `sandboxops.go` | The single-call sandbox operations (fork, recover, logs, metrics, volume reload, mounts, SSH revoke, terminal attach, MCP token, desktop info and windows), and the `SandboxMounts` and `SandboxSSH` of one sandbox. |
+| `networks.go`, `egresssecrets.go`, `providertemplates.go` | `NetworksService`; `EgressSecretsService` and `MCPSecretsService`; `ProviderTemplatesService` and `ProviderWebhooksService`. |
 | `sandbox.go`, `execstream.go`, `sse.go` | The `Sandbox` handle, the `ExecStream` reader of a command's output, and the server-sent events reader both streams use. |
 | `transport.go`, `pagination.go`, `errors.go`, `secrets.go`, `params.go` | Sending a call with retries and one deadline, pages, the error types, hiding sent values in errors, and the id checks. |
 | `nullable.go`, `version.go`, `generate.go` | `Nullable`, the SDK version sent in the User-Agent, and the `go generate` line. |
@@ -42,7 +45,7 @@ The SDK does not pull the spec by itself. When the Meadow API changes, take its 
    ```
 
    `scripts/update-spec` runs `scripts/prepare_spec.py`, which keeps the operations outside the Models tag, the model lists of that tag (`KEPT_OPERATIONS`), and the components they use, replaces every example id and value with a made-up one, and records the commit in the first line of `openapi.yaml`. Then it runs `scripts/generate`. It needs [uv](https://docs.astral.sh/uv/), or a `python3` with PyYAML 6.0.3.
-3. Read the diff. Fix the hand-written layer, the tests and the examples for any removed or renamed field, and add the change to `CHANGELOG.md`. A new operation fails `TestEveryOperationHasAMethod` in `coverage_test.go` until it has a method in `operationMethods` or is listed in `notYetCovered`.
+3. Read the diff. Fix the hand-written layer, the tests and the examples for any removed or renamed field, and add the change to `CHANGELOG.md`. A new operation fails `TestEveryOperationHasAMethod` in `coverage_test.go` until it has a method in `operationMethods`, or is listed in `noMethod` with the reason no client calls it.
 4. Run `make test`, and open a pull request.
 
 ## Test
@@ -69,7 +72,7 @@ Every place that turns an error into text, reads a response body, prints the cli
 - `format_test.go` calls every public function against a fake server and prints each result with `%v`, `%+v`, `%#v` and `%s`. `TestPublicCallsCoverEveryResult` reads the source, so a new function that returns a value fails until it is added there.
 - `spec_examples_test.go` checks that every example in `openapi.yaml` is built from synthetic values. It parses YAML with `go.yaml.in/yaml/v3`, which only test files import: a program that imports this module does not compile it.
 - `partial_update_test.go` checks that a request body sends only the fields a caller set.
-- `coverage_test.go` maps every operation of `openapi.yaml` to its method, and logs the ones in `notYetCovered`, which have none yet. An operation in neither table fails it, and so does one in `notYetCovered` that has a method.
+- `coverage_test.go` maps every operation of `openapi.yaml` to its method. `noMethod` lists the few that no client calls (health and readiness probes, the spec, inbound provider webhooks, browser sign-in), each with its reason. An operation in neither table fails it, and so does one in `noMethod` that has a method.
 
 ## Commits and releases
 
