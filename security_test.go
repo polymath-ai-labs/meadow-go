@@ -110,10 +110,7 @@ func TestClientNeverPrintsTheKey(t *testing.T) {
 
 func TestSecretsPrintRedacted(t *testing.T) {
 	secret := "whsec_" + strings.Repeat("s", 24)
-	registry := &struct {
-		Password *string `json:"password,omitempty"`
-		Username *string `json:"username,omitempty"`
-	}{Password: Ptr(secret), Username: Ptr("robot")}
+	registry := &RegistryAuth{Password: Ptr(secret), Username: Ptr("robot")}
 	values := map[string]any{
 		"CreatedKey":            CreatedKey{Key: Key{ID: "key_0000000000000000000000k1"}, Secret: Ptr(secret)},
 		"RotatedKey":            RotatedKey{Key: Key{ID: "key_0000000000000000000000k1"}, Secret: Ptr(secret)},

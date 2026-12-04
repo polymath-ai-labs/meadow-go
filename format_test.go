@@ -39,6 +39,10 @@ func formatClient(t *testing.T, failing bool) *Client {
 		switch r.Header.Get("Accept") {
 		case "text/event-stream":
 			w.Header().Set("Content-Type", "text/event-stream")
+			if strings.HasSuffix(r.URL.Path, "/files/watch") {
+				_, _ = io.WriteString(w, "event: ready\ndata: {\"path\":\"/w\",\"entries\":1}\n\nevent: created\ndata: {\"name\":\"a\",\"path\":\"/w/a\",\"type\":\"file\"}\n\nevent: end\ndata: {\"reason\":\"idle_timeout\"}\n\n")
+				return
+			}
 			_, _ = io.WriteString(w, "event: stdout\ndata: \"hi\"\n\nevent: exit\ndata: {\"exit_code\":0}\n\n")
 		case "application/octet-stream":
 			_, _ = io.WriteString(w, "file content")
@@ -105,6 +109,31 @@ func drain(st *ExecStream, err error) ([]any, error) {
 		return vals, err
 	}
 	return append(vals, st), st.Close()
+}
+
+// firstErr returns the first error that is not nil: an errors.Join value
+// has no Format of its own.
+func firstErr(errs ...error) error {
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func watchAll(w *FileWatch, err error) ([]any, error) {
+	if err != nil {
+		return nil, err
+	}
+	vals := []any{w}
+	for w.Next() {
+		vals = append(vals, w.Event())
+	}
+	if err := w.Err(); err != nil {
+		return vals, err
+	}
+	return append(vals, w), w.Close()
 }
 
 func withHandle(h *Sandbox, err error) ([]any, error) { return []any{h}, err }
@@ -248,6 +277,169 @@ func publicCalls() []publicCall {
 		}},
 		{covers: []string{"SandboxesService.DownloadFile", "limitedBody.Read", "limitedBody.Close"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return download(c.Sandboxes.DownloadFile(ctx, fmtID, "/tmp/f"))
+		}},
+		{covers: []string{"Client.OpenAIBaseURL", "Client.AnthropicBaseURL", "Client.GoogleBaseURL"}, local: true, run: func(_ context.Context, c *Client) ([]any, error) {
+			return []any{c.OpenAIBaseURL(), c.AnthropicBaseURL(), c.GoogleBaseURL(), c.Files, c.Models, handle(c).Files, handle(c).Ports}, nil
+		}},
+		{covers: []string{"ExecStream.Wait"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			st, err := c.Sandboxes.ExecStream(ctx, fmtID, exec, WithCheck(), WithStdout(func(string) {}), WithStderr(func(string) {}))
+			if err != nil {
+				return nil, err
+			}
+			return one(st.Wait())
+		}},
+		{covers: []string{"FilesService.Watch", "FileWatch.Next", "FileWatch.Event", "FileWatch.Err", "FileWatch.Close"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return watchAll(c.Files.Watch(ctx, fmtID, WatchFilesParams{Path: "/w"}))
+		}},
+		{covers: []string{"SandboxFiles.Watch"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return watchAll(handle(c).Files.Watch(ctx, WatchFilesParams{Path: "/w"}))
+		}},
+		{covers: []string{"FilesService.Write", "FilesService.Upload", "FilesService.UploadTar", "FilesService.Mkdir", "FilesService.Move",
+			"FilesService.Delete", "FilesService.Chmod", "FilesService.SetPermissions", "FilesService.Symlink", "FilesService.Copy"},
+			run: func(ctx context.Context, c *Client) ([]any, error) {
+				return none(firstErr(
+					c.Files.Write(ctx, fmtID, "/f", []byte("x")),
+					c.Files.Upload(ctx, fmtID, "/f", strings.NewReader("x")),
+					c.Files.UploadTar(ctx, fmtID, "/d", strings.NewReader("x")),
+					c.Files.Mkdir(ctx, fmtID, "/d"),
+					c.Files.Move(ctx, fmtID, MoveFileParams{Path: "/a", To: "/b"}),
+					c.Files.Delete(ctx, fmtID, DeleteFileParams{Path: "/a"}),
+					c.Files.Chmod(ctx, fmtID, ChmodFileParams{Path: "/a", Mode: "0644"}),
+					c.Files.SetPermissions(ctx, fmtID, FilePermissionsRequest{Path: "/a"}),
+					c.Files.Symlink(ctx, fmtID, FileSymlinkRequest{Path: "/l", Target: "/a"}),
+					c.Files.Copy(ctx, fmtID, FileCopyRequest{Path: "/a", To: "/b"}),
+				))
+			}},
+		{covers: []string{"SandboxFiles.Write", "SandboxFiles.Upload", "SandboxFiles.UploadTar", "SandboxFiles.Mkdir", "SandboxFiles.Move",
+			"SandboxFiles.Delete", "SandboxFiles.Chmod", "SandboxFiles.SetPermissions", "SandboxFiles.Symlink", "SandboxFiles.Copy"},
+			run: func(ctx context.Context, c *Client) ([]any, error) {
+				f := handle(c).Files
+				return none(firstErr(
+					f.Write(ctx, "/f", []byte("x")),
+					f.Upload(ctx, "/f", strings.NewReader("x")),
+					f.UploadTar(ctx, "/d", strings.NewReader("x")),
+					f.Mkdir(ctx, "/d"),
+					f.Move(ctx, MoveFileParams{Path: "/a", To: "/b"}),
+					f.Delete(ctx, DeleteFileParams{Path: "/a"}),
+					f.Chmod(ctx, ChmodFileParams{Path: "/a", Mode: "0644"}),
+					f.SetPermissions(ctx, FilePermissionsRequest{Path: "/a"}),
+					f.Symlink(ctx, FileSymlinkRequest{Path: "/l", Target: "/a"}),
+					f.Copy(ctx, FileCopyRequest{Path: "/a", To: "/b"}),
+				))
+			}},
+		{covers: []string{"FilesService.Download"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return download(c.Files.Download(ctx, fmtID, "/f"))
+		}},
+		{covers: []string{"FilesService.DownloadTar"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return download(c.Files.DownloadTar(ctx, fmtID, "/d"))
+		}},
+		{covers: []string{"SandboxFiles.Download"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return download(handle(c).Files.Download(ctx, "/f"))
+		}},
+		{covers: []string{"SandboxFiles.DownloadTar"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return download(handle(c).Files.DownloadTar(ctx, "/d"))
+		}},
+		{covers: []string{"FilesService.Read"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Files.Read(ctx, fmtID, "/f"))
+		}},
+		{covers: []string{"SandboxFiles.Read"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Files.Read(ctx, "/f"))
+		}},
+		{covers: []string{"FilesService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Files.List(ctx, fmtID, ListFilesParams{Path: "/"}))
+		}},
+		{covers: []string{"SandboxFiles.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Files.List(ctx, ListFilesParams{Path: "/"}))
+		}},
+		{covers: []string{"FilesService.Stat"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Files.Stat(ctx, fmtID, "/f"))
+		}},
+		{covers: []string{"SandboxFiles.Stat"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Files.Stat(ctx, "/f"))
+		}},
+		{covers: []string{"FilesService.SearchContents"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Files.SearchContents(ctx, fmtID, SearchFileContentsParams{Path: "/", Query: "x"}))
+		}},
+		{covers: []string{"SandboxFiles.SearchContents"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Files.SearchContents(ctx, SearchFileContentsParams{Path: "/", Query: "x"}))
+		}},
+		{covers: []string{"FilesService.Search"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Files.Search(ctx, fmtID, FileSearchRequest{Path: "/", Pattern: Ptr("*.go")}))
+		}},
+		{covers: []string{"SandboxFiles.Search"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Files.Search(ctx, FileSearchRequest{Path: "/", Pattern: Ptr("*.go")}))
+		}},
+		{covers: []string{"FilesService.Find"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Files.Find(ctx, fmtID, FileFindRequest{Path: "/", Query: "x"}))
+		}},
+		{covers: []string{"SandboxFiles.Find"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Files.Find(ctx, FileFindRequest{Path: "/", Query: "x"}))
+		}},
+		{covers: []string{"FilesService.Replace"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Files.Replace(ctx, fmtID, FileReplaceRequest{Files: []string{"/a"}, Pattern: "x", NewValue: "y"}))
+		}},
+		{covers: []string{"SandboxFiles.Replace"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Files.Replace(ctx, FileReplaceRequest{Files: []string{"/a"}, Pattern: "x", NewValue: "y"}))
+		}},
+		{covers: []string{"FilesService.WriteMany"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Files.WriteMany(ctx, fmtID, FileBulkWriteRequest{Files: []FileBulkWriteEntry{{Path: "/a", Content: Ptr("x")}}}))
+		}},
+		{covers: []string{"SandboxFiles.WriteMany"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Files.WriteMany(ctx, FileBulkWriteRequest{Files: []FileBulkWriteEntry{{Path: "/a", Content: Ptr("x")}}}))
+		}},
+		{covers: []string{"FilesService.ReadMany"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Files.ReadMany(ctx, fmtID, FileBulkReadRequest{Paths: []string{"/a"}}))
+		}},
+		{covers: []string{"SandboxFiles.ReadMany"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Files.ReadMany(ctx, FileBulkReadRequest{Paths: []string{"/a"}}))
+		}},
+		{covers: []string{"FilesService.SignLink"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Files.SignLink(ctx, fmtID, FileLinkRequest{Path: "/a", Operation: FileLinkRequestOperationRead}))
+		}},
+		{covers: []string{"SandboxFiles.SignLink"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Files.SignLink(ctx, FileLinkRequest{Path: "/a", Operation: FileLinkRequestOperationRead}))
+		}},
+		{covers: []string{"FilesService.RevokeLinks"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Files.RevokeLinks(ctx, fmtID))
+		}},
+		{covers: []string{"SandboxFiles.RevokeLinks"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Files.RevokeLinks(ctx))
+		}},
+		{covers: []string{"ModelsService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Models.List(ctx))
+		}},
+		{covers: []string{"ModelsService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Models.Get(ctx, "claude-haiku-4-5"))
+		}},
+		{covers: []string{"ModelsService.ListGemini"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Models.ListGemini(ctx, nil))
+		}},
+		{covers: []string{"ModelsService.GetGemini"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Models.GetGemini(ctx, "gemini-3.1-flash-lite-preview"))
+		}},
+		{covers: []string{"SandboxesService.PublishPort"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.PublishPort(ctx, fmtID, 8080, PortPublishRequest{Public: true}))
+		}},
+		{covers: []string{"SandboxesService.UnpublishPort"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Sandboxes.UnpublishPort(ctx, fmtID, 8080))
+		}},
+		{covers: []string{"SandboxesService.ListExecPorts"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.ListExecPorts(ctx, fmtID, fmtID))
+		}},
+		{covers: []string{"SandboxesService.GetDesktopScreenRegion"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Sandboxes.GetDesktopScreenRegion(ctx, fmtID, GetDesktopScreenParams{X: Ptr(0), Y: Ptr(0), Width: Ptr(10), Height: Ptr(10)}))
+		}},
+		{covers: []string{"SandboxPorts.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Ports.Get(ctx, 8080))
+		}},
+		{covers: []string{"SandboxPorts.Publish"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Ports.Publish(ctx, 8080, PortPublishRequest{}))
+		}},
+		{covers: []string{"SandboxPorts.Unpublish"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(handle(c).Ports.Unpublish(ctx, 8080))
+		}},
+		{covers: []string{"SandboxPorts.ListForExec"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Ports.ListForExec(ctx, fmtID))
 		}},
 		{covers: []string{"SandboxesService.WaitRunning"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Sandboxes.WaitRunning(ctx, fmtID, nil))
@@ -537,6 +729,9 @@ var resultSkips = map[string]string{
 	"WithRequestMaxRetries":       "returns a RequestOption",
 	"WithRequestID":               "returns a RequestOption",
 	"WithArchive":                 "returns a RequestOption",
+	"WithCheck":                   "returns a RequestOption",
+	"WithStdout":                  "returns a RequestOption",
+	"WithStderr":                  "returns a RequestOption",
 	"Page.HasNextPage":            "returns a bool",
 	"redirectGuard.RoundTrip":     "inside the client's own http.Client; no caller receives it",
 }

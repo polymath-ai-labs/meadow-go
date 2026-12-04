@@ -126,7 +126,7 @@ func TestEmptyRequestBodiesSendNothing(t *testing.T) {
 		"ProviderKeyUpdate":     {ProviderKeyUpdate{}, `{}`},
 		"BudgetWrite":           {BudgetWrite{}, `{"limit_usd":0,"reset_interval":""}`},
 		"SandboxCreate":         {SandboxCreate{}, `{}`},
-		"SandboxUpdate":         {SandboxUpdate{}, `{"network":{}}`},
+		"SandboxUpdate":         {SandboxUpdate{}, `{}`},
 		"ImageCreate":           {ImageCreate{}, `{}`},
 		"SnapshotCreate":        {SnapshotCreate{}, `{}`},
 		"DesktopInput":          {DesktopInput{}, `{"type":""}`},

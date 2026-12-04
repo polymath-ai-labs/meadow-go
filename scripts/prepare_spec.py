@@ -4,8 +4,9 @@
     scripts/prepare_spec.py <full openapi.yaml> [--source-commit <sha>]
 
 It writes ./openapi.yaml. The SDK covers Meadow's own operations, so the
-model routes (the Models tag) and the components only they use are left
-out: callers keep the official OpenAI and Anthropic SDKs for model calls.
+model calls (the Models tag, except the model lists in KEPT_OPERATIONS)
+and the components only they use are left out: callers keep the official
+OpenAI, Anthropic and Google SDKs for model calls.
 
 The examples in the API's file were recorded against a running server.
 This copy is public, so every example value is rebuilt from made-up
@@ -149,12 +150,16 @@ def scrub_ids(text: str) -> str:
 # The spec copy.
 
 EXCLUDED_TAGS = frozenset({"Models"})
+# Operations of an excluded tag that the SDK still covers: the model lists,
+# which read Meadow's catalog. Model calls stay out.
+KEPT_OPERATIONS = frozenset({"listModels", "getModel", "listGeminiModels", "getGeminiModel"})
 METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 SOURCE = "# Source: api/openapi.yaml of the Meadow API at commit {commit}.\n"
 HEADER = (
     "# The part of the Meadow API's OpenAPI spec that this SDK covers: every\n"
-    "# operation outside the Models tag, and the components they use. Model\n"
-    "# calls use the official OpenAI and Anthropic SDKs with Meadow's base URL.\n"
+    "# operation outside the Models tag, the model lists, and the components\n"
+    "# they use. Model calls use the official OpenAI, Anthropic and Google SDKs\n"
+    "# with Meadow's base URL.\n"
     "# The examples are illustrative: their ids, tokens and secrets are not\n"
     "# real. This file is generated from Meadow's spec: do not edit it.\n"
 )
@@ -199,7 +204,11 @@ def filter_spec(spec: dict) -> dict:
     for path, item in spec.get("paths", {}).items():
         kept = {}
         for key, value in item.items():
-            if key in METHODS and EXCLUDED_TAGS & set(value.get("tags", [])):
+            if (
+                key in METHODS
+                and EXCLUDED_TAGS & set(value.get("tags", []))
+                and value.get("operationId") not in KEPT_OPERATIONS
+            ):
                 continue
             kept[key] = value
         if any(key in METHODS for key in kept):
@@ -208,7 +217,8 @@ def filter_spec(spec: dict) -> dict:
     if spec.get("webhooks"):
         out["webhooks"] = spec["webhooks"]
     if spec.get("tags"):
-        out["tags"] = [t for t in spec["tags"] if t.get("name") not in EXCLUDED_TAGS]
+        used = {tag for item in paths.values() for key, op in item.items() if key in METHODS for tag in op.get("tags", [])}
+        out["tags"] = [t for t in spec["tags"] if t.get("name") not in EXCLUDED_TAGS or t.get("name") in used]
 
     components = spec.get("components", {})
     reached: set[tuple[str, str]] = set()
@@ -239,8 +249,10 @@ def filter_spec(spec: dict) -> dict:
 CAPTURE_NOTE = re.compile(
     r"\s*\((?:[^()]*\b(?:captured live|by hand|replaced|shortened)\b[^()]*)\)"
     r"|,\s*(?:shortened|cut|trimmed)\b"
-    r"|(?:(?<=[.!?])|^)\s*[^.!?()]*\b(?:added by hand|captured live|written by hand|is replaced here|captured)\b"
-    r"[^.!?()]*[.!?]?",
+    # A sentence that says so. It may hold a parenthesis, such as a list of
+    # field names.
+    r"|(?:(?<=[.!?])|^)\s*(?:[^.!?()]|\([^()]*\))*\b(?:added by hand|captured live|written by hand|is replaced here|captured)\b"
+    r"(?:[^.!?()]|\([^()]*\))*[.!?]?",
     re.I,
 )
 # Descriptions that say an example was captured. The SDK copy states the

@@ -53,6 +53,8 @@ var internalOnly = map[string]string{
 	"UploadFileParams":    "UploadFile takes the path",
 	"DownloadFileParams":  "DownloadFile takes the path",
 	"GetGenerationParams": "Usage.GetGeneration takes the id",
+	"StatFileParams":      "Files.Stat takes the path",
+	"MakeDirectoryParams": "Files.Mkdir takes the path",
 	"GenerationResponse":  "Usage.GetGeneration returns its Data",
 	"ProviderKeyOrder":    "ProviderKeys.Reorder takes the names",
 }

@@ -60,17 +60,21 @@ var sinkAllowlist = map[string][]string{
 		"errors.go:newBatchItemError",
 		"errors.go:asFeatureDisabled",
 		"execstream.go:streamError",
-		"execstream.go:ExecStream.readEvent",
-		"execstream.go:ExecStream.readLine",
 		"execstream.go:ExecStream.fail",
 		"execstream.go:ExecStream.dispatch",
+		"execstream.go:ExecStream.Wait",
+		"sse.go:sseReader.next",
+		"sse.go:sseReader.readLine",
+		"files.go:FileWatch.fail",
+		"files.go:FileWatch.Next",
 	},
 	// (b) body reads: the bounded reader, the download reader and the SSE reader.
 	"body read": {
 		"transport.go:readBounded",
 		"transport.go:limitedBody.Read",
 		"sandboxes.go:SandboxesService.ExecStream",
-		"execstream.go:ExecStream.readLine",
+		"sse.go:sseReader.readLine",
+		"files.go:FilesService.Watch",
 	},
 	// (b) resp.Body: handed to a reader helper, wrapped, or closed.
 	"resp.Body": {
@@ -81,6 +85,8 @@ var sinkAllowlist = map[string][]string{
 		"errors.go:newError",
 		"sandboxes.go:SandboxesService.ExecStream",
 		"sandboxes.go:SandboxesService.DownloadFile",
+		"files.go:FilesService.Watch",
+		"files.go:FilesService.Download",
 	},
 	// (d) ids and paths: escaping happens once, in the generated builders.
 	"url escape":   {},
@@ -107,6 +113,15 @@ var formatters = map[string]string{
 	"errors.go:TimeoutError.Format":              "calls Error",
 	"errors.go:TimeoutError.MarshalJSON":         "calls Error",
 	"errors.go:StreamError.Error":                "SDK text or a sanitized Error",
+	"files.go:FileWatchEvent.Format":             "the event's fields; an entry prints through its Format",
+	"files.go:FileWatch.Format":                  "state only, no client",
+	"files.go:SandboxFiles.Format":               "sandbox id only, no client",
+	"ports.go:SandboxPorts.Format":               "sandbox id only, no client",
+	"services.go:FilesService.Format":            "a constant",
+	"services.go:ModelsService.Format":           "a constant",
+	"errors.go:ExitError.Error":                  "exit code and output lengths only",
+	"errors.go:ExitError.Format":                 "calls Error",
+	"errors.go:ExitError.MarshalJSON":            "exit code and output lengths only",
 	"errors.go:StreamError.Format":               "calls Error",
 	"errors.go:StreamError.MarshalJSON":          "calls Error",
 	"errors.go:SandboxFailedError.Error":         "sanitized fields only",
@@ -158,6 +173,10 @@ var redactTypes = map[string]bool{
 	"Snapshot": true, "Provider": true, "ProviderList": true, "AgentCredential": true, "AgentCredentialPut": true,
 	"ModalEnvironment": true, "ModalEnvironmentsRequest": true, "DesktopInput": true, "SnapshotCreate": true,
 	"Volume": true, "SandboxCreateGPU": true, "DesktopStream": true,
+	"FileEntry": true, "FileContentSearchResult": true, "FileSearchResult": true, "FileFindResult": true,
+	"FileReplaceResult": true, "FileBulkReadResponse": true, "FileBulkWriteResponse": true, "FileBulkWriteRequest": true,
+	"FileLink": true, "FileLinkRevocation": true, "Model": true, "ModelList": true, "GeminiModel": true,
+	"GeminiModelList": true, "ExecPortList": true,
 }
 
 // unformattedResults are the named types an exported function may return

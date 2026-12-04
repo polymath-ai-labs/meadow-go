@@ -87,6 +87,39 @@ actions:
       x-go-type: json.Number
       x-go-type-import:
         path: encoding/json
+  # OpenRouterRouting.max_price takes a number or a decimal string for each
+  # cap, as ModelRouting.max_price does, so each cap is a json.Number too.
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price
+    update:
+      x-go-type-name: OpenRouterRoutingMaxPrice
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.prompt.oneOf
+    remove: true
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.prompt
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.completion.oneOf
+    remove: true
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.completion
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.request.oneOf
+    remove: true
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.request
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.image.oneOf
+    remove: true
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.image
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
   # A project's routing, which Project, ProjectCreate and ProjectUpdate take
   # from ProjectWrite. Named, so a caller can build it without spelling an
   # anonymous struct, and a new field does not change the field's type.
@@ -148,3 +181,11 @@ actions:
   - target: $.components.schemas.SandboxCreate.properties.reservation
     update:
       x-go-type-name: SandboxReservation
+  # The model lists answer inline objects. A name makes each a type that
+  # ModelsService returns.
+  - target: $.paths['/v1/models'].get.responses['200'].content['application/json'].schema
+    update:
+      x-go-type-name: ModelList
+  - target: $.paths['/v1beta/models'].get.responses['200'].content['application/json'].schema
+    update:
+      x-go-type-name: GeminiModelList

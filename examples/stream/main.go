@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -30,23 +31,29 @@ func run(ctx context.Context) error {
 	}
 	defer sandbox.Close()
 
+	// WithStdout and WithStderr get each chunk as the sandbox writes it.
+	// Wait reads the stream to its end and returns the exit event.
 	stream, err := sandbox.ExecStream(ctx, meadow.ExecRequest{
 		Command: meadow.Shell("for i in 1 2 3; do echo line $i; sleep 1; done; echo done >&2; exit 3"),
-	})
+	},
+		meadow.WithStdout(func(chunk string) { fmt.Print(chunk) }),
+		meadow.WithStderr(func(chunk string) { fmt.Fprint(os.Stderr, chunk) }),
+	)
 	if err != nil {
 		return err
 	}
-	defer stream.Close()
-	for stream.Next() {
-		event := stream.Event()
-		switch event.Event {
-		case "stdout":
-			fmt.Print(event.Data)
-		case "stderr":
-			fmt.Fprint(os.Stderr, event.Data)
-		case "exit":
-			fmt.Println("exit code", event.ExitCode)
-		}
+	exit, err := stream.Wait()
+	if err != nil {
+		return err
 	}
-	return stream.Err()
+	fmt.Println("exit code", exit.ExitCode)
+
+	// With WithCheck, a nonzero exit is a *meadow.ExitError.
+	_, err = sandbox.Exec(ctx, meadow.ExecRequest{Command: meadow.Shell("echo oops >&2; exit 2")}, meadow.WithCheck())
+	var exitErr *meadow.ExitError
+	if errors.As(err, &exitErr) {
+		fmt.Printf("exit code %d, stderr %q\n", exitErr.ExitCode, exitErr.Stderr)
+		return nil
+	}
+	return err
 }

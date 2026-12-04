@@ -57,3 +57,9 @@ func (ProvidersService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "mead
 func (AgentCredentialsService) Format(f fmt.State, _ rune) {
 	_, _ = fmt.Fprint(f, "meadow.AgentCredentialsService")
 }
+
+// Format prints "meadow.FilesService".
+func (FilesService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.FilesService") }
+
+// Format prints "meadow.ModelsService".
+func (ModelsService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.ModelsService") }
