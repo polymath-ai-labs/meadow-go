@@ -121,7 +121,9 @@ The client has one field per group of operations:
 
 | Field | Methods |
 | --- | --- |
-| `Sandboxes` | `Create`, `CreateBatch`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `DownloadFileBytes`, `WaitRunning`, `Pause`, `Resume`, `Snapshot`, `GetDesktopScreen`, `SendDesktopInput`, `GetDesktopStream` |
+| `Sandboxes` | `Create`, `CreateBatch`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `DownloadFileBytes`, `WaitRunning`, `Pause`, `Resume`, `Snapshot`, `GetDesktopScreen`, `GetDesktopScreenRegion`, `SendDesktopInput`, `GetDesktopStream`, `PublishPort`, `UnpublishPort`, `ListExecPorts` |
+| `Files` | `Read`, `Write`, `Upload`, `UploadTar`, `Download`, `DownloadTar`, `List`, `Stat`, `Mkdir`, `Move`, `Copy`, `Delete`, `Chmod`, `SetPermissions`, `Symlink`, `Search`, `SearchContents`, `Find`, `Replace`, `ReadMany`, `WriteMany`, `SignLink`, `RevokeLinks`, `Watch` |
+| `Models` | `List`, `Get`, `ListGemini`, `GetGemini` |
 | `Snapshots` | `List`, `Get`, `Delete`, `WaitReady` |
 | `Volumes` | `Create`, `List`, `Get`, `Delete` |
 | `Providers` | `List`, `Get` |
@@ -137,6 +139,10 @@ The client has one field per group of operations:
 | `Invites` | `List`, `Create`, `Revoke`, `Resend`, `Accept` (session token only), `GetLink` (no key) |
 | `Me` | `Get`, `GetPreferences`, `SetPreferences` (session token only) |
 | `AccessRequests` | `Create` (no key) |
+
+A `*meadow.Sandbox` has the same file and port operations without the sandbox id: `sandbox.Files.Read(ctx, path)` and `sandbox.Ports.Publish(ctx, 8080, body)`.
+
+Some operations are behind feature flags that are off by default. They may be off for your account: then the call returns a `*meadow.FeatureDisabledError` (see [Errors](#errors)). The doc comment of each such method names its flag.
 
 The method names are the same in the Go, Python and Node SDKs, in each language's casing: `client.Sandboxes.CreateSSHAccess` here is `client.sandboxes.create_ssh_access` in Python and `client.sandboxes.createSSHAccess` in Node.
 
@@ -189,9 +195,81 @@ for stream.Next() {
 return stream.Err()
 ```
 
+`meadow.WithCheck()` makes a command that exits with a code other than 0 return a `*meadow.ExitError`, with `ExitCode`, `Stdout` and `Stderr`. Its text holds the exit code and the size of each output, never the output itself:
+
+```go
+_, err := sandbox.Exec(ctx, meadow.ExecRequest{Command: meadow.Shell("make test")}, meadow.WithCheck())
+var exitErr *meadow.ExitError
+if errors.As(err, &exitErr) {
+	fmt.Println("exit code", exitErr.ExitCode)
+	fmt.Print(exitErr.Stderr)
+}
+```
+
+On a stream, `meadow.WithStdout(fn)` and `meadow.WithStderr(fn)` call `fn` with each chunk as it is read. `stream.Wait()` reads the stream to its end and closes it, and returns the exit event, or a `*meadow.ExitError` with `WithCheck`:
+
+```go
+stream, err := sandbox.ExecStream(ctx, meadow.ExecRequest{Command: meadow.Shell("make test")},
+	meadow.WithStdout(func(chunk string) { fmt.Print(chunk) }),
+	meadow.WithStderr(func(chunk string) { fmt.Fprint(os.Stderr, chunk) }),
+	meadow.WithCheck(),
+)
+if err != nil {
+	return err
+}
+exit, err := stream.Wait()
+```
+
 `ExecBackground` starts a command and returns at once. Read its output with `client.Sandboxes.GetExec`, send input with `WriteStdin` and stop it with `KillExec`.
 
 ### Files
+
+`sandbox.Files` holds every file operation of the sandbox, and `client.Files` the same ones with the sandbox id first:
+
+```go
+if err := sandbox.Files.Write(ctx, "/work/main.py", []byte("print(1)\n")); err != nil {
+	return err
+}
+data, err := sandbox.Files.Read(ctx, "/work/main.py")
+if err != nil {
+	return err
+}
+fmt.Printf("%s", data)
+```
+
+`Write` and `Read` hold the file in memory; `Upload` and `Download` stream it. `UploadTar` and `DownloadTar` move a directory as an uncompressed tar. These are on for every account. `List` (a `*meadow.Page`), `Stat`, `Mkdir`, `Move` and `Delete` need the `sandbox-file-ops` flag; `Chmod` and `SearchContents` need `sandbox-file-ops-extras`; `Copy`, `SetPermissions`, `Symlink`, `Search`, `Find`, `Replace`, `ReadMany` and `WriteMany` need `sandbox-file-extras`; `SignLink` needs `sandbox-signed-file-urls`; and `Watch` needs `sandbox-file-watch`. `RevokeLinks` is never turned off.
+
+```go
+page, err := sandbox.Files.List(ctx, meadow.ListFilesParams{Path: "/work"})
+if err != nil {
+	return err
+}
+for entry, err := range page.All(ctx) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(entry.Type, entry.Path)
+}
+```
+
+`Watch` streams the changes to one directory. Call `Next` until it returns false, then `Err`, and always `Close`:
+
+```go
+watch, err := sandbox.Files.Watch(ctx, meadow.WatchFilesParams{Path: "/work"})
+if err != nil {
+	return err
+}
+defer watch.Close()
+for watch.Next() {
+	ev := watch.Event() // "ready", then "created", "modified" or "deleted" with Entry, then "end"
+	if ev.Entry != nil {
+		fmt.Println(ev.Event, ev.Entry.Path)
+	}
+}
+return watch.Err()
+```
+
+The older flat methods still work and do the same: `UploadFile` is `Files.Write`, `DownloadFile` is `Files.Download` and `DownloadFileBytes` is `Files.Read`.
 
 `UploadFile` writes bytes to a file in the sandbox. `DownloadFile` returns the file as an `io.ReadCloser` that streams it, so a large file never sits in memory; close it when done. `DownloadFileBytes` reads the whole file into a `[]byte`, as `download_file` and `downloadFile` do in Python and Node. Both stop at the client's download limit (2 GiB by default, `meadow.WithMaxDownloadBytes`).
 
@@ -209,6 +287,10 @@ if err != nil {
 defer results.Close()
 tr := tar.NewReader(results)
 ```
+
+### Ports
+
+`sandbox.Ports.Get(ctx, port)` returns the address and headers that reach a port. `sandbox.Ports.Publish(ctx, port, meadow.PortPublishRequest{Public: true})` makes it reachable from the internet, behind the `sandbox-public-ports` flag, and `Unpublish` makes it private again. `sandbox.Ports.ListForExec(ctx, execID)` lists the ports a background command listens on, behind the `blaxel-process-options` flag. The URL and headers grant access to the port: fmt prints them hidden.
 
 ### Create options
 
@@ -397,7 +479,7 @@ A client has one credential: `NewClient` returns an error when it gets both `Wit
 
 ### Model calls
 
-Point the official SDKs at Meadow and use your Meadow key. The OpenAI SDK adds `/chat/completions` to its base URL, so its base URL ends in `/v1`. The Anthropic SDK adds `/v1/messages`, so its base URL has no `/v1`.
+Point the official SDKs at Meadow and use your Meadow key. `client.OpenAIBaseURL()`, `client.AnthropicBaseURL()` and `client.GoogleBaseURL()` return the base URL each one needs, from the client's own base URL. The OpenAI SDK adds `/chat/completions` to its base URL, so its base URL ends in `/v1`. The Anthropic SDK adds `/v1/messages` and the Google Gen AI SDK adds `/v1beta/...`, so theirs have no `/v1`.
 
 ```go
 import (
@@ -405,17 +487,34 @@ import (
 	anthropicoption "github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/openai/openai-go/v3"
 	openaioption "github.com/openai/openai-go/v3/option"
+	"google.golang.org/genai"
 )
 
 key := os.Getenv("MEADOW_API_KEY")
 openaiClient := openai.NewClient(
-	openaioption.WithBaseURL("https://api.usemeadow.ai/v1"),
+	openaioption.WithBaseURL(client.OpenAIBaseURL()), // https://api.usemeadow.ai/v1
 	openaioption.WithAPIKey(key),
 )
 anthropicClient := anthropic.NewClient(
-	anthropicoption.WithBaseURL("https://api.usemeadow.ai"), // no /v1
+	anthropicoption.WithBaseURL(client.AnthropicBaseURL()), // no /v1
 	anthropicoption.WithAPIKey(key),
 )
+googleClient, err := genai.NewClient(ctx, &genai.ClientConfig{
+	APIKey:      key,
+	HTTPOptions: genai.HTTPOptions{BaseURL: client.GoogleBaseURL()},
+})
+```
+
+`client.Models.List` returns the models your key can reach now, with the providers that serve each one and the formats each accepts. `Models.Get` reads one model, and `Models.ListGemini` and `Models.GetGemini` read them in the Gemini format; those three are behind the `model-catalog-v2` flag and return a 404 while it is off. While the `provider-model-lists` flag is on, the list also holds the models of each stored provider key's own list, and `Warnings` names a key whose list could not be read.
+
+```go
+models, err := client.Models.List(ctx)
+if err != nil {
+	return err
+}
+for _, m := range models.Data {
+	fmt.Println(m.ID)
+}
 ```
 
 [Use your existing tools](https://docs.usemeadow.ai/call-models/use-your-existing-tools) in the Meadow docs lists the model ids and the other tools.
@@ -487,7 +586,7 @@ On `Sandboxes.Create`, `Sandboxes.CreateBatch`, `Sandboxes.Snapshot`, `Volumes.C
 
 ## Errors
 
-An error from the API is a `*meadow.Error` with `StatusCode`, `Type`, `Code`, `Param`, `Message`, `RequestID`, `Attempts`, `Details` and the response `Header`:
+An error from the API is a `*meadow.Error` with `StatusCode`, `Type`, `Code`, `Param`, `Message`, `Hint`, `DocsURL`, `RequestID`, `Attempts`, `Details` and the response `Header`:
 
 ```go
 var apiErr *meadow.Error
@@ -507,6 +606,14 @@ A missing code leaves only the status (`409: sandbox is not running`), and a mis
 ```text
 400 no_eligible_provider: no provider in the route can serve this request: daytona (...) details: {"excluded":[{"detail":"...","provider":"daytona","reason":"isolation","requirement":"isolation"}]} (request_id: req_123)
 ```
+
+When the API sends a `hint` (what to do) or a `docs_url` (a page about the error), `Hint` and `DocsURL` hold them, and the text adds them before the request id. Both are empty when the API sends neither. `Hint` is sanitized as `Message` is, and `DocsURL` keeps only an http or https link:
+
+```text
+400 image_missing: no image hint: Set image or image_id. docs: https://docs.usemeadow.ai/errors#image_missing (request_id: req_123)
+```
+
+No error text holds what the request sent, such as a body, an uploaded file's text or a key: an answer that echoes one shows `[redacted]` in its place.
 
 A 403 `feature_disabled` is a `*meadow.FeatureDisabledError`, whose `Feature` names the flag that is off, such as `provider-blaxel`. It wraps the `*meadow.Error`, so `errors.As` to `*meadow.Error` and `IsPermissionDenied` still match:
 

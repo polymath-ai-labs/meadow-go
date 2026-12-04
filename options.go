@@ -22,6 +22,9 @@ type requestConfig struct {
 	maxRetriesSet  bool
 	requestID      *string
 	archive        string
+	check          bool
+	onStdout       func(string)
+	onStderr       func(string)
 	err            error
 }
 
@@ -114,6 +117,35 @@ func WithArchive(format string) RequestOption {
 		}
 		c.archive = format
 	}
+}
+
+// WithCheck makes a command that exits with a code other than 0 return an
+// [*ExitError], which carries the exit code, stdout and stderr. It is for
+// [SandboxesService.Exec] and [SandboxesService.ExecStream], and the same
+// methods of [Sandbox]. On a stream the error comes from
+// [ExecStream.Wait], or from [ExecStream.Err] after the exit event.
+//
+//	_, err := sandbox.Exec(ctx, req, meadow.WithCheck())
+//	var exitErr *meadow.ExitError
+//	if errors.As(err, &exitErr) { ... exitErr.ExitCode, exitErr.Stderr ... }
+//
+// Any other method returns an error before it sends anything.
+func WithCheck() RequestOption {
+	return func(c *requestConfig) { c.check = true }
+}
+
+// WithStdout calls fn with each chunk of stdout as an [ExecStream] reads
+// it, on the goroutine that calls Next or Wait. It is only for
+// [SandboxesService.ExecStream] and [Sandbox.ExecStream]; any other method
+// returns an error before it sends anything.
+func WithStdout(fn func(chunk string)) RequestOption {
+	return func(c *requestConfig) { c.onStdout = fn }
+}
+
+// WithStderr calls fn with each chunk of stderr as an [ExecStream] reads
+// it, as [WithStdout] does for stdout.
+func WithStderr(fn func(chunk string)) RequestOption {
+	return func(c *requestConfig) { c.onStderr = fn }
 }
 
 // archive returns the format set with WithArchive, or nil.

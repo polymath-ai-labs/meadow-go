@@ -65,6 +65,60 @@ func (e Agent) Valid() bool {
 	}
 }
 
+// Defines values for AnthropicErrorErrorType.
+const (
+	AnthropicErrorErrorTypeAPIError            AnthropicErrorErrorType = "api_error"
+	AnthropicErrorErrorTypeAuthenticationError AnthropicErrorErrorType = "authentication_error"
+	AnthropicErrorErrorTypeBillingError        AnthropicErrorErrorType = "billing_error"
+	AnthropicErrorErrorTypeConflictError       AnthropicErrorErrorType = "conflict_error"
+	AnthropicErrorErrorTypeInvalidRequestError AnthropicErrorErrorType = "invalid_request_error"
+	AnthropicErrorErrorTypeNotFoundError       AnthropicErrorErrorType = "not_found_error"
+	AnthropicErrorErrorTypePermissionError     AnthropicErrorErrorType = "permission_error"
+	AnthropicErrorErrorTypeRateLimitError      AnthropicErrorErrorType = "rate_limit_error"
+	AnthropicErrorErrorTypeRequestTooLarge     AnthropicErrorErrorType = "request_too_large"
+)
+
+// Valid indicates whether the value is a known member of the AnthropicErrorErrorType enum.
+func (e AnthropicErrorErrorType) Valid() bool {
+	switch e {
+	case AnthropicErrorErrorTypeAPIError:
+		return true
+	case AnthropicErrorErrorTypeAuthenticationError:
+		return true
+	case AnthropicErrorErrorTypeBillingError:
+		return true
+	case AnthropicErrorErrorTypeConflictError:
+		return true
+	case AnthropicErrorErrorTypeInvalidRequestError:
+		return true
+	case AnthropicErrorErrorTypeNotFoundError:
+		return true
+	case AnthropicErrorErrorTypePermissionError:
+		return true
+	case AnthropicErrorErrorTypeRateLimitError:
+		return true
+	case AnthropicErrorErrorTypeRequestTooLarge:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnthropicErrorType.
+const (
+	AnthropicErrorTypeError AnthropicErrorType = "error"
+)
+
+// Valid indicates whether the value is a known member of the AnthropicErrorType enum.
+func (e AnthropicErrorType) Valid() bool {
+	switch e {
+	case AnthropicErrorTypeError:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AttemptOutcome.
 const (
 	AttemptOutcomeError       AttemptOutcome = "error"
@@ -326,6 +380,120 @@ func (e BudgetWriteResetInterval) Valid() bool {
 	}
 }
 
+// Defines values for CodeRunRequestLanguage.
+const (
+	CodeRunRequestLanguageBash       CodeRunRequestLanguage = "bash"
+	CodeRunRequestLanguageJava       CodeRunRequestLanguage = "java"
+	CodeRunRequestLanguageJavascript CodeRunRequestLanguage = "javascript"
+	CodeRunRequestLanguagePython     CodeRunRequestLanguage = "python"
+	CodeRunRequestLanguageR          CodeRunRequestLanguage = "r"
+	CodeRunRequestLanguageTypescript CodeRunRequestLanguage = "typescript"
+)
+
+// Valid indicates whether the value is a known member of the CodeRunRequestLanguage enum.
+func (e CodeRunRequestLanguage) Valid() bool {
+	switch e {
+	case CodeRunRequestLanguageBash:
+		return true
+	case CodeRunRequestLanguageJava:
+		return true
+	case CodeRunRequestLanguageJavascript:
+		return true
+	case CodeRunRequestLanguagePython:
+		return true
+	case CodeRunRequestLanguageR:
+		return true
+	case CodeRunRequestLanguageTypescript:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DesktopA11YActionRequestType.
+const (
+	DesktopA11YActionRequestTypeFocus    DesktopA11YActionRequestType = "focus"
+	DesktopA11YActionRequestTypeInvoke   DesktopA11YActionRequestType = "invoke"
+	DesktopA11YActionRequestTypeSetValue DesktopA11YActionRequestType = "set_value"
+)
+
+// Valid indicates whether the value is a known member of the DesktopA11YActionRequestType enum.
+func (e DesktopA11YActionRequestType) Valid() bool {
+	switch e {
+	case DesktopA11YActionRequestTypeFocus:
+		return true
+	case DesktopA11YActionRequestTypeInvoke:
+		return true
+	case DesktopA11YActionRequestTypeSetValue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DesktopA11YFindRequestNameMatch.
+const (
+	DesktopA11YFindRequestNameMatchExact     DesktopA11YFindRequestNameMatch = "exact"
+	DesktopA11YFindRequestNameMatchRegex     DesktopA11YFindRequestNameMatch = "regex"
+	DesktopA11YFindRequestNameMatchSubstring DesktopA11YFindRequestNameMatch = "substring"
+)
+
+// Valid indicates whether the value is a known member of the DesktopA11YFindRequestNameMatch enum.
+func (e DesktopA11YFindRequestNameMatch) Valid() bool {
+	switch e {
+	case DesktopA11YFindRequestNameMatchExact:
+		return true
+	case DesktopA11YFindRequestNameMatchRegex:
+		return true
+	case DesktopA11YFindRequestNameMatchSubstring:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DesktopA11YFindRequestScope.
+const (
+	DesktopA11YFindRequestScopeAll     DesktopA11YFindRequestScope = "all"
+	DesktopA11YFindRequestScopeFocused DesktopA11YFindRequestScope = "focused"
+	DesktopA11YFindRequestScopePid     DesktopA11YFindRequestScope = "pid"
+)
+
+// Valid indicates whether the value is a known member of the DesktopA11YFindRequestScope enum.
+func (e DesktopA11YFindRequestScope) Valid() bool {
+	switch e {
+	case DesktopA11YFindRequestScopeAll:
+		return true
+	case DesktopA11YFindRequestScopeFocused:
+		return true
+	case DesktopA11YFindRequestScopePid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DesktopInputButton.
+const (
+	DesktopInputButtonLeft   DesktopInputButton = "left"
+	DesktopInputButtonMiddle DesktopInputButton = "middle"
+	DesktopInputButtonRight  DesktopInputButton = "right"
+)
+
+// Valid indicates whether the value is a known member of the DesktopInputButton enum.
+func (e DesktopInputButton) Valid() bool {
+	switch e {
+	case DesktopInputButtonLeft:
+		return true
+	case DesktopInputButtonMiddle:
+		return true
+	case DesktopInputButtonRight:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DesktopInputDirection.
 const (
 	DesktopInputDirectionDown  DesktopInputDirection = "down"
@@ -352,11 +520,17 @@ func (e DesktopInputDirection) Valid() bool {
 
 // Defines values for DesktopInputType.
 const (
-	DesktopInputTypeClick  DesktopInputType = "click"
-	DesktopInputTypeDrag   DesktopInputType = "drag"
-	DesktopInputTypeKey    DesktopInputType = "key"
-	DesktopInputTypeScroll DesktopInputType = "scroll"
-	DesktopInputTypeText   DesktopInputType = "text"
+	DesktopInputTypeClick     DesktopInputType = "click"
+	DesktopInputTypeDrag      DesktopInputType = "drag"
+	DesktopInputTypeHotkey    DesktopInputType = "hotkey"
+	DesktopInputTypeKey       DesktopInputType = "key"
+	DesktopInputTypeKeyDown   DesktopInputType = "key_down"
+	DesktopInputTypeKeyUp     DesktopInputType = "key_up"
+	DesktopInputTypeMouseDown DesktopInputType = "mouse_down"
+	DesktopInputTypeMouseMove DesktopInputType = "mouse_move"
+	DesktopInputTypeMouseUp   DesktopInputType = "mouse_up"
+	DesktopInputTypeScroll    DesktopInputType = "scroll"
+	DesktopInputTypeText      DesktopInputType = "text"
 )
 
 // Valid indicates whether the value is a known member of the DesktopInputType enum.
@@ -366,7 +540,19 @@ func (e DesktopInputType) Valid() bool {
 		return true
 	case DesktopInputTypeDrag:
 		return true
+	case DesktopInputTypeHotkey:
+		return true
 	case DesktopInputTypeKey:
+		return true
+	case DesktopInputTypeKeyDown:
+		return true
+	case DesktopInputTypeKeyUp:
+		return true
+	case DesktopInputTypeMouseDown:
+		return true
+	case DesktopInputTypeMouseMove:
+		return true
+	case DesktopInputTypeMouseUp:
 		return true
 	case DesktopInputTypeScroll:
 		return true
@@ -377,8 +563,60 @@ func (e DesktopInputType) Valid() bool {
 	}
 }
 
+// Defines values for DesktopRecordingObject.
+const (
+	DesktopRecordingObjectDesktopRecording DesktopRecordingObject = "desktop_recording"
+)
+
+// Valid indicates whether the value is a known member of the DesktopRecordingObject enum.
+func (e DesktopRecordingObject) Valid() bool {
+	switch e {
+	case DesktopRecordingObjectDesktopRecording:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DesktopRecordingStatus.
+const (
+	DesktopRecordingStatusCompleted DesktopRecordingStatus = "completed"
+	DesktopRecordingStatusFailed    DesktopRecordingStatus = "failed"
+	DesktopRecordingStatusRecording DesktopRecordingStatus = "recording"
+)
+
+// Valid indicates whether the value is a known member of the DesktopRecordingStatus enum.
+func (e DesktopRecordingStatus) Valid() bool {
+	switch e {
+	case DesktopRecordingStatusCompleted:
+		return true
+	case DesktopRecordingStatusFailed:
+		return true
+	case DesktopRecordingStatusRecording:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DesktopRecordingListObject.
+const (
+	DesktopRecordingListObjectList DesktopRecordingListObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the DesktopRecordingListObject enum.
+func (e DesktopRecordingListObject) Valid() bool {
+	switch e {
+	case DesktopRecordingListObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DesktopStreamKind.
 const (
+	DesktopStreamKindMeadowProxy  DesktopStreamKind = "meadow_proxy"
 	DesktopStreamKindNovncPage    DesktopStreamKind = "novnc_page"
 	DesktopStreamKindVncWebsocket DesktopStreamKind = "vnc_websocket"
 )
@@ -386,6 +624,8 @@ const (
 // Valid indicates whether the value is a known member of the DesktopStreamKind enum.
 func (e DesktopStreamKind) Valid() bool {
 	switch e {
+	case DesktopStreamKindMeadowProxy:
+		return true
 	case DesktopStreamKindNovncPage:
 		return true
 	case DesktopStreamKindVncWebsocket:
@@ -404,6 +644,21 @@ const (
 func (e DesktopStreamObject) Valid() bool {
 	switch e {
 	case DesktopStreamObjectDesktopStream:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EgressSecretObject.
+const (
+	EgressSecretObjectEgressSecret EgressSecretObject = "egress_secret"
+)
+
+// Valid indicates whether the value is a known member of the EgressSecretObject enum.
+func (e EgressSecretObject) Valid() bool {
+	switch e {
+	case EgressSecretObjectEgressSecret:
 		return true
 	default:
 		return false
@@ -554,6 +809,318 @@ func (e ExecStatus) Valid() bool {
 	}
 }
 
+// Defines values for ExecAttachMode.
+const (
+	ExecAttachModeRead  ExecAttachMode = "read"
+	ExecAttachModeWrite ExecAttachMode = "write"
+)
+
+// Valid indicates whether the value is a known member of the ExecAttachMode enum.
+func (e ExecAttachMode) Valid() bool {
+	switch e {
+	case ExecAttachModeRead:
+		return true
+	case ExecAttachModeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExecAttachObject.
+const (
+	ExecAttachObjectExecAttach ExecAttachObject = "exec_attach"
+)
+
+// Valid indicates whether the value is a known member of the ExecAttachObject enum.
+func (e ExecAttachObject) Valid() bool {
+	switch e {
+	case ExecAttachObjectExecAttach:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExecPortListObject.
+const (
+	ExecPortListObjectExecPorts ExecPortListObject = "exec.ports"
+)
+
+// Valid indicates whether the value is a known member of the ExecPortListObject enum.
+func (e ExecPortListObject) Valid() bool {
+	switch e {
+	case ExecPortListObjectExecPorts:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileBulkReadResponseObject.
+const (
+	FileBulkReadResponseObjectList FileBulkReadResponseObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the FileBulkReadResponseObject enum.
+func (e FileBulkReadResponseObject) Valid() bool {
+	switch e {
+	case FileBulkReadResponseObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileBulkWriteResponseObject.
+const (
+	FileBulkWriteResponseObjectList FileBulkWriteResponseObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the FileBulkWriteResponseObject enum.
+func (e FileBulkWriteResponseObject) Valid() bool {
+	switch e {
+	case FileBulkWriteResponseObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileContentSearchMatchObject.
+const (
+	FileContentSearchMatchObjectFileMatch FileContentSearchMatchObject = "file_match"
+)
+
+// Valid indicates whether the value is a known member of the FileContentSearchMatchObject enum.
+func (e FileContentSearchMatchObject) Valid() bool {
+	switch e {
+	case FileContentSearchMatchObjectFileMatch:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileContentSearchResultObject.
+const (
+	FileContentSearchResultObjectList FileContentSearchResultObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the FileContentSearchResultObject enum.
+func (e FileContentSearchResultObject) Valid() bool {
+	switch e {
+	case FileContentSearchResultObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileEntryObject.
+const (
+	FileEntryObjectFileEntry FileEntryObject = "file_entry"
+)
+
+// Valid indicates whether the value is a known member of the FileEntryObject enum.
+func (e FileEntryObject) Valid() bool {
+	switch e {
+	case FileEntryObjectFileEntry:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileEntryType.
+const (
+	FileEntryTypeDirectory FileEntryType = "directory"
+	FileEntryTypeFile      FileEntryType = "file"
+	FileEntryTypeOther     FileEntryType = "other"
+	FileEntryTypeSymlink   FileEntryType = "symlink"
+)
+
+// Valid indicates whether the value is a known member of the FileEntryType enum.
+func (e FileEntryType) Valid() bool {
+	switch e {
+	case FileEntryTypeDirectory:
+		return true
+	case FileEntryTypeFile:
+		return true
+	case FileEntryTypeOther:
+		return true
+	case FileEntryTypeSymlink:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileFindResultObject.
+const (
+	FileFindResultObjectList FileFindResultObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the FileFindResultObject enum.
+func (e FileFindResultObject) Valid() bool {
+	switch e {
+	case FileFindResultObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileLinkMethod.
+const (
+	FileLinkMethodGET  FileLinkMethod = "GET"
+	FileLinkMethodPOST FileLinkMethod = "POST"
+	FileLinkMethodPUT  FileLinkMethod = "PUT"
+)
+
+// Valid indicates whether the value is a known member of the FileLinkMethod enum.
+func (e FileLinkMethod) Valid() bool {
+	switch e {
+	case FileLinkMethodGET:
+		return true
+	case FileLinkMethodPOST:
+		return true
+	case FileLinkMethodPUT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileLinkMode.
+const (
+	FileLinkModeDirect FileLinkMode = "direct"
+	FileLinkModeProxy  FileLinkMode = "proxy"
+)
+
+// Valid indicates whether the value is a known member of the FileLinkMode enum.
+func (e FileLinkMode) Valid() bool {
+	switch e {
+	case FileLinkModeDirect:
+		return true
+	case FileLinkModeProxy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileLinkObject.
+const (
+	FileLinkObjectFileLink FileLinkObject = "file_link"
+)
+
+// Valid indicates whether the value is a known member of the FileLinkObject enum.
+func (e FileLinkObject) Valid() bool {
+	switch e {
+	case FileLinkObjectFileLink:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileLinkOperation.
+const (
+	FileLinkOperationRead  FileLinkOperation = "read"
+	FileLinkOperationWrite FileLinkOperation = "write"
+)
+
+// Valid indicates whether the value is a known member of the FileLinkOperation enum.
+func (e FileLinkOperation) Valid() bool {
+	switch e {
+	case FileLinkOperationRead:
+		return true
+	case FileLinkOperationWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileLinkRequestOperation.
+const (
+	FileLinkRequestOperationRead  FileLinkRequestOperation = "read"
+	FileLinkRequestOperationWrite FileLinkRequestOperation = "write"
+)
+
+// Valid indicates whether the value is a known member of the FileLinkRequestOperation enum.
+func (e FileLinkRequestOperation) Valid() bool {
+	switch e {
+	case FileLinkRequestOperationRead:
+		return true
+	case FileLinkRequestOperationWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileLinkRevocationObject.
+const (
+	FileLinkRevocationObjectFileLinkRevocation FileLinkRevocationObject = "file_link_revocation"
+)
+
+// Valid indicates whether the value is a known member of the FileLinkRevocationObject enum.
+func (e FileLinkRevocationObject) Valid() bool {
+	switch e {
+	case FileLinkRevocationObjectFileLinkRevocation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileListObject.
+const (
+	FileListObjectList FileListObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the FileListObject enum.
+func (e FileListObject) Valid() bool {
+	switch e {
+	case FileListObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileReplaceResultObject.
+const (
+	FileReplaceResultObjectList FileReplaceResultObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the FileReplaceResultObject enum.
+func (e FileReplaceResultObject) Valid() bool {
+	switch e {
+	case FileReplaceResultObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileSearchResultObject.
+const (
+	FileSearchResultObjectList FileSearchResultObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the FileSearchResultObject enum.
+func (e FileSearchResultObject) Valid() bool {
+	switch e {
+	case FileSearchResultObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GenerationAPIType.
 const (
 	GenerationAPITypeCompletions GenerationAPIType = "completions"
@@ -578,6 +1145,66 @@ const (
 func (e GenerationDataRegion) Valid() bool {
 	switch e {
 	case GenerationDataRegionGlobal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GenerationZdrBasis.
+const (
+	GenerationZdrBasisAttested        GenerationZdrBasis = "attested"
+	GenerationZdrBasisProviderDefault GenerationZdrBasis = "provider_default"
+	GenerationZdrBasisVerified        GenerationZdrBasis = "verified"
+)
+
+// Valid indicates whether the value is a known member of the GenerationZdrBasis enum.
+func (e GenerationZdrBasis) Valid() bool {
+	switch e {
+	case GenerationZdrBasisAttested:
+		return true
+	case GenerationZdrBasisProviderDefault:
+		return true
+	case GenerationZdrBasisVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GenerationZdrRequestChanges.
+const (
+	GenerationZdrRequestChangesOpenrouterZdr GenerationZdrRequestChanges = "openrouter_zdr"
+	GenerationZdrRequestChangesStoreFalse    GenerationZdrRequestChanges = "store_false"
+)
+
+// Valid indicates whether the value is a known member of the GenerationZdrRequestChanges enum.
+func (e GenerationZdrRequestChanges) Valid() bool {
+	switch e {
+	case GenerationZdrRequestChangesOpenrouterZdr:
+		return true
+	case GenerationZdrRequestChangesStoreFalse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GenerationZdrSources.
+const (
+	GenerationZdrSourcesKey     GenerationZdrSources = "key"
+	GenerationZdrSourcesProject GenerationZdrSources = "project"
+	GenerationZdrSourcesRequest GenerationZdrSources = "request"
+)
+
+// Valid indicates whether the value is a known member of the GenerationZdrSources enum.
+func (e GenerationZdrSources) Valid() bool {
+	switch e {
+	case GenerationZdrSourcesKey:
+		return true
+	case GenerationZdrSourcesProject:
+		return true
+	case GenerationZdrSourcesRequest:
 		return true
 	default:
 		return false
@@ -692,6 +1319,21 @@ func (e ImageBuildStatus) Valid() bool {
 	case ImageBuildStatusFailed:
 		return true
 	case ImageBuildStatusReady:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImageBuildLogListObject.
+const (
+	ImageBuildLogListObjectList ImageBuildLogListObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ImageBuildLogListObject enum.
+func (e ImageBuildLogListObject) Valid() bool {
+	switch e {
+	case ImageBuildLogListObjectList:
 		return true
 	default:
 		return false
@@ -947,11 +1589,28 @@ func (e KeyLimitReset) Valid() bool {
 	}
 }
 
+// Defines values for KeySandboxScope.
+const (
+	KeySandboxScopeOwn KeySandboxScope = "own"
+)
+
+// Valid indicates whether the value is a known member of the KeySandboxScope enum.
+func (e KeySandboxScope) Valid() bool {
+	switch e {
+	case KeySandboxScopeOwn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KeyScopes.
 const (
-	KeyScopesAdmin     KeyScopes = "admin"
-	KeyScopesModels    KeyScopes = "models"
-	KeyScopesSandboxes KeyScopes = "sandboxes"
+	KeyScopesAdmin            KeyScopes = "admin"
+	KeyScopesEgressSecrets    KeyScopes = "egress_secrets"
+	KeyScopesModels           KeyScopes = "models"
+	KeyScopesSandboxes        KeyScopes = "sandboxes"
+	KeyScopesWorkloadIdentity KeyScopes = "workload_identity"
 )
 
 // Valid indicates whether the value is a known member of the KeyScopes enum.
@@ -959,9 +1618,13 @@ func (e KeyScopes) Valid() bool {
 	switch e {
 	case KeyScopesAdmin:
 		return true
+	case KeyScopesEgressSecrets:
+		return true
 	case KeyScopesModels:
 		return true
 	case KeyScopesSandboxes:
+		return true
+	case KeyScopesWorkloadIdentity:
 		return true
 	default:
 		return false
@@ -1082,11 +1745,28 @@ func (e KeyCreateLimitReset) Valid() bool {
 	}
 }
 
+// Defines values for KeyCreateSandboxScope.
+const (
+	KeyCreateSandboxScopeOwn KeyCreateSandboxScope = "own"
+)
+
+// Valid indicates whether the value is a known member of the KeyCreateSandboxScope enum.
+func (e KeyCreateSandboxScope) Valid() bool {
+	switch e {
+	case KeyCreateSandboxScopeOwn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KeyCreateScopes.
 const (
-	KeyCreateScopesAdmin     KeyCreateScopes = "admin"
-	KeyCreateScopesModels    KeyCreateScopes = "models"
-	KeyCreateScopesSandboxes KeyCreateScopes = "sandboxes"
+	KeyCreateScopesAdmin            KeyCreateScopes = "admin"
+	KeyCreateScopesEgressSecrets    KeyCreateScopes = "egress_secrets"
+	KeyCreateScopesModels           KeyCreateScopes = "models"
+	KeyCreateScopesSandboxes        KeyCreateScopes = "sandboxes"
+	KeyCreateScopesWorkloadIdentity KeyCreateScopes = "workload_identity"
 )
 
 // Valid indicates whether the value is a known member of the KeyCreateScopes enum.
@@ -1094,9 +1774,13 @@ func (e KeyCreateScopes) Valid() bool {
 	switch e {
 	case KeyCreateScopesAdmin:
 		return true
+	case KeyCreateScopesEgressSecrets:
+		return true
 	case KeyCreateScopesModels:
 		return true
 	case KeyCreateScopesSandboxes:
+		return true
+	case KeyCreateScopesWorkloadIdentity:
 		return true
 	default:
 		return false
@@ -1217,6 +1901,36 @@ func (e KeyUpdateLimitReset) Valid() bool {
 	}
 }
 
+// Defines values for MCPGatewayTokenObject.
+const (
+	MCPGatewayTokenObjectMcpGatewayToken MCPGatewayTokenObject = "mcp_gateway_token"
+)
+
+// Valid indicates whether the value is a known member of the MCPGatewayTokenObject enum.
+func (e MCPGatewayTokenObject) Valid() bool {
+	switch e {
+	case MCPGatewayTokenObjectMcpGatewayToken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MCPSecretObject.
+const (
+	MCPSecretObjectMcpSecret MCPSecretObject = "mcp_secret"
+)
+
+// Valid indicates whether the value is a known member of the MCPSecretObject enum.
+func (e MCPSecretObject) Valid() bool {
+	switch e {
+	case MCPSecretObjectMcpSecret:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MeObject.
 const (
 	MeObjectMe MeObject = "me"
@@ -1247,6 +1961,84 @@ func (e ModalEnvironmentRole) Valid() bool {
 	case ModalEnvironmentRoleCustom:
 		return true
 	case ModalEnvironmentRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelObject.
+const (
+	ModelObjectModel ModelObject = "model"
+)
+
+// Valid indicates whether the value is a known member of the ModelObject enum.
+func (e ModelObject) Valid() bool {
+	switch e {
+	case ModelObjectModel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelPriceSource.
+const (
+	ModelPriceSourceMeadow           ModelPriceSource = "meadow"
+	ModelPriceSourceProviderReported ModelPriceSource = "provider_reported"
+	ModelPriceSourceUnknown          ModelPriceSource = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ModelPriceSource enum.
+func (e ModelPriceSource) Valid() bool {
+	switch e {
+	case ModelPriceSourceMeadow:
+		return true
+	case ModelPriceSourceProviderReported:
+		return true
+	case ModelPriceSourceUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelProvidersFormats.
+const (
+	ModelProvidersFormatsChatCompletions ModelProvidersFormats = "chat_completions"
+	ModelProvidersFormatsGenerateContent ModelProvidersFormats = "generate_content"
+	ModelProvidersFormatsMessages        ModelProvidersFormats = "messages"
+	ModelProvidersFormatsResponses       ModelProvidersFormats = "responses"
+)
+
+// Valid indicates whether the value is a known member of the ModelProvidersFormats enum.
+func (e ModelProvidersFormats) Valid() bool {
+	switch e {
+	case ModelProvidersFormatsChatCompletions:
+		return true
+	case ModelProvidersFormatsGenerateContent:
+		return true
+	case ModelProvidersFormatsMessages:
+		return true
+	case ModelProvidersFormatsResponses:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelSource.
+const (
+	ModelSourceCatalog      ModelSource = "catalog"
+	ModelSourceProviderList ModelSource = "provider_list"
+)
+
+// Valid indicates whether the value is a known member of the ModelSource enum.
+func (e ModelSource) Valid() bool {
+	switch e {
+	case ModelSourceCatalog:
+		return true
+	case ModelSourceProviderList:
 		return true
 	default:
 		return false
@@ -1295,6 +2087,93 @@ func (e ModelRoutingSortPartition) Valid() bool {
 	}
 }
 
+// Defines values for OpenAIErrorErrorType.
+const (
+	OpenAIErrorErrorTypeInsufficientQuota       OpenAIErrorErrorType = "insufficient_quota"
+	OpenAIErrorErrorTypeInvalidRequestError     OpenAIErrorErrorType = "invalid_request_error"
+	OpenAIErrorErrorTypeRateLimitError          OpenAIErrorErrorType = "rate_limit_error"
+	OpenAIErrorErrorTypeServerError             OpenAIErrorErrorType = "server_error"
+	OpenAIErrorErrorTypeServiceUnavailableError OpenAIErrorErrorType = "service_unavailable_error"
+)
+
+// Valid indicates whether the value is a known member of the OpenAIErrorErrorType enum.
+func (e OpenAIErrorErrorType) Valid() bool {
+	switch e {
+	case OpenAIErrorErrorTypeInsufficientQuota:
+		return true
+	case OpenAIErrorErrorTypeInvalidRequestError:
+		return true
+	case OpenAIErrorErrorTypeRateLimitError:
+		return true
+	case OpenAIErrorErrorTypeServerError:
+		return true
+	case OpenAIErrorErrorTypeServiceUnavailableError:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OpenRouterRoutingQuantizations.
+const (
+	OpenRouterRoutingQuantizationsBf16    OpenRouterRoutingQuantizations = "bf16"
+	OpenRouterRoutingQuantizationsFp16    OpenRouterRoutingQuantizations = "fp16"
+	OpenRouterRoutingQuantizationsFp32    OpenRouterRoutingQuantizations = "fp32"
+	OpenRouterRoutingQuantizationsFp4     OpenRouterRoutingQuantizations = "fp4"
+	OpenRouterRoutingQuantizationsFp6     OpenRouterRoutingQuantizations = "fp6"
+	OpenRouterRoutingQuantizationsFp8     OpenRouterRoutingQuantizations = "fp8"
+	OpenRouterRoutingQuantizationsInt4    OpenRouterRoutingQuantizations = "int4"
+	OpenRouterRoutingQuantizationsInt8    OpenRouterRoutingQuantizations = "int8"
+	OpenRouterRoutingQuantizationsUnknown OpenRouterRoutingQuantizations = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the OpenRouterRoutingQuantizations enum.
+func (e OpenRouterRoutingQuantizations) Valid() bool {
+	switch e {
+	case OpenRouterRoutingQuantizationsBf16:
+		return true
+	case OpenRouterRoutingQuantizationsFp16:
+		return true
+	case OpenRouterRoutingQuantizationsFp32:
+		return true
+	case OpenRouterRoutingQuantizationsFp4:
+		return true
+	case OpenRouterRoutingQuantizationsFp6:
+		return true
+	case OpenRouterRoutingQuantizationsFp8:
+		return true
+	case OpenRouterRoutingQuantizationsInt4:
+		return true
+	case OpenRouterRoutingQuantizationsInt8:
+		return true
+	case OpenRouterRoutingQuantizationsUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OpenRouterRoutingSort.
+const (
+	OpenRouterRoutingSortLatency    OpenRouterRoutingSort = "latency"
+	OpenRouterRoutingSortPrice      OpenRouterRoutingSort = "price"
+	OpenRouterRoutingSortThroughput OpenRouterRoutingSort = "throughput"
+)
+
+// Valid indicates whether the value is a known member of the OpenRouterRoutingSort enum.
+func (e OpenRouterRoutingSort) Valid() bool {
+	switch e {
+	case OpenRouterRoutingSortLatency:
+		return true
+	case OpenRouterRoutingSortPrice:
+		return true
+	case OpenRouterRoutingSortThroughput:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PricingModelEndpoint.
 const (
 	PricingModelEndpointRegional PricingModelEndpoint = "regional"
@@ -1319,6 +2198,24 @@ const (
 func (e PricingTableCurrency) Valid() bool {
 	switch e {
 	case PricingTableCurrencyUSD:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PricingToolTool.
+const (
+	PricingToolToolGoogleSearch PricingToolTool = "google_search"
+	PricingToolToolWebSearch    PricingToolTool = "web_search"
+)
+
+// Valid indicates whether the value is a known member of the PricingToolTool enum.
+func (e PricingToolTool) Valid() bool {
+	switch e {
+	case PricingToolToolGoogleSearch:
+		return true
+	case PricingToolToolWebSearch:
 		return true
 	default:
 		return false
@@ -1397,6 +2294,57 @@ func (e ProjectWriteRoutingFormatConversion) Valid() bool {
 	}
 }
 
+// Defines values for ProviderAccess.
+const (
+	ProviderAccessDirect      ProviderAccess = "direct"
+	ProviderAccessNotAllowed  ProviderAccess = "not_allowed"
+	ProviderAccessUnavailable ProviderAccess = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the ProviderAccess enum.
+func (e ProviderAccess) Valid() bool {
+	switch e {
+	case ProviderAccessDirect:
+		return true
+	case ProviderAccessNotAllowed:
+		return true
+	case ProviderAccessUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderAccountBalanceScope.
+const (
+	ProviderAccountBalanceScopeProviderAccount ProviderAccountBalanceScope = "provider_account"
+)
+
+// Valid indicates whether the value is a known member of the ProviderAccountBalanceScope enum.
+func (e ProviderAccountBalanceScope) Valid() bool {
+	switch e {
+	case ProviderAccountBalanceScopeProviderAccount:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderAccountFactsObject.
+const (
+	ProviderAccountFactsObjectProviderAccountFacts ProviderAccountFactsObject = "provider.account_facts"
+)
+
+// Valid indicates whether the value is a known member of the ProviderAccountFactsObject enum.
+func (e ProviderAccountFactsObject) Valid() bool {
+	switch e {
+	case ProviderAccountFactsObjectProviderAccountFacts:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProviderConfigurationNetworkUsage.
 const (
 	ProviderConfigurationNetworkUsageMeasured ProviderConfigurationNetworkUsage = "measured"
@@ -1427,6 +2375,96 @@ func (e ProviderEgressPriceStatus) Valid() bool {
 	case ProviderEgressPriceStatusListed:
 		return true
 	case ProviderEgressPriceStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderKeyZDRBasis.
+const (
+	ProviderKeyZDRBasisAccountSetting ProviderKeyZDRBasis = "account_setting"
+	ProviderKeyZDRBasisContract       ProviderKeyZDRBasis = "contract"
+	ProviderKeyZDRBasisProviderTerms  ProviderKeyZDRBasis = "provider_terms"
+)
+
+// Valid indicates whether the value is a known member of the ProviderKeyZDRBasis enum.
+func (e ProviderKeyZDRBasis) Valid() bool {
+	switch e {
+	case ProviderKeyZDRBasisAccountSetting:
+		return true
+	case ProviderKeyZDRBasisContract:
+		return true
+	case ProviderKeyZDRBasisProviderTerms:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderKeyZDRChecks.
+const (
+	ProviderKeyZDRChecksContradicted ProviderKeyZDRChecks = "contradicted"
+	ProviderKeyZDRChecksOk           ProviderKeyZDRChecks = "ok"
+	ProviderKeyZDRChecksUnreadable   ProviderKeyZDRChecks = "unreadable"
+)
+
+// Valid indicates whether the value is a known member of the ProviderKeyZDRChecks enum.
+func (e ProviderKeyZDRChecks) Valid() bool {
+	switch e {
+	case ProviderKeyZDRChecksContradicted:
+		return true
+	case ProviderKeyZDRChecksOk:
+		return true
+	case ProviderKeyZDRChecksUnreadable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderKeyZDRStatus.
+const (
+	ProviderKeyZDRStatusAttested        ProviderKeyZDRStatus = "attested"
+	ProviderKeyZDRStatusContradicted    ProviderKeyZDRStatus = "contradicted"
+	ProviderKeyZDRStatusNotEligible     ProviderKeyZDRStatus = "not_eligible"
+	ProviderKeyZDRStatusProviderDefault ProviderKeyZDRStatus = "provider_default"
+	ProviderKeyZDRStatusVerified        ProviderKeyZDRStatus = "verified"
+)
+
+// Valid indicates whether the value is a known member of the ProviderKeyZDRStatus enum.
+func (e ProviderKeyZDRStatus) Valid() bool {
+	switch e {
+	case ProviderKeyZDRStatusAttested:
+		return true
+	case ProviderKeyZDRStatusContradicted:
+		return true
+	case ProviderKeyZDRStatusNotEligible:
+		return true
+	case ProviderKeyZDRStatusProviderDefault:
+		return true
+	case ProviderKeyZDRStatusVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderKeyZDRAttestationWriteBasis.
+const (
+	ProviderKeyZDRAttestationWriteBasisAccountSetting ProviderKeyZDRAttestationWriteBasis = "account_setting"
+	ProviderKeyZDRAttestationWriteBasisContract       ProviderKeyZDRAttestationWriteBasis = "contract"
+	ProviderKeyZDRAttestationWriteBasisProviderTerms  ProviderKeyZDRAttestationWriteBasis = "provider_terms"
+)
+
+// Valid indicates whether the value is a known member of the ProviderKeyZDRAttestationWriteBasis enum.
+func (e ProviderKeyZDRAttestationWriteBasis) Valid() bool {
+	switch e {
+	case ProviderKeyZDRAttestationWriteBasisAccountSetting:
+		return true
+	case ProviderKeyZDRAttestationWriteBasisContract:
+		return true
+	case ProviderKeyZDRAttestationWriteBasisProviderTerms:
 		return true
 	default:
 		return false
@@ -1493,6 +2531,189 @@ func (e ProviderSlug) Valid() bool {
 	case ProviderSlugVertex:
 		return true
 	case ProviderSlugXai:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderTemplateCleanupResultObject.
+const (
+	ProviderTemplateCleanupResultObjectProviderTemplateCleanup ProviderTemplateCleanupResultObject = "provider.template_cleanup"
+)
+
+// Valid indicates whether the value is a known member of the ProviderTemplateCleanupResultObject enum.
+func (e ProviderTemplateCleanupResultObject) Valid() bool {
+	switch e {
+	case ProviderTemplateCleanupResultObjectProviderTemplateCleanup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderTemplateListObject.
+const (
+	ProviderTemplateListObjectList ProviderTemplateListObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ProviderTemplateListObject enum.
+func (e ProviderTemplateListObject) Valid() bool {
+	switch e {
+	case ProviderTemplateListObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderTemplateTagListObject.
+const (
+	ProviderTemplateTagListObjectList ProviderTemplateTagListObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ProviderTemplateTagListObject enum.
+func (e ProviderTemplateTagListObject) Valid() bool {
+	switch e {
+	case ProviderTemplateTagListObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderTemplateTagsAssignResultObject.
+const (
+	ProviderTemplateTagsAssignResultObjectProviderTemplateTags ProviderTemplateTagsAssignResultObject = "provider.template_tags"
+)
+
+// Valid indicates whether the value is a known member of the ProviderTemplateTagsAssignResultObject enum.
+func (e ProviderTemplateTagsAssignResultObject) Valid() bool {
+	switch e {
+	case ProviderTemplateTagsAssignResultObjectProviderTemplateTags:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderWebhookObject.
+const (
+	ProviderWebhookObjectProviderWebhook ProviderWebhookObject = "provider_webhook"
+)
+
+// Valid indicates whether the value is a known member of the ProviderWebhookObject enum.
+func (e ProviderWebhookObject) Valid() bool {
+	switch e {
+	case ProviderWebhookObjectProviderWebhook:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderWebhookProvider.
+const (
+	ProviderWebhookProviderE2B ProviderWebhookProvider = "e2b"
+)
+
+// Valid indicates whether the value is a known member of the ProviderWebhookProvider enum.
+func (e ProviderWebhookProvider) Valid() bool {
+	switch e {
+	case ProviderWebhookProviderE2B:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderWebhookCreatedObject.
+const (
+	ProviderWebhookCreatedObjectProviderWebhook ProviderWebhookCreatedObject = "provider_webhook"
+)
+
+// Valid indicates whether the value is a known member of the ProviderWebhookCreatedObject enum.
+func (e ProviderWebhookCreatedObject) Valid() bool {
+	switch e {
+	case ProviderWebhookCreatedObjectProviderWebhook:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderWebhookCreatedProvider.
+const (
+	ProviderWebhookCreatedProviderE2B ProviderWebhookCreatedProvider = "e2b"
+)
+
+// Valid indicates whether the value is a known member of the ProviderWebhookCreatedProvider enum.
+func (e ProviderWebhookCreatedProvider) Valid() bool {
+	switch e {
+	case ProviderWebhookCreatedProviderE2B:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderWebhookDeliveryObject.
+const (
+	ProviderWebhookDeliveryObjectProviderWebhookDelivery ProviderWebhookDeliveryObject = "provider_webhook_delivery"
+)
+
+// Valid indicates whether the value is a known member of the ProviderWebhookDeliveryObject enum.
+func (e ProviderWebhookDeliveryObject) Valid() bool {
+	switch e {
+	case ProviderWebhookDeliveryObjectProviderWebhookDelivery:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderWebhookDeliveryOutcome.
+const (
+	ProviderWebhookDeliveryOutcomeAfterEnd       ProviderWebhookDeliveryOutcome = "after_end"
+	ProviderWebhookDeliveryOutcomeApplied        ProviderWebhookDeliveryOutcome = "applied"
+	ProviderWebhookDeliveryOutcomeDuplicate      ProviderWebhookDeliveryOutcome = "duplicate"
+	ProviderWebhookDeliveryOutcomeOutOfOrder     ProviderWebhookDeliveryOutcome = "out_of_order"
+	ProviderWebhookDeliveryOutcomeUnknownSandbox ProviderWebhookDeliveryOutcome = "unknown_sandbox"
+)
+
+// Valid indicates whether the value is a known member of the ProviderWebhookDeliveryOutcome enum.
+func (e ProviderWebhookDeliveryOutcome) Valid() bool {
+	switch e {
+	case ProviderWebhookDeliveryOutcomeAfterEnd:
+		return true
+	case ProviderWebhookDeliveryOutcomeApplied:
+		return true
+	case ProviderWebhookDeliveryOutcomeDuplicate:
+		return true
+	case ProviderWebhookDeliveryOutcomeOutOfOrder:
+		return true
+	case ProviderWebhookDeliveryOutcomeUnknownSandbox:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RegistryAuthType.
+const (
+	RegistryAuthTypeAwsEcr      RegistryAuthType = "aws_ecr"
+	RegistryAuthTypeBasic       RegistryAuthType = "basic"
+	RegistryAuthTypeGcpArtifact RegistryAuthType = "gcp_artifact"
+)
+
+// Valid indicates whether the value is a known member of the RegistryAuthType enum.
+func (e RegistryAuthType) Valid() bool {
+	switch e {
+	case RegistryAuthTypeAwsEcr:
+		return true
+	case RegistryAuthTypeBasic:
+		return true
+	case RegistryAuthTypeGcpArtifact:
 		return true
 	default:
 		return false
@@ -1706,6 +2927,24 @@ func (e SandboxCreateAgent) Valid() bool {
 	}
 }
 
+// Defines values for SandboxCreateArchitecture.
+const (
+	SandboxCreateArchitectureAmd64 SandboxCreateArchitecture = "amd64"
+	SandboxCreateArchitectureArm64 SandboxCreateArchitecture = "arm64"
+)
+
+// Valid indicates whether the value is a known member of the SandboxCreateArchitecture enum.
+func (e SandboxCreateArchitecture) Valid() bool {
+	switch e {
+	case SandboxCreateArchitectureAmd64:
+		return true
+	case SandboxCreateArchitectureArm64:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SandboxCreateIsolation.
 const (
 	SandboxCreateIsolationContainer SandboxCreateIsolation = "container"
@@ -1775,6 +3014,8 @@ const (
 	SandboxEventTypeSandboxProviderFailed   SandboxEventType = "sandbox.provider_failed"
 	SandboxEventTypeSandboxResumed          SandboxEventType = "sandbox.resumed"
 	SandboxEventTypeSandboxRunning          SandboxEventType = "sandbox.running"
+	SandboxEventTypeSandboxStorageExpired   SandboxEventType = "sandbox.storage_expired"
+	SandboxEventTypeSandboxStorageExpiring  SandboxEventType = "sandbox.storage_expiring"
 	SandboxEventTypeSandboxTerminated       SandboxEventType = "sandbox.terminated"
 )
 
@@ -1795,7 +3036,143 @@ func (e SandboxEventType) Valid() bool {
 		return true
 	case SandboxEventTypeSandboxRunning:
 		return true
+	case SandboxEventTypeSandboxStorageExpired:
+		return true
+	case SandboxEventTypeSandboxStorageExpiring:
+		return true
 	case SandboxEventTypeSandboxTerminated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxForkObject.
+const (
+	SandboxForkObjectList SandboxForkObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the SandboxForkObject enum.
+func (e SandboxForkObject) Valid() bool {
+	switch e {
+	case SandboxForkObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxLogPageObject.
+const (
+	SandboxLogPageObjectList SandboxLogPageObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the SandboxLogPageObject enum.
+func (e SandboxLogPageObject) Valid() bool {
+	switch e {
+	case SandboxLogPageObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxMetricsObject.
+const (
+	SandboxMetricsObjectSandboxMetrics SandboxMetricsObject = "sandbox_metrics"
+)
+
+// Valid indicates whether the value is a known member of the SandboxMetricsObject enum.
+func (e SandboxMetricsObject) Valid() bool {
+	switch e {
+	case SandboxMetricsObjectSandboxMetrics:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxMetricsSource.
+const (
+	SandboxMetricsSourceGuest    SandboxMetricsSource = "guest"
+	SandboxMetricsSourceProvider SandboxMetricsSource = "provider"
+)
+
+// Valid indicates whether the value is a known member of the SandboxMetricsSource enum.
+func (e SandboxMetricsSource) Valid() bool {
+	switch e {
+	case SandboxMetricsSourceGuest:
+		return true
+	case SandboxMetricsSourceProvider:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxNetworkMeshScope.
+const (
+	SandboxNetworkMeshScopeNetwork           SandboxNetworkMeshScope = "network"
+	SandboxNetworkMeshScopeProviderWorkspace SandboxNetworkMeshScope = "provider_workspace"
+)
+
+// Valid indicates whether the value is a known member of the SandboxNetworkMeshScope enum.
+func (e SandboxNetworkMeshScope) Valid() bool {
+	switch e {
+	case SandboxNetworkMeshScopeNetwork:
+		return true
+	case SandboxNetworkMeshScopeProviderWorkspace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxNetworkObject.
+const (
+	SandboxNetworkObjectSandboxNetwork SandboxNetworkObject = "sandbox_network"
+)
+
+// Valid indicates whether the value is a known member of the SandboxNetworkObject enum.
+func (e SandboxNetworkObject) Valid() bool {
+	switch e {
+	case SandboxNetworkObjectSandboxNetwork:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxNetworkCreateProvider.
+const (
+	SandboxNetworkCreateProviderDaytona        SandboxNetworkCreateProvider = "daytona"
+	SandboxNetworkCreateProviderModal          SandboxNetworkCreateProvider = "modal"
+	SandboxNetworkCreateProviderPrimeintellect SandboxNetworkCreateProvider = "primeintellect"
+)
+
+// Valid indicates whether the value is a known member of the SandboxNetworkCreateProvider enum.
+func (e SandboxNetworkCreateProvider) Valid() bool {
+	switch e {
+	case SandboxNetworkCreateProviderDaytona:
+		return true
+	case SandboxNetworkCreateProviderModal:
+		return true
+	case SandboxNetworkCreateProviderPrimeintellect:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxNetworkListObject.
+const (
+	SandboxNetworkListObjectList SandboxNetworkListObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the SandboxNetworkListObject enum.
+func (e SandboxNetworkListObject) Valid() bool {
+	switch e {
+	case SandboxNetworkListObjectList:
 		return true
 	default:
 		return false
@@ -1820,6 +3197,33 @@ func (e SandboxNetworkUsageStatus) Valid() bool {
 	case SandboxNetworkUsageStatusProviderReported:
 		return true
 	case SandboxNetworkUsageStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxPersistentStorageState.
+const (
+	SandboxPersistentStorageStateStorageDeleted               SandboxPersistentStorageState = "deleted"
+	SandboxPersistentStorageStateStorageDeleting              SandboxPersistentStorageState = "deleting"
+	SandboxPersistentStorageStateStorageExpired               SandboxPersistentStorageState = "storage_expired"
+	SandboxPersistentStorageStateStorageKept                  SandboxPersistentStorageState = "kept"
+	SandboxPersistentStorageStateStorageVendorCopiesMayRemain SandboxPersistentStorageState = "vendor_copies_may_remain"
+)
+
+// Valid indicates whether the value is a known member of the SandboxPersistentStorageState enum.
+func (e SandboxPersistentStorageState) Valid() bool {
+	switch e {
+	case SandboxPersistentStorageStateStorageDeleted:
+		return true
+	case SandboxPersistentStorageStateStorageDeleting:
+		return true
+	case SandboxPersistentStorageStateStorageExpired:
+		return true
+	case SandboxPersistentStorageStateStorageKept:
+		return true
+	case SandboxPersistentStorageStateStorageVendorCopiesMayRemain:
 		return true
 	default:
 		return false
@@ -2036,6 +3440,57 @@ func (e SandboxRoutingSort) Valid() bool {
 	}
 }
 
+// Defines values for SandboxSidecarObject.
+const (
+	SandboxSidecarObjectSandboxSidecar SandboxSidecarObject = "sandbox.sidecar"
+)
+
+// Valid indicates whether the value is a known member of the SandboxSidecarObject enum.
+func (e SandboxSidecarObject) Valid() bool {
+	switch e {
+	case SandboxSidecarObjectSandboxSidecar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxSidecarState.
+const (
+	SandboxSidecarStateNotStarted SandboxSidecarState = "not_started"
+	SandboxSidecarStateRunning    SandboxSidecarState = "running"
+	SandboxSidecarStateTerminated SandboxSidecarState = "terminated"
+)
+
+// Valid indicates whether the value is a known member of the SandboxSidecarState enum.
+func (e SandboxSidecarState) Valid() bool {
+	switch e {
+	case SandboxSidecarStateNotStarted:
+		return true
+	case SandboxSidecarStateRunning:
+		return true
+	case SandboxSidecarStateTerminated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxSidecarListObject.
+const (
+	SandboxSidecarListObjectList SandboxSidecarListObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the SandboxSidecarListObject enum.
+func (e SandboxSidecarListObject) Valid() bool {
+	switch e {
+	case SandboxSidecarListObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SandboxStatus.
 const (
 	SandboxStatusCreating    SandboxStatus = "creating"
@@ -2060,6 +3515,42 @@ func (e SandboxStatus) Valid() bool {
 	case SandboxStatusTerminated:
 		return true
 	case SandboxStatusTerminating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxWorkloadIdentityMode.
+const (
+	SandboxWorkloadIdentityModeE2BTokens SandboxWorkloadIdentityMode = "e2b_tokens"
+	SandboxWorkloadIdentityModeModalOidc SandboxWorkloadIdentityMode = "modal_oidc"
+)
+
+// Valid indicates whether the value is a known member of the SandboxWorkloadIdentityMode enum.
+func (e SandboxWorkloadIdentityMode) Valid() bool {
+	switch e {
+	case SandboxWorkloadIdentityModeE2BTokens:
+		return true
+	case SandboxWorkloadIdentityModeModalOidc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServiceStatusStatus.
+const (
+	ServiceStatusStatusDatabaseUnreachable ServiceStatusStatus = "database_unreachable"
+	ServiceStatusStatusOk                  ServiceStatusStatus = "ok"
+)
+
+// Valid indicates whether the value is a known member of the ServiceStatusStatus enum.
+func (e ServiceStatusStatus) Valid() bool {
+	switch e {
+	case ServiceStatusStatusDatabaseUnreachable:
+		return true
+	case ServiceStatusStatusOk:
 		return true
 	default:
 		return false
@@ -2219,6 +3710,66 @@ func (e UsageRequestUsageStatus) Valid() bool {
 	}
 }
 
+// Defines values for UsageRequestZdrBasis.
+const (
+	UsageRequestZdrBasisAttested        UsageRequestZdrBasis = "attested"
+	UsageRequestZdrBasisProviderDefault UsageRequestZdrBasis = "provider_default"
+	UsageRequestZdrBasisVerified        UsageRequestZdrBasis = "verified"
+)
+
+// Valid indicates whether the value is a known member of the UsageRequestZdrBasis enum.
+func (e UsageRequestZdrBasis) Valid() bool {
+	switch e {
+	case UsageRequestZdrBasisAttested:
+		return true
+	case UsageRequestZdrBasisProviderDefault:
+		return true
+	case UsageRequestZdrBasisVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UsageRequestZdrRequestChanges.
+const (
+	UsageRequestZdrRequestChangesOpenrouterZdr UsageRequestZdrRequestChanges = "openrouter_zdr"
+	UsageRequestZdrRequestChangesStoreFalse    UsageRequestZdrRequestChanges = "store_false"
+)
+
+// Valid indicates whether the value is a known member of the UsageRequestZdrRequestChanges enum.
+func (e UsageRequestZdrRequestChanges) Valid() bool {
+	switch e {
+	case UsageRequestZdrRequestChangesOpenrouterZdr:
+		return true
+	case UsageRequestZdrRequestChangesStoreFalse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UsageRequestZdrSources.
+const (
+	UsageRequestZdrSourcesKey     UsageRequestZdrSources = "key"
+	UsageRequestZdrSourcesProject UsageRequestZdrSources = "project"
+	UsageRequestZdrSourcesRequest UsageRequestZdrSources = "request"
+)
+
+// Valid indicates whether the value is a known member of the UsageRequestZdrSources enum.
+func (e UsageRequestZdrSources) Valid() bool {
+	switch e {
+	case UsageRequestZdrSourcesKey:
+		return true
+	case UsageRequestZdrSourcesProject:
+		return true
+	case UsageRequestZdrSourcesRequest:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UserPreferencesObject.
 const (
 	UserPreferencesObjectUserPreferences UserPreferencesObject = "user_preferences"
@@ -2273,6 +3824,21 @@ const (
 func (e ListAuditLogs200JSONResponseBodyObject) Valid() bool {
 	switch e {
 	case ListAuditLogs200JSONResponseBodyObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListEgressSecrets200JSONResponseBodyObject.
+const (
+	ListEgressSecrets200JSONResponseBodyObjectList ListEgressSecrets200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ListEgressSecrets200JSONResponseBodyObject enum.
+func (e ListEgressSecrets200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case ListEgressSecrets200JSONResponseBodyObjectList:
 		return true
 	default:
 		return false
@@ -2438,11 +4004,28 @@ func (e CreateKey201JSONResponseBodyLimitReset) Valid() bool {
 	}
 }
 
+// Defines values for CreateKey201JSONResponseBodySandboxScope.
+const (
+	CreateKey201JSONResponseBodySandboxScopeOwn CreateKey201JSONResponseBodySandboxScope = "own"
+)
+
+// Valid indicates whether the value is a known member of the CreateKey201JSONResponseBodySandboxScope enum.
+func (e CreateKey201JSONResponseBodySandboxScope) Valid() bool {
+	switch e {
+	case CreateKey201JSONResponseBodySandboxScopeOwn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateKey201JSONResponseBodyScopes.
 const (
-	CreateKey201JSONResponseBodyScopesAdmin     CreateKey201JSONResponseBodyScopes = "admin"
-	CreateKey201JSONResponseBodyScopesModels    CreateKey201JSONResponseBodyScopes = "models"
-	CreateKey201JSONResponseBodyScopesSandboxes CreateKey201JSONResponseBodyScopes = "sandboxes"
+	CreateKey201JSONResponseBodyScopesAdmin            CreateKey201JSONResponseBodyScopes = "admin"
+	CreateKey201JSONResponseBodyScopesEgressSecrets    CreateKey201JSONResponseBodyScopes = "egress_secrets"
+	CreateKey201JSONResponseBodyScopesModels           CreateKey201JSONResponseBodyScopes = "models"
+	CreateKey201JSONResponseBodyScopesSandboxes        CreateKey201JSONResponseBodyScopes = "sandboxes"
+	CreateKey201JSONResponseBodyScopesWorkloadIdentity CreateKey201JSONResponseBodyScopes = "workload_identity"
 )
 
 // Valid indicates whether the value is a known member of the CreateKey201JSONResponseBodyScopes enum.
@@ -2450,9 +4033,13 @@ func (e CreateKey201JSONResponseBodyScopes) Valid() bool {
 	switch e {
 	case CreateKey201JSONResponseBodyScopesAdmin:
 		return true
+	case CreateKey201JSONResponseBodyScopesEgressSecrets:
+		return true
 	case CreateKey201JSONResponseBodyScopesModels:
 		return true
 	case CreateKey201JSONResponseBodyScopesSandboxes:
+		return true
+	case CreateKey201JSONResponseBodyScopesWorkloadIdentity:
 		return true
 	default:
 		return false
@@ -2573,11 +4160,28 @@ func (e RotateKey200JSONResponseBodyLimitReset) Valid() bool {
 	}
 }
 
+// Defines values for RotateKey200JSONResponseBodySandboxScope.
+const (
+	RotateKey200JSONResponseBodySandboxScopeOwn RotateKey200JSONResponseBodySandboxScope = "own"
+)
+
+// Valid indicates whether the value is a known member of the RotateKey200JSONResponseBodySandboxScope enum.
+func (e RotateKey200JSONResponseBodySandboxScope) Valid() bool {
+	switch e {
+	case RotateKey200JSONResponseBodySandboxScopeOwn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RotateKey200JSONResponseBodyScopes.
 const (
-	RotateKey200JSONResponseBodyScopesAdmin     RotateKey200JSONResponseBodyScopes = "admin"
-	RotateKey200JSONResponseBodyScopesModels    RotateKey200JSONResponseBodyScopes = "models"
-	RotateKey200JSONResponseBodyScopesSandboxes RotateKey200JSONResponseBodyScopes = "sandboxes"
+	RotateKey200JSONResponseBodyScopesAdmin            RotateKey200JSONResponseBodyScopes = "admin"
+	RotateKey200JSONResponseBodyScopesEgressSecrets    RotateKey200JSONResponseBodyScopes = "egress_secrets"
+	RotateKey200JSONResponseBodyScopesModels           RotateKey200JSONResponseBodyScopes = "models"
+	RotateKey200JSONResponseBodyScopesSandboxes        RotateKey200JSONResponseBodyScopes = "sandboxes"
+	RotateKey200JSONResponseBodyScopesWorkloadIdentity RotateKey200JSONResponseBodyScopes = "workload_identity"
 )
 
 // Valid indicates whether the value is a known member of the RotateKey200JSONResponseBodyScopes enum.
@@ -2585,9 +4189,28 @@ func (e RotateKey200JSONResponseBodyScopes) Valid() bool {
 	switch e {
 	case RotateKey200JSONResponseBodyScopesAdmin:
 		return true
+	case RotateKey200JSONResponseBodyScopesEgressSecrets:
+		return true
 	case RotateKey200JSONResponseBodyScopesModels:
 		return true
 	case RotateKey200JSONResponseBodyScopesSandboxes:
+		return true
+	case RotateKey200JSONResponseBodyScopesWorkloadIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListMCPSecrets200JSONResponseBodyObject.
+const (
+	ListMCPSecrets200JSONResponseBodyObjectList ListMCPSecrets200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ListMCPSecrets200JSONResponseBodyObject enum.
+func (e ListMCPSecrets200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case ListMCPSecrets200JSONResponseBodyObjectList:
 		return true
 	default:
 		return false
@@ -2603,6 +4226,21 @@ const (
 func (e ListMembers200JSONResponseBodyObject) Valid() bool {
 	switch e {
 	case ListMembers200JSONResponseBodyObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListModels200JSONResponseBodyObject.
+const (
+	ListModels200JSONResponseBodyObjectList ListModels200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ListModels200JSONResponseBodyObject enum.
+func (e ListModels200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case ListModels200JSONResponseBodyObjectList:
 		return true
 	default:
 		return false
@@ -2699,6 +4337,132 @@ func (e ListSandboxes200JSONResponseBodyObject) Valid() bool {
 	}
 }
 
+// Defines values for GetDesktopA11YTreeParamsScope.
+const (
+	GetDesktopA11YTreeParamsScopeAll     GetDesktopA11YTreeParamsScope = "all"
+	GetDesktopA11YTreeParamsScopeFocused GetDesktopA11YTreeParamsScope = "focused"
+	GetDesktopA11YTreeParamsScopePid     GetDesktopA11YTreeParamsScope = "pid"
+)
+
+// Valid indicates whether the value is a known member of the GetDesktopA11YTreeParamsScope enum.
+func (e GetDesktopA11YTreeParamsScope) Valid() bool {
+	switch e {
+	case GetDesktopA11YTreeParamsScopeAll:
+		return true
+	case GetDesktopA11YTreeParamsScopeFocused:
+		return true
+	case GetDesktopA11YTreeParamsScopePid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetDesktopScreenParamsFormat.
+const (
+	GetDesktopScreenParamsFormatJpeg GetDesktopScreenParamsFormat = "jpeg"
+	GetDesktopScreenParamsFormatPng  GetDesktopScreenParamsFormat = "png"
+)
+
+// Valid indicates whether the value is a known member of the GetDesktopScreenParamsFormat enum.
+func (e GetDesktopScreenParamsFormat) Valid() bool {
+	switch e {
+	case GetDesktopScreenParamsFormatJpeg:
+		return true
+	case GetDesktopScreenParamsFormatPng:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AttachExecParamsMode.
+const (
+	AttachExecParamsModeRead  AttachExecParamsMode = "read"
+	AttachExecParamsModeWrite AttachExecParamsMode = "write"
+)
+
+// Valid indicates whether the value is a known member of the AttachExecParamsMode enum.
+func (e AttachExecParamsMode) Valid() bool {
+	switch e {
+	case AttachExecParamsModeRead:
+		return true
+	case AttachExecParamsModeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DownloadFileParamsArchive.
+const (
+	DownloadFileParamsArchiveTar DownloadFileParamsArchive = "tar"
+)
+
+// Valid indicates whether the value is a known member of the DownloadFileParamsArchive enum.
+func (e DownloadFileParamsArchive) Valid() bool {
+	switch e {
+	case DownloadFileParamsArchiveTar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UploadFileParamsArchive.
+const (
+	UploadFileParamsArchiveTar UploadFileParamsArchive = "tar"
+)
+
+// Valid indicates whether the value is a known member of the UploadFileParamsArchive enum.
+func (e UploadFileParamsArchive) Valid() bool {
+	switch e {
+	case UploadFileParamsArchiveTar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetSandboxLogsParamsStream.
+const (
+	GetSandboxLogsParamsStreamStderr GetSandboxLogsParamsStream = "stderr"
+	GetSandboxLogsParamsStreamStdout GetSandboxLogsParamsStream = "stdout"
+	GetSandboxLogsParamsStreamSystem GetSandboxLogsParamsStream = "system"
+)
+
+// Valid indicates whether the value is a known member of the GetSandboxLogsParamsStream enum.
+func (e GetSandboxLogsParamsStream) Valid() bool {
+	switch e {
+	case GetSandboxLogsParamsStreamStderr:
+		return true
+	case GetSandboxLogsParamsStreamStdout:
+		return true
+	case GetSandboxLogsParamsStreamSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetSandboxLogsParamsDirection.
+const (
+	GetSandboxLogsParamsDirectionBackward GetSandboxLogsParamsDirection = "backward"
+	GetSandboxLogsParamsDirectionForward  GetSandboxLogsParamsDirection = "forward"
+)
+
+// Valid indicates whether the value is a known member of the GetSandboxLogsParamsDirection enum.
+func (e GetSandboxLogsParamsDirection) Valid() bool {
+	switch e {
+	case GetSandboxLogsParamsDirectionBackward:
+		return true
+	case GetSandboxLogsParamsDirectionForward:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetUsageParamsBucket.
 const (
 	GetUsageParamsBucketDay  GetUsageParamsBucket = "day"
@@ -2771,6 +4535,21 @@ const (
 func (e ListUsageRequests200JSONResponseBodyObject) Valid() bool {
 	switch e {
 	case ListUsageRequests200JSONResponseBodyObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListE2BWebhooks200JSONResponseBodyObject.
+const (
+	ListE2BWebhooks200JSONResponseBodyObjectList ListE2BWebhooks200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ListE2BWebhooks200JSONResponseBodyObject enum.
+func (e ListE2BWebhooks200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case ListE2BWebhooks200JSONResponseBodyObjectList:
 		return true
 	default:
 		return false
@@ -2852,6 +4631,79 @@ type AgentCredentialPut struct {
 	Credential *string `json:"credential,omitempty"`
 }
 
+// AnthropicError An error in Anthropic's envelope,
+// `{"type": "error", "error": {"type", "message"}, "request_id"}`. The Anthropic
+// SDKs pick the error class from the HTTP status and expose `error.type` as
+// `type` and `error.details.error_code` as `error_code`. `code`, `param` and
+// `attempts` inside `error` are Meadow's additions.
+//
+// Examples: {"error":{"code":"parameter_missing","details":{"error_code":"parameter_missing"},"message":"model is required","param":"model","type":"invalid_request_error"},"request_id":"req_000000000000000000005fda","type":"error"}
+type AnthropicError struct {
+	Error struct {
+		// Attempts The vendors Meadow tried for this request, in order. Present only when it tried at least one.
+		Attempts *[]Attempt `json:"attempts,omitempty"`
+
+		// Code Meadow's stable code for the specific failure, the same value as
+		// `error.code` on every other route. The Errors guide lists them.
+		//
+		//
+		// Examples: parameter_missing
+		Code *string `json:"code,omitempty"`
+
+		// Details Where Anthropic's format carries an error code.
+		Details *struct {
+			// Allowed For `parameter_unsupported_for_model`: the values the model takes (an array), or the range (an object with `min` and `max`).
+			Allowed any `json:"allowed,omitempty"`
+
+			// ErrorCode The same value as `code`. The Anthropic SDKs expose it as `error_code`.
+			ErrorCode *string `json:"error_code,omitempty"`
+
+			// Format For `parameter_unsupported_for_model`: the format the call would have been sent in.
+			Format *string `json:"format,omitempty"`
+
+			// Model For `parameter_unsupported_for_model`: the catalog model that cannot honour the field.
+			Model *string `json:"model,omitempty"`
+
+			// Provider For `parameter_unsupported_for_model`: the provider of the refused attempt.
+			Provider *string `json:"provider,omitempty"`
+
+			// UseInstead For `parameter_unsupported_for_model`: the field or route to use instead.
+			UseInstead *string `json:"use_instead,omitempty"`
+		} `json:"details,omitempty"`
+
+		// Message A sentence for people. It can change, so do not match on it.
+		Message string `json:"message"`
+
+		// Param The request field or header at fault, when there is one.
+		//
+		// Examples: model
+		Param *string `json:"param,omitempty"`
+
+		// Type Anthropic's class for the failure: `invalid_request_error` (400, 405,
+		// 422), `authentication_error` (401), `billing_error` (402),
+		// `permission_error` (403),
+		// `not_found_error` (404), `conflict_error` (409), `request_too_large`
+		// (413), `rate_limit_error` (429) and `api_error` (500, 501, 502, 503).
+		Type AnthropicErrorErrorType `json:"type"`
+	} `json:"error"`
+
+	// RequestID The same id as the `request-id` and `x-request-id` response headers.
+	//
+	// Examples: req_000000000000000000005fda
+	RequestID *string            `json:"request_id"`
+	Type      AnthropicErrorType `json:"type"`
+}
+
+// AnthropicErrorErrorType Anthropic's class for the failure: `invalid_request_error` (400, 405,
+// 422), `authentication_error` (401), `billing_error` (402),
+// `permission_error` (403),
+// `not_found_error` (404), `conflict_error` (409), `request_too_large`
+// (413), `rate_limit_error` (429) and `api_error` (500, 501, 502, 503).
+type AnthropicErrorErrorType string
+
+// AnthropicErrorType defines model for AnthropicError.Type.
+type AnthropicErrorType string
+
 // ArgvCommand A command run as given, with no shell. Its first entry must not be empty.
 type ArgvCommand = []string
 
@@ -2865,7 +4717,10 @@ type Attempt struct {
 	// differ from the request, such as `provider granted cpu 2 instead of 1.5` or
 	// `gpu type H200 instead of H100`. It says
 	// `provider built a copy of the image for this size` when this create made a
-	// new Daytona snapshot for an `image_id`. On an `unsupported` attempt it
+	// new Daytona snapshot for an `image_id`. On the `served` attempt of a
+	// sandbox that became `failed` with `provider_lost`, it also says why the
+	// provider ended the sandbox when the provider reports a reason, such as
+	// `e2b ended the sandbox by an e2b administrative action`. On an `unsupported` attempt it
 	// carries the vendor's size limit, such as
 	// `daytona cannot serve this size: CPU request 8 exceeds maximum allowed per sandbox (4)`.
 	// Absent when there is nothing to say.
@@ -3052,6 +4907,9 @@ type AuditLog struct {
 	// | `provider_key.verified` | A stored provider credential was checked again and the provider accepted it. |
 	// | `provider_key.copied` | A provider key was copied into the project in `project_id`. Written until 2026-12-01, when copying keys between projects was removed; older entries keep it. |
 	// | `provider_key.deleted` | A provider key was deleted. |
+	// | `provider_key.zdr_attested` | A provider key's zero data retention attestation was made or replaced. `details.values` holds `zdr_attestation` and `previous_zdr_attestation`: `basis`, `covers`, `terms_version`, `state` and any `program`. |
+	// | `provider_key.zdr_attestation_removed` | A provider key's attestation was removed, by an owner or, with `details.values.reason` `credential_replaced`, by replacing the key's credential. |
+	// | `provider_key.zdr_contradicted` | A Meadow check read a provider setting that contradicts the key's attestation. `actor.type` is `system`, and `details.values.checks` holds each setting and its result. |
 	// | `provider_key.updated` | A `PATCH` of a provider key that changed nothing, or only its projects. Before 2026-12-01, every provider key change but a check and a delete, with a null `project_id`. |
 	// | `agent_credential.created` | An agent sign-in was stored in the project in `project_id`. `resource_id` is the agent for `codex`, and agent:name for a named sign-in, such as `claude-code:experts`. Never the sign-in. |
 	// | `agent_credential.replaced` | A project's agent sign-in was replaced. |
@@ -3067,7 +4925,22 @@ type AuditLog struct {
 	// | `access.revoked` | Meadow's operators revoked a person's beta access: their open invite to this account was revoked, their membership removed, or both. `actor.type` is `system`. `details` holds `email`, `invite_revoked` and `membership_removed`. |
 	// | `member.joined` | A person accepted an invite. The resource is the invite id, the actor is the person's session, and `details` holds `role`. |
 	// | `sandbox.stopped_at_limit` | Meadow deleted a running sandbox because a key with `limit_action` `stop_sandboxes` spent its `limit`. |
+	// | `sandbox.desktop_session` | A live desktop session Meadow carried (`meadow_proxy`) ended. `details.values` holds the session id, provider, `view_only`, start and end, the bytes carried each way and the close reason. The actor is the key or person that asked for the link. |
+	// | `sandbox.desktop.recording_started` | A key or person started a screen recording of a sandbox. The resource is the sandbox, and `details.values` holds `recording_id` and `provider`. Never a frame. |
+	// | `sandbox.desktop.recording_stopped` | A key or person stopped a screen recording. The resource is the sandbox, and `details.values` holds `recording_id`, `provider` and `duration_seconds`. |
+	// | `sandbox.file_link_created` | A signed file link was made with `POST /v1/sandboxes/{sandbox_id}/files/sign`. `details.values` holds the ticket id, path, operation, `max_bytes`, mode and expiry, never the ticket or a provider URL. |
+	// | `sandbox.file_transfer` | A signed file link was used and its transfer ended. `details.values` holds the ticket id, path, operation, the bytes carried and the outcome. The actor is the key that asked for the link. |
+	// | `sandbox.file_links_revoked` | Every Meadow file link of a sandbox was revoked. `details.values.revoked` is how many. |
+	// | `sandbox.exec.attached` | A socket attached to a `tty` exec. The resource is the sandbox, and `details.values` holds the session id, `exec_id`, provider and `mode`. The actor is the key that asked for the ticket. |
+	// | `sandbox.exec.detached` | A socket attached to a `tty` exec closed. `details.values` holds the session id, `exec_id`, provider, `mode`, start and end, the bytes carried each way and the close reason. Never what was typed or printed. |
 	// | `sandbox.stopped_at_egress_cap` | Meadow deleted a running sandbox that reached its `max_egress_gb`, because its provider refused to block its network. |
+	// | `sandbox.port.published` | A sandbox port was made public. The resource is the sandbox, and `details.values` holds `port`, `provider`, `ttl_seconds`, `expires_at` and `cors_origin_count`. No URL or token. |
+	// | `sandbox.port.unpublished` | A sandbox port's public access was ended. The resource is the sandbox, and `details.values` holds `port` and `provider`. |
+	// | `sandbox.forked` | A key forked a running sandbox. The resource is the source sandbox, and `details.values` holds `fork_ids`, `count` and `provider`. |
+	// | `sandbox.resized` | A key resized a sandbox, in place or on resume (behind `sandbox-resize`). `details.values` holds `old_resources`, `new_resources` and `on_next_start`. |
+	// | `sandbox.sidecar_created` | A sidecar was declared at create (`details.values.at_create` is true) or started again. The resource is the sandbox, and `details.values` holds the `sidecar` name, `image`, `hold`, `network` and `provider_secrets` names, never its command. |
+	// | `sandbox.sidecar_exec` | A command ran in a sidecar. `details.values` holds the `sidecar` name and the `exit_code`, never the command or its output. |
+	// | `sandbox.sidecar_terminated` | A sidecar was terminated. `details.values` holds the `sidecar` name and whether it was the `relay`. |
 	//
 	//
 	// Examples: api_key.updated
@@ -3089,6 +4962,51 @@ type AuditLogSessionActor struct {
 		// ID The person's user id.
 		ID string `json:"id"`
 	} `json:"user"`
+}
+
+// BoatOAuthStart defines model for BoatOAuthStart.
+type BoatOAuthStart struct {
+	// AuthorizeURL The link to Boat's consent page. It holds `state` and the PKCE `code_challenge`.
+	AuthorizeURL string `json:"authorize_url"`
+
+	// ExpiresAt When the sign-in closes, 10 minutes after it started.
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+// BucketMount defines model for BucketMount.
+type BucketMount struct {
+	// Bucket The bucket name, as in the key's `allowed_provider_buckets`.
+	//
+	// Examples: team-datasets
+	Bucket string `json:"bucket"`
+
+	// EndpointURL The bucket's endpoint, for R2 or Google Cloud Storage. Left out means AWS S3.
+	// Only `https` and a host under `r2.cloudflarestorage.com`, or
+	// `storage.googleapis.com`.
+	//
+	//
+	// Examples: https://4b1c.r2.cloudflarestorage.com
+	EndpointURL *string `json:"endpoint_url,omitempty"`
+
+	// KeyPrefix Mount only the objects under this prefix, such as `runs/2026/`. Ends with `/`.
+	KeyPrefix *string `json:"key_prefix,omitempty"`
+
+	// Path Where the bucket appears in the sandbox. The rules of `volumes[].path`, and no
+	// bucket and volume may share a path or sit one inside the other.
+	//
+	//
+	// Examples: /mnt/datasets
+	Path string `json:"path"`
+
+	// ReadOnly Mount read-only. `false` needs a `read_write` entry on the key.
+	ReadOnly *bool `json:"read_only,omitempty"`
+
+	// Secret The name of a provider secret that holds the bucket's credentials, in the key's
+	// `allowed_provider_secrets`. Left out mounts a public bucket.
+	//
+	//
+	// Examples: datasets-reader
+	Secret *string `json:"secret,omitempty"`
 }
 
 // Budget defines model for Budget.
@@ -3280,15 +5198,208 @@ type CapabilityInfo struct {
 	Name string `json:"name"`
 }
 
-// DesktopInput The body of `POST /v1/sandboxes/{sandbox_id}/desktop/input`. Unknown fields return 400.
+// CodeContext defines model for CodeContext.
+type CodeContext struct {
+	Cwd      *string `json:"cwd,omitempty"`
+	ID       string  `json:"id"`
+	Language string  `json:"language"`
+}
+
+// CodeContextList defines model for CodeContextList.
+type CodeContextList struct {
+	Contexts []CodeContext `json:"contexts"`
+}
+
+// CodeError The error the code raised. `TimeoutError` means it ran past `timeout_seconds`. On Daytona without a context, a run that exits with a non-zero code reads `ExitCode`, and the traceback is in `stdout`.
+type CodeError struct {
+	// Name Examples: ZeroDivisionError
+	Name      string `json:"name"`
+	Traceback string `json:"traceback"`
+
+	// Value Examples: division by zero
+	Value string `json:"value"`
+}
+
+// CodeResult One typed result. Each format the provider returned is a field; images are base64.
+type CodeResult struct {
+	// Chart The provider's description of a chart: its type, title, axes and data.
+	Chart      *map[string]any `json:"chart,omitempty"`
+	HTML       *string         `json:"html,omitempty"`
+	Javascript *string         `json:"javascript,omitempty"`
+
+	// Jpeg A JPEG image, base64.
+	Jpeg *string `json:"jpeg,omitempty"`
+
+	// JSON A JSON value the code displayed.
+	JSON  any     `json:"json,omitempty"`
+	Latex *string `json:"latex,omitempty"`
+
+	// Main True for the value of the last expression, false for something the code displayed, such as a chart.
+	Main     bool    `json:"main"`
+	Markdown *string `json:"markdown,omitempty"`
+
+	// Omitted Formats Meadow dropped because each was over 2 MiB, such as `png`.
+	Omitted *[]string `json:"omitted,omitempty"`
+
+	// Png A PNG image, base64.
+	Png  *string `json:"png,omitempty"`
+	Svg  *string `json:"svg,omitempty"`
+	Text *string `json:"text,omitempty"`
+}
+
+// CodeRunRequest The body of `POST /v1/sandboxes/{sandbox_id}/code`. Unknown fields return 400.
+type CodeRunRequest struct {
+	// Code The code to run. Not empty, at most 262144 bytes.
+	Code string `json:"code"`
+
+	// ContextID A context an earlier call made with `new_context`. Send it or `new_context`, not both. With it, the code runs in that context and `language` must match it.
+	ContextID *string `json:"context_id,omitempty"`
+
+	// Cwd Working directory for a new context created with `new_context: true`. Requires the `sandbox-code-extras` feature flag.
+	Cwd *string `json:"cwd,omitempty"`
+
+	// Language The language of `code`. E2B runs all of them; Daytona runs `python`, `javascript` and `typescript`.
+	Language CodeRunRequestLanguage `json:"language"`
+
+	// NewContext Make a new context, run the code in it, and return its `context_id`.
+	NewContext *bool `json:"new_context,omitempty"`
+
+	// Stream When true, stream `stdout`, `stderr`, `result`, `error`, and `done` server-sent events as the code executes. Requires the `sandbox-code-extras` feature flag.
+	Stream *bool `json:"stream,omitempty"`
+
+	// TimeoutSeconds How long the code may run, from 1 to 600 seconds. Default 60. At the limit Meadow stops it and answers 200 with `error.name` `TimeoutError` and the output so far.
+	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
+}
+
+// CodeRunRequestLanguage The language of `code`. E2B runs all of them; Daytona runs `python`, `javascript` and `typescript`.
+type CodeRunRequestLanguage string
+
+// CodeRunResult What a run of code returned.
+type CodeRunResult struct {
+	// ContextID The context the code ran in: the one sent or made, or null for the default context.
+	ContextID *string `json:"context_id"`
+
+	// DurationMs How long the run took, in milliseconds.
+	DurationMs int `json:"duration_ms"`
+
+	// Error The error the code raised, or null.
+	Error *CodeError `json:"error"`
+
+	// Results The typed results, such as the value of the last expression or a chart, in order. Daytona returns charts from a run without a context, and none from a context.
+	Results []CodeResult `json:"results"`
+
+	// Stderr What the code printed to stderr, up to 1 MiB.
+	Stderr string `json:"stderr"`
+
+	// Stdout What the code printed to stdout, up to 1 MiB. On Daytona without a context, stdout and stderr together.
+	Stdout string `json:"stdout"`
+
+	// Truncated True when Meadow cut stdout, stderr or the results at a limit.
+	Truncated bool `json:"truncated"`
+}
+
+// DesktopA11YActionRequest defines model for DesktopA11yActionRequest.
+type DesktopA11YActionRequest struct {
+	Action *string                      `json:"action,omitempty"`
+	ID     string                       `json:"id"`
+	Type   DesktopA11YActionRequestType `json:"type"`
+	Value  *string                      `json:"value,omitempty"`
+}
+
+// DesktopA11YActionRequestType defines model for DesktopA11YActionRequest.Type.
+type DesktopA11YActionRequestType string
+
+// DesktopA11YBounds defines model for DesktopA11yBounds.
+type DesktopA11YBounds struct {
+	Height int `json:"height"`
+	Width  int `json:"width"`
+	X      int `json:"x"`
+	Y      int `json:"y"`
+}
+
+// DesktopA11YFindRequest defines model for DesktopA11yFindRequest.
+type DesktopA11YFindRequest struct {
+	Limit     *int                             `json:"limit,omitempty"`
+	Name      *string                          `json:"name,omitempty"`
+	NameMatch *DesktopA11YFindRequestNameMatch `json:"name_match,omitempty"`
+	Pid       *int                             `json:"pid,omitempty"`
+	Role      *string                          `json:"role,omitempty"`
+	Scope     *DesktopA11YFindRequestScope     `json:"scope,omitempty"`
+	States    *[]string                        `json:"states,omitempty"`
+}
+
+// DesktopA11YFindRequestNameMatch defines model for DesktopA11YFindRequest.NameMatch.
+type DesktopA11YFindRequestNameMatch string
+
+// DesktopA11YFindRequestScope defines model for DesktopA11YFindRequest.Scope.
+type DesktopA11YFindRequestScope string
+
+// DesktopA11YFindResult defines model for DesktopA11yFindResult.
+type DesktopA11YFindResult struct {
+	Matches   []DesktopA11YNode `json:"matches"`
+	Truncated bool              `json:"truncated"`
+}
+
+// DesktopA11YNode defines model for DesktopA11yNode.
+type DesktopA11YNode struct {
+	Actions        *[]string          `json:"actions,omitempty"`
+	Bounds         DesktopA11YBounds  `json:"bounds"`
+	Children       *[]DesktopA11YNode `json:"children,omitempty"`
+	Description    *string            `json:"description,omitempty"`
+	ID             string             `json:"id"`
+	Name           string             `json:"name"`
+	Role           string             `json:"role"`
+	States         []string           `json:"states"`
+	Value          *string            `json:"value,omitempty"`
+	ValueTruncated *bool              `json:"value_truncated,omitempty"`
+}
+
+// DesktopA11YTree defines model for DesktopA11yTree.
+type DesktopA11YTree struct {
+	Root      *DesktopA11YNode `json:"root"`
+	Truncated bool             `json:"truncated"`
+}
+
+// DesktopCursor defines model for DesktopCursor.
+type DesktopCursor struct {
+	X int `json:"x"`
+	Y int `json:"y"`
+}
+
+// DesktopDisplay defines model for DesktopDisplay.
+type DesktopDisplay struct {
+	Height   int  `json:"height"`
+	ID       int  `json:"id"`
+	IsActive bool `json:"is_active"`
+	Width    int  `json:"width"`
+	X        int  `json:"x"`
+	Y        int  `json:"y"`
+}
+
+// DesktopInfo defines model for DesktopInfo.
+type DesktopInfo struct {
+	Cursor   *DesktopCursor   `json:"cursor,omitempty"`
+	Displays []DesktopDisplay `json:"displays"`
+}
+
+// DesktopInput The body of `POST /v1/sandboxes/{sandbox_id}/desktop/input`. Unknown fields return 400. Extra input types and click options (`button`, `double`, `mouse_move`, `mouse_down`, `mouse_up`, `key_down`, `key_up`, `hotkey`) require the `desktop-extras` feature flag.
 type DesktopInput struct {
 	// Amount How far to `scroll`, in steps.
 	Amount *int `json:"amount,omitempty"`
 
+	// Button Mouse button for `click`, `mouse_down`, or `mouse_up`. Requires the `desktop-extras` flag.
+	Button *DesktopInputButton `json:"button,omitempty"`
+
 	// Direction The direction of a `scroll`.
 	Direction *DesktopInputDirection `json:"direction,omitempty"`
 
-	// Keys The keys to press together, for `key`, such as `["ctrl", "c"]`. The modifiers (`ctrl`, `alt`, `shift`, `cmd`) come first and the last entry is the key, such as `enter`, `escape`, `tab`, `f1` or a letter.
+	// Double Perform a double click when true on `click`. Requires the `desktop-extras` flag.
+	Double *bool `json:"double,omitempty"`
+
+	// Key Single key name for `key_down` or `key_up`. Requires the `desktop-extras` flag.
+	Key *string `json:"key,omitempty"`
+
+	// Keys The keys to press together, for `key` or `hotkey`, such as `["ctrl", "c"]`. The modifiers (`ctrl`, `alt`, `shift`, `cmd`) come first and the last entry is the key, such as `enter`, `escape`, `tab`, `f1` or a letter.
 	Keys *[]string `json:"keys,omitempty"`
 
 	// Text The text to type, for `text`.
@@ -3303,12 +5414,15 @@ type DesktopInput struct {
 	// Type The input.
 	Type DesktopInputType `json:"type"`
 
-	// X Horizontal position in pixels, for `click`, `drag` and `scroll`.
+	// X Horizontal position in pixels, for `click`, `drag`, `scroll`, `mouse_move`, and optionally `mouse_down`/`mouse_up`.
 	X *int `json:"x,omitempty"`
 
-	// Y Vertical position in pixels, for `click`, `drag` and `scroll`.
+	// Y Vertical position in pixels, for `click`, `drag`, `scroll`, `mouse_move`, and optionally `mouse_down`/`mouse_up`.
 	Y *int `json:"y,omitempty"`
 }
+
+// DesktopInputButton Mouse button for `click`, `mouse_down`, or `mouse_up`. Requires the `desktop-extras` flag.
+type DesktopInputButton string
 
 // DesktopInputDirection The direction of a `scroll`.
 type DesktopInputDirection string
@@ -3316,50 +5430,175 @@ type DesktopInputDirection string
 // DesktopInputType The input.
 type DesktopInputType string
 
-// DesktopStream A short-lived link to a sandbox's live desktop. It is a bearer link: treat it as
-// a credential. `kind` says how the link reaches the desktop; Meadow may add kinds
-// later, such as a WebSocket through Meadow, so read `kind` before using the other
-// fields.
+// DesktopRecording One screen recording the provider keeps inside the sandbox. Meadow stores none of it.
+type DesktopRecording struct {
+	// DurationSeconds Null while it runs.
+	DurationSeconds *float64 `json:"duration_seconds"`
+
+	// EndedAt Null while it runs.
+	EndedAt *time.Time `json:"ended_at"`
+
+	// ID The provider's id of the recording.
+	ID        string                 `json:"id"`
+	Object    DesktopRecordingObject `json:"object"`
+	SandboxID string                 `json:"sandbox_id"`
+
+	// SizeBytes The file's size. Null while it runs.
+	SizeBytes *int64    `json:"size_bytes"`
+	StartedAt time.Time `json:"started_at"`
+
+	// Status `recording` while it runs. `failed` also covers a state Meadow does not know.
+	Status DesktopRecordingStatus `json:"status"`
+}
+
+// DesktopRecordingObject defines model for DesktopRecording.Object.
+type DesktopRecordingObject string
+
+// DesktopRecordingStatus `recording` while it runs. `failed` also covers a state Meadow does not know.
+type DesktopRecordingStatus string
+
+// DesktopRecordingList defines model for DesktopRecordingList.
+type DesktopRecordingList struct {
+	Data   []DesktopRecording         `json:"data"`
+	Object DesktopRecordingListObject `json:"object"`
+}
+
+// DesktopRecordingListObject defines model for DesktopRecordingList.Object.
+type DesktopRecordingListObject string
+
+// DesktopRecordingStart defines model for DesktopRecordingStart.
+type DesktopRecordingStart struct {
+	// Label A name the provider puts in the file name. At most 64 letters, digits, `-`, `_` and `.`.
+	Label *string `json:"label,omitempty"`
+}
+
+// DesktopStream A short-lived link to a sandbox's live desktop. Treat it as a credential. `kind`
+// says how the link reaches the desktop; Meadow may add kinds later, so read
+// `kind` before using the other fields.
 type DesktopStream struct {
-	// Bearer Always true. Anyone who holds `url` or `websocket_url` can watch and drive the desktop until `expires_at`, with no Meadow key.
+	// Bearer Always true. Anyone who holds `url`, or with `novnc_page` `websocket_url`, can watch and drive the desktop until `expires_at`, with no Meadow key. A `meadow_proxy` link opens one session only.
 	Bearer bool `json:"bearer"`
 
-	// ExpiresAt When the provider ends the link. A session opened with it closes then too.
+	// ExpiresAt When the session ends. The provider (`novnc_page`) or Meadow (`meadow_proxy`) closes an open session then.
 	ExpiresAt time.Time `json:"expires_at"`
 
-	// Kind How the link reaches the desktop. Both go straight to the provider, which checks
-	// the token in them; Meadow is not in the path.
+	// Kind How the link reaches the desktop.
 	//
-	// - `novnc_page`: `url` opens the provider's noVNC page (Daytona Linux).
-	// - `vnc_websocket`: there is no page and `url` is null; connect a VNC client
-	//   such as noVNC to `websocket_url` (Daytona macOS).
+	// - `novnc_page`: `url` opens the provider's noVNC page (Daytona Linux). The
+	//   link goes straight to the provider; Meadow is not in the path.
+	// - `meadow_proxy`: Meadow carries the desktop (Daytona macOS, E2B). `url` opens
+	//   Meadow's viewer page; `websocket_url` and `ticket` serve a client of your own.
+	// - `vnc_websocket`: returned by no provider now; `url` would be null and
+	//   `websocket_url` a provider's VNC WebSocket.
 	Kind   DesktopStreamKind   `json:"kind"`
 	Object DesktopStreamObject `json:"object"`
 
-	// Provider The provider that runs the sandbox and signed the link.
+	// Provider The provider that runs the sandbox.
 	Provider  string `json:"provider"`
 	SandboxID string `json:"sandbox_id"`
 
-	// URL With `kind` `novnc_page`, open it in a browser: the provider's noVNC page connects at once and scales the screen to the window. Null with `vnc_websocket`.
+	// Ticket With `meadow_proxy`, the single-use ticket (`mdw_dsk_...`) to send as the first
+	// WebSocket message to `websocket_url`, within 5 seconds and 60 seconds of this
+	// answer. Null with other kinds. Meadow stores only its hash.
+	Ticket *string `json:"ticket,omitempty"`
+
+	// URL Open it in a browser. With `novnc_page` the provider's noVNC page; with `meadow_proxy` Meadow's viewer page, whose fragment holds the ticket. Both connect at once and scale the screen to the window.
 	URL *string `json:"url"`
 
-	// ViewOnly True when the link shows the desktop and sends no input. Meadow enforces it in the sandbox, not in the page.
+	// ViewOnly True when the link shows the desktop and sends no input. Enforced by the server, not by the page.
 	ViewOnly bool `json:"view_only"`
 
-	// WebsocketURL The VNC protocol (RFB) over a WebSocket, for a VNC client of your own, such as noVNC in your page. The VNC server asks for no password.
+	// WebsocketURL The VNC protocol (RFB) over a WebSocket, for a VNC client of your own. With `novnc_page` the provider asks for no password. With `meadow_proxy` it holds no secret: send `ticket` as the first message, then speak RFB 3.8 with security type None.
 	WebsocketURL string `json:"websocket_url"`
 }
 
-// DesktopStreamKind How the link reaches the desktop. Both go straight to the provider, which checks
-// the token in them; Meadow is not in the path.
+// DesktopStreamKind How the link reaches the desktop.
 //
-//   - `novnc_page`: `url` opens the provider's noVNC page (Daytona Linux).
-//   - `vnc_websocket`: there is no page and `url` is null; connect a VNC client
-//     such as noVNC to `websocket_url` (Daytona macOS).
+//   - `novnc_page`: `url` opens the provider's noVNC page (Daytona Linux). The
+//     link goes straight to the provider; Meadow is not in the path.
+//   - `meadow_proxy`: Meadow carries the desktop (Daytona macOS, E2B). `url` opens
+//     Meadow's viewer page; `websocket_url` and `ticket` serve a client of your own.
+//   - `vnc_websocket`: returned by no provider now; `url` would be null and
+//     `websocket_url` a provider's VNC WebSocket.
 type DesktopStreamKind string
 
 // DesktopStreamObject defines model for DesktopStream.Object.
 type DesktopStreamObject string
+
+// DesktopWindow defines model for DesktopWindow.
+type DesktopWindow struct {
+	Height   *int   `json:"height,omitempty"`
+	ID       string `json:"id"`
+	IsActive *bool  `json:"is_active,omitempty"`
+	Title    string `json:"title"`
+	Width    *int   `json:"width,omitempty"`
+	X        *int   `json:"x,omitempty"`
+	Y        *int   `json:"y,omitempty"`
+}
+
+// DesktopWindowList defines model for DesktopWindowList.
+type DesktopWindowList struct {
+	Windows []DesktopWindow `json:"windows"`
+}
+
+// EgressSecret One of a project's egress secrets, without its value.
+type EgressSecret struct {
+	// CreatedAt When a secret with this name was first stored in the project.
+	CreatedAt time.Time `json:"created_at"`
+
+	// Header The header the provider sets to the value. Absent on a secret stored with `json_field`.
+	//
+	// Examples: Authorization
+	Header *string `json:"header,omitempty"`
+
+	// Hosts The exact host names the provider sends the header to, over HTTPS on port 443.
+	//
+	// Examples: ["api.github.com"]
+	Hosts []string `json:"hosts"`
+
+	// JSONField The top-level JSON body field Blaxel's proxy sets to the value. Absent on a secret stored with `header`.
+	//
+	// Examples: api_key
+	JSONField *string `json:"json_field,omitempty"`
+
+	// KeysMayUse Whether an API key with the `egress_secrets` scope may name the secret in a create.
+	KeysMayUse bool `json:"keys_may_use"`
+
+	// Name The secret's name, as a create names it in `egress_secrets`.
+	//
+	// Examples: github
+	Name string `json:"name"`
+
+	// Object Always `egress_secret`.
+	Object EgressSecretObject `json:"object"`
+
+	// ProjectID The project the secret belongs to.
+	ProjectID string `json:"project_id"`
+
+	// UpdatedAt When the secret was last stored or replaced.
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// EgressSecretObject Always `egress_secret`.
+type EgressSecretObject string
+
+// EgressSecretPut Unknown fields return 400.
+type EgressSecretPut struct {
+	// Header The HTTP header the provider sets, such as `Authorization` or `x-api-key`. Send exactly one of `header` and `json_field`.
+	Header *string `json:"header,omitempty"`
+
+	// Hosts Exact host names, lowercase, with no wildcard, port, path or IP address.
+	Hosts []string `json:"hosts"`
+
+	// JSONField A top-level JSON body field that Blaxel's proxy sets to the value on POST, PUT and PATCH requests with a JSON body to `hosts`. Send exactly one of `header` and `json_field`. Behind the `blaxel-egress-json` feature flag; a create that names such a secret runs on Blaxel only.
+	JSONField *string `json:"json_field,omitempty"`
+
+	// KeysMayUse Let an API key with the `egress_secrets` scope name the secret in a create. Default false.
+	KeysMayUse *bool `json:"keys_may_use,omitempty"`
+
+	// Value The whole header value, such as `Bearer <token>`, or the JSON string the body field gets. Never returned.
+	Value *string `json:"value,omitempty"`
+}
 
 // Error The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.
@@ -3454,7 +5693,9 @@ type Error struct {
 		// - `rate_limited`: too many requests (429).
 		// - `insufficient_quota`: a dollar `limit` on the key, or on a key above
 		//   it, is spent (402). The name is OpenAI's.
-		// - `unavailable`: a dependency Meadow needs is not set up (503).
+		// - `unavailable`: a dependency Meadow needs is not set up, or the
+		//   providers tried were rate limited or overloaded and the last was
+		//   overloaded (`provider_overloaded`) (503).
 		// - `internal`: Meadow failed (500), or the feature is not set up (501).
 		Type ErrorType `json:"type"`
 	} `json:"error"`
@@ -3516,7 +5757,9 @@ type ErrorRetry string
 //   - `rate_limited`: too many requests (429).
 //   - `insufficient_quota`: a dollar `limit` on the key, or on a key above
 //     it, is spent (402). The name is OpenAI's.
-//   - `unavailable`: a dependency Meadow needs is not set up (503).
+//   - `unavailable`: a dependency Meadow needs is not set up, or the
+//     providers tried were rate limited or overloaded and the last was
+//     overloaded (`provider_overloaded`) (503).
 //   - `internal`: Meadow failed (500), or the feature is not set up (501).
 type ErrorType string
 
@@ -3554,6 +5797,27 @@ type Exec struct {
 	//
 	// Examples: exec_0047
 	ID string `json:"id"`
+
+	// OutputRetained False when the command runs under zero data retention: the project, the
+	// key that created the sandbox or the key that started the command has `zdr`
+	// on. Meadow then keeps none of its output, only `status` and `exit_code`, so
+	// once the sandbox has ended a read returns no `stdout` or `stderr`. To keep
+	// output, redirect it to a file in the sandbox and read the file before the
+	// sandbox ends. True otherwise: Meadow keeps the last 256 KiB of each stream
+	// for 24 hours after the sandbox ends. New on 2026-12-04.
+	//
+	//
+	// Examples: true
+	OutputRetained *bool `json:"output_retained,omitempty"`
+
+	// Pid Process ID reported by a provider-managed process (Blaxel process options).
+	Pid *int `json:"pid,omitempty"`
+
+	// RestartCount Number of times the provider has restarted this process.
+	RestartCount *int `json:"restart_count,omitempty"`
+
+	// RestartOnFailure Whether the provider restarts this process on non-zero exit.
+	RestartOnFailure *bool `json:"restart_on_failure,omitempty"`
 
 	// StartedAt When the command started.
 	StartedAt *time.Time `json:"started_at,omitempty"`
@@ -3620,10 +5884,67 @@ type ExecFailureReason string
 //     final.
 type ExecStatus string
 
+// ExecAttach A single-use ticket to attach to an interactive terminal. Treat it as a credential.
+type ExecAttach struct {
+	ExecID string `json:"exec_id"`
+
+	// ExpiresAt When a session opened with the ticket ends, at most 3300 seconds after it was issued.
+	ExpiresAt time.Time `json:"expires_at"`
+
+	// Mode `write` may type and resize; `read` only receives output.
+	Mode      ExecAttachMode   `json:"mode"`
+	Object    ExecAttachObject `json:"object"`
+	SandboxID string           `json:"sandbox_id"`
+
+	// Ticket Single use, starts with `mdw_pty_`. Send it as the first WebSocket message within 5 seconds.
+	Ticket string `json:"ticket"`
+
+	// TicketExpiresAt When an unused ticket stops working, 60 seconds after it was issued.
+	TicketExpiresAt time.Time `json:"ticket_expires_at"`
+
+	// WebsocketURL The WebSocket to open. Send `ticket` as its first message.
+	WebsocketURL string `json:"websocket_url"`
+}
+
+// ExecAttachMode `write` may type and resize; `read` only receives output.
+type ExecAttachMode string
+
+// ExecAttachObject defines model for ExecAttach.Object.
+type ExecAttachObject string
+
+// ExecPortInfo defines model for ExecPortInfo.
+type ExecPortInfo struct {
+	// Address Bound local address.
+	Address *string `json:"address,omitempty"`
+
+	// Port Listening port number.
+	Port int `json:"port"`
+
+	// Protocol Transport protocol (`tcp` or `udp`).
+	Protocol *string `json:"protocol,omitempty"`
+
+	// State Socket state (for example `LISTEN`).
+	State *string `json:"state,omitempty"`
+}
+
+// ExecPortList defines model for ExecPortList.
+type ExecPortList struct {
+	ExecID string             `json:"exec_id"`
+	Object ExecPortListObject `json:"object"`
+	Pid    int                `json:"pid"`
+	Ports  []ExecPortInfo     `json:"ports"`
+}
+
+// ExecPortListObject defines model for ExecPortList.Object.
+type ExecPortListObject string
+
 // ExecRequest defines model for ExecRequest.
 type ExecRequest struct {
 	// Background Return at once and keep the command running. Cannot be combined with `stream`.
 	Background *bool `json:"background,omitempty"`
+
+	// Cols With `tty: true`, the terminal width in columns.
+	Cols *int `json:"cols,omitempty"`
 
 	// Command The command to run. A string runs through `sh -c`. An array is run as given, with no shell, and its first entry must not be empty.
 	Command ExecRequest_Command `json:"command"`
@@ -3631,8 +5952,31 @@ type ExecRequest struct {
 	// Cwd Working directory, at most 4096 bytes. Default is the image's working directory.
 	Cwd *string `json:"cwd,omitempty"`
 
-	// Env Extra environment variables for this command, added to the sandbox's own. Keys must not be empty or contain `=`.
+	// Env Extra environment variables for this command, added to the sandbox's own. Names are shell variable names and must not start with `MEADOW_EXEC_ENV_`. Meadow passes the values in the provider's own exec call, never in a command line or a file in the sandbox.
 	Env *map[string]string `json:"env,omitempty"`
+
+	// MaxRestarts Background only, requires `restart_on_failure: true`, behind
+	// `blaxel-process-options`. Maximum restart attempts; `-1` means unlimited
+	// (Blaxel only).
+	MaxRestarts *int `json:"max_restarts,omitempty"`
+
+	// ProviderSecrets Modal only, in the foreground and stream modes. Names of Modal Secrets in the
+	// environment of the provider key the sandbox runs on. Modal adds each Secret's
+	// keys to this command's environment, so the command can read the values.
+	// Meadow never reads, stores or logs them. Each name must be on that key's
+	// `allowed_provider_secrets`, or the call returns 403
+	// `provider_secret_not_allowed` before Modal is called. A name Modal does not
+	// have fails the call with 502. On another provider, or with `background: true`,
+	// the call returns 400. While the `modal-exec-secrets` feature flag is off the
+	// call returns 403 `feature_disabled`.
+	ProviderSecrets *[]string `json:"provider_secrets,omitempty"`
+
+	// RestartOnFailure Background only, behind `blaxel-process-options`. Automatically restarts the
+	// command when it exits non-zero (Blaxel only).
+	RestartOnFailure *bool `json:"restart_on_failure,omitempty"`
+
+	// Rows With `tty: true`, the terminal height in rows.
+	Rows *int `json:"rows,omitempty"`
 
 	// Stdin Background only. Keeps the command's stdin open so input can be sent later with
 	// `POST /v1/sandboxes/{sandbox_id}/execs/{exec_id}/stdin`. It cannot be turned
@@ -3648,11 +5992,23 @@ type ExecRequest struct {
 	// killed, or the sandbox ends.
 	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
 
+	// Tty Background only. Runs the command under an interactive terminal (a PTY) that a
+	// client attaches to with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}/attach`.
+	// Cannot be combined with `stdin` or `timeout_seconds`. Output is never kept:
+	// reading the exec returns its status and exit code with empty `stdout` and
+	// `stderr`. At most 4 tty commands run at once in a sandbox (409 past that).
+	// Supported on E2B and Daytona Linux. Behind the `sandbox-pty` feature flag.
+	Tty *bool `json:"tty,omitempty"`
+
 	// User User name or uid to run as. Default is the image's user. Letters, digits, `_`, `.`
 	// and `-`, not starting with `-`. A user that does not exist in the sandbox, or an
 	// image with no tool to switch users, returns 400. When the image does not run
 	// as root, `env` may not reach the command.
 	User *string `json:"user,omitempty"`
+
+	// WaitForPorts Background only, behind `blaxel-process-options`. Waits for the command to
+	// bind these listening ports before returning 202 (Blaxel only).
+	WaitForPorts *[]int `json:"wait_for_ports,omitempty"`
 }
 
 // ExecRequest_Command The command to run. A string runs through `sh -c`. An array is run as given, with no shell, and its first entry must not be empty.
@@ -3681,8 +6037,426 @@ type ExecResult struct {
 	TimedOut *bool `json:"timed_out,omitempty"`
 }
 
+// FileBulkReadEntry defines model for FileBulkReadEntry.
+type FileBulkReadEntry struct {
+	// Content UTF-8 text when valid UTF-8 and no error occurred.
+	Content *string `json:"content,omitempty"`
+
+	// ContentBase64 Standard base64 file bytes when no error occurred.
+	ContentBase64 *string `json:"content_base64,omitempty"`
+	Error         *string `json:"error,omitempty"`
+	Path          string  `json:"path"`
+}
+
+// FileBulkReadRequest defines model for FileBulkReadRequest.
+type FileBulkReadRequest struct {
+	Paths []string `json:"paths"`
+}
+
+// FileBulkReadResponse defines model for FileBulkReadResponse.
+type FileBulkReadResponse struct {
+	Data   []FileBulkReadEntry        `json:"data"`
+	Object FileBulkReadResponseObject `json:"object"`
+}
+
+// FileBulkReadResponseObject defines model for FileBulkReadResponse.Object.
+type FileBulkReadResponseObject string
+
+// FileBulkWriteEntry defines model for FileBulkWriteEntry.
+type FileBulkWriteEntry struct {
+	// Content UTF-8 file text. Provide either `content` or `content_base64`.
+	Content *string `json:"content,omitempty"`
+
+	// ContentBase64 Standard base64 file bytes. Provide either `content` or `content_base64`.
+	ContentBase64 *string `json:"content_base64,omitempty"`
+	Path          string  `json:"path"`
+}
+
+// FileBulkWriteOutcome defines model for FileBulkWriteOutcome.
+type FileBulkWriteOutcome struct {
+	Bytes int64   `json:"bytes"`
+	Error *string `json:"error,omitempty"`
+	Path  string  `json:"path"`
+}
+
+// FileBulkWriteRequest defines model for FileBulkWriteRequest.
+type FileBulkWriteRequest struct {
+	Files []FileBulkWriteEntry `json:"files"`
+}
+
+// FileBulkWriteResponse defines model for FileBulkWriteResponse.
+type FileBulkWriteResponse struct {
+	Data   []FileBulkWriteOutcome      `json:"data"`
+	Object FileBulkWriteResponseObject `json:"object"`
+}
+
+// FileBulkWriteResponseObject defines model for FileBulkWriteResponse.Object.
+type FileBulkWriteResponseObject string
+
+// FileContentMatch defines model for FileContentMatch.
+type FileContentMatch struct {
+	Column  *int    `json:"column,omitempty"`
+	Context *string `json:"context,omitempty"`
+	Line    int     `json:"line"`
+	Path    string  `json:"path"`
+	Text    string  `json:"text"`
+}
+
+// FileContentSearchMatch One file whose content holds the query.
+type FileContentSearchMatch struct {
+	Object FileContentSearchMatchObject `json:"object"`
+
+	// Path The absolute path. A byte that is not UTF-8 is sent as U+FFFD, and `path_base64` holds the exact bytes.
+	Path string `json:"path"`
+
+	// PathBase64 The exact bytes of `path` in base64. Set only when `path` is not UTF-8.
+	PathBase64 *string `json:"path_base64,omitempty"`
+}
+
+// FileContentSearchMatchObject defines model for FileContentSearchMatch.Object.
+type FileContentSearchMatchObject string
+
+// FileContentSearchResult The files under a directory whose content holds a string.
+type FileContentSearchResult struct {
+	// Data The matching files, sorted by the bytes of their paths.
+	Data []FileContentSearchMatch `json:"data"`
+
+	// HasMore True when more files may match. Search a narrower directory to see them.
+	HasMore bool `json:"has_more"`
+
+	// Object Always `list`, as on OpenAI and Stripe.
+	Object FileContentSearchResultObject `json:"object"`
+}
+
+// FileContentSearchResultObject Always `list`, as on OpenAI and Stripe.
+type FileContentSearchResultObject string
+
+// FileCopyRequest defines model for FileCopyRequest.
+type FileCopyRequest struct {
+	// Overwrite Replace an existing file or link at `to`. Directories are never replaced.
+	Overwrite *bool `json:"overwrite,omitempty"`
+
+	// Path Absolute source path.
+	Path string `json:"path"`
+
+	// To Absolute destination path.
+	To string `json:"to"`
+}
+
+// FileEntry One path in a sandbox, as `stat` reports it without following a link. A name
+// holds whatever bytes the sandbox stored. JSON carries only UTF-8, so when a
+// string field holds bytes that are not UTF-8, each run of such bytes is shown as U+FFFD
+// and the field's `_base64` twin holds the exact bytes, in standard base64. The
+// twin is left out otherwise.
+type FileEntry struct {
+	// LinkTarget What a symbolic link points to, as stored. It may be relative, and it may not exist. Null for every other type.
+	LinkTarget *string `json:"link_target"`
+
+	// LinkTargetBase64 The exact bytes of `link_target`. Only when it is not UTF-8.
+	LinkTargetBase64 *string `json:"link_target_base64,omitempty"`
+
+	// Metadata Custom file extended-attribute metadata (E2B envd >= 0.6.2, behind the `sandbox-file-metadata` feature flag). Omitted when empty.
+	Metadata *map[string]string `json:"metadata,omitempty"`
+
+	// Mode Permission bits in octal, four digits, such as `0644` or `4755`.
+	//
+	// Examples: 0644
+	Mode string `json:"mode"`
+
+	// ModifiedAt When the content last changed, to the second.
+	ModifiedAt time.Time `json:"modified_at"`
+
+	// Name The last part of `path`. For `/` it is `/`.
+	Name string `json:"name"`
+
+	// NameBase64 The exact bytes of `name`. Only when `name` is not UTF-8.
+	NameBase64 *string `json:"name_base64,omitempty"`
+
+	// Object Always `file_entry`.
+	Object FileEntryObject `json:"object"`
+
+	// Path The absolute path in the sandbox.
+	Path string `json:"path"`
+
+	// PathBase64 The exact bytes of `path`. Only when `path` is not UTF-8.
+	PathBase64 *string `json:"path_base64,omitempty"`
+
+	// Size Size in bytes, as `stat` reports it. For a link, the length of its target.
+	Size int64 `json:"size"`
+
+	// Type - `file`: a regular file.
+	// - `directory`: a directory.
+	// - `symlink`: a symbolic link, whatever it points to. It was not followed.
+	// - `other`: a device, socket or named pipe.
+	Type FileEntryType `json:"type"`
+}
+
+// FileEntryObject Always `file_entry`.
+type FileEntryObject string
+
+// FileEntryType - `file`: a regular file.
+// - `directory`: a directory.
+// - `symlink`: a symbolic link, whatever it points to. It was not followed.
+// - `other`: a device, socket or named pipe.
+type FileEntryType string
+
+// FileFindRequest defines model for FileFindRequest.
+type FileFindRequest struct {
+	CaseSensitive *bool `json:"case_sensitive,omitempty"`
+
+	// ContextLines Lines of context when the provider supports them.
+	ContextLines *int `json:"context_lines,omitempty"`
+
+	// ExcludeDirs Directory basenames to skip recursively.
+	ExcludeDirs *[]string `json:"exclude_dirs,omitempty"`
+
+	// FilePattern Filename glob filter, such as `*.go`.
+	FilePattern *string `json:"file_pattern,omitempty"`
+	Limit       *int    `json:"limit,omitempty"`
+
+	// Path Absolute directory or file path to search.
+	Path string `json:"path"`
+
+	// Query Text to search for.
+	Query string `json:"query"`
+}
+
+// FileFindResult defines model for FileFindResult.
+type FileFindResult struct {
+	Data    []FileContentMatch   `json:"data"`
+	HasMore bool                 `json:"has_more"`
+	Object  FileFindResultObject `json:"object"`
+}
+
+// FileFindResultObject defines model for FileFindResult.Object.
+type FileFindResultObject string
+
+// FileLink A signed link to one file in a sandbox. Treat it as a credential.
+type FileLink struct {
+	// DirectRefusedReason Set when you asked for `direct: true` and got a proxy link: why the provider's link could not be used.
+	DirectRefusedReason *string `json:"direct_refused_reason"`
+
+	// ExpiresAt When an unused link stops working. A proxy transfer in progress stops then too.
+	ExpiresAt time.Time `json:"expires_at"`
+
+	// Header With `mode: proxy`, the header that carries `ticket`: `X-Meadow-Transfer-Ticket`.
+	Header *string `json:"header,omitempty"`
+
+	// MaxBytes The byte cap Meadow or the provider enforces. Null for a direct link whose provider enforces none.
+	MaxBytes *int64 `json:"max_bytes"`
+
+	// Method The HTTP method to send to `url`.
+	Method FileLinkMethod `json:"method"`
+
+	// Mode `proxy`: Meadow carries the bytes and checks the key on use. `direct`: the provider's own link.
+	Mode FileLinkMode `json:"mode"`
+
+	// Object Always `file_link`.
+	Object FileLinkObject `json:"object"`
+
+	// Operation What the link does.
+	Operation FileLinkOperation `json:"operation"`
+
+	// Path The canonical path the link opens.
+	Path string `json:"path"`
+
+	// SandboxID The sandbox.
+	SandboxID string `json:"sandbox_id"`
+
+	// SurvivesKeyRevocation True for a direct link: revoking the Meadow key does not end it before `expires_at`.
+	SurvivesKeyRevocation bool `json:"survives_key_revocation"`
+
+	// Ticket With `mode: proxy`, the single-use ticket (`mdw_ftx_...`) to send in the header named by `header`. Shown only here.
+	Ticket *string `json:"ticket,omitempty"`
+
+	// URL Where to send the request.
+	URL string `json:"url"`
+}
+
+// FileLinkMethod The HTTP method to send to `url`.
+type FileLinkMethod string
+
+// FileLinkMode `proxy`: Meadow carries the bytes and checks the key on use. `direct`: the provider's own link.
+type FileLinkMode string
+
+// FileLinkObject Always `file_link`.
+type FileLinkObject string
+
+// FileLinkOperation What the link does.
+type FileLinkOperation string
+
+// FileLinkRequest defines model for FileLinkRequest.
+type FileLinkRequest struct {
+	// Direct Ask for the provider's own link. 403 unless the project's `allow_direct_signed_file_urls` is true.
+	Direct *bool `json:"direct,omitempty"`
+
+	// MaxBytes The most bytes the link moves, either way. 104857600 (100 MiB) when left out. A larger file or body is refused with 413.
+	MaxBytes *int64 `json:"max_bytes,omitempty"`
+
+	// Operation `read` downloads the file with `GET`; `write` creates or replaces it with `PUT`.
+	Operation FileLinkRequestOperation `json:"operation"`
+
+	// Path Absolute path of the file, at most 4096 bytes, with no `..` segment. Not a directory.
+	//
+	// Examples: /tmp/report.csv
+	Path string `json:"path"`
+
+	// TTLSeconds How long an unused link works, in seconds. Meadow shortens it to the sandbox's remaining lifetime, and a direct link to 300.
+	TTLSeconds *int `json:"ttl_seconds,omitempty"`
+}
+
+// FileLinkRequestOperation `read` downloads the file with `GET`; `write` creates or replaces it with `PUT`.
+type FileLinkRequestOperation string
+
+// FileLinkRevocation defines model for FileLinkRevocation.
+type FileLinkRevocation struct {
+	// DirectLinksRevoked Always false. A direct link lasts until its own `expires_at`.
+	DirectLinksRevoked bool `json:"direct_links_revoked"`
+
+	// Object Always `file_link_revocation`.
+	Object FileLinkRevocationObject `json:"object"`
+
+	// Revoked How many Meadow links were revoked, unused or in progress.
+	Revoked int64 `json:"revoked"`
+
+	// SandboxID The sandbox.
+	SandboxID string `json:"sandbox_id"`
+}
+
+// FileLinkRevocationObject Always `file_link_revocation`.
+type FileLinkRevocationObject string
+
+// FileList One page of a directory's entries.
+type FileList struct {
+	// Data The entries on this page, sorted by the bytes of their names.
+	Data []FileEntry `json:"data"`
+
+	// HasMore True when the directory has more entries after this page. Then `next_cursor` is set.
+	HasMore bool `json:"has_more"`
+
+	// NextCursor Pass as `cursor` to get the next page. `null` on the last page.
+	NextCursor *string `json:"next_cursor"`
+
+	// Object Always `list`, as on OpenAI and Stripe.
+	Object FileListObject `json:"object"`
+}
+
+// FileListObject Always `list`, as on OpenAI and Stripe.
+type FileListObject string
+
+// FilePermissionsRequest defines model for FilePermissionsRequest.
+type FilePermissionsRequest struct {
+	// Group Group name or numeric GID.
+	Group *string `json:"group,omitempty"`
+
+	// Mode Octal permission bits (3 or 4 digits), such as `0755`.
+	Mode *string `json:"mode,omitempty"`
+
+	// Owner Owner username or numeric UID.
+	Owner *string `json:"owner,omitempty"`
+
+	// Path Absolute path inside the sandbox.
+	Path string `json:"path"`
+}
+
+// FileReplaceOutcome defines model for FileReplaceOutcome.
+type FileReplaceOutcome struct {
+	Error   *string `json:"error,omitempty"`
+	Path    string  `json:"path"`
+	Success bool    `json:"success"`
+}
+
+// FileReplaceRequest defines model for FileReplaceRequest.
+type FileReplaceRequest struct {
+	Files    []string `json:"files"`
+	NewValue string   `json:"new_value"`
+	Pattern  string   `json:"pattern"`
+}
+
+// FileReplaceResult defines model for FileReplaceResult.
+type FileReplaceResult struct {
+	Data   []FileReplaceOutcome    `json:"data"`
+	Object FileReplaceResultObject `json:"object"`
+}
+
+// FileReplaceResultObject defines model for FileReplaceResult.Object.
+type FileReplaceResultObject string
+
+// FileSearchMatch defines model for FileSearchMatch.
+type FileSearchMatch struct {
+	Path string `json:"path"`
+
+	// Score Fuzzy match score when `fuzzy` is true.
+	Score *int `json:"score,omitempty"`
+
+	// Type Entry kind: `file`, `directory`, `symlink`, or `other`.
+	Type string `json:"type"`
+}
+
+// FileSearchRequest defines model for FileSearchRequest.
+type FileSearchRequest struct {
+	// ExcludeDirs Directory basenames to skip recursively.
+	ExcludeDirs *[]string `json:"exclude_dirs,omitempty"`
+
+	// ExcludeHidden Skip dot-prefixed entries.
+	ExcludeHidden *bool `json:"exclude_hidden,omitempty"`
+
+	// Fuzzy Rank paths by fuzzy subsequence match against `pattern`.
+	Fuzzy *bool `json:"fuzzy,omitempty"`
+
+	// Limit Maximum matches to return.
+	Limit *int `json:"limit,omitempty"`
+
+	// Path Absolute root directory to search under.
+	Path string `json:"path"`
+
+	// Pattern Filename glob pattern, or fuzzy subsequence query when `fuzzy` is true.
+	Pattern *string `json:"pattern,omitempty"`
+
+	// Type Restrict matches to `file` or `directory`.
+	Type *string `json:"type,omitempty"`
+}
+
+// FileSearchResult defines model for FileSearchResult.
+type FileSearchResult struct {
+	Data    []FileSearchMatch      `json:"data"`
+	HasMore bool                   `json:"has_more"`
+	Object  FileSearchResultObject `json:"object"`
+}
+
+// FileSearchResultObject defines model for FileSearchResult.Object.
+type FileSearchResultObject string
+
+// FileSymlinkRequest defines model for FileSymlinkRequest.
+type FileSymlinkRequest struct {
+	// Overwrite Replace an existing file or link at `path`. Directories are never replaced.
+	Overwrite *bool `json:"overwrite,omitempty"`
+
+	// Path Absolute path of the new symbolic link.
+	Path string `json:"path"`
+
+	// Target Target path the link points to (relative or absolute).
+	Target string `json:"target"`
+}
+
 // GPUType One GPU of this type, such as `H100`.
 type GPUType = string
+
+// GeminiModel defines model for GeminiModel.
+type GeminiModel struct {
+	// BaseModelID Examples: gemini-3.8-flash
+	BaseModelID string `json:"baseModelId"`
+	DisplayName string `json:"displayName"`
+
+	// Name Examples: models/gemini-3.8-flash
+	Name string `json:"name"`
+
+	// OutputTokenLimit Left out when Meadow's catalog does not hold it.
+	OutputTokenLimit *int `json:"outputTokenLimit,omitempty"`
+
+	// SupportedGenerationMethods Examples: ["generateContent","streamGenerateContent"]
+	SupportedGenerationMethods []string `json:"supportedGenerationMethods"`
+}
 
 // Generation OpenRouter's generation fields, filled from Meadow's record of the call, then
 // Meadow's own fields. Each OpenRouter field keeps its name and type. A field Meadow
@@ -3748,7 +6522,7 @@ type Generation struct {
 	// Example: 600
 	FirstByteMs *int `json:"first_byte_ms"`
 
-	// CallFormat Meadow. `chat_completions`, `messages`, `responses` or `generate_content`.
+	// CallFormat Meadow. `chat_completions`, `messages`, `responses`, `generate_content`, `embeddings`, `embed_content` or `moderations`.
 	//
 	// Example: messages
 	CallFormat string `json:"format"`
@@ -3923,6 +6697,20 @@ type Generation struct {
 	//
 	// Example: prj_0000223e
 	WorkspaceID string `json:"workspace_id"`
+
+	// Zdr Meadow. True when the call was handled under zero data retention (ZDR): Meadow kept no request or response content and routed the call only to a provider key eligible under ZDR. It describes what Meadow did; your provider's retention is set by your account with that provider. False for calls before 2026-12-04.
+	//
+	// Example: false
+	Zdr bool `json:"zdr"`
+
+	// ZdrBasis Meadow. On a ZDR call a provider key served: why that key was eligible. `provider_default` means the provider's own pages say the format and model are not stored by default; `attested` means you attested the key's account; `verified` means Meadow also read the setting with the stored key. `null` otherwise.
+	ZdrBasis *GenerationZdrBasis `json:"zdr_basis"`
+
+	// ZdrRequestChanges Meadow. The fields Meadow wrote into a ZDR call to ask the provider not to store it: `store_false` (`store: false`) and `openrouter_zdr` (OpenRouter's `provider.zdr: true` and `provider.data_collection: "deny"`). `null` when it wrote none.
+	ZdrRequestChanges []GenerationZdrRequestChanges `json:"zdr_request_changes"`
+
+	// ZdrSources Meadow. The settings that turned ZDR on for the call: the project's `zdr`, the key's own or inherited `zdr`, or the request's `provider.zdr`. `null` when the call was not ZDR.
+	ZdrSources []GenerationZdrSources `json:"zdr_sources"`
 }
 
 // GenerationAPIType Always `completions`. Meadow serves model calls only.
@@ -3934,6 +6722,15 @@ type GenerationAPIType string
 //
 // Example: global
 type GenerationDataRegion string
+
+// GenerationZdrBasis Meadow. On a ZDR call a provider key served: why that key was eligible. `provider_default` means the provider's own pages say the format and model are not stored by default; `attested` means you attested the key's account; `verified` means Meadow also read the setting with the stored key. `null` otherwise.
+type GenerationZdrBasis string
+
+// GenerationZdrRequestChanges defines model for Generation.ZdrRequestChanges.
+type GenerationZdrRequestChanges string
+
+// GenerationZdrSources defines model for Generation.ZdrSources.
+type GenerationZdrSources string
 
 // GenerationResponse One model call in OpenRouter's generation shape, under `data`.
 type GenerationResponse struct {
@@ -4030,6 +6827,45 @@ type ImageBuildProvider string
 // ImageBuildStatus `building` until the provider finishes. `ready` means sandboxes can start from it on this provider. `failed` carries the reason in `error`.
 type ImageBuildStatus string
 
+// ImageBuildLogEntry One line of a provider's image build log.
+type ImageBuildLogEntry struct {
+	// Level The provider's severity, such as `info` or `error`, where it gives one. Null otherwise.
+	Level *string `json:"level"`
+
+	// Message The line as the provider gives it.
+	Message string `json:"message"`
+
+	// Step The build step name where the provider gives one (such as E2B). Null otherwise.
+	Step *string `json:"step"`
+
+	// Stream `stdout`, `stderr` or `system` where the provider says. Null otherwise.
+	Stream *string `json:"stream"`
+
+	// Timestamp When the provider recorded the line, or null when the provider stamps no time on each line (such as Daytona).
+	Timestamp *time.Time `json:"timestamp"`
+
+	// Truncated True when Meadow cut the line to 16 KiB.
+	Truncated bool `json:"truncated"`
+}
+
+// ImageBuildLogList The provider's build log for one build of an image, oldest first.
+type ImageBuildLogList struct {
+	Data []ImageBuildLogEntry `json:"data"`
+
+	// ImageID The image id.
+	ImageID string                  `json:"image_id"`
+	Object  ImageBuildLogListObject `json:"object"`
+
+	// Provider The provider whose build log this is.
+	Provider string `json:"provider"`
+
+	// Truncated True when Meadow dropped lines past the line or byte cap.
+	Truncated bool `json:"truncated"`
+}
+
+// ImageBuildLogListObject defines model for ImageBuildLogList.Object.
+type ImageBuildLogListObject string
+
 // ImageCreate Exactly one of `dockerfile` (build) and `builds` (register) is required.
 type ImageCreate struct {
 	// BuildContextID Local files for the build, from `POST /v1/build-contexts`. Without it, `COPY` of local files fails.
@@ -4059,14 +6895,30 @@ type ImageCreate struct {
 	// `image_id` is still live.
 	Rebuild *bool `json:"rebuild,omitempty"`
 
-	// RegistryAuth Login for a private base image. Both fields are required when it is sent. Not supported on Daytona.
-	RegistryAuth *struct {
-		// Password The registry password or token. Never returned.
-		Password *string `json:"password,omitempty"`
-
-		// Username The registry user name.
-		Username *string `json:"username,omitempty"`
-	} `json:"registry_auth,omitempty"`
+	// RegistryAuth Login for a private registry image. On `POST /v1/sandboxes` it needs `image`, and
+	// cannot be combined with `image_id` or a Meadow image id in `image`. On
+	// `POST /v1/images` it is the login for the Dockerfile's base image.
+	//
+	// Meadow passes the login to the provider for this create or build only and never
+	// stores it after that. While the create or build is queued, it is kept encrypted
+	// and erased when it ends, whether it succeeded or failed. It is never returned,
+	// logged or kept with an `Idempotency-Key`.
+	//
+	// `type` picks the form:
+	//
+	// - `basic` (the default): `username` and `password`. E2B and Modal.
+	// - `aws_ecr`: `aws_access_key_id`, `aws_secret_access_key` and `aws_region`, for
+	//   a private Amazon ECR image. E2B and Modal.
+	// - `gcp_artifact`: `gcp_service_account_json`, for a Google Artifact Registry or
+	//   Container Registry image. E2B and Modal.
+	//
+	// `aws_ecr` and `gcp_artifact` answer 403 `feature_disabled` while the
+	// `sandbox-registry-auth` feature is off for the account. A provider that does
+	// not take the form is skipped. Daytona takes no `registry_auth` and is skipped:
+	// it pulls private images only through registries added to the Daytona
+	// organization, which every create in the organization can use. Add the
+	// registry there and send no `registry_auth`.
+	RegistryAuth *RegistryAuth `json:"registry_auth,omitempty"`
 }
 
 // ImageCreateBuildOn defines model for ImageCreate.BuildOn.
@@ -4078,8 +6930,12 @@ type ImageRegistration struct {
 	Provider ImageRegistrationProvider `json:"provider"`
 
 	// ProviderImageRef The provider's name or id for the image: a Daytona snapshot name or id, or a
-	// Modal image id (`im-...`). The provider must report it ready. The build
-	// returns the provider's id, so a Daytona snapshot name comes back as its id.
+	// Modal image id (`im-...`). Where the `modal-image-names` feature flag is on, a
+	// Modal image may also be named as `name` or `name:tag` (tag `latest` when left
+	// out), an image published in the environment of the key's Modal account;
+	// elsewhere a name returns 403 `feature_disabled`. The provider must report it
+	// ready. The build returns the provider's id, so a Daytona snapshot name or a
+	// Modal image name comes back as the id it names at registration.
 	// A Daytona snapshot made without a Dockerfile serves only its own size: a
 	// sandbox that asks for another size skips Daytona with an `unsupported`
 	// attempt.
@@ -4334,7 +7190,9 @@ type Key struct {
 	// the provider that serves them: a route that includes any other provider
 	// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
 	// price for the size asked is left out of the route, and a create with no
-	// priced provider left returns the same 403. See the Spend limits guide.
+	// priced provider left returns the same 403. A macOS create returns it too
+	// while no Daytona bill has confirmed what a sandbox on a reserved Mac
+	// costs while it runs. See the Spend limits guide.
 	//
 	// A minted key does not need a `limit` of its own. It spends from what the
 	// keys above it have left. When it has one, it cannot be higher than the
@@ -4474,11 +7332,35 @@ type Key struct {
 	// RevokedAt When the key was revoked, by a revoke or by the delete of its project. Null while it is live.
 	RevokedAt *time.Time `json:"revoked_at,omitempty"`
 
+	// SandboxScope `own` limits the key to the sandboxes it creates and the sandboxes the
+	// keys minted from it create, with their snapshots, and to the volumes those
+	// keys create. Every other sandbox, snapshot and volume of the project
+	// answers 404 to the key, as if it did not exist, and lists leave it out.
+	// A fork or a restore from a snapshot belongs to the key that makes it.
+	//
+	// A key minted from an `own` key is `own` too, whatever the request says,
+	// and sees only its own sandboxes, not those of the key above it. A key
+	// Meadow puts in a sandbox for `sandbox_access` is `own` while the feature
+	// `sandbox-scoped-keys` is on for the account. Null or left out, the
+	// default, keeps today's access: every sandbox of the project. It cannot
+	// be changed after the key is minted.
+	//
+	// Off by default behind the feature `sandbox-scoped-keys` (`features` on
+	// `GET /v1/key`): sending `own` while it is off answers 403
+	// `feature_disabled`.
+	//
+	//
+	// Examples: own
+	SandboxScope *KeySandboxScope `json:"sandbox_scope,omitempty"`
+
 	// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
 	// sandboxes, images, and build contexts. `admin` covers projects, keys, and
-	// provider keys. When left out, the new key gets the minting key's scopes among
-	// `models` and `sandboxes`. It gets `admin` only when this names it. Must not
-	// be empty.
+	// provider keys. `egress_secrets` lets the key name the project's egress
+	// secrets in a sandbox create. `workload_identity` lets the key ask for a
+	// workload identity token in a sandbox create. When left out, the new key gets
+	// the minting key's scopes among `models` and `sandboxes`. It gets `admin`,
+	// `egress_secrets` or `workload_identity` only when this names it. Must not be
+	// empty.
 	Scopes *[]KeyScopes `json:"scopes,omitempty"`
 
 	// TokensRemaining `max_tokens` minus `tokens_used`, never below 0. Null when the key has no
@@ -4504,6 +7386,27 @@ type Key struct {
 	//
 	// Examples: 3
 	Usage *float64 `json:"usage,omitempty"`
+
+	// Zdr Zero data retention (ZDR) for every model call made with this key and with
+	// every key minted from it, including a key Meadow puts in a sandbox for
+	// `model_access`. Meadow keeps no request or response content; it keeps the
+	// metadata listed in the data retention guide. Your provider's retention is set
+	// by your account with that provider. A ZDR call goes only to a provider key
+	// that is eligible under ZDR, and answers 422 `no_provider_meets_zdr` when none
+	// is.
+	//
+	// A key minted from a ZDR key is ZDR whatever the request says, and a key under a
+	// key that turns ZDR on later becomes ZDR too (`zdr_inherited`). Only an owner, or
+	// a key with the `admin` scope, may set it (403 `role_not_allowed`). ZDR narrows
+	// downward only (403 `zdr_change_refused`): a key under ZDR cannot set `zdr` false
+	// anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
+	// in a ZDR project cannot be given `zdr` false. Off by
+	// default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
+	// sending it while the feature is off answers 403 `feature_disabled`.
+	Zdr *bool `json:"zdr,omitempty"`
+
+	// ZdrInherited True when a key above this one has `zdr` on, so this key's model calls are ZDR whatever its own `zdr` says.
+	ZdrInherited *bool `json:"zdr_inherited,omitempty"`
 }
 
 // KeyAllowedProviders defines model for Key.AllowedProviders.
@@ -4550,6 +7453,26 @@ type KeyLimitAction string
 //
 // Examples: daily
 type KeyLimitReset string
+
+// KeySandboxScope `own` limits the key to the sandboxes it creates and the sandboxes the
+// keys minted from it create, with their snapshots, and to the volumes those
+// keys create. Every other sandbox, snapshot and volume of the project
+// answers 404 to the key, as if it did not exist, and lists leave it out.
+// A fork or a restore from a snapshot belongs to the key that makes it.
+//
+// A key minted from an `own` key is `own` too, whatever the request says,
+// and sees only its own sandboxes, not those of the key above it. A key
+// Meadow puts in a sandbox for `sandbox_access` is `own` while the feature
+// `sandbox-scoped-keys` is on for the account. Null or left out, the
+// default, keeps today's access: every sandbox of the project. It cannot
+// be changed after the key is minted.
+//
+// Off by default behind the feature `sandbox-scoped-keys` (`features` on
+// `GET /v1/key`): sending `own` while it is off answers 403
+// `feature_disabled`.
+//
+// Examples: own
+type KeySandboxScope string
 
 // KeyScopes defines model for Key.Scopes.
 type KeyScopes string
@@ -4677,7 +7600,9 @@ type KeyCreate struct {
 	// the provider that serves them: a route that includes any other provider
 	// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
 	// price for the size asked is left out of the route, and a create with no
-	// priced provider left returns the same 403. See the Spend limits guide.
+	// priced provider left returns the same 403. A macOS create returns it too
+	// while no Daytona bill has confirmed what a sandbox on a reserved Mac
+	// costs while it runs. See the Spend limits guide.
 	//
 	// A minted key does not need a `limit` of its own. It spends from what the
 	// keys above it have left. When it has one, it cannot be higher than the
@@ -4774,12 +7699,54 @@ type KeyCreate struct {
 	// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
 	ProjectID string `json:"project_id"`
 
+	// SandboxScope `own` limits the key to the sandboxes it creates and the sandboxes the
+	// keys minted from it create, with their snapshots, and to the volumes those
+	// keys create. Every other sandbox, snapshot and volume of the project
+	// answers 404 to the key, as if it did not exist, and lists leave it out.
+	// A fork or a restore from a snapshot belongs to the key that makes it.
+	//
+	// A key minted from an `own` key is `own` too, whatever the request says,
+	// and sees only its own sandboxes, not those of the key above it. A key
+	// Meadow puts in a sandbox for `sandbox_access` is `own` while the feature
+	// `sandbox-scoped-keys` is on for the account. Null or left out, the
+	// default, keeps today's access: every sandbox of the project. It cannot
+	// be changed after the key is minted.
+	//
+	// Off by default behind the feature `sandbox-scoped-keys` (`features` on
+	// `GET /v1/key`): sending `own` while it is off answers 403
+	// `feature_disabled`.
+	//
+	//
+	// Examples: own
+	SandboxScope nullable.Nullable[KeyCreateSandboxScope] `json:"sandbox_scope,omitempty"`
+
 	// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
 	// sandboxes, images, and build contexts. `admin` covers projects, keys, and
-	// provider keys. When left out, the new key gets the minting key's scopes among
-	// `models` and `sandboxes`. It gets `admin` only when this names it. Must not
-	// be empty.
+	// provider keys. `egress_secrets` lets the key name the project's egress
+	// secrets in a sandbox create. `workload_identity` lets the key ask for a
+	// workload identity token in a sandbox create. When left out, the new key gets
+	// the minting key's scopes among `models` and `sandboxes`. It gets `admin`,
+	// `egress_secrets` or `workload_identity` only when this names it. Must not be
+	// empty.
 	Scopes *[]KeyCreateScopes `json:"scopes,omitempty"`
+
+	// Zdr Zero data retention (ZDR) for every model call made with this key and with
+	// every key minted from it, including a key Meadow puts in a sandbox for
+	// `model_access`. Meadow keeps no request or response content; it keeps the
+	// metadata listed in the data retention guide. Your provider's retention is set
+	// by your account with that provider. A ZDR call goes only to a provider key
+	// that is eligible under ZDR, and answers 422 `no_provider_meets_zdr` when none
+	// is.
+	//
+	// A key minted from a ZDR key is ZDR whatever the request says, and a key under a
+	// key that turns ZDR on later becomes ZDR too (`zdr_inherited`). Only an owner, or
+	// a key with the `admin` scope, may set it (403 `role_not_allowed`). ZDR narrows
+	// downward only (403 `zdr_change_refused`): a key under ZDR cannot set `zdr` false
+	// anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
+	// in a ZDR project cannot be given `zdr` false. Off by
+	// default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
+	// sending it while the feature is off answers 403 `feature_disabled`.
+	Zdr *bool `json:"zdr,omitempty"`
 }
 
 // KeyCreateAllowedProviders defines model for KeyCreate.AllowedProviders.
@@ -4826,6 +7793,26 @@ type KeyCreateLimitAction string
 //
 // Examples: daily
 type KeyCreateLimitReset string
+
+// KeyCreateSandboxScope `own` limits the key to the sandboxes it creates and the sandboxes the
+// keys minted from it create, with their snapshots, and to the volumes those
+// keys create. Every other sandbox, snapshot and volume of the project
+// answers 404 to the key, as if it did not exist, and lists leave it out.
+// A fork or a restore from a snapshot belongs to the key that makes it.
+//
+// A key minted from an `own` key is `own` too, whatever the request says,
+// and sees only its own sandboxes, not those of the key above it. A key
+// Meadow puts in a sandbox for `sandbox_access` is `own` while the feature
+// `sandbox-scoped-keys` is on for the account. Null or left out, the
+// default, keeps today's access: every sandbox of the project. It cannot
+// be changed after the key is minted.
+//
+// Off by default behind the feature `sandbox-scoped-keys` (`features` on
+// `GET /v1/key`): sending `own` while it is off answers 403
+// `feature_disabled`.
+//
+// Examples: own
+type KeyCreateSandboxScope string
 
 // KeyCreateScopes defines model for KeyCreate.Scopes.
 type KeyCreateScopes string
@@ -4884,6 +7871,9 @@ type KeyUpdate struct {
 
 	// Name A label for people, at most 128 characters after trimming. Null, or only spaces, clears it.
 	Name nullable.Nullable[string] `json:"name,omitempty"`
+
+	// Zdr The key's own zero data retention setting. See `zdr` on `POST /v1/keys`. False does not turn off ZDR the key inherits from a key above it or from its project. Each change is in the audit log with the value before and after.
+	Zdr *bool `json:"zdr,omitempty"`
 }
 
 // KeyUpdateAllowedProviders defines model for KeyUpdate.AllowedProviders.
@@ -4897,6 +7887,84 @@ type KeyUpdateLimitAction string
 
 // KeyUpdateLimitReset When the counters reset. Null means no reset. See `limit_reset` on `POST /v1/keys`.
 type KeyUpdateLimitReset string
+
+// MCPGatewayToken How to reach a sandbox's MCP gateway. A credential.
+type MCPGatewayToken struct {
+	// McpServers The names of the MCP servers the gateway serves.
+	McpServers []string `json:"mcp_servers"`
+
+	// Object Always `mcp_gateway_token`.
+	Object MCPGatewayTokenObject `json:"object"`
+
+	// SandboxID The sandbox.
+	SandboxID string `json:"sandbox_id"`
+
+	// Token The bearer token the gateway checks: send `Authorization: Bearer <token>`. Read from the sandbox on each call and never stored by Meadow.
+	Token string `json:"token"`
+
+	// URL The gateway's MCP endpoint (streamable HTTP).
+	URL string `json:"url"`
+}
+
+// MCPGatewayTokenObject Always `mcp_gateway_token`.
+type MCPGatewayTokenObject string
+
+// MCPSecret One of a project's MCP secrets, without its value.
+type MCPSecret struct {
+	// CreatedAt When a secret with this name was first stored in the project.
+	CreatedAt time.Time `json:"created_at"`
+
+	// Field The configuration field of that server the value fills.
+	//
+	// Examples: apiKey
+	Field string `json:"field"`
+
+	// KeysMayUse Whether an API key with the `egress_secrets` scope may name the secret in a create.
+	KeysMayUse bool `json:"keys_may_use"`
+
+	// Name The secret's name, as a create names it in `{"secret": "<name>"}`.
+	//
+	// Examples: exa-key
+	Name string `json:"name"`
+
+	// Object Always `mcp_secret`.
+	Object MCPSecretObject `json:"object"`
+
+	// ProjectID The project the secret belongs to.
+	ProjectID string `json:"project_id"`
+
+	// ProviderKey The name of the `e2b` provider key the value may be sent with. Empty when that key was renamed away or deleted.
+	ProviderKey string `json:"provider_key"`
+
+	// Server The MCP server the value is for.
+	//
+	// Examples: exa
+	Server string `json:"server"`
+
+	// UpdatedAt When the secret was last stored or replaced.
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// MCPSecretObject Always `mcp_secret`.
+type MCPSecretObject string
+
+// MCPSecretPut Unknown fields return 400.
+type MCPSecretPut struct {
+	// Field The configuration field, such as `apiKey`.
+	Field string `json:"field"`
+
+	// KeysMayUse Let an API key with the `egress_secrets` scope name the secret in a create. Default false.
+	KeysMayUse *bool `json:"keys_may_use,omitempty"`
+
+	// ProviderKey The name of a stored `e2b` provider key the project may use.
+	ProviderKey string `json:"provider_key"`
+
+	// Server The MCP server's name in E2B's gateway, such as `exa`.
+	Server string `json:"server"`
+
+	// Value The MCP server's key. Never returned.
+	Value *string `json:"value,omitempty"`
+}
 
 // Me defines model for Me.
 type Me struct {
@@ -5001,6 +8069,248 @@ type ModalEnvironmentsRequest struct {
 	TokenSecret *string `json:"token_secret,omitempty"`
 }
 
+// Model A model the calling key can use, and who can serve it.
+type Model struct {
+	// ContextLength Only while `provider-model-lists` is on. The context window in tokens the provider's list gave, when it gave one.
+	ContextLength *int `json:"context_length,omitempty"`
+
+	// Created Present so that an OpenAI SDK's `models.list()` can read the item. Meadow
+	// keeps no release dates, so it is always 0. Do not sort or filter by it.
+	//
+	//
+	// Examples: 0
+	Created *int `json:"created,omitempty"`
+
+	// Efforts Only on `GET /v1/models/{model}`, for a Claude model. The `output_config.effort` values it takes.
+	Efforts *[]string `json:"efforts,omitempty"`
+
+	// ID The id to send as `model`.
+	//
+	// Examples: claude-haiku-4-5-20251001
+	ID string `json:"id"`
+
+	// MaxOutputTokens On `GET /v1/models/{model}`, and on the list while `provider-model-lists` is on.
+	// The largest output in tokens, from the catalog or the provider's list, when
+	// known. Left out when neither holds it.
+	MaxOutputTokens *int `json:"max_output_tokens,omitempty"`
+
+	// Object Always `model`, as on OpenAI.
+	Object *ModelObject `json:"object,omitempty"`
+
+	// OwnedBy The model's own vendor, such as `anthropic`. For an id Meadow does not know,
+	// reached through a pinned id in `allowed_models`, it is the pinned provider.
+	//
+	//
+	// Examples: anthropic
+	OwnedBy *string `json:"owned_by,omitempty"`
+
+	// PriceSource Only while `provider-model-lists` is on. `meadow`: `pricing` is the lowest list
+	// price in Meadow's verified price table (`GET /v1/pricing`) among the model's
+	// providers. `provider_reported`: `pricing` is the price the provider's own model
+	// list gave. Meadow has not checked it and never holds or bills by it.
+	// `unknown`: no price is known and `pricing` is absent.
+	PriceSource *ModelPriceSource `json:"price_source,omitempty"`
+
+	// Pricing Only while `provider-model-lists` is on. US dollars per million tokens, as decimal strings.
+	Pricing *struct {
+		// Input Examples: 3
+		Input string `json:"input"`
+
+		// Output Examples: 15
+		Output string `json:"output"`
+	} `json:"pricing,omitempty"`
+
+	// Providers Providers that can serve it with the account's stored keys, in the default order Meadow would try them.
+	Providers []struct {
+		// Formats Formats this provider accepts for this model: `chat_completions` for
+		// `POST /v1/chat/completions`, `responses` for `POST /v1/responses`,
+		// `messages` for `POST /v1/messages`, `generate_content` for
+		// `POST /v1beta/models/{model}:generateContent` and `:streamGenerateContent`.
+		Formats []ModelProvidersFormats `json:"formats"`
+
+		// ParamRules What this model takes on this provider, by format, from the provider's docs
+		// and Meadow's live parameter sweep of 2026-12-04. Meadow applies the rules of
+		// the format a call is sent in: a call that Meadow converts (for example Chat
+		// Completions to a Claude model) is checked against the rules of the format it
+		// is converted to, with that format's field names, and an error names the
+		// caller's own field. A field that `params` does not list is passed through.
+		ParamRules *ModelParamRules `json:"param_rules,omitempty"`
+
+		// Provider The name of a vendor. Model providers and sandbox providers share one list.
+		// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
+		// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+		Provider ProviderSlug `json:"provider"`
+
+		// ProviderModelID The provider's own id for this model. It is what `x-meadow-model` reports.
+		ProviderModelID *string `json:"provider_model_id,omitempty"`
+	} `json:"providers"`
+
+	// Source Only while `provider-model-lists` is on. `catalog`: a model in Meadow's own
+	// catalog. `provider_list`: a model only a stored key's own model list names.
+	// Its id is the provider's id, plain when one provider lists it, or pinned as
+	// `<provider>/<id>` when more than one does or the id holds a `/`.
+	Source *ModelSource `json:"source,omitempty"`
+
+	// SpendLimitCallable Only while `provider-model-lists` is on. True when Meadow holds a verified price
+	// for at least one of the model's providers. A key with a dollar `limit`, or a
+	// call under a budget with `hard_limit`, gets 403 `key_spend_price_unknown` for a
+	// model where it is false, whatever `price_source` says. Where it is true and
+	// some providers are unpriced, send `provider.only` with a priced one.
+	SpendLimitCallable *bool `json:"spend_limit_callable,omitempty"`
+
+	// Thinking Only on `GET /v1/models/{model}`, for a Claude model. How it thinks, from Anthropic's model list.
+	Thinking *struct {
+		// ByDefault True when it thinks without a `thinking` field.
+		ByDefault bool `json:"by_default"`
+
+		// Types The `thinking.type` values it takes.
+		Types []string `json:"types"`
+	} `json:"thinking,omitempty"`
+}
+
+// ModelObject Always `model`, as on OpenAI.
+type ModelObject string
+
+// ModelPriceSource Only while `provider-model-lists` is on. `meadow`: `pricing` is the lowest list
+// price in Meadow's verified price table (`GET /v1/pricing`) among the model's
+// providers. `provider_reported`: `pricing` is the price the provider's own model
+// list gave. Meadow has not checked it and never holds or bills by it.
+// `unknown`: no price is known and `pricing` is absent.
+type ModelPriceSource string
+
+// ModelProvidersFormats defines model for Model.Providers.Formats.
+type ModelProvidersFormats string
+
+// ModelSource Only while `provider-model-lists` is on. `catalog`: a model in Meadow's own
+// catalog. `provider_list`: a model only a stored key's own model list names.
+// Its id is the provider's id, plain when one provider lists it, or pinned as
+// `<provider>/<id>` when more than one does or the id holds a `/`.
+type ModelSource string
+
+// ModelErrorDetails The data of a code a caller acts on. `no_provider_meets_zdr` sets `excluded`.
+// `parameter_unsupported_for_model` sets `model`, `provider`, `format`, and
+// `allowed` and `use_instead` when they apply.
+type ModelErrorDetails struct {
+	// Allowed The values the model takes (an array), or the range (an object with `min` and `max`).
+	Allowed any `json:"allowed,omitempty"`
+
+	// Excluded Each provider left out of a zero data retention call, and why.
+	Excluded *[]map[string]any `json:"excluded,omitempty"`
+
+	// Format The format the call would have been sent in.
+	Format *string `json:"format,omitempty"`
+
+	// Model The catalog model that cannot honour the field.
+	Model *string `json:"model,omitempty"`
+
+	// Provider The provider the refused attempt would have called.
+	Provider *string `json:"provider,omitempty"`
+
+	// UseInstead The field or route to use instead.
+	UseInstead *string `json:"use_instead,omitempty"`
+}
+
+// ModelFormatParamRules defines model for ModelFormatParamRules.
+type ModelFormatParamRules struct {
+	// AlwaysReasons The model reasons before it answers even when the call sends no reasoning
+	// field. Its reasoning counts against the output cap, so a small cap can end
+	// with no text at all. Send a cap of a few hundred tokens or more.
+	AlwaysReasons bool `json:"always_reasons"`
+
+	// MinOutputTokens The smallest output cap the model takes. A smaller one gets 400 `parameter_unsupported_for_model`.
+	//
+	// Examples: 16
+	MinOutputTokens int `json:"min_output_tokens"`
+
+	// OutputCapField The output cap field the model takes in this format, such as
+	// `max_completion_tokens`. Another cap field is renamed to it.
+	//
+	//
+	// Examples: max_completion_tokens
+	OutputCapField string `json:"output_cap_field"`
+
+	// Params The rule of each field the model restricts, by name. A dotted name is a
+	// field inside an object: `reasoning.effort` is `effort` in `reasoning`.
+	Params map[string]ModelParamRule `json:"params"`
+
+	// ReasoningField The field that controls reasoning in this format, such as `reasoning_effort`. Absent for a model that does not reason.
+	//
+	// Examples: reasoning_effort
+	ReasoningField *string `json:"reasoning_field,omitempty"`
+}
+
+// ModelListWarning A stored provider key whose own model list could not be read.
+type ModelListWarning struct {
+	// Key The name of the provider key.
+	Key string `json:"key"`
+
+	// Message Why, such as `timed out` or `answered HTTP 401`. It never holds the key or the provider's answer.
+	Message string `json:"message"`
+
+	// Provider The name of a vendor. Model providers and sandbox providers share one list.
+	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+	Provider ProviderSlug `json:"provider"`
+}
+
+// ModelParamRule What the model takes for one field. Every property is optional.
+type ModelParamRule struct {
+	// Max The largest number the model takes, included.
+	Max *float64 `json:"max,omitempty"`
+
+	// Min The smallest number the model takes, included.
+	Min *float64 `json:"min,omitempty"`
+
+	// NotWith Fields the model refuses together with this one.
+	NotWith *[]string `json:"not_with,omitempty"`
+
+	// Note Why, in a sentence, usually the provider's own error.
+	Note *string `json:"note,omitempty"`
+
+	// Refused The model takes the field with no value.
+	Refused *bool `json:"refused,omitempty"`
+
+	// RefusedValues Forms the model refuses, where the full set it takes is not known.
+	RefusedValues *[]string `json:"refused_values,omitempty"`
+
+	// TranslatedTo Meadow renames the field to this one, which means the same on this model
+	// and is the one the model takes. `x-meadow-translated-params` lists the
+	// rename. When both are set to different values the call gets 400.
+	TranslatedTo *string `json:"translated_to,omitempty"`
+
+	// UseInstead The field or route to use instead of a refused field or value, such as `POST /v1/responses`.
+	UseInstead *string `json:"use_instead,omitempty"`
+
+	// Values The forms the model takes, a string's value or an object's `type`. Letter case is ignored.
+	Values *[]string `json:"values,omitempty"`
+}
+
+// ModelParamRules What this model takes on this provider, by format, from the provider's docs
+// and Meadow's live parameter sweep of 2026-12-04. Meadow applies the rules of
+// the format a call is sent in: a call that Meadow converts (for example Chat
+// Completions to a Claude model) is checked against the rules of the format it
+// is converted to, with that format's field names, and an error names the
+// caller's own field. A field that `params` does not list is passed through.
+type ModelParamRules struct {
+	// Formats The rules of each format this provider takes for the model.
+	Formats struct {
+		ChatCompletions *ModelFormatParamRules `json:"chat_completions,omitempty"`
+		GenerateContent *ModelFormatParamRules `json:"generate_content,omitempty"`
+		Messages        *ModelFormatParamRules `json:"messages,omitempty"`
+		Responses       *ModelFormatParamRules `json:"responses,omitempty"`
+	} `json:"formats"`
+
+	// Sources The provider docs and the live sweep the rules come from, each with the date it was read.
+	Sources []string `json:"sources"`
+}
+
+// ModelRouteError The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelRouteError struct {
+	union json.RawMessage
+}
+
 // ModelRouting Which model providers may serve a request, and in what order. Send it as
 // `provider` on a model request, or store it on a project as `routing.models`. The
 // field names follow OpenRouter's `provider` object. A field set on the request
@@ -5010,11 +8320,12 @@ type ModalEnvironmentsRequest struct {
 // (`GET /v1/provider-keys`), and a rate limit or an error before any output moves
 // the call to the next key, as OpenRouter does with your keys. An unknown field
 // returns 400 with `param` naming it, such as `provider.quantizations`: OpenRouter's
-// `require_parameters`, `data_collection`, `zdr`, `enforce_distillable_text`,
-// `quantizations`, `preferred_min_throughput`, `preferred_max_latency` and
-// `options` are not supported yet, and say why.
+// `require_parameters`, `data_collection`, `enforce_distillable_text`,
+// `quantizations`, `preferred_min_throughput` and `preferred_max_latency` are not
+// supported yet at this level, and say why. Send OpenRouter's own preferences in
+// `options.openrouter`.
 //
-// Examples: {"allow_fallbacks":true,"order":["openrouter","google"]}, {"max_price":{"completion":4,"prompt":1},"sort":"price"}
+// Examples: {"allow_fallbacks":true,"order":["openrouter","google"]}, {"max_price":{"completion":4,"prompt":1},"sort":"price"}, {"options":{"openrouter":{"only":["deepinfra","together"],"quantizations":["fp8"],"require_parameters":true}}}
 type ModelRouting struct {
 	// AllowFallbacks When false, one provider is tried and the ids in `models` are not tried.
 	// With `order` set, that provider is the first one `order` names that can
@@ -5042,6 +8353,28 @@ type ModelRouting struct {
 	// a provider (`provider:key`) and not the provider alone, only those keys of it
 	// are used.
 	Only *[]ProviderRef `json:"only,omitempty"`
+
+	// Options Preferences for one provider, on a model request only. A project's
+	// `routing.models` refuses it. While the `openrouter-routing-options` flag is
+	// off, it returns 400 with `param` `provider.options`.
+	Options *struct {
+		// Openrouter OpenRouter's own provider routing preferences
+		// (https://openrouter.ai/docs/guides/routing/provider-selection.md), sent
+		// to OpenRouter as its `provider` object. `order`, `only` and `ignore`
+		// name OpenRouter's upstream providers. When this is set, only the
+		// `openrouter` provider may serve the call: when the route has no
+		// OpenRouter key that can serve it, the call returns 422
+		// `no_provider_key` with `param` `provider.options.openrouter`, and no
+		// provider is called.
+		//
+		// Meadow's limits stay on top. `provider.max_price` (or the project's)
+		// lowers `max_price.prompt` and `max_price.completion` where it is lower.
+		// Under zero data retention, Meadow writes `zdr: true` and
+		// `data_collection: "deny"` after these preferences, so they cannot be
+		// turned off. `zdr` and `data_collection` are not fields here, and any
+		// field not listed returns 400.
+		Openrouter *OpenRouterRouting `json:"openrouter,omitempty"`
+	} `json:"options,omitempty"`
 
 	// Order Providers to try first, in this order. An entry `provider:key` puts that key
 	// of the provider first among its keys. Providers not named are still tried
@@ -5170,8 +8503,9 @@ type NamedProviderKeyWrite struct {
 	ProjectIds nullable.Nullable[[]string] `json:"project_ids,omitempty"`
 }
 
-// NetworkRules Outbound network rules. With `block_all` false and both lists empty, outbound
-// traffic is open. `block_all` cannot be combined with the allow lists.
+// NetworkRules Outbound network rules. With `block_all` false and the allow and deny lists
+// empty, outbound traffic is open. `block_all` cannot be combined with the allow
+// or deny lists. A deny entry wins over an allow entry.
 type NetworkRules struct {
 	// AllowCidrs Allow outbound traffic only to these CIDR ranges, such as `203.0.113.0/24`.
 	AllowCidrs *[]string `json:"allow_cidrs,omitempty"`
@@ -5193,7 +8527,77 @@ type NetworkRules struct {
 
 	// BlockAll Block all outbound traffic.
 	BlockAll *bool `json:"block_all,omitempty"`
+
+	// DenyCidrs Block outbound traffic to these CIDR ranges. Left out when empty. Behind the
+	// feature flag `sandbox-network-rules-v2`.
+	DenyCidrs *[]string `json:"deny_cidrs,omitempty"`
+
+	// DenyDomains Block outbound traffic to these host names. A deny entry wins over an allow
+	// entry; a provider that cannot make it win refuses a change with both. Left
+	// out when empty. Behind the feature flag `sandbox-network-rules-v2`: while it
+	// is off, a change that sends it returns 403 `feature_disabled`.
+	DenyDomains *[]string `json:"deny_domains,omitempty"`
+
+	// DNSServers On a sandbox: the DNS resolvers set at create with `network.dns_servers`.
+	// Left out when the create set none. `PATCH /v1/sandboxes/{sandbox_id}` does
+	// not take it (400) and keeps it.
+	DNSServers *[]string `json:"dns_servers,omitempty"`
+
+	// InboundAllowCidrs On a sandbox: the IPv4 ranges that may connect to its ports, set at create
+	// with `network.inbound_allow_cidrs`. Left out when the create set none.
+	// `PATCH /v1/sandboxes/{sandbox_id}` does not take it (400) and keeps it.
+	//
+	//
+	// Examples: ["203.0.113.0/24"]
+	InboundAllowCidrs *[]string `json:"inbound_allow_cidrs,omitempty"`
 }
+
+// OpenAIError An error in OpenAI's envelope, `{"error": {"message", "type", "param", "code"}}`.
+// The OpenAI SDKs pick the error class from the HTTP status and expose these four
+// fields. `attempts` and `request_id` are Meadow's additions.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"model is required","param":"model","type":"invalid_request_error"},"request_id":"req_000000000000000000005fda"}
+type OpenAIError struct {
+	Error struct {
+		// Attempts The vendors Meadow tried for this request, in order. Present only when it tried at least one.
+		Attempts *[]Attempt `json:"attempts,omitempty"`
+
+		// Code Meadow's stable code for the specific failure, the same value as
+		// `error.code` on every other route. The Errors guide lists them.
+		//
+		//
+		// Examples: parameter_missing
+		Code nullable.Nullable[string] `json:"code"`
+
+		// Details The data of a code a caller acts on. `no_provider_meets_zdr` sets `excluded`.
+		// `parameter_unsupported_for_model` sets `model`, `provider`, `format`, and
+		// `allowed` and `use_instead` when they apply.
+		Details *ModelErrorDetails `json:"details,omitempty"`
+
+		// Message A sentence for people. It can change, so do not match on it.
+		Message string `json:"message"`
+
+		// Param The request field or header at fault, or null. Set on most validation errors.
+		//
+		// Examples: model
+		Param nullable.Nullable[string] `json:"param"`
+
+		// Type OpenAI's class for the failure: `invalid_request_error` for a 400, 401,
+		// 403, 404, 405, 409, 413 or 422, `insufficient_quota` for a 402, `rate_limit_error` for a 429, `server_error`
+		// for a 500, 501 or 502, and `service_unavailable_error` for a 503.
+		Type OpenAIErrorErrorType `json:"type"`
+	} `json:"error"`
+
+	// RequestID The same id as the `x-request-id` response header. The OpenAI SDKs read the header.
+	//
+	// Examples: req_000000000000000000005fda
+	RequestID *string `json:"request_id,omitempty"`
+}
+
+// OpenAIErrorErrorType OpenAI's class for the failure: `invalid_request_error` for a 400, 401,
+// 403, 404, 405, 409, 413 or 422, `insufficient_quota` for a 402, `rate_limit_error` for a 429, `server_error`
+// for a 500, 501 or 502, and `service_unavailable_error` for a 503.
+type OpenAIErrorErrorType string
 
 // OpenInvite defines model for OpenInvite.
 type OpenInvite struct {
@@ -5217,6 +8621,57 @@ type OpenInvite struct {
 	Role Role `json:"role"`
 }
 
+// OpenRouterRouting OpenRouter's own provider routing preferences
+// (https://openrouter.ai/docs/guides/routing/provider-selection.md), sent
+// to OpenRouter as its `provider` object. `order`, `only` and `ignore`
+// name OpenRouter's upstream providers. When this is set, only the
+// `openrouter` provider may serve the call: when the route has no
+// OpenRouter key that can serve it, the call returns 422
+// `no_provider_key` with `param` `provider.options.openrouter`, and no
+// provider is called.
+//
+// Meadow's limits stay on top. `provider.max_price` (or the project's)
+// lowers `max_price.prompt` and `max_price.completion` where it is lower.
+// Under zero data retention, Meadow writes `zdr: true` and
+// `data_collection: "deny"` after these preferences, so they cannot be
+// turned off. `zdr` and `data_collection` are not fields here, and any
+// field not listed returns 400.
+type OpenRouterRouting struct {
+	// AllowFallbacks OpenRouter's own fallback between its upstream providers. Meadow's `allow_fallbacks` above is separate.
+	AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
+
+	// Ignore OpenRouter providers never to use.
+	Ignore *[]string `json:"ignore,omitempty"`
+
+	// MaxPrice The most an upstream provider may charge. `prompt` and `completion` are US dollars per million tokens, `request` per request and `image` per image. A number, or a string holding one.
+	MaxPrice *OpenRouterRoutingMaxPrice `json:"max_price,omitempty"`
+
+	// Only The only OpenRouter providers to use.
+	Only *[]string `json:"only,omitempty"`
+
+	// Order OpenRouter providers to try first, in this order.
+	Order         *[]string                         `json:"order,omitempty"`
+	Quantizations *[]OpenRouterRoutingQuantizations `json:"quantizations,omitempty"`
+
+	// RequireParameters Use only upstream providers that support every parameter in the request.
+	RequireParameters *bool                  `json:"require_parameters,omitempty"`
+	Sort              *OpenRouterRoutingSort `json:"sort,omitempty"`
+}
+
+// OpenRouterRoutingMaxPrice The most an upstream provider may charge. `prompt` and `completion` are US dollars per million tokens, `request` per request and `image` per image. A number, or a string holding one.
+type OpenRouterRoutingMaxPrice struct {
+	Completion *json.Number `json:"completion,omitempty"`
+	Image      *json.Number `json:"image,omitempty"`
+	Prompt     *json.Number `json:"prompt,omitempty"`
+	Request    *json.Number `json:"request,omitempty"`
+}
+
+// OpenRouterRoutingQuantizations defines model for OpenRouterRouting.Quantizations.
+type OpenRouterRoutingQuantizations string
+
+// OpenRouterRoutingSort defines model for OpenRouterRouting.Sort.
+type OpenRouterRoutingSort string
+
 // PortAccess How to reach one port of a sandbox. Treat it as a credential.
 type PortAccess struct {
 	// ExpiresAt When the URL and headers stop working. Null when the provider gives no expiry.
@@ -5228,8 +8683,62 @@ type PortAccess struct {
 	// Port The port inside the sandbox.
 	Port int `json:"port"`
 
+	// Public True when anyone with `url` reaches the port with no header: set only by `publishPort`.
+	Public *bool `json:"public,omitempty"`
+
 	// URL The address on the provider's network. Send HTTP requests here.
 	URL string `json:"url"`
+}
+
+// PortPublishRequest Make a port public. See `publishPort`.
+type PortPublishRequest struct {
+	// CorsOrigins Browser origins, such as `https://app.example.com`, allowed to read responses across origins. No path and no wildcard. A provider that cannot set them returns 400 `unsupported`.
+	CorsOrigins *[]string `json:"cors_origins,omitempty"`
+
+	// Public Must be true. For a private link, use `GET` on the same path.
+	Public bool `json:"public"`
+
+	// TTLSeconds End the public access after this many seconds. A provider that cannot end it on time returns 400 `unsupported`.
+	TTLSeconds *int `json:"ttl_seconds,omitempty"`
+}
+
+// PricingCacheStorage The storage price of an explicit context cache of one model at one provider.
+type PricingCacheStorage struct {
+	// Checked Example: 2026-12-04
+	Checked Date `json:"checked"`
+
+	// Confirmed True once a call was compared with the provider's bill.
+	Confirmed bool `json:"confirmed"`
+
+	// Model Example: gemini-4-carbon
+	Model string `json:"model"`
+
+	// PerMillionTokensHour US dollars for each million cached tokens for each hour.
+	//
+	// Example: 4.50
+	PerMillionTokensHour string `json:"per_million_tokens_hour"`
+
+	// Provider Example: google
+	Provider string `json:"provider"`
+
+	// Source The provider page that was read.
+	Source string `json:"source"`
+}
+
+// PricingCPUTier One compute price tier: the CPU types billed at it, with "" for a create that names none.
+type PricingCPUTier struct {
+	// CoreHour One core of compute for one hour.
+	//
+	// Example: 0.101
+	CoreHour string `json:"core_hour"`
+
+	// CPUTypes Example: ["","zen3"]
+	CPUTypes []string `json:"cpu_types"`
+
+	// SpotCoreHour One core of compute for one hour on a spot sandbox.
+	//
+	// Example: 0.0706
+	SpotCoreHour string `json:"spot_core_hour"`
 }
 
 // PricingGpu One GPU type's price per hour. A price the vendor does not sell is left out.
@@ -5251,8 +8760,71 @@ type PricingGpu struct {
 	Type string `json:"type"`
 }
 
+// PricingImage The per-image prices of one image generation model. A call holds `n` images at the dearest price its quality and size allow.
+type PricingImage struct {
+	// AcceptsAuto The model takes `auto` for quality and size.
+	AcceptsAuto *bool `json:"accepts_auto,omitempty"`
+	Checked     Date  `json:"checked"`
+
+	// Confirmed False when no call has been compared with the vendor's bill. A call on an unconfirmed price is charged its whole hold.
+	Confirmed bool `json:"confirmed"`
+
+	// DefaultQuality What the provider uses when `quality` is absent; `auto` holds the dearest.
+	DefaultQuality *string `json:"default_quality,omitempty"`
+
+	// DefaultResponseFormat The answer shape when `response_format` is absent: `url` or `b64_json`.
+	//
+	// Example: b64_json
+	DefaultResponseFormat string `json:"default_response_format"`
+
+	// DefaultSize What the provider uses when `size` is absent; `auto` holds the dearest.
+	DefaultSize *string `json:"default_size,omitempty"`
+
+	// Input The text prompt rate in US dollars per million tokens. Left out when the prompt is billed inside the image price.
+	//
+	// Example: 2
+	Input *string `json:"input,omitempty"`
+
+	// MaxImages The largest `n`.
+	//
+	// Example: 10
+	MaxImages int `json:"max_images"`
+
+	// Model Example: gpt-image-1-mini
+	Model  string `json:"model"`
+	Prices []struct {
+		// PerImage US dollars per image.
+		//
+		// Example: 0.005
+		PerImage string `json:"per_image"`
+
+		// Quality Left out on a model that takes no quality.
+		//
+		// Example: low
+		Quality *string `json:"quality,omitempty"`
+
+		// Size Left out on a model that takes no size.
+		//
+		// Example: 000007ab5
+		Size *string `json:"size,omitempty"`
+	} `json:"prices"`
+
+	// Provider Example: openai
+	Provider string `json:"provider"`
+
+	// ResponseFormat The model takes `response_format`.
+	ResponseFormat *bool  `json:"response_format,omitempty"`
+	Source         string `json:"source"`
+}
+
 // PricingModel The prices of one model at one vendor.
 type PricingModel struct {
+	// AudioInput An audio input token. Left out when the provider prints no audio rate; a call with audio tokens then has no cost.
+	AudioInput *string `json:"audio_input,omitempty"`
+
+	// AudioOutput An audio output token, on the same terms as `audio_input`.
+	AudioOutput *string `json:"audio_output,omitempty"`
+
 	// CacheRead Example: 0.10
 	CacheRead *string `json:"cache_read,omitempty"`
 
@@ -5281,11 +8853,19 @@ type PricingModel struct {
 	// From The price applies from this day.
 	From *Date `json:"from,omitempty"`
 
+	// ImageOutput An image output token (Gemini's `IMAGE` modality). Applied only while the `model-image-generation` flag is on.
+	//
+	// Example: 60
+	ImageOutput *string `json:"image_output,omitempty"`
+
 	// Input Example: 1
 	Input *string `json:"input,omitempty"`
 
 	// Model Example: claude-haiku-4-5
 	Model string `json:"model"`
+
+	// OffPeak Set on every model of a provider whose price depends on the hour (DeepSeek). These rates apply to a call that ran wholly in the provider's off-peak hours. The top-level rates are the peak rates.
+	OffPeak *PricingRates `json:"off_peak,omitempty"`
 
 	// Output Example: 5
 	Output *string `json:"output,omitempty"`
@@ -5324,8 +8904,45 @@ type PricingModifier struct {
 	Value string `json:"value"`
 }
 
+// PricingOperation The price of one provider operation. An empty `model` prices every model of the operation at that provider.
+type PricingOperation struct {
+	// Checked Example: 2026-12-04
+	Checked Date `json:"checked"`
+
+	// Confirmed True once a call was compared with the provider's bill.
+	Confirmed bool `json:"confirmed"`
+
+	// Model Example:
+	Model string `json:"model"`
+
+	// Operation Example: video
+	Operation string `json:"operation"`
+
+	// Price US dollars per unit.
+	//
+	// Example: 0.75
+	Price string `json:"price"`
+
+	// Provider Example: xai
+	Provider string `json:"provider"`
+
+	// Source The provider page that was read.
+	Source string `json:"source"`
+
+	// Unit What one `price` buys, such as `per_second` or `per_image`.
+	//
+	// Example: per_second
+	Unit string `json:"unit"`
+}
+
 // PricingRates Token prices in US dollars per million tokens. A rate the vendor does not sell is left out.
 type PricingRates struct {
+	// AudioInput An audio input token. Left out when the provider prints no audio rate; a call with audio tokens then has no cost.
+	AudioInput *string `json:"audio_input,omitempty"`
+
+	// AudioOutput An audio output token, on the same terms as `audio_input`.
+	AudioOutput *string `json:"audio_output,omitempty"`
+
 	// CacheRead Example: 0.10
 	CacheRead *string `json:"cache_read,omitempty"`
 
@@ -5339,11 +8956,141 @@ type PricingRates struct {
 	// Example: 2
 	CacheWriteLong *string `json:"cache_write_long,omitempty"`
 
+	// ImageOutput An image output token (Gemini's `IMAGE` modality). Applied only while the `model-image-generation` flag is on.
+	//
+	// Example: 60
+	ImageOutput *string `json:"image_output,omitempty"`
+
 	// Input Example: 1
 	Input *string `json:"input,omitempty"`
 
 	// Output Example: 5
 	Output *string `json:"output,omitempty"`
+}
+
+// PricingRealtime The price of one model on one socket API. Token rates are US dollars per million tokens; minute rates US dollars per minute. A row with `per_minute` is billed by the minute and its token rates are unused.
+type PricingRealtime struct {
+	// API The socket API: `realtime`, `responses`, `live` or `tts`.
+	//
+	// Example: realtime
+	API         string  `json:"api"`
+	AudioInput  *string `json:"audio_input,omitempty"`
+	AudioOutput *string `json:"audio_output,omitempty"`
+	CachedInput *string `json:"cached_input,omitempty"`
+
+	// CeilingPerMinute What Meadow holds for each minute a session may stay open, and charges for a minute it cannot measure.
+	//
+	// Example: 1.00
+	CeilingPerMinute string `json:"ceiling_per_minute"`
+	Checked          Date   `json:"checked"`
+	Confirmed        bool   `json:"confirmed"`
+
+	// Model Example: gpt-realtime
+	Model     string  `json:"model"`
+	PerMinute *string `json:"per_minute,omitempty"`
+
+	// Provider Example: openai
+	Provider   string  `json:"provider"`
+	Source     string  `json:"source"`
+	TextInput  *string `json:"text_input,omitempty"`
+	TextOutput *string `json:"text_output,omitempty"`
+}
+
+// PricingRegionMultiplier The multiplier on every rate of a sandbox class in one region.
+type PricingRegionMultiplier struct {
+	// Multiplier Example: 1.75
+	Multiplier string `json:"multiplier"`
+
+	// Region Example: us-east
+	Region string `json:"region"`
+}
+
+// PricingRerank The price of one rerank model at one provider.
+type PricingRerank struct {
+	// Checked Example: 2026-12-04
+	Checked Date `json:"checked"`
+
+	// Confirmed True once a call was compared with the provider's bill.
+	Confirmed bool `json:"confirmed"`
+
+	// DocumentsPerSearch The documents one search covers, with `per_search`. More documents are billed as more searches.
+	//
+	// Example: 100
+	DocumentsPerSearch *int64 `json:"documents_per_search,omitempty"`
+
+	// Model The model id the provider knows.
+	//
+	// Example: accounts/fireworks/models/qwen3-reranker-8b
+	Model string `json:"model"`
+
+	// PerMillionTokens US dollars per million billed tokens. A provider bills the query once for each document.
+	//
+	// Example: 0.20
+	PerMillionTokens *string `json:"per_million_tokens,omitempty"`
+
+	// PerSearch US dollars per search.
+	//
+	// Example: 0.002
+	PerSearch *string `json:"per_search,omitempty"`
+
+	// Provider Example: fireworks
+	Provider string `json:"provider"`
+
+	// Source The provider page that was read.
+	Source string `json:"source"`
+}
+
+// PricingReservedMachine The hourly rates a running sandbox may be billed on a reserved machine of one model, on top of the machine: (cores x (core_hour + os_core_hour) + GiB of memory x memory_gib_hour) x region_multiplier, in US dollars. All 0 means no running rate is held or charged.
+type PricingReservedMachine struct {
+	Checked   Date `json:"checked"`
+	Confirmed bool `json:"confirmed"`
+
+	// CoreHour One core of compute for one hour.
+	//
+	// Example: 0
+	CoreHour string `json:"core_hour"`
+
+	// Machine The machine model.
+	//
+	// Example: m4-10c-16g
+	Machine string `json:"machine"`
+
+	// MemoryGibHour One GiB of memory for one hour.
+	//
+	// Example: 0
+	MemoryGibHour string `json:"memory_gib_hour"`
+
+	// OsCoreHour The operating system on one core for one hour.
+	//
+	// Example: 0
+	OsCoreHour string `json:"os_core_hour"`
+
+	// PeriodPrice The US dollars of one reservation period of the machine, period_seconds long: what Meadow holds and charges when a create buys one. A create buys nothing when the provider's live price is above it.
+	//
+	// Example: 32.43
+	PeriodPrice *string `json:"period_price,omitempty"`
+
+	// PeriodSeconds The length of one reservation period.
+	//
+	// Example: 90000
+	PeriodSeconds *int64 `json:"period_seconds,omitempty"`
+
+	// PersistentDiskConfirmed Whether a provider bill confirmed `persistent_disk_gib_hour`. While it is false, a persistent create under a dollar limit or a hard budget is refused with 403 `key_spend_price_unknown`.
+	PersistentDiskConfirmed *bool `json:"persistent_disk_confirmed,omitempty"`
+
+	// PersistentDiskGibHour One GiB of a persistent sandbox's disk for one hour, kept while the sandbox runs or is stopped, region multiplier included. Left out when the provider keeps no disk on the machine. The Daytona Mac rows carry a placeholder until a Daytona bill shows the rate.
+	//
+	// Example: 0.000216
+	PersistentDiskGibHour *string `json:"persistent_disk_gib_hour,omitempty"`
+
+	// Provider Example: daytona
+	Provider string `json:"provider"`
+
+	// RegionMultiplier The provider's price multiplier in the machine's regions.
+	//
+	// Example: 0
+	RegionMultiplier string `json:"region_multiplier"`
+	Source           string `json:"source"`
 }
 
 // PricingSandbox A sandbox vendor's prices, in US dollars per hour.
@@ -5359,8 +9106,14 @@ type PricingSandbox struct {
 	// DiskGibHour One GiB of disk for one hour.
 	//
 	// Example: 0
-	DiskGibHour string       `json:"disk_gib_hour"`
-	Gpus        []PricingGpu `json:"gpus"`
+	DiskGibHour string `json:"disk_gib_hour"`
+
+	// Fees The provider's charges that are not a rate per hour of a running
+	// sandbox: a fee per create or start, snapshot, standby or paused disk
+	// storage, data transfer, drives. Meadow lists them and does not hold or
+	// charge them. A provider's egress price is also in `GET /v1/providers`.
+	Fees *[]PricingSandboxFee `json:"fees,omitempty"`
+	Gpus []PricingGpu         `json:"gpus"`
 
 	// MemoryGibHour One GiB of memory for one hour.
 	//
@@ -5369,11 +9122,124 @@ type PricingSandbox struct {
 
 	// Provider Example: modal
 	Provider string `json:"provider"`
-	Source   string `json:"source"`
+
+	// Regions Set for a provider whose rates differ by region (Vercel). `cpu_hour` and
+	// `memory_gib_hour` above are its default region's. A sandbox whose region
+	// Meadow does not know is held at the highest rates listed here.
+	Regions *[]PricingSandboxRegion `json:"regions,omitempty"`
+
+	// Sizes Set for a provider that sells fixed sizes rather than vCPUs and memory
+	// apart (Boat), smallest first. `cpu_hour` and `memory_gib_hour` above
+	// are then `0`. A create is priced as the smallest size that holds its
+	// vCPUs and memory.
+	Sizes *[]PricingSandboxSize `json:"sizes,omitempty"`
+
+	// SnapshotGibMonth One GiB of snapshot storage for one month, for a provider that charges for it
+	// (Vercel). Meadow does not charge it to a sandbox or count it toward a limit.
+	//
+	//
+	// Example: 0.08
+	SnapshotGibMonth *string `json:"snapshot_gib_month,omitempty"`
+	Source           string  `json:"source"`
+
+	// ValidUntil The last day the provider's page says these rates apply, such as a
+	// launch price. From the next day (UTC) the provider is in
+	// `stale_vendors`, and a sandbox create holds no rate for it, so a key
+	// with a dollar limit or a project with a hard budget is refused with
+	// 403 `key_spend_price_unknown`, as is an always-on create, until the
+	// row is read again.
+	ValidUntil *Date `json:"valid_until,omitempty"`
+}
+
+// PricingSandboxClass The hourly rates of one sandbox class, in US dollars: (cores x the core rate of the CPU type's tier + GiB of memory x the memory rate + GiB of persistent disk x persistent_disk_gib_hour) x the multiplier of the region the create names.
+type PricingSandboxClass struct {
+	Checked Date `json:"checked"`
+
+	// Class The sandbox class.
+	//
+	// Example: linux-v2
+	Class     string           `json:"class"`
+	Confirmed bool             `json:"confirmed"`
+	CPUTiers  []PricingCPUTier `json:"cpu_tiers"`
+
+	// MemoryGibHour One GiB of memory for one hour.
+	//
+	// Example: 0.0162
+	MemoryGibHour string `json:"memory_gib_hour"`
+
+	// PersistentDiskGibHour One GiB of persistent disk for one hour.
+	//
+	// Example: 0.000108
+	PersistentDiskGibHour string `json:"persistent_disk_gib_hour"`
+
+	// Provider Example: daytona
+	Provider          string                    `json:"provider"`
+	RegionMultipliers []PricingRegionMultiplier `json:"region_multipliers"`
+	Source            string                    `json:"source"`
+
+	// SpotMemoryGibHour One GiB of memory for one hour on a spot sandbox.
+	//
+	// Example: 0.0113
+	SpotMemoryGibHour string `json:"spot_memory_gib_hour"`
+}
+
+// PricingSandboxFee A provider charge that is not a rate per hour of a running sandbox. Meadow does not hold or charge it.
+type PricingSandboxFee struct {
+	// Item What is charged, such as `sandbox_creation`, `data_transfer`, `snapshot_storage`, `standby_storage`, `paused_disk` or `extra_start`.
+	//
+	// Example: snapshot_storage
+	Item string `json:"item"`
+
+	// Unit The unit, such as `create`, `GB`, `GiB-hour` or `GB-month`.
+	//
+	// Example: GB-month
+	Unit string `json:"unit"`
+
+	// Usd US dollars per `unit`.
+	//
+	// Example: 0.08
+	Usd string `json:"usd"`
+}
+
+// PricingSandboxRegion A sandbox provider's CPU and memory prices in one region, in US dollars per hour.
+type PricingSandboxRegion struct {
+	// CPUHour Example: 0.128
+	CPUHour string `json:"cpu_hour"`
+
+	// MemoryGibHour Example: 0.0212
+	MemoryGibHour string `json:"memory_gib_hour"`
+
+	// Region Example: iad1
+	Region string `json:"region"`
+}
+
+// PricingSandboxSize One fixed sandbox size and its price, in US dollars per hour.
+type PricingSandboxSize struct {
+	// CPU vCPUs.
+	//
+	// Example: 4
+	CPU int `json:"cpu"`
+
+	// Hour Example: 0.036
+	Hour string `json:"hour"`
+
+	// MemoryGib Memory in GiB.
+	//
+	// Example: 8
+	MemoryGib int `json:"memory_gib"`
+
+	// Size Example: default
+	Size string `json:"size"`
 }
 
 // PricingServiceTier Prices for the vendor's service tiers named in `names`, used when the vendor says one of them served the call.
 type PricingServiceTier struct {
+	// AudioInput An audio input token. Left out when the provider prints no audio rate; a call with audio tokens then has no cost.
+	AudioInput *string `json:"audio_input,omitempty"`
+
+	// AudioOutput An audio output token, on the same terms as `audio_input`.
+	AudioOutput *string `json:"audio_output,omitempty"`
+
 	// CacheRead Example: 0.10
 	CacheRead *string `json:"cache_read,omitempty"`
 
@@ -5387,6 +9253,11 @@ type PricingServiceTier struct {
 	// Example: 2
 	CacheWriteLong *string `json:"cache_write_long,omitempty"`
 
+	// ImageOutput An image output token (Gemini's `IMAGE` modality). Applied only while the `model-image-generation` flag is on.
+	//
+	// Example: 60
+	ImageOutput *string `json:"image_output,omitempty"`
+
 	// Input Example: 1
 	Input *string  `json:"input,omitempty"`
 	Names []string `json:"names"`
@@ -5396,17 +9267,63 @@ type PricingServiceTier struct {
 	Tiers  *[]PricingTier `json:"tiers,omitempty"`
 }
 
+// PricingSpeech The per-character price of one text to speech model.
+type PricingSpeech struct {
+	Checked   Date `json:"checked"`
+	Confirmed bool `json:"confirmed"`
+
+	// MaxCharacters The longest `input` the provider takes.
+	//
+	// Example: 4000
+	MaxCharacters int `json:"max_characters"`
+
+	// Model Example: tts-1
+	Model string `json:"model"`
+
+	// PerMillionCharacters US dollars per million input characters.
+	//
+	// Example: 15
+	PerMillionCharacters string `json:"per_million_characters"`
+
+	// Provider Example: openai
+	Provider string `json:"provider"`
+	Source   string `json:"source"`
+}
+
 // PricingTable The price table in `internal/pricing/prices.json`, with the staleness of each vendor's prices. Only the fields named here are returned; the file's internal notes are not.
 type PricingTable struct {
-	Currency  PricingTableCurrency `json:"currency"`
-	Models    []PricingModel       `json:"models"`
-	Modifiers []PricingModifier    `json:"modifiers"`
+	// CacheStorage Storage prices of Gemini explicit context caches (`POST /v1beta/cachedContents`), per million cached tokens per hour. Every row is a placeholder until a provider bill confirms it.
+	CacheStorage *[]PricingCacheStorage `json:"cache_storage,omitempty"`
+	Currency     PricingTableCurrency   `json:"currency"`
+
+	// Images Per-image prices of `POST /v1/images/generations`, which is behind the `model-image-generation` flag.
+	Images    *[]PricingImage   `json:"images,omitempty"`
+	Models    []PricingModel    `json:"models"`
+	Modifiers []PricingModifier `json:"modifiers"`
+
+	// Operations Prices of the provider operation routes (video, Rune, OCR, Lyria, Virtual Try-On), each in its `unit`. Every row is a placeholder until a provider bill confirms it.
+	Operations *[]PricingOperation `json:"operations,omitempty"`
 
 	// PricesAsOf For each vendor, the day (`YYYY-MM-DD`) every one of its entries was last compared with its pricing page.
 	//
 	// Example: {"anthropic":"2026-11-28","daytona":"2026-11-28"}
-	PricesAsOf map[string]Date  `json:"prices_as_of"`
-	Sandboxes  []PricingSandbox `json:"sandboxes"`
+	PricesAsOf map[string]Date `json:"prices_as_of"`
+
+	// Realtime Realtime socket prices for POST /v1/realtime/sessions. Every row is a placeholder until a live billing proof.
+	Realtime *[]PricingRealtime `json:"realtime,omitempty"`
+
+	// Reranks The prices of the models `POST /v1/rerank` serves. A row has `per_million_tokens` or `per_search`. A row with `confirmed` false is a placeholder no provider bill has settled.
+	Reranks *[]PricingRerank `json:"reranks,omitempty"`
+
+	// ReservedMachines What a sandbox on a machine bought for a fixed period, such as a Daytona Mac, may be billed on top of the machine while it runs (ADR 0091). The machine's own price is not here. A row with `confirmed` false is not settled by a provider bill: the Daytona Mac rows are 0 until a Daytona bill shows whether a sandbox on a reserved Mac costs more than the Mac, and until then a macOS create under a dollar limit or a hard budget is refused with 403 `key_spend_price_unknown`.
+	ReservedMachines *[]PricingReservedMachine `json:"reserved_machines,omitempty"`
+
+	// SandboxClasses Sandbox classes a provider bills apart from its `sandboxes` row, such as a Linux sandbox on Daytona's v2 API. A row with `confirmed` false is not settled by a provider bill, and until it is, a create of that class under a dollar limit or a hard budget is refused with 403 `key_spend_price_unknown`.
+	SandboxClasses *[]PricingSandboxClass `json:"sandbox_classes,omitempty"`
+	Sandboxes      []PricingSandbox       `json:"sandboxes"`
+
+	// Speech Per-character prices of `POST /v1/audio/speech`, which is behind the `model-audio` flag.
+	Speech *[]PricingSpeech `json:"speech,omitempty"`
 
 	// StaleAfterDays The age in days after which a vendor's `prices_as_of` counts as stale.
 	//
@@ -5434,6 +9351,12 @@ type PricingTableCurrency string
 
 // PricingTier Higher prices for a prompt of at least `min_prompt_tokens` tokens.
 type PricingTier struct {
+	// AudioInput An audio input token. Left out when the provider prints no audio rate; a call with audio tokens then has no cost.
+	AudioInput *string `json:"audio_input,omitempty"`
+
+	// AudioOutput An audio output token, on the same terms as `audio_input`.
+	AudioOutput *string `json:"audio_output,omitempty"`
+
 	// CacheRead Example: 0.10
 	CacheRead *string `json:"cache_read,omitempty"`
 
@@ -5447,6 +9370,11 @@ type PricingTier struct {
 	// Example: 2
 	CacheWriteLong *string `json:"cache_write_long,omitempty"`
 
+	// ImageOutput An image output token (Gemini's `IMAGE` modality). Applied only while the `model-image-generation` flag is on.
+	//
+	// Example: 60
+	ImageOutput *string `json:"image_output,omitempty"`
+
 	// Input Example: 1
 	Input *string `json:"input,omitempty"`
 
@@ -5457,10 +9385,13 @@ type PricingTier struct {
 	Output *string `json:"output,omitempty"`
 }
 
-// PricingTool The price of one request to a vendor's server tool, in US dollars.
+// PricingTool The price of one request to a provider's server tool, in US dollars. `web_search` is one search, for every model of the provider. `google_search` is one Google Search grounding query, for the models in `models` only; it is charged in full, with no free allowance taken off.
 type PricingTool struct {
 	Checked   Date `json:"checked"`
 	Confirmed bool `json:"confirmed"`
+
+	// Models The models a `google_search` price applies to. Left out on `web_search`.
+	Models *[]string `json:"models,omitempty"`
 
 	// PerRequest Example: 0.01
 	PerRequest string `json:"per_request"`
@@ -5470,8 +9401,11 @@ type PricingTool struct {
 	Source   string `json:"source"`
 
 	// Tool Example: web_search
-	Tool string `json:"tool"`
+	Tool PricingToolTool `json:"tool"`
 }
+
+// PricingToolTool Example: web_search
+type PricingToolTool string
 
 // PricingUnpricedProvider defines model for PricingUnpricedProvider.
 type PricingUnpricedProvider struct {
@@ -5494,6 +9428,15 @@ type PricingUnpricedProvider struct {
 
 // Project defines model for Project.
 type Project struct {
+	// AllowDirectSignedFileUrls True when signed file links may be the provider's own link. See `allow_direct_signed_file_urls` on `updateProject`.
+	AllowDirectSignedFileUrls *bool `json:"allow_direct_signed_file_urls,omitempty"`
+
+	// AllowExternalSnapshotShares True when a sandbox create in this project may start from a Boat snapshot share code another account made. See `allow_external_snapshot_shares` on `updateProject`.
+	AllowExternalSnapshotShares *bool `json:"allow_external_snapshot_shares,omitempty"`
+
+	// AllowPublicPorts True when a sandbox port in this project may be made public. See `allow_public_ports` on `updateProject`.
+	AllowPublicPorts *bool `json:"allow_public_ports,omitempty"`
+
 	// CreatedAt When the project was created.
 	CreatedAt time.Time `json:"created_at"`
 
@@ -5555,6 +9498,9 @@ type Project struct {
 
 	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https`, and its host must resolve now, only to public addresses. `null` removes it.
 	WebhookURL *string `json:"webhook_url,omitempty"`
+
+	// Zdr True when every model call made with this project's keys is a zero data retention (ZDR) call. See `zdr` on `updateProject`.
+	Zdr *bool `json:"zdr,omitempty"`
 }
 
 // ProjectRoutingFormatConversion Format conversion for the project's model calls. Left out, which is the
@@ -5698,6 +9644,28 @@ type ProjectModelRouting struct {
 	// are used.
 	Only *[]ProviderRef `json:"only,omitempty"`
 
+	// Options Preferences for one provider, on a model request only. A project's
+	// `routing.models` refuses it. While the `openrouter-routing-options` flag is
+	// off, it returns 400 with `param` `provider.options`.
+	Options *struct {
+		// Openrouter OpenRouter's own provider routing preferences
+		// (https://openrouter.ai/docs/guides/routing/provider-selection.md), sent
+		// to OpenRouter as its `provider` object. `order`, `only` and `ignore`
+		// name OpenRouter's upstream providers. When this is set, only the
+		// `openrouter` provider may serve the call: when the route has no
+		// OpenRouter key that can serve it, the call returns 422
+		// `no_provider_key` with `param` `provider.options.openrouter`, and no
+		// provider is called.
+		//
+		// Meadow's limits stay on top. `provider.max_price` (or the project's)
+		// lowers `max_price.prompt` and `max_price.completion` where it is lower.
+		// Under zero data retention, Meadow writes `zdr: true` and
+		// `data_collection: "deny"` after these preferences, so they cannot be
+		// turned off. `zdr` and `data_collection` are not fields here, and any
+		// field not listed returns 400.
+		Openrouter *OpenRouterRouting `json:"openrouter,omitempty"`
+	} `json:"options,omitempty"`
+
 	// Order Providers to try first, in this order. An entry `provider:key` puts that key
 	// of the provider first among its keys. Providers not named are still tried
 	// afterwards, in the default order, unless `allow_fallbacks` is false. When
@@ -5745,6 +9713,31 @@ type ProjectModelRouting struct {
 
 // ProjectUpdate defines model for ProjectUpdate.
 type ProjectUpdate struct {
+	// AllowDirectSignedFileUrls When true, `POST /v1/sandboxes/{sandbox_id}/files/sign` may return the
+	// provider's own signed link when asked with `direct: true`. A direct link
+	// keeps working after the Meadow key that asked for it is revoked, until it
+	// expires (at most 300 seconds). False by default. Needs an owner or admin,
+	// or a key with the `admin` scope. While the `sandbox-signed-file-urls`
+	// feature is off for the project, sending it returns 403 `feature_disabled`.
+	AllowDirectSignedFileUrls *bool `json:"allow_direct_signed_file_urls,omitempty"`
+
+	// AllowExternalSnapshotShares When true, a sandbox create in this project may start from a Boat snapshot
+	// share code (`provider.options.boat.share_code`) that another Boat account
+	// made. False, the default, refuses such a create with 403
+	// `external_snapshot_share_not_allowed`. A share code starts a disk Meadow has
+	// not seen, made by an account that is not yours. Needs the `admin` scope.
+	// While the `sandbox-native-extras-v2` feature is off for the account, sending
+	// it returns 403 `feature_disabled`. Each change is in the project's audit entry.
+	AllowExternalSnapshotShares *bool `json:"allow_external_snapshot_shares,omitempty"`
+
+	// AllowPublicPorts When true, a sandbox port in this project may be made public with
+	// `POST /v1/sandboxes/{sandbox_id}/ports/{port}` and `public: true`. False, the
+	// default, keeps every port private. Each change is in the audit log with the
+	// value before. Turning it off does not close ports that are already public:
+	// call `DELETE` on the port. While the `sandbox-public-ports` feature is off for
+	// the account or project, sending it returns 403 `feature_disabled`.
+	AllowPublicPorts *bool `json:"allow_public_ports,omitempty"`
+
 	// DefaultOutputCap The output token cap Meadow sends on a model call made with this project's
 	// keys when the call sets none and the key has no `default_output_cap` of its
 	// own. Null or left out, the default, sends the call unchanged. See
@@ -5801,6 +9794,19 @@ type ProjectUpdate struct {
 
 	// WebhookURL Where to send sandbox events for sandboxes that set no `webhook_url` of their own. Must be `https`, and its host must resolve now, only to public addresses. `null` removes it.
 	WebhookURL nullable.Nullable[string] `json:"webhook_url,omitempty"`
+
+	// Zdr Zero data retention (ZDR) for every model call made with this project's keys.
+	// Meadow keeps no request or response content; it keeps the metadata listed in
+	// the data retention guide. Your provider's retention is set by your account
+	// with that provider. A ZDR call goes only to a provider key that is eligible
+	// under ZDR, and answers 422 `no_provider_meets_zdr` when none is. An owner, or a
+	// key with the `admin` scope, may turn it on; only an owner, signed in, may turn
+	// it off, and never while the calling key is under ZDR (403 `role_not_allowed` or
+	// `zdr_change_refused`). Each change is in the audit log with the value before and
+	// after. While the
+	// `zero-data-retention` feature is off for the account, sending it returns 403
+	// `feature_disabled`.
+	Zdr *bool `json:"zdr,omitempty"`
 }
 
 // ProjectUpdateRoutingFormatConversion Format conversion for the project's model calls. Left out, which is the
@@ -5877,15 +9883,18 @@ type Provider struct {
 	// Access - `direct`: the key's project stores a usable key for this provider, and
 	//   the provider bills that account.
 	// - `unavailable`: the project stores no usable key for it.
+	// - `not_allowed`: the provider is outside the `allowed_sandbox_providers` of
+	//   the calling key or of a key above it, so a create by this key never uses
+	//   it. It does not say whether the project stores a key for it.
 	//
 	//
 	// Examples: direct
-	Access string `json:"access"`
+	Access ProviderAccess `json:"access"`
 
 	// Configurations The ways this provider can run a sandbox. Each has its own isolation, GPU types
 	// and capabilities. A create uses the first configuration that has every
 	// capability it asks for and meets its `os` and `isolation`. The caller does not
-	// pick one by name.
+	// pick one by name. Empty when `access` is `not_allowed`.
 	Configurations []ProviderConfiguration `json:"configurations"`
 
 	// Egress What the provider lists for data a sandbox sends out, as Meadow prices it for
@@ -5897,6 +9906,107 @@ type Provider struct {
 	//
 	// Examples: modal
 	ID string `json:"id"`
+}
+
+// ProviderAccess - `direct`: the key's project stores a usable key for this provider, and
+//
+//		the provider bills that account.
+//	  - `unavailable`: the project stores no usable key for it.
+//	  - `not_allowed`: the provider is outside the `allowed_sandbox_providers` of
+//	    the calling key or of a key above it, so a create by this key never uses
+//	    it. It does not say whether the project stores a key for it.
+//
+// Examples: direct
+type ProviderAccess string
+
+// ProviderAccountBalance The balance the provider reports for the account its stored key belongs to (for
+// DeepSeek, `GET /user/balance`). `scope` is always `provider_account`: the balance
+// is shared by every project and every other user of that provider account, so it
+// never shows what one Meadow project spent. Meadow never works out a project's
+// charges from changes in it.
+type ProviderAccountBalance struct {
+	// Available The provider's `is_available`: true when the balance can pay for calls.
+	Available bool `json:"available"`
+
+	// Balances One entry per currency, as the provider reports it.
+	Balances []ProviderBalanceAmount `json:"balances"`
+
+	// ProviderKey The name of the stored provider key Meadow read the balance with.
+	//
+	// Examples: default
+	ProviderKey string `json:"provider_key"`
+
+	// Scope Always `provider_account`.
+	Scope ProviderAccountBalanceScope `json:"scope"`
+}
+
+// ProviderAccountBalanceScope Always `provider_account`.
+type ProviderAccountBalanceScope string
+
+// ProviderAccountFacts Read-only account facts returned by `GET /v1/providers/{provider}/account`.
+type ProviderAccountFacts struct {
+	// Balance The balance the provider reports for the account its stored key belongs to (for
+	// DeepSeek, `GET /user/balance`). `scope` is always `provider_account`: the balance
+	// is shared by every project and every other user of that provider account, so it
+	// never shows what one Meadow project spent. Meadow never works out a project's
+	// charges from changes in it.
+	Balance *ProviderAccountBalance `json:"balance,omitempty"`
+
+	// Features Enabled workspace feature keys reported by the provider.
+	Features *[]string                  `json:"features,omitempty"`
+	Object   ProviderAccountFactsObject `json:"object"`
+
+	// Provider The sandbox provider slug.
+	//
+	// Examples: blaxel
+	Provider string `json:"provider"`
+
+	// PublicIps Shared regional public egress CIDR ranges reported by the provider.
+	PublicIps *[]ProviderPublicIPRange `json:"public_ips,omitempty"`
+
+	// Regions Per-region capability flags and health reported by the provider.
+	Regions     *[]ProviderRegionCapabilities `json:"regions,omitempty"`
+	TeamMetrics *ProviderTeamMetrics          `json:"team_metrics,omitempty"`
+
+	// Workspace Provider workspace identifier when applicable (for example, the Blaxel workspace).
+	Workspace *string `json:"workspace,omitempty"`
+}
+
+// ProviderAccountFactsObject defines model for ProviderAccountFacts.Object.
+type ProviderAccountFactsObject string
+
+// ProviderBalanceAmount defines model for ProviderBalanceAmount.
+type ProviderBalanceAmount struct {
+	// Currency The currency code the provider reports, such as `CNY` or `USD`.
+	//
+	// Examples: USD
+	Currency string `json:"currency"`
+
+	// Granted The granted (free) part of the balance as a decimal string.
+	//
+	// Examples: 10.00
+	Granted string `json:"granted"`
+
+	// ToppedUp The paid part of the balance as a decimal string.
+	//
+	// Examples: 100.00
+	ToppedUp string `json:"topped_up"`
+
+	// Total The total balance as a decimal string, in currency.
+	//
+	// Examples: 110.00
+	Total string `json:"total"`
+}
+
+// ProviderBucketGrant defines model for ProviderBucketGrant.
+type ProviderBucketGrant struct {
+	// Name A bucket name: 3 to 63 of lowercase letters, digits, `.` and `-`, starting and ending with a letter or digit.
+	//
+	// Examples: team-datasets
+	Name string `json:"name"`
+
+	// ReadWrite Allow a read-write mount. Without it the bucket mounts read-only only.
+	ReadWrite *bool `json:"read_write,omitempty"`
 }
 
 // ProviderConfiguration defines model for ProviderConfiguration.
@@ -5927,6 +10037,16 @@ type ProviderConfiguration struct {
 
 	// Os The operating systems it starts.
 	Os []string `json:"os"`
+
+	// Regions The regions a create's `region` may name on this configuration, in the
+	// provider's own names: Daytona's targets, Modal's regions, Vercel's region codes
+	// and Blaxel's region codes. The same name on two providers is each provider's
+	// own region. Empty when the configuration takes no region. Present only where
+	// the `sandbox-region` feature flag is on.
+	//
+	//
+	// Examples: ["us","eu"]
+	Regions *[]string `json:"regions,omitempty"`
 
 	// ReservedPeriodSeconds Set when each create on this configuration buys a whole machine for this many
 	// seconds, charged in full even when the sandbox ends early: 86400 for Daytona
@@ -5981,6 +10101,28 @@ type ProviderKey struct {
 	// AllowedModels The models the key may serve, written as in a Meadow key's `allowed_models`. Null means every model.
 	AllowedModels []string `json:"allowed_models,omitempty"`
 
+	// AllowedProviderBuckets The buckets in this key's provider account that a sandbox create on this key may
+	// mount with `bucket_mounts`. Empty, the default, allows none. Set it with `PATCH`
+	// (`owner` and `admin`). Replacing the key's credential empties it. Behind the
+	// feature flag `bucket-mounts`.
+	AllowedProviderBuckets *[]ProviderBucketGrant `json:"allowed_provider_buckets,omitempty"`
+
+	// AllowedProviderSecrets The names of secrets in this key's provider account that a sandbox create on
+	// this key may name with `provider.options.modal.secrets`,
+	// `provider.options.daytona.secrets` or `provider.options.e2b.secrets`. Empty,
+	// the default, allows none. Set it
+	// with `PATCH` (`owner` and `admin`). Replacing the key's credential empties it,
+	// since a new credential may reach another provider account. Meadow never
+	// creates, edits, lists or reads the secrets. Behind the feature flag
+	// `provider-named-secrets`.
+	AllowedProviderSecrets *[]string `json:"allowed_provider_secrets,omitempty"`
+
+	// AllowedWorkloadIdentities The workload identity tokens a sandbox create on this key may ask for. Empty, the
+	// default, allows none. Set it with `PATCH` (`owner` and `admin`). Replacing the
+	// key's credential empties it. Behind the feature flag
+	// `sandbox-workload-identity`.
+	AllowedWorkloadIdentities *WorkloadIdentityGrants `json:"allowed_workload_identities,omitempty"`
+
 	// CreatedAt When a credential for this provider was first stored. Replacing it does not change this.
 	CreatedAt time.Time `json:"created_at"`
 
@@ -6032,6 +10174,10 @@ type ProviderKey struct {
 
 	// VerifiedAt When Meadow last checked the credential against the vendor.
 	VerifiedAt *time.Time `json:"verified_at,omitempty"`
+
+	// Zdr The key's standing under zero data retention (ZDR). Present on model provider
+	// keys while the feature flag `zero-data-retention` is on.
+	Zdr *ProviderKeyZDR `json:"zdr,omitempty"`
 }
 
 // ProviderKeyOrder defines model for ProviderKeyOrder.
@@ -6044,7 +10190,31 @@ type ProviderKeyOrder struct {
 type ProviderKeyUpdate struct {
 	// AllowedModels Null lets the key serve every model.
 	AllowedModels nullable.Nullable[[]string] `json:"allowed_models,omitempty"`
-	Disabled      *bool                       `json:"disabled,omitempty"`
+
+	// AllowedProviderBuckets Replaces the buckets in the key's provider account that sandbox creates on this
+	// key may mount, at most 50, each once. An empty list allows none. Only for a
+	// `modal` key. Writes an audit entry `provider_key.buckets_changed`. Behind the
+	// feature flag `bucket-mounts`, off by default: while it is off, a `PATCH` that
+	// sends this field returns 403 `feature_disabled`.
+	AllowedProviderBuckets *[]ProviderBucketGrant `json:"allowed_provider_buckets,omitempty"`
+
+	// AllowedProviderSecrets Replaces the names of secrets in the key's provider account that sandbox creates
+	// on this key may name: 1 to 64 of letters, digits, `.`, `_` and `-` each, at
+	// most 50. An empty list allows none. Only for a `modal`, `daytona` or `e2b` key.
+	// Writes an audit entry `provider_key.secrets_changed`. Behind the feature flag
+	// `provider-named-secrets`, off by default: while it is off, a `PATCH` that
+	// sends this field returns 403 `feature_disabled`. An `e2b` key also needs the
+	// flag `sandbox-egress-secrets-extras`.
+	AllowedProviderSecrets *[]string `json:"allowed_provider_secrets,omitempty"`
+
+	// AllowedWorkloadIdentities Replaces the workload identity tokens sandbox creates on this key may ask for.
+	// `allow_modal_oidc` only on a `modal` key, `audiences` only on an `e2b` key. An
+	// empty object allows none. Writes an audit entry
+	// `provider_key.workload_identities_changed`. Behind the feature flag
+	// `sandbox-workload-identity`, off by default: while it is off, a `PATCH` that
+	// sends this field returns 403 `feature_disabled`.
+	AllowedWorkloadIdentities *WorkloadIdentityGrants `json:"allowed_workload_identities,omitempty"`
+	Disabled                  *bool                   `json:"disabled,omitempty"`
 
 	// Name A new name. Routing keeps working, since projects store the key's id.
 	Name     *string `json:"name,omitempty"`
@@ -6059,7 +10229,17 @@ type ProviderKeyUpdate struct {
 type ProviderKeyWrite struct {
 	// Credentials The vendor credential. Its fields depend on the provider.
 	//
-	// - `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek`: `{api_key}`.
+	// - `google`, `deepseek`: `{api_key}`.
+	// - `openai`: `{api_key}`, and optionally `organization`, `project` and
+	//   `region` (`us` or `eu`).
+	// - `anthropic`: `{api_key}`, and optionally `workspace_id`.
+	// - `xai`: `{api_key}`, and optionally `region` (`us`), or
+	//   `client_cert_pem` and `client_key_pem` for xAI's mTLS host.
+	// - `fireworks`: `{api_key}`, and optionally `region` (`us`) and
+	//   `account_id`.
+	// - `openrouter`: `{api_key}`, and optionally `region` (`us` or `eu`).
+	//   The optional fields are admin settings sent on every call, as
+	//   `PUT /v1/provider-keys/{provider}` describes.
 	// - `azure`: `{api_key, endpoint, deployments}`, and optionally `api_version`
 	//   and `deployment_types` (deployment name to Azure's deployment type code,
 	//   such as `GlobalStandard`; only a `GlobalStandard` deployment is priced).
@@ -6091,14 +10271,18 @@ type ProviderKeyWrite struct {
 	//   account's own project when the account has
 	//   `aiplatform.endpoints.predict` there. `region` is `global`, the
 	//   multi-regions `us` or `eu`, or a single region such as `us-east5`. The
-	//   `token_uri` inside `service_account_json` is ignored.
+	//   `token_uri` inside `service_account_json` is ignored. Or `auth`
+	//   `access_token`, `workload_identity` or `express_api_key` with the
+	//   fields of that mode, and optionally `tuned_endpoints`, as
+	//   `PUT /v1/provider-keys/{provider}` describes. The enterprise
+	//   fields need the `model-enterprise-auth-pt` flag.
 	// - `daytona`: `{api_key}`, and optionally `organization_id`.
 	// - `modal`: `{token_id, token_secret}`, and optionally `environment`.
 	// - `e2b`: `{api_key}`, an E2B project API key.
 	// - `blaxel`: `{api_key, workspace}`, a Blaxel API key and the workspace name.
 	// - `vercel`: `{token, team_id, project_id}`, a Vercel access token with access to the team, the team id and the id or name of the project that holds the sandboxes.
 	// - `instabox`: `{api_key}`, an InstaBox API key.
-	// - `boat`: `{api_key}`, a Boat API key (`boat_...`).
+	// - `boat`: `{api_key}`, and optionally `org`, a Boat API key (`boat_...`) and the Boat organization wallet that pays for its sandboxes (behind `sandbox-native-extras-v2`).
 	// - `primeintellect`: `{api_key}`, and optionally `team_id`, a Prime Intellect API key and the team its sandboxes go to.
 	//
 	// Any other field returns 400. A string field longer than 8192 bytes returns
@@ -6125,11 +10309,91 @@ type ProviderKeyWrite struct {
 	ProjectIds nullable.Nullable[[]string] `json:"project_ids,omitempty"`
 }
 
+// ProviderKeyZDR The key's standing under zero data retention (ZDR). Present on model provider
+// keys while the feature flag `zero-data-retention` is on.
+type ProviderKeyZDR struct {
+	AttestedAt *time.Time           `json:"attested_at,omitempty"`
+	Basis      *ProviderKeyZDRBasis `json:"basis,omitempty"`
+
+	// CheckedAt When Meadow last read the provider's settings for this key. Null when it never has.
+	CheckedAt *time.Time `json:"checked_at,omitempty"`
+
+	// Checks Each setting Meadow read at `checked_at` and what it found: `xai_zero_data_retention_header`, `bedrock_data_retention`, `bedrock_invocation_logging`, `vertex_cache`, `vertex_abuse_logging` (never readable).
+	Checks  *map[string]ProviderKeyZDRChecks `json:"checks,omitempty"`
+	Covers  *[]string                        `json:"covers,omitempty"`
+	Program *string                          `json:"program,omitempty"`
+
+	// Status `provider_default`: no attestation, and the provider's own default covers some
+	// calls (Fireworks library models). `attested`: attested by you, not verified
+	// by Meadow. `verified`: verified by Meadow, shown only when Meadow read every
+	// setting the attestation vouches for in the last 48 hours and each was `ok`
+	// (xAI and Bedrock only). `contradicted`: a check read a setting that
+	// contradicts the attestation; the key serves no ZDR call until you attest it
+	// again, and still serves other calls. `not_eligible`: no attestation and no
+	// provider default, or a DeepSeek key.
+	Status       ProviderKeyZDRStatus `json:"status"`
+	TermsVersion *string              `json:"terms_version,omitempty"`
+}
+
+// ProviderKeyZDRBasis defines model for ProviderKeyZDR.Basis.
+type ProviderKeyZDRBasis string
+
+// ProviderKeyZDRChecks defines model for ProviderKeyZDR.Checks.
+type ProviderKeyZDRChecks string
+
+// ProviderKeyZDRStatus `provider_default`: no attestation, and the provider's own default covers some
+// calls (Fireworks library models). `attested`: attested by you, not verified
+// by Meadow. `verified`: verified by Meadow, shown only when Meadow read every
+// setting the attestation vouches for in the last 48 hours and each was `ok`
+// (xAI and Bedrock only). `contradicted`: a check read a setting that
+// contradicts the attestation; the key serves no ZDR call until you attest it
+// again, and still serves other calls. `not_eligible`: no attestation and no
+// provider default, or a DeepSeek key.
+type ProviderKeyZDRStatus string
+
+// ProviderKeyZDRAttestationWrite A zero data retention attestation for one provider key (ADR 0093).
+type ProviderKeyZDRAttestationWrite struct {
+	// Basis Why the account keeps no content: `contract` (the account's contract with the provider), `account_setting` (a setting you control in the provider account), `provider_terms` (the provider's own published terms say it keeps no content for these calls).
+	Basis ProviderKeyZDRAttestationWriteBasis `json:"basis"`
+
+	// Covers The calls the attestation vouches for. `all` covers every call. Otherwise a
+	// call is covered when its format is listed (or no format is) and its model's
+	// family is listed (or no family is). Anthropic's Covered Models on
+	// `anthropic`, `bedrock`, `vertex` and `azure` also need `covered_models`, even
+	// with `all`. A Messages call through an `azure` key needs `messages` listed,
+	// even with `all`, since Anthropic processes it. `covered_models` alone covers
+	// nothing.
+	Covers []string `json:"covers"`
+
+	// Program Optional: the provider program, as an identifier, such as `legacy_zdr`, `efs_zdr` or `modified_abuse_monitoring`. Never free text.
+	//
+	// Examples: legacy_zdr
+	Program *string `json:"program,omitempty"`
+
+	// TermsVersion The version of the attestation sentence you agreed to. It must be the current one, `2026-12-04`.
+	//
+	// Examples: 2026-12-04
+	TermsVersion string `json:"terms_version"`
+}
+
+// ProviderKeyZDRAttestationWriteBasis Why the account keeps no content: `contract` (the account's contract with the provider), `account_setting` (a setting you control in the provider account), `provider_terms` (the provider's own published terms say it keeps no content for these calls).
+type ProviderKeyZDRAttestationWriteBasis string
+
 // ProviderList defines model for ProviderList.
 type ProviderList struct {
 	// Capabilities Every capability name and what it means.
 	Capabilities []CapabilityInfo `json:"capabilities"`
 	Providers    []Provider       `json:"providers"`
+}
+
+// ProviderPublicIPRange defines model for ProviderPublicIPRange.
+type ProviderPublicIPRange struct {
+	Description *string  `json:"description,omitempty"`
+	Ipv4Cidrs   []string `json:"ipv4_cidrs"`
+	Ipv6Cidrs   []string `json:"ipv6_cidrs"`
+
+	// Region Examples: us-pdx-1
+	Region string `json:"region"`
 }
 
 // ProviderRef A model provider (`anthropic`), or one stored key of it written
@@ -6143,10 +10407,282 @@ type ProviderList struct {
 // Examples: anthropic, anthropic:batch
 type ProviderRef = string
 
+// ProviderRegionCapabilities defines model for ProviderRegionCapabilities.
+type ProviderRegionCapabilities struct {
+	Allowed *bool `json:"allowed,omitempty"`
+
+	// Continent Examples: na
+	Continent *string `json:"continent,omitempty"`
+
+	// Country Examples: us
+	Country         *string `json:"country,omitempty"`
+	DrivesAvailable *bool   `json:"drives_available,omitempty"`
+	EgressAvailable *bool   `json:"egress_available,omitempty"`
+
+	// Generation Examples: mk3
+	Generation *string `json:"generation,omitempty"`
+
+	// Location Examples: Oregon
+	Location       *string `json:"location,omitempty"`
+	Mk31Available  *bool   `json:"mk31_available,omitempty"`
+	ProxyAvailable *bool   `json:"proxy_available,omitempty"`
+
+	// Region Examples: us-pdx-1
+	Region string `json:"region"`
+
+	// Status Examples: healthy
+	Status *string `json:"status,omitempty"`
+}
+
 // ProviderSlug The name of a vendor. Model providers and sandbox providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
 // `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
 type ProviderSlug string
+
+// ProviderTeamMetricPeak defines model for ProviderTeamMetricPeak.
+type ProviderTeamMetricPeak struct {
+	Timestamp time.Time `json:"timestamp"`
+	Value     float64   `json:"value"`
+}
+
+// ProviderTeamMetricSample defines model for ProviderTeamMetricSample.
+type ProviderTeamMetricSample struct {
+	ConcurrentSandboxes int32     `json:"concurrent_sandboxes"`
+	SandboxStartRate    float64   `json:"sandbox_start_rate"`
+	Timestamp           time.Time `json:"timestamp"`
+}
+
+// ProviderTeamMetrics defines model for ProviderTeamMetrics.
+type ProviderTeamMetrics struct {
+	End                    time.Time                  `json:"end"`
+	MaxConcurrentSandboxes *ProviderTeamMetricPeak    `json:"max_concurrent_sandboxes,omitempty"`
+	MaxSandboxStartRate    *ProviderTeamMetricPeak    `json:"max_sandbox_start_rate,omitempty"`
+	Samples                []ProviderTeamMetricSample `json:"samples"`
+	Start                  time.Time                  `json:"start"`
+
+	// TeamID Provider team identifier.
+	TeamID string `json:"team_id"`
+}
+
+// ProviderTemplateCleanupFailure defines model for ProviderTemplateCleanupFailure.
+type ProviderTemplateCleanupFailure struct {
+	Detail     string  `json:"detail"`
+	Name       *string `json:"name,omitempty"`
+	TemplateID string  `json:"template_id"`
+}
+
+// ProviderTemplateCleanupRequest defines model for ProviderTemplateCleanupRequest.
+type ProviderTemplateCleanupRequest struct {
+	// KeepTemplateIds Template IDs to skip during cleanup.
+	KeepTemplateIds *[]string `json:"keep_template_ids,omitempty"`
+
+	// OlderThanSeconds Only delete `meadow-*` templates last updated at least this many seconds ago. Default 0 (all eligible).
+	OlderThanSeconds *int `json:"older_than_seconds,omitempty"`
+}
+
+// ProviderTemplateCleanupResult defines model for ProviderTemplateCleanupResult.
+type ProviderTemplateCleanupResult struct {
+	Deleted  []string                            `json:"deleted"`
+	Failed   []ProviderTemplateCleanupFailure    `json:"failed"`
+	Object   ProviderTemplateCleanupResultObject `json:"object"`
+	Provider string                              `json:"provider"`
+	Skipped  []string                            `json:"skipped"`
+}
+
+// ProviderTemplateCleanupResultObject defines model for ProviderTemplateCleanupResult.Object.
+type ProviderTemplateCleanupResultObject string
+
+// ProviderTemplateList defines model for ProviderTemplateList.
+type ProviderTemplateList struct {
+	Data     []ProviderTemplateSummary  `json:"data"`
+	Object   ProviderTemplateListObject `json:"object"`
+	Provider string                     `json:"provider"`
+}
+
+// ProviderTemplateListObject defines model for ProviderTemplateList.Object.
+type ProviderTemplateListObject string
+
+// ProviderTemplateSummary defines model for ProviderTemplateSummary.
+type ProviderTemplateSummary struct {
+	Aliases       *[]string  `json:"aliases,omitempty"`
+	BuildCount    *int       `json:"build_count,omitempty"`
+	BuildID       *string    `json:"build_id,omitempty"`
+	BuildStatus   string     `json:"build_status"`
+	CPUCount      int        `json:"cpu_count"`
+	CreatedAt     time.Time  `json:"created_at"`
+	DiskSizeMb    *int       `json:"disk_size_mb,omitempty"`
+	LastSpawnedAt *time.Time `json:"last_spawned_at,omitempty"`
+	MemoryMb      int        `json:"memory_mb"`
+	Names         *[]string  `json:"names,omitempty"`
+	Public        bool       `json:"public"`
+	SpawnCount    *int64     `json:"spawn_count,omitempty"`
+	TemplateID    string     `json:"template_id"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+}
+
+// ProviderTemplateTag defines model for ProviderTemplateTag.
+type ProviderTemplateTag struct {
+	BuildID   string    `json:"build_id"`
+	CreatedAt time.Time `json:"created_at"`
+	Tag       string    `json:"tag"`
+}
+
+// ProviderTemplateTagList defines model for ProviderTemplateTagList.
+type ProviderTemplateTagList struct {
+	Data     []ProviderTemplateTag         `json:"data"`
+	Object   ProviderTemplateTagListObject `json:"object"`
+	Provider string                        `json:"provider"`
+	Template string                        `json:"template"`
+}
+
+// ProviderTemplateTagListObject defines model for ProviderTemplateTagList.Object.
+type ProviderTemplateTagListObject string
+
+// ProviderTemplateTagsAssignRequest defines model for ProviderTemplateTagsAssignRequest.
+type ProviderTemplateTagsAssignRequest struct {
+	Tags []string `json:"tags"`
+
+	// Target Target template reference (`name:tag` or `name:build_id`).
+	Target string `json:"target"`
+}
+
+// ProviderTemplateTagsAssignResult defines model for ProviderTemplateTagsAssignResult.
+type ProviderTemplateTagsAssignResult struct {
+	BuildID  string                                 `json:"build_id"`
+	Object   ProviderTemplateTagsAssignResultObject `json:"object"`
+	Provider string                                 `json:"provider"`
+	Tags     []string                               `json:"tags"`
+}
+
+// ProviderTemplateTagsAssignResultObject defines model for ProviderTemplateTagsAssignResult.Object.
+type ProviderTemplateTagsAssignResultObject string
+
+// ProviderTemplateTagsDeleteRequest defines model for ProviderTemplateTagsDeleteRequest.
+type ProviderTemplateTagsDeleteRequest struct {
+	Tags []string `json:"tags"`
+
+	// Template Template name.
+	Template string `json:"template"`
+}
+
+// ProviderWebhook A receiver for a provider's signed lifecycle webhooks, without its secret.
+type ProviderWebhook struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// ID The receiver's id.
+	ID string `json:"id"`
+
+	// Object Always `provider_webhook`.
+	Object ProviderWebhookObject `json:"object"`
+
+	// ProjectID The project the receiver belongs to. Events for another project's sandboxes are not read.
+	ProjectID string `json:"project_id"`
+
+	// Provider The provider that sends to it.
+	Provider ProviderWebhookProvider `json:"provider"`
+
+	// URL The address to register with the provider.
+	URL string `json:"url"`
+}
+
+// ProviderWebhookObject Always `provider_webhook`.
+type ProviderWebhookObject string
+
+// ProviderWebhookProvider The provider that sends to it.
+type ProviderWebhookProvider string
+
+// ProviderWebhookCreated A new receiver, with its secret.
+type ProviderWebhookCreated struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// ID The receiver's id.
+	ID string `json:"id"`
+
+	// Object Always `provider_webhook`.
+	Object ProviderWebhookCreatedObject `json:"object"`
+
+	// ProjectID The project the receiver belongs to. Events for another project's sandboxes are not read.
+	ProjectID string `json:"project_id"`
+
+	// Provider The provider that sends to it.
+	Provider ProviderWebhookCreatedProvider `json:"provider"`
+
+	// Secret The signing secret to register with the provider. Shown only here.
+	Secret string `json:"secret"`
+
+	// URL The address to register with the provider.
+	URL string `json:"url"`
+}
+
+// ProviderWebhookCreatedObject Always `provider_webhook`.
+type ProviderWebhookCreatedObject string
+
+// ProviderWebhookCreatedProvider The provider that sends to it.
+type ProviderWebhookCreatedProvider string
+
+// ProviderWebhookDelivery What Meadow did with one signed lifecycle event.
+type ProviderWebhookDelivery struct {
+	// Object Always `provider_webhook_delivery`.
+	Object ProviderWebhookDeliveryObject `json:"object"`
+
+	// Outcome See the route's description.
+	Outcome ProviderWebhookDeliveryOutcome `json:"outcome"`
+}
+
+// ProviderWebhookDeliveryObject Always `provider_webhook_delivery`.
+type ProviderWebhookDeliveryObject string
+
+// ProviderWebhookDeliveryOutcome See the route's description.
+type ProviderWebhookDeliveryOutcome string
+
+// RegistryAuth Login for a private registry image. On `POST /v1/sandboxes` it needs `image`, and
+// cannot be combined with `image_id` or a Meadow image id in `image`. On
+// `POST /v1/images` it is the login for the Dockerfile's base image.
+//
+// Meadow passes the login to the provider for this create or build only and never
+// stores it after that. While the create or build is queued, it is kept encrypted
+// and erased when it ends, whether it succeeded or failed. It is never returned,
+// logged or kept with an `Idempotency-Key`.
+//
+// `type` picks the form:
+//
+//   - `basic` (the default): `username` and `password`. E2B and Modal.
+//   - `aws_ecr`: `aws_access_key_id`, `aws_secret_access_key` and `aws_region`, for
+//     a private Amazon ECR image. E2B and Modal.
+//   - `gcp_artifact`: `gcp_service_account_json`, for a Google Artifact Registry or
+//     Container Registry image. E2B and Modal.
+//
+// `aws_ecr` and `gcp_artifact` answer 403 `feature_disabled` while the
+// `sandbox-registry-auth` feature is off for the account. A provider that does
+// not take the form is skipped. Daytona takes no `registry_auth` and is skipped:
+// it pulls private images only through registries added to the Daytona
+// organization, which every create in the organization can use. Add the
+// registry there and send no `registry_auth`.
+type RegistryAuth struct {
+	// AwsAccessKeyID The AWS access key id. `aws_ecr` only.
+	AwsAccessKeyID *string `json:"aws_access_key_id,omitempty"`
+
+	// AwsRegion The AWS region of the ECR registry, such as `us-east-1`. `aws_ecr` only.
+	AwsRegion *string `json:"aws_region,omitempty"`
+
+	// AwsSecretAccessKey The AWS secret access key. `aws_ecr` only. Never returned.
+	AwsSecretAccessKey *string `json:"aws_secret_access_key,omitempty"`
+
+	// GcpServiceAccountJSON The service account key file, as JSON text. `gcp_artifact` only. At most 16 KiB. Never returned.
+	GcpServiceAccountJSON *string `json:"gcp_service_account_json,omitempty"`
+
+	// Password The registry password or token. `basic` only. Never returned.
+	Password *string `json:"password,omitempty"`
+
+	// Type The form of the login.
+	Type *RegistryAuthType `json:"type,omitempty"`
+
+	// Username The registry user name. `basic` only.
+	Username *string `json:"username,omitempty"`
+}
+
+// RegistryAuthType The form of the login.
+type RegistryAuthType string
 
 // Resources The size of the sandbox. Unknown fields return 400.
 //
@@ -6181,7 +10717,11 @@ type Resources struct {
 		// - Modal offers `T4`, `L4`, `A10`, `A100`, `A100-40GB`, `A100-80GB`,
 		//   `L40S`, `RTX-PRO-6000`, `H100`, `H200`, `B200`, `B200+` and `B300`. It
 		//   takes the first name it offers and does not try the next one when that
-		//   type has no capacity.
+		//   type has no capacity. Where the `sandbox-gpu-extras` feature flag is
+		//   on, a list of more than one name is a fallback list: Modal gets every
+		//   name and takes the first with capacity, a list with a name Modal does
+		//   not offer skips Modal with an `unsupported` attempt, and the create
+		//   holds the price of the dearest name in the list.
 		//
 		// A name may end in `!`, which means exactly this type, such as `H100!`.
 		// Modal may place a plain `H100` on an H200 and a plain `A100` on an 80 GB
@@ -6201,6 +10741,19 @@ type Resources struct {
 	// a whole GiB. A command that passes the limit is killed on Daytona. On Modal
 	// the whole sandbox ends and reads `failed` with `provider_lost`. With
 	// `provider.options.modal.burst: true` it is only a floor on Modal.
+	MemoryMb *int `json:"memory_mb,omitempty"`
+}
+
+// ResourcesChange A new size for a sandbox. Send at least one field; a field left out keeps the
+// sandbox's value. The units are those of `Resources`. A GPU cannot change.
+type ResourcesChange struct {
+	// CPU The new CPU limit, above 0.
+	CPU *float64 `json:"cpu,omitempty"`
+
+	// DiskMb The new disk in MB.
+	DiskMb *int `json:"disk_mb,omitempty"`
+
+	// MemoryMb The new memory limit in MB.
 	MemoryMb *int `json:"memory_mb,omitempty"`
 }
 
@@ -6246,7 +10799,10 @@ type Sandbox struct {
 	// Billing `direct`: the provider bills the account behind the project's provider key. Always `direct`.
 	Billing *string `json:"billing,omitempty"`
 
-	// Capabilities The capabilities this sandbox can use, from the configuration that served. A capability the provider fixes at create is listed only when the create asked for it: `pause` (also listed with `memory_pause`), `memory_pause`, `memory_snapshot`, and `ssh` (or `ssh: true`). `ports` is listed when the create listed ports. `snapshot` and `memory_snapshot` are left out while the sandbox holds credentials Meadow put there. `desktop` and `desktop_stream` are listed for Daytona's default image or when the create asked for either. Empty until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
+	// BucketMounts The buckets mounted at create, as sent: names, paths and modes, never a credential. Left out when none.
+	BucketMounts *[]BucketMount `json:"bucket_mounts,omitempty"`
+
+	// Capabilities The capabilities this sandbox can use, from the configuration that served. A capability the provider fixes at create is listed only when the create asked for it: `pause` (also listed with `memory_pause`), `memory_pause`, `memory_snapshot`, and `ssh` (or `ssh: true`). `ports` is listed when the create listed ports. `snapshot` and `memory_snapshot` are left out while the sandbox holds credentials Meadow put there. `desktop` and `desktop_stream` are listed for Daytona's default image or when the create asked for either. `code_interpreter` is listed when the create asked for it. `extend_lifetime` is left out for an always-on sandbox. Empty until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
 	Capabilities *[]string `json:"capabilities,omitempty"`
 
 	// Cost What the vendor billed for this sandbox, as the vendor reports it. Returned by
@@ -6257,17 +10813,18 @@ type Sandbox struct {
 	// figure of Meadow's own is `egress_cost`, kept apart.
 	//
 	// - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-	//   the vendor after the sandbox ended. Daytona and Modal report dollars per
+	//   the vendor after the sandbox ended. Daytona, Modal and Blaxel report dollars per
 	//   sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
 	//   because no sandbox started there.
 	// - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
 	//   says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
 	//   ended and Meadow has not yet read the vendor's figure: Daytona's and
-	//   Modal's are usually readable within minutes), `vendor_window_unavailable` (it has ended and
+	//   Modal's are usually readable within minutes, Blaxel's 30 minutes after the end), `vendor_window_unavailable` (it has ended and
 	//   Meadow can no longer read the vendor's figure: the account stores no key for
 	//   the vendor, or the sandbox ended more than 4 days ago),
-	//   `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per
-	//   sandbox: no current vendor), or `not_recorded` (no usage
+	//   `vendor_reports_no_sandbox_cost` (this provider does not report a cost per
+	//   sandbox to Meadow: every provider but Daytona, Modal and Blaxel, and a Daytona
+	//   macOS sandbox), or `not_recorded` (no usage
 	//   record exists yet, or the create never reached a vendor). When one vendor
 	//   sandbox of the create has no cost, `cost` is null for the whole sandbox.
 	Cost *SandboxCost `json:"cost,omitempty"`
@@ -6310,6 +10867,9 @@ type Sandbox struct {
 	// Labels The labels given at create. Empty when none were given.
 	Labels *map[string]string `json:"labels,omitempty"`
 
+	// McpServers The names of the MCP servers the create configured with `provider.options.e2b.mcp`, sorted. Names only, never a key or the gateway token. Left out when none.
+	McpServers *[]string `json:"mcp_servers,omitempty"`
+
 	// Name The label given at create. Null when none was given.
 	Name *string `json:"name,omitempty"`
 
@@ -6343,6 +10903,9 @@ type Sandbox struct {
 	// PausedAt When the sandbox was paused. Null unless it is `paused`.
 	PausedAt *time.Time `json:"paused_at,omitempty"`
 
+	// PersistentStorage The kept disk of a persistent macOS sandbox (`persistent` true at create). Left out for any other sandbox.
+	PersistentStorage *SandboxPersistentStorage `json:"persistent_storage,omitempty"`
+
 	// Ports The ports listed at create.
 	Ports *[]int `json:"ports,omitempty"`
 
@@ -6355,13 +10918,21 @@ type Sandbox struct {
 	// ProviderSandboxID The vendor's own id, for finding the sandbox in their dashboard.
 	ProviderSandboxID *string `json:"provider_sandbox_id,omitempty"`
 
-	// Region The region the sandbox runs in: Daytona's `target`, such as `us`, or the Modal region when `provider.options.modal.regions` names exactly one. Null otherwise, until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
+	// ProviderSecrets The provider secret names the create named, by provider, such as
+	// `{"modal": ["openai"]}`, with those a create from a snapshot took over from the
+	// snapshot's sandbox. Names only, never a value. Null when it named none.
+	ProviderSecrets map[string][]string `json:"provider_secrets,omitempty"`
+
+	// Region The region the sandbox runs in: Daytona's `target`, such as `us`, the Modal region when `region` or `provider.options.modal.regions` names exactly one, the Vercel region the sandbox ran in, such as `iad1`, or Blaxel's region code, such as `us-pdx-1`. Null otherwise, until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
 	Region *string `json:"region,omitempty"`
 
 	// Resources The size of the sandbox. Unknown fields return 400.
 	//
 	// Examples: {"cpu":1,"memory_mb":1000}
 	Resources *Resources `json:"resources,omitempty"`
+
+	// Sidecars The sidecars a sandbox declared at create, without their commands.
+	Sidecars *SandboxSidecars `json:"sidecars,omitempty"`
 
 	// SkippedProviders Providers Meadow moved to the end of the route because their circuit breaker
 	// was open (`sandbox_health` on `GET /v1/provider-keys`), in the order it moved
@@ -6424,6 +10995,10 @@ type Sandbox struct {
 
 	// Volumes The volumes mounted at create. Empty when none.
 	Volumes *[]VolumeMount `json:"volumes,omitempty"`
+
+	// WorkloadIdentity The workload identity the create granted. Left out when none. It never holds a
+	// token or a claim.
+	WorkloadIdentity *SandboxWorkloadIdentity `json:"workload_identity,omitempty"`
 }
 
 // SandboxAgent The `agent` asked for at create. Null when none was.
@@ -6532,17 +11107,18 @@ type SandboxBatchItem struct {
 // figure of Meadow's own is `egress_cost`, kept apart.
 //
 //   - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-//     the vendor after the sandbox ended. Daytona and Modal report dollars per
+//     the vendor after the sandbox ended. Daytona, Modal and Blaxel report dollars per
 //     sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
 //     because no sandbox started there.
 //   - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
 //     says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
 //     ended and Meadow has not yet read the vendor's figure: Daytona's and
-//     Modal's are usually readable within minutes), `vendor_window_unavailable` (it has ended and
+//     Modal's are usually readable within minutes, Blaxel's 30 minutes after the end), `vendor_window_unavailable` (it has ended and
 //     Meadow can no longer read the vendor's figure: the account stores no key for
 //     the vendor, or the sandbox ended more than 4 days ago),
-//     `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per
-//     sandbox: no current vendor), or `not_recorded` (no usage
+//     `vendor_reports_no_sandbox_cost` (this provider does not report a cost per
+//     sandbox to Meadow: every provider but Daytona, Modal and Blaxel, and a Daytona
+//     macOS sandbox), or `not_recorded` (no usage
 //     record exists yet, or the create never reached a vendor). When one vendor
 //     sandbox of the create has no cost, `cost` is null for the whole sandbox.
 type SandboxCost struct {
@@ -6596,6 +11172,11 @@ type SandboxCostCostStatus string
 // provider starts its default image: `daytonaio/sandbox:0.11.0` on Daytona and
 // `python:3.12-slim` on Modal. Unknown fields and `null` values return 400.
 type SandboxCreate struct {
+	// AcceptStorageBilling Only with `persistent: true`, which needs it `true`: accepts that Daytona
+	// bills the kept disk for as long as it is kept, also while the sandbox is
+	// stopped, until the disk is deleted.
+	AcceptStorageBilling *bool `json:"accept_storage_billing,omitempty"`
+
 	// Agent Start the sandbox with this coding agent signed in, using a sign-in the
 	// project stores (`PUT /v1/agent-credentials/{agent}`). The sandbox's
 	// `agent_sign_in` says which one. For `codex`, Meadow writes the stored
@@ -6628,6 +11209,31 @@ type SandboxCreate struct {
 	// with this name, and when `agent` is left out.
 	AgentSignIn *string `json:"agent_sign_in,omitempty"`
 
+	// Architecture CPU architecture for the sandbox: `amd64` (default) or `arm64`. When
+	// `arm64` is requested, providers that do not support `arm64` are excluded
+	// from the route with reason `missing_capability`. On Vercel, `arm64` is in
+	// beta and runs only in `iad1` (billed at `amd64` rates). Behind the
+	// `sandbox-architecture` feature flag.
+	Architecture *SandboxCreateArchitecture `json:"architecture,omitempty"`
+
+	// AutoDeleteOnStorageExpiry Only with `persistent: true`. `true` deletes the sandbox and its disk at the
+	// `max_storage_days` deadline. Left `false`, the disk is kept and still
+	// billed past the deadline until you delete the sandbox, so no data is lost
+	// by surprise.
+	AutoDeleteOnStorageExpiry *bool `json:"auto_delete_on_storage_expiry,omitempty"`
+
+	// BucketMounts Cloud storage buckets (S3, R2 or Google Cloud Storage) to mount, at most 8.
+	// Each bucket must be in the `allowed_provider_buckets` of the provider key the
+	// create uses, or the create returns 403 `provider_bucket_not_allowed`; a
+	// read-write mount needs an entry with `read_write: true`. The credentials come
+	// from a named provider secret, which must be in the key's
+	// `allowed_provider_secrets`. Needs the `bucket_mounts` capability, which no
+	// provider lists yet: Modal's support is built but not tested against a real
+	// bucket, so a create with `bucket_mounts` finds no provider. Behind the feature
+	// flag `bucket-mounts`, off by default: while it is off, a create or route dry run
+	// that sends it gets 403 `feature_disabled`.
+	BucketMounts *[]BucketMount `json:"bucket_mounts,omitempty"`
+
 	// Capabilities Keep only providers with a configuration that has every capability named here.
 	// `GET /v1/providers` lists the names, what they mean, and which configuration
 	// has each. An unknown name returns 400 `parameter_invalid`. When the
@@ -6648,8 +11254,20 @@ type SandboxCreate struct {
 	// available yet (see Known limits). `desktop` routes the create to Daytona.
 	// `desktop_stream` does too, where the `desktop-stream` feature flag is on; where it
 	// is off, asking for it returns 403 `feature_disabled`.
+	// `metrics` and `logs` keep the configurations where `GET .../metrics` and
+	// `GET .../logs` ran live; each needs its feature flag (`sandbox-metrics`,
+	// `sandbox-logs`) on, and returns 403 `feature_disabled` otherwise.
 	// Meadow does not check the image at create: the desktop routes say what an
 	// image lacks on first use.
+	//
+	// `code_interpreter` routes the create to E2B or Daytona, for
+	// `POST /v1/sandboxes/{sandbox_id}/code`, where the `sandbox-code-interpreter`
+	// feature flag is on (403 `feature_disabled` otherwise). On E2B, a create with it
+	// and no `image` starts from E2B's code-interpreter template, and the sandbox's
+	// `image` reads `e2b/code-interpreter-v1`; an `image`, `image_id` or
+	// `snapshot_id`, or `pause` without `memory_pause`, skips E2B. The exception is
+	// `image: "e2b/base"`, which starts the same template; the sandbox's `image` then
+	// reads `e2b/base`. It holds and costs what any sandbox of its size does.
 	//
 	// `always_on` asks for a sandbox with no end time. Leave `timeout_seconds` out.
 	// Only Daytona lists it. The project must allow it with
@@ -6662,7 +11280,22 @@ type SandboxCreate struct {
 	// is revoked, expired or disabled, Meadow pauses the sandbox (or ends it on a
 	// provider that cannot pause) and says why in `status_reason`. `model_access`
 	// and `sandbox_access` cannot be combined with it yet.
+	//
+	// `egress_secrets` asks for a provider that adds a stored header value to
+	// outbound HTTPS outside the sandbox. A create that sends `egress_secrets` asks
+	// for it already.
+	//
+	// `extend_lifetime` routes the create to a configuration whose sandboxes can
+	// get a longer `timeout_seconds` later with `PATCH /v1/sandboxes/{sandbox_id}`.
+	// Where the `sandbox-extend-lifetime` feature is off, asking for it returns
+	// 403 `feature_disabled`.
 	Capabilities *[]string `json:"capabilities,omitempty"`
+
+	// Command Startup entrypoint command argv for the sandbox, overriding the image
+	// default. Supported on Modal; other providers are excluded from the route
+	// with reason `missing_capability`. Behind the `sandbox-start-command`
+	// feature flag.
+	Command *[]string `json:"command,omitempty"`
 
 	// Count How many sandboxes to start from this request, from 1 to 20. Above 1 the answer
 	// is a batch (`object: list`): one entry per copy, in order, each with its sandbox
@@ -6671,14 +11304,35 @@ type SandboxCreate struct {
 	// before anything starts. One `Idempotency-Key` covers the batch.
 	Count *int `json:"count,omitempty"`
 
+	// EgressSecrets Names of the project's egress secrets (`PUT /v1/egress-secrets/{name}`). The
+	// provider adds each secret's header to the sandbox's outbound HTTPS requests to
+	// the secret's hosts, outside the sandbox, so the value never enters it. Asks for
+	// the `egress_secrets` capability, so the route keeps only providers that list it.
+	// Needs the `egress_secrets` scope, which a key gets only when its mint names it;
+	// an API key may name only a secret stored with `keys_may_use: true`. Returns 400
+	// when a name is not stored, when two secrets set one header on one host, with
+	// `network.block_all`, with `allow_cidrs` and no `allow_domains`, and when
+	// `allow_domains` leaves out a secret's host. The network rules of such a sandbox
+	// cannot change later, except on E2B while the `sandbox-egress-secrets-extras`
+	// flag is on (see `PATCH /v1/sandboxes/{sandbox_id}`). Behind the
+	// `sandbox-egress-secrets` feature flag: while it is off, sending it returns 403
+	// `feature_disabled`. Modal serves it only where the
+	// `sandbox-egress-secrets-extras` flag is also on, and not with
+	// `capabilities: ["memory_snapshot"]`: Meadow stores each value as a Modal Secret
+	// named after the sandbox in the key's Modal environment, and deletes it when it
+	// deletes the sandbox.
+	EgressSecrets *[]string `json:"egress_secrets,omitempty"`
+
 	// Env Environment variables for every command in the sandbox. Keys must not be empty. Values are never returned by the API.
+	// Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a sandbox: to let code in it call Meadow, mint a narrow key with `POST /v1/keys` and pass both here.
 	Env *map[string]string `json:"env,omitempty"`
 
 	// Gpu The GPUs to attach. A string such as `H100` means one GPU of that type. An
-	// object is the same as `resources.gpu`. When both are sent they must ask for the
-	// same types in the same order and the same count, or the call returns 400
-	// `parameter_invalid`. The sandbox returns the GPUs in both `gpu` and
-	// `resources.gpu`.
+	// object is the same as `resources.gpu`, except that its `type` may also be one
+	// string, which means a list of that one name: `{"type": "H100", "count": 2}`.
+	// When both are sent they must ask for the same types in the same order and the
+	// same count, or the call returns 400 `parameter_invalid`. The sandbox returns
+	// the GPUs in both `gpu` and `resources.gpu`.
 	Gpu *SandboxCreateGPU `json:"gpu,omitempty"`
 
 	// IdleTimeoutSeconds Terminate after this many seconds with no API call for the sandbox and no
@@ -6705,8 +11359,8 @@ type SandboxCreate struct {
 	// `python:3.12-slim` on Modal, Vercel's managed
 	// `vcr.vercel.com/vercel/sandbox/universal:latest` on Vercel and
 	// `blaxel/base-image:latest` on Blaxel and `instabox/agent-browser:latest`
-	// (InstaBox's default template) on InstaBox. E2B has no default image
-	// in Meadow yet and is skipped with an `unsupported` attempt. The sandbox's `image` says which image it got. An empty
+	// (InstaBox's default template) on InstaBox, and `e2b/base` (E2B's base
+	// template) on E2B. The sandbox's `image` says which image it got. An empty
 	// string returns 400.
 	//
 	//
@@ -6738,6 +11392,14 @@ type SandboxCreate struct {
 
 	// Labels Your own key and value pairs, returned with the sandbox and usable as a filter on `GET /v1/sandboxes`. Keys must not be empty.
 	Labels *map[string]string `json:"labels,omitempty"`
+
+	// MaxStorageDays Only with `persistent: true`. How many days after the create the disk may
+	// be kept. Meadow sends `sandbox.storage_expiring` 3 days and 1 day before
+	// the deadline. At the deadline the sandbox can no longer start and its
+	// `persistent_storage.state` becomes `storage_expired` (webhook
+	// `sandbox.storage_expired`), or it is deleted when
+	// `auto_delete_on_storage_expiry` is `true`.
+	MaxStorageDays *int `json:"max_storage_days,omitempty"`
 
 	// Name A label for people. It need not be unique. Must not be empty when sent.
 	Name *string `json:"name,omitempty"`
@@ -6772,20 +11434,86 @@ type SandboxCreate struct {
 
 		// BlockAll Block all outbound traffic.
 		BlockAll *bool `json:"block_all,omitempty"`
+
+		// DenyCidrs Block outbound traffic to these CIDR ranges, such as `198.51.100.0/24`. A
+		// deny entry wins over an allow entry, as for `deny_domains`. Vercel, E2B and
+		// Prime Intellect enforce it; every other provider is skipped with reason
+		// `unsupported`. Behind the feature flag `sandbox-network-rules-v2`.
+		DenyCidrs *[]string `json:"deny_cidrs,omitempty"`
+
+		// DenyDomains Block outbound traffic to these host names, in the form `allow_domains`
+		// takes. A deny entry wins over an allow entry. A provider that cannot make
+		// it win refuses a request with both an allow list and a deny list. At most
+		// 100 entries with `deny_cidrs`. Cannot be combined with `block_all`.
+		// Prime Intellect and Blaxel enforce it; Blaxel at create only. Every other
+		// provider is skipped with reason `unsupported`. Behind the feature flag
+		// `sandbox-network-rules-v2`, off by default: while it is off, sending it
+		// returns 403 `feature_disabled`.
+		DenyDomains *[]string `json:"deny_domains,omitempty"`
+
+		// DNSServers The DNS resolvers the sandbox uses, as IP addresses such as `1.1.1.1`. At
+		// most 4. Private, loopback, shared, link-local and metadata addresses
+		// (such as `169.254.169.254`) return 400. Set at create only: `PATCH
+		// /v1/sandboxes/{sandbox_id}` keeps it. E2B sets it; every other provider is
+		// skipped with reason `unsupported`. Behind the feature flag
+		// `sandbox-network-rules-v2`.
+		DNSServers *[]string `json:"dns_servers,omitempty"`
+
+		// InboundAllowCidrs Only these IPv4 ranges may connect to the sandbox's ports, such as
+		// `["203.0.113.0/24"]`. At most 20 entries. An empty list returns 400; send
+		// `["0.0.0.0/0"]` to allow every address. Modal enforces it on the port links
+		// `POST /v1/sandboxes/{sandbox_id}/ports/{port}` returns. Boat enforces it on
+		// its host, and Meadow waits for Boat to report it enforced before the
+		// sandbox is served; Boat takes it only while `sandbox-network-rules-v2` is
+		// on for the account. A create with it
+		// leaves out every other provider with reason `missing_capability`. Modal
+		// refuses it with `ssh` (Modal's SSH tunnel is not covered) and with
+		// `block_all` unless the account has live network rules. `PATCH
+		// /v1/sandboxes/{sandbox_id}` does not take it and keeps the list. Behind the
+		// feature flag `modal-inbound-cidrs`, off by default: while it is off, a create
+		// or route dry run that sends it returns 403 `feature_disabled`.
+		InboundAllowCidrs *[]string `json:"inbound_allow_cidrs,omitempty"`
 	} `json:"network,omitempty"`
 
 	// Os The guest operating system. `linux` is the default of every provider.
-	// `macos` runs on Daytona only where the `sandbox-macos` feature flag is on, else
-	// it returns 403 `feature_disabled`; and only with
-	// `reservation.accept_minimum_charge: true`, because each such create buys a Mac
-	// for at least 24 hours (see `reservation`). `windows` leaves no provider and
+	// `macos` runs on Daytona where the `sandbox-macos` feature flag is on, and on
+	// InstaBox where the `sandbox-macos-instabox` feature flag is on; with neither it
+	// returns 403 `feature_disabled`. It runs only with
+	// `reservation.accept_minimum_charge: true`, because each such create may buy a
+	// Mac for at least 24 hours (see `reservation`). `windows` leaves no provider and
 	// returns 400 `no_eligible_provider`.
 	Os *SandboxCreateOs `json:"os,omitempty"`
+
+	// Persistent Only with `os: "macos"`, where the `sandbox-macos-persistent` feature flag is
+	// on (403 `feature_disabled` while it is off). `true` keeps the Mac sandbox's
+	// disk after its Mac reservation ends or it is paused, for at most
+	// `max_storage_days`, so `POST /v1/sandboxes/{sandbox_id}/resume` can start it
+	// again on a Mac. Needs `accept_storage_billing: true`. A project holds at most
+	// 2 persistent Mac sandboxes whose disk is not deleted (409
+	// `persistent_mac_limit`). The create holds the disk's price for
+	// `max_storage_days` (`persistent_disk_gib_hour` in `GET /v1/pricing` x disk
+	// GiB x 24 x days). While no Daytona bill has confirmed that rate, a key with
+	// a dollar limit, a key under one, or a project under a hard budget gets 403
+	// `key_spend_price_unknown` and nothing is called. A persistent sandbox
+	// cannot be snapshotted, forked or exported when it had Meadow keys put in it
+	// (`agent`, `model_access`, `sandbox_access`) or mounted provider secrets.
+	Persistent *bool `json:"persistent,omitempty"`
 
 	// Ports Ports inside the sandbox to make reachable from outside. They must be listed here:
 	// a port cannot be opened after create. Get the address with
 	// `GET /v1/sandboxes/{sandbox_id}/ports/{port}`.
 	Ports *[]int `json:"ports,omitempty"`
+
+	// PrivateNetworkID A network of the key's project (`POST /v1/networks`) for the sandbox to join.
+	// The route keeps only the network's provider, pinned to the network's provider
+	// key; a route that leaves no provider returns 400 `no_eligible_provider`. An id
+	// of another project, or of a deleted network, returns 404. Returns 409 when the
+	// sandbox's `max_egress_gb` differs from that of a live member, or when a live
+	// member reached its `max_egress_gb`, so no member can send its traffic out
+	// through another. With `count` above 1, every copy joins. The sandbox leaves
+	// the network when it ends or fails. Behind the `sandbox-private-network`
+	// feature flag: while it is off, sending it returns 403 `feature_disabled`.
+	PrivateNetworkID *string `json:"private_network_id,omitempty"`
 
 	// Provider Which sandbox providers may host a sandbox, and in what order. Send it as
 	// `provider` on `POST /v1/sandboxes`, or store it on a project as
@@ -6797,14 +11525,55 @@ type SandboxCreate struct {
 	// Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
 	Provider *SandboxRouting `json:"provider,omitempty"`
 
-	// RegistryAuth Login for a private `image`. Both fields are required when it is sent. Needs `image`, and cannot be combined with `image_id` or a Meadow image id in `image`. Daytona does not support it and is skipped. To give the login once, build the image with `POST /v1/images` and its own `registry_auth`, then start sandboxes from the image id.
-	RegistryAuth *struct {
-		// Password The registry password or token. Never returned.
-		Password *string `json:"password,omitempty"`
+	// ProxyTrafficViaSidecar Send the main container's outbound TCP/443 traffic through one sidecar. The
+	// sidecar sees every such connection. Refused with `agent`, `model_access`,
+	// `sandbox_access`, `egress_secrets` and `network.block_all`. While the sidecar
+	// does not run, that traffic fails.
+	ProxyTrafficViaSidecar *SandboxSidecarProxy `json:"proxy_traffic_via_sidecar,omitempty"`
 
-		// Username The registry user name.
-		Username *string `json:"username,omitempty"`
-	} `json:"registry_auth,omitempty"`
+	// Region Keep only providers whose configuration lists this region in `regions` of
+	// `GET /v1/providers`, and start the sandbox there. The name is the provider's
+	// own: `eu` is Daytona's Europe target and Modal's European Economic Area region,
+	// `fra1` is Vercel's Frankfurt, `eu-fra-1` is Blaxel's Frankfurt. Meadow maps no
+	// name to another provider's, so a provider that does not use the name is left
+	// out with reason `region`. So is a provider whose `provider.options` names
+	// another region, a GPU create on Daytona (Daytona runs GPUs in its own `earth`
+	// region), and a `memory_snapshot` create on Modal with a narrow region. On Modal a region raises the
+	// price 1.15 to 1.75 times, and the create holds 1.75 times. Vercel may start a
+	// sandbox in a failover region the project names; Meadow then deletes it and
+	// records a `no_capacity` attempt. A create that mounts a bound Vercel drive and
+	// names a region other than the drive's returns 400 `parameter_invalid` with
+	// `param` `region`, where the `sandbox-volume-extras` feature flag is on. Where the
+	// `sandbox-region` feature flag is off it returns 403 `feature_disabled`.
+	//
+	//
+	// Examples: eu
+	Region *string `json:"region,omitempty"`
+
+	// RegistryAuth Login for a private registry image. On `POST /v1/sandboxes` it needs `image`, and
+	// cannot be combined with `image_id` or a Meadow image id in `image`. On
+	// `POST /v1/images` it is the login for the Dockerfile's base image.
+	//
+	// Meadow passes the login to the provider for this create or build only and never
+	// stores it after that. While the create or build is queued, it is kept encrypted
+	// and erased when it ends, whether it succeeded or failed. It is never returned,
+	// logged or kept with an `Idempotency-Key`.
+	//
+	// `type` picks the form:
+	//
+	// - `basic` (the default): `username` and `password`. E2B and Modal.
+	// - `aws_ecr`: `aws_access_key_id`, `aws_secret_access_key` and `aws_region`, for
+	//   a private Amazon ECR image. E2B and Modal.
+	// - `gcp_artifact`: `gcp_service_account_json`, for a Google Artifact Registry or
+	//   Container Registry image. E2B and Modal.
+	//
+	// `aws_ecr` and `gcp_artifact` answer 403 `feature_disabled` while the
+	// `sandbox-registry-auth` feature is off for the account. A provider that does
+	// not take the form is skipped. Daytona takes no `registry_auth` and is skipped:
+	// it pulls private images only through registries added to the Daytona
+	// organization, which every create in the organization can use. Add the
+	// registry there and send no `registry_auth`.
+	RegistryAuth *RegistryAuth `json:"registry_auth,omitempty"`
 
 	// Reservation Only with `os: "macos"`; with any other `os` the call returns 400
 	// `parameter_invalid`. A macOS create buys one Mac for one period of at least 24
@@ -6822,13 +11591,53 @@ type SandboxCreate struct {
 	// Examples: {"cpu":1,"memory_mb":1000}
 	Resources *Resources `json:"resources,omitempty"`
 
+	// Sidecars Up to 8 containers to run beside the sandbox's main one, on Modal. They start
+	// once the main container runs, before the sandbox reads `running`; a sidecar
+	// Modal refuses fails the create and deletes the sandbox. They end with it.
+	//
+	// Each sidecar needs egress rules no broader than the sandbox's `network`. A
+	// sidecar that sends none is refused while the sandbox's network is open, and
+	// gets no external egress when it is restricted.
+	//
+	// A sidecar can reach the main container over Modal's internal bridge, so
+	// sidecars are refused with `agent`, `model_access`, `sandbox_access` and
+	// `ports`, with the `desktop`, `desktop_stream`, `always_on`, `pause`,
+	// `memory_pause`, `snapshot`, `memory_snapshot` and `fork` capabilities, and
+	// while the project, the key or a key above it sets `max_egress_gb`. A sandbox
+	// with sidecars cannot be snapshotted, forked or given new network rules.
+	//
+	// The create holds each sidecar's `hold` at Modal's list rate on top of the
+	// main container's, for the whole lifetime. A key with a dollar limit, or a
+	// project under a hard budget, must send `hold` on every sidecar, or the create
+	// returns 403 `key_spend_price_unknown`. On the `vm` runtime each sidecar needs
+	// `hold.memory_mb`, and `memory_mb` must leave at least 1024 MB for the main
+	// container.
+	//
+	// Needs the `sidecars` capability. Behind the `modal-sidecars` feature flag, off
+	// by default: while it is off, a create that sends `sidecars` gets 403
+	// `feature_disabled`.
+	Sidecars *[]SandboxSidecarCreate `json:"sidecars,omitempty"`
+
 	// SnapshotID Start from a snapshot taken with `POST /v1/sandboxes/{sandbox_id}/snapshot`,
 	// instead of `image` or `image_id`. The create runs only on the snapshot's
 	// provider and key. The snapshot must be `ready`. Resources left out are the
 	// snapshot's. On Daytona, and for a memory snapshot on Modal, different
 	// resources return 400. Other providers leave the route with reason
-	// `snapshot_on_other_provider`.
+	// `snapshot_on_other_provider`. A directory snapshot returns 400: mount it with
+	// `snapshot_mounts`.
 	SnapshotID *string `json:"snapshot_id,omitempty"`
+
+	// SnapshotMounts Directory snapshots to mount into the sandbox, at most 8. Each is a `ready`
+	// snapshot taken with `path`. Meadow mounts them once the sandbox starts and
+	// before it reads `running`; a mount that fails ends that create attempt and
+	// deletes its sandbox. All of them must be on one provider and key, and the
+	// create runs only there. Only Modal mounts them: other providers leave the route
+	// with reason `missing_capability`, and a route that names another key leaves
+	// the provider out with reason `snapshot_mount_on_other_key`. Not with a memory
+	// `snapshot_id`. Behind the feature flag `modal-image-mounts`, off by default:
+	// while it is off, a create or route dry run that sends `snapshot_mounts` gets 403
+	// `feature_disabled`.
+	SnapshotMounts *[]SnapshotMount `json:"snapshot_mounts,omitempty"`
 
 	// SSH Make the sandbox reachable over SSH. It must be set here: SSH cannot be turned on
 	// after create. Get the address and key with `POST /v1/sandboxes/{sandbox_id}/ssh`.
@@ -6860,6 +11669,27 @@ type SandboxCreate struct {
 
 	// WebhookURL Where to send this sandbox's status events. Must be `https`, and its host must resolve now, only to public addresses. Left out, the project's `webhook_url` is used.
 	WebhookURL *string `json:"webhook_url,omitempty"`
+
+	// Workdir Default working directory for the sandbox at create. Supported on Modal;
+	// other providers are excluded from the route with reason
+	// `missing_capability`. Behind the `sandbox-start-command` feature flag.
+	Workdir *string `json:"workdir,omitempty"`
+
+	// WorkloadIdentity Ask the provider for an identity token that code in the sandbox can exchange for
+	// cloud credentials, such as with AWS `AssumeRoleWithWebIdentity`. Send exactly one
+	// of `modal_oidc` and `tokens`. Needs the `workload_identity` key scope (403
+	// `scope_missing` without it) and an entry in the `allowed_workload_identities` of
+	// the provider key the create uses (403 `workload_identity_not_allowed` outside
+	// it). The route keeps only the provider that issues the asked kind of token. Meadow
+	// never sees, stores, logs or returns a token or its claims. A sandbox with workload
+	// identity cannot be snapshotted or forked, and a create with it cannot ask for
+	// `always_on` or `memory_snapshot` or send `snapshot_id` (400). Two Meadow projects that use one provider key get tokens a cloud trust policy cannot tell
+	// apart, and credentials exchanged from a token can outlive the sandbox. No provider
+	// lists the `workload_identity` capability yet: it is built but not live-tested.
+	// Behind the feature flag `sandbox-workload-identity`, off by default: while it is
+	// off, a create or route dry run that sends this field returns 403
+	// `feature_disabled`.
+	WorkloadIdentity *WorkloadIdentityRequest `json:"workload_identity,omitempty"`
 }
 
 // SandboxCreateAgent Start the sandbox with this coding agent signed in, using a sign-in the
@@ -6887,11 +11717,19 @@ type SandboxCreate struct {
 // the next provider.
 type SandboxCreateAgent string
 
+// SandboxCreateArchitecture CPU architecture for the sandbox: `amd64` (default) or `arm64`. When
+// `arm64` is requested, providers that do not support `arm64` are excluded
+// from the route with reason `missing_capability`. On Vercel, `arm64` is in
+// beta and runs only in `iad1` (billed at `amd64` rates). Behind the
+// `sandbox-architecture` feature flag.
+type SandboxCreateArchitecture string
+
 // SandboxCreateGPU The GPUs to attach. A string such as `H100` means one GPU of that type. An
-// object is the same as `resources.gpu`. When both are sent they must ask for the
-// same types in the same order and the same count, or the call returns 400
-// `parameter_invalid`. The sandbox returns the GPUs in both `gpu` and
-// `resources.gpu`.
+// object is the same as `resources.gpu`, except that its `type` may also be one
+// string, which means a list of that one name: `{"type": "H100", "count": 2}`.
+// When both are sent they must ask for the same types in the same order and the
+// same count, or the call returns 400 `parameter_invalid`. The sandbox returns
+// the GPUs in both `gpu` and `resources.gpu`.
 type SandboxCreateGPU struct {
 	union json.RawMessage
 }
@@ -6907,10 +11745,11 @@ type SandboxCreateGPU struct {
 type SandboxCreateIsolation string
 
 // SandboxCreateOs The guest operating system. `linux` is the default of every provider.
-// `macos` runs on Daytona only where the `sandbox-macos` feature flag is on, else
-// it returns 403 `feature_disabled`; and only with
-// `reservation.accept_minimum_charge: true`, because each such create buys a Mac
-// for at least 24 hours (see `reservation`). `windows` leaves no provider and
+// `macos` runs on Daytona where the `sandbox-macos` feature flag is on, and on
+// InstaBox where the `sandbox-macos-instabox` feature flag is on; with neither it
+// returns 403 `feature_disabled`. It runs only with
+// `reservation.accept_minimum_charge: true`, because each such create may buy a
+// Mac for at least 24 hours (see `reservation`). `windows` leaves no provider and
 // returns 400 `no_eligible_provider`.
 type SandboxCreateOs string
 
@@ -6945,6 +11784,17 @@ type SandboxEgressCap struct {
 // SandboxEgressCapAction `network_blocked`: Meadow set the sandbox's network to `block_all`, and the network rules can no longer be changed. `sandbox_ended`: the provider could not block it, so Meadow deleted it. Null while Meadow has not yet done either; it tries again at the next reading.
 type SandboxEgressCapAction string
 
+// SandboxEnvUpdate Updates the default environment inherited by future commands in a running
+// sandbox. Send `set`, `unset`, or both. Names must be valid shell variable
+// names and cannot start with `MEADOW_`.
+type SandboxEnvUpdate struct {
+	// Set Environment variables to set or overwrite for future commands.
+	Set *map[string]string `json:"set,omitempty"`
+
+	// Unset Environment variable names to remove before applying `set`.
+	Unset *[]string `json:"unset,omitempty"`
+}
+
 // SandboxEvent The body of a webhook delivery.
 type SandboxEvent struct {
 	// CreatedAt When the event happened.
@@ -6961,6 +11811,51 @@ type SandboxEvent struct {
 // SandboxEventType What happened. See the `sandboxEvent` webhook.
 type SandboxEventType string
 
+// SandboxFork The answer to `POST /v1/sandboxes/{sandbox_id}/fork`: one entry per fork, in order,
+// as a `count` batch on `POST /v1/sandboxes`.
+type SandboxFork struct {
+	Data []SandboxBatchItem `json:"data"`
+
+	// Object Always `list`.
+	Object SandboxForkObject `json:"object"`
+
+	// SourceSandboxID The sandbox that was forked.
+	SourceSandboxID string `json:"source_sandbox_id"`
+
+	// VendorCopiesMayRemain Providers that may still hold a copy Meadow made for this fork. On Modal it
+	// names `modal` until Meadow has deleted the snapshot the forks start from, which
+	// it does once every fork is `running` or `failed`. Empty on E2B, which keeps no
+	// such copy.
+	VendorCopiesMayRemain []string `json:"vendor_copies_may_remain"`
+}
+
+// SandboxForkObject Always `list`.
+type SandboxForkObject string
+
+// SandboxForkCreate The body of `POST /v1/sandboxes/{sandbox_id}/fork`. Every field is optional. Unknown fields return 400.
+type SandboxForkCreate struct {
+	// Count How many forks to make.
+	Count *int `json:"count,omitempty"`
+
+	// Labels Labels added to the source's on every fork. A key here wins over the source's. `forked_from` is always the source's id.
+	Labels *map[string]string `json:"labels,omitempty"`
+
+	// Name The name of every fork. Forks have no name when it is left out.
+	Name *string `json:"name,omitempty"`
+
+	// Resources The size of every fork, in place of the source's (Boat only). A field left
+	// out keeps the source's value. The forks hold the new size's list rate, as a
+	// create does. A Boat type with a smaller disk than the source's returns 400
+	// `unsupported`, as does any other provider. Behind the `sandbox-resize`
+	// feature flag.
+	Resources *ResourcesChange `json:"resources,omitempty"`
+
+	// Volumes Volumes to mount on every fork, as on `POST /v1/sandboxes`. The source's volumes
+	// are not mounted unless you name them here. A volume the provider cannot mount on
+	// two sandboxes at once makes the forks fail.
+	Volumes *[]VolumeMount `json:"volumes,omitempty"`
+}
+
 // SandboxGpu GPUs on a sandbox, as `resources.gpu`.
 type SandboxGpu struct {
 	// Count How many GPUs.
@@ -6968,6 +11863,223 @@ type SandboxGpu struct {
 
 	// Type The GPU models asked for, in order of preference.
 	Type *[]string `json:"type,omitempty"`
+}
+
+// SandboxLogEntry defines model for SandboxLogEntry.
+type SandboxLogEntry struct {
+	// Fields Structured key-value metadata attached by the provider (E2B, behind `sandbox-logs-extended`). Omitted when none.
+	Fields *map[string]string `json:"fields,omitempty"`
+
+	// Level The provider's severity, such as `info` or `error`, where it gives one. Null otherwise.
+	Level *string `json:"level"`
+
+	// Message The line as the provider gives it. It can hold anything the sandbox printed.
+	Message string `json:"message"`
+
+	// Stream `stdout`, `stderr` or `system` where the provider says. Null otherwise.
+	Stream *string `json:"stream"`
+
+	// Timestamp When the provider recorded the line.
+	Timestamp time.Time `json:"timestamp"`
+
+	// Truncated True when Meadow cut the line to 16 KiB.
+	Truncated bool `json:"truncated"`
+}
+
+// SandboxLogPage One page of a provider's log of a sandbox.
+type SandboxLogPage struct {
+	Data []SandboxLogEntry `json:"data"`
+
+	// HasMore True when more lines follow now. Pass `next_cursor` to read them.
+	HasMore bool `json:"has_more"`
+
+	// NextCursor Pass as `cursor` to read on from the last line of this page, now or later.
+	NextCursor string               `json:"next_cursor"`
+	Object     SandboxLogPageObject `json:"object"`
+
+	// Provider The provider whose log this is.
+	Provider  string `json:"provider"`
+	SandboxID string `json:"sandbox_id"`
+}
+
+// SandboxLogPageObject defines model for SandboxLogPage.Object.
+type SandboxLogPageObject string
+
+// SandboxMetrics One sample of a running sandbox's CPU, memory and disk use. A figure Meadow cannot work out is `null`.
+type SandboxMetrics struct {
+	CPU struct {
+		// Count The CPUs the sandbox may use: the cgroup quota where one is set, otherwise the CPUs the sandbox sees.
+		Count nullable.Nullable[float64] `json:"count"`
+
+		// UsedPercent CPU use as a share of `count`, from 0 to 100. From the provider, or over one second for `guest`.
+		UsedPercent nullable.Nullable[float64] `json:"used_percent"`
+	} `json:"cpu"`
+	Disk struct {
+		// TotalBytes Size of the root filesystem.
+		TotalBytes nullable.Nullable[int64] `json:"total_bytes"`
+
+		// UsedBytes Bytes used on the root filesystem.
+		UsedBytes nullable.Nullable[int64] `json:"used_bytes"`
+	} `json:"disk"`
+	Memory struct {
+		// CacheBytes Page cache bytes reported by the provider, when available behind `sandbox-metrics-extended`.
+		CacheBytes nullable.Nullable[int64] `json:"cache_bytes,omitempty"`
+
+		// TotalBytes The sandbox's memory limit.
+		TotalBytes nullable.Nullable[int64] `json:"total_bytes"`
+
+		// UsedBytes Memory in use, without the page cache the kernel can drop.
+		UsedBytes nullable.Nullable[int64] `json:"used_bytes"`
+	} `json:"memory"`
+	Object SandboxMetricsObject `json:"object"`
+
+	// OomKills Out-of-memory kills recorded since guest boot (E2B `envd`, behind `sandbox-metrics-extended`). Omitted when the provider does not report them.
+	OomKills *[]SandboxOOMKill `json:"oom_kills,omitempty"`
+
+	// Provider The provider that runs the sandbox.
+	Provider string `json:"provider"`
+
+	// SampledAt When the sample was taken.
+	SampledAt time.Time `json:"sampled_at"`
+
+	// Samples Historical samples in the requested `start` to `end` range (behind `sandbox-metrics-extended`). Omitted when no range was requested.
+	Samples   *[]SandboxMetricsSample `json:"samples,omitempty"`
+	SandboxID string                  `json:"sandbox_id"`
+
+	// Source `provider` is the provider's own metrics call. `guest` is Meadow's script inside the sandbox, which reads the cgroup and `/proc` files and `df /`.
+	Source SandboxMetricsSource `json:"source"`
+}
+
+// SandboxMetricsObject defines model for SandboxMetrics.Object.
+type SandboxMetricsObject string
+
+// SandboxMetricsSource `provider` is the provider's own metrics call. `guest` is Meadow's script inside the sandbox, which reads the cgroup and `/proc` files and `df /`.
+type SandboxMetricsSource string
+
+// SandboxMetricsSample One historical CPU, memory and disk sample in a metrics range query.
+type SandboxMetricsSample struct {
+	CPU struct {
+		Count       nullable.Nullable[float64] `json:"count"`
+		UsedPercent nullable.Nullable[float64] `json:"used_percent"`
+	} `json:"cpu"`
+	Disk struct {
+		TotalBytes nullable.Nullable[int64] `json:"total_bytes"`
+		UsedBytes  nullable.Nullable[int64] `json:"used_bytes"`
+	} `json:"disk"`
+	Memory struct {
+		CacheBytes nullable.Nullable[int64] `json:"cache_bytes,omitempty"`
+		TotalBytes nullable.Nullable[int64] `json:"total_bytes"`
+		UsedBytes  nullable.Nullable[int64] `json:"used_bytes"`
+	} `json:"memory"`
+
+	// SampledAt When the sample was taken.
+	SampledAt time.Time `json:"sampled_at"`
+}
+
+// SandboxMountCreate The body of `POST /v1/sandboxes/{sandbox_id}/mounts`. Unknown fields return 400.
+type SandboxMountCreate struct {
+	// Path Where to mount. An absolute path, not `/`, with no `.` or `..` part, and not
+	// under `/proc`, `/sys`, `/dev`, `/boot`, `/etc`, `/bin`, `/sbin`, `/lib` or
+	// `/lib64`. It must not be, or overlap, a volume's path.
+	//
+	//
+	// Examples: /workspace/cache
+	Path string `json:"path"`
+
+	// SnapshotID A ready directory snapshot of the key's project, on the sandbox's provider and
+	// provider key. Leave it out to mount an empty folder.
+	//
+	//
+	// Examples: snap_0000c4a1
+	SnapshotID *string `json:"snapshot_id,omitempty"`
+}
+
+// SandboxNetwork A private network between sandboxes of one project, one provider and one provider key.
+//
+// Examples: {"created_at":"2026-01-01T00:55:00Z","id":"snet_0000c3d4","members":[{"joined_at":"2026-01-01T00:56:00Z","sandbox_id":"sbx_0000a7b8"}],"mesh_scope":"network","name":"workers","object":"sandbox_network","project_id":"prj_0000a1b2","provider":"primeintellect","provider_key_id":"pk_0000e5f6"}
+type SandboxNetwork struct {
+	// CreatedAt When the network was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// ID Pass as `private_network_id` on `POST /v1/sandboxes`.
+	//
+	// Examples: snet_0000c3d4
+	ID string `json:"id"`
+
+	// Members The live members, oldest first. A sandbox that ended or failed is not listed.
+	Members []SandboxNetworkMember `json:"members"`
+
+	// MeshScope - `network`: only the network's members reach each other through it.
+	// - `provider_workspace`: Modal I6PN. Every I6PN sandbox in the same Modal
+	//   workspace and region can reach the members.
+	MeshScope SandboxNetworkMeshScope `json:"mesh_scope"`
+
+	// Name The name given at create.
+	Name string `json:"name"`
+
+	// Object Always `sandbox_network`.
+	Object SandboxNetworkObject `json:"object"`
+
+	// ProjectID The project every member belongs to.
+	ProjectID string `json:"project_id"`
+
+	// Provider The provider every member runs on.
+	Provider string `json:"provider"`
+
+	// ProviderKeyID The provider key every member uses.
+	ProviderKeyID string `json:"provider_key_id"`
+}
+
+// SandboxNetworkMeshScope - `network`: only the network's members reach each other through it.
+//   - `provider_workspace`: Modal I6PN. Every I6PN sandbox in the same Modal
+//     workspace and region can reach the members.
+type SandboxNetworkMeshScope string
+
+// SandboxNetworkObject Always `sandbox_network`.
+type SandboxNetworkObject string
+
+// SandboxNetworkCreate The body of `POST /v1/networks`. Unknown fields return 400.
+type SandboxNetworkCreate struct {
+	// AcceptProviderWideMesh Required as `true` for `modal`: confirms that every I6PN sandbox in the key's
+	// Modal workspace and region can reach the members. Left out or false for
+	// `modal` returns 400. Refused for any other provider.
+	AcceptProviderWideMesh *bool `json:"accept_provider_wide_mesh,omitempty"`
+
+	// Name A name for the network, unique in the project among networks that are not deleted. A name in use returns 409.
+	//
+	// Examples: workers
+	Name string `json:"name"`
+
+	// Provider The provider every member runs on.
+	Provider SandboxNetworkCreateProvider `json:"provider"`
+
+	// ProviderKeyID The `id` of the project's stored provider key every member uses. Left out,
+	// the provider's first usable key of the project. A key of another project, or
+	// of another provider, returns 404.
+	ProviderKeyID *string `json:"provider_key_id,omitempty"`
+}
+
+// SandboxNetworkCreateProvider The provider every member runs on.
+type SandboxNetworkCreateProvider string
+
+// SandboxNetworkList defines model for SandboxNetworkList.
+type SandboxNetworkList struct {
+	Data []SandboxNetwork `json:"data"`
+
+	// Object Always `list`.
+	Object SandboxNetworkListObject `json:"object"`
+}
+
+// SandboxNetworkListObject Always `list`.
+type SandboxNetworkListObject string
+
+// SandboxNetworkMember defines model for SandboxNetworkMember.
+type SandboxNetworkMember struct {
+	// JoinedAt When the create that joined it was accepted.
+	JoinedAt time.Time `json:"joined_at"`
+
+	// SandboxID The member sandbox.
+	SandboxID string `json:"sandbox_id"`
 }
 
 // SandboxNetworkUsage The data the sandbox sent and received, summed over every provider sandbox the
@@ -7010,6 +12122,54 @@ type SandboxNetworkUsage struct {
 
 // SandboxNetworkUsageStatus How far the figure can be trusted. See above.
 type SandboxNetworkUsageStatus string
+
+// SandboxOOMKill One out-of-memory kill reported by the sandbox kernel.
+type SandboxOOMKill struct {
+	// Process Killed process name, or `Unknown`.
+	Process string `json:"process"`
+
+	// Seq Kernel log sequence number.
+	Seq int64 `json:"seq"`
+}
+
+// SandboxPauseRequest Optional pause options.
+type SandboxPauseRequest struct {
+	// Force When true, stop the sandbox even when its provider cannot save the disk
+	// now (Boat). The provider keeps its last saved disk, and everything written
+	// since that save is lost for good. Any other provider answers 400
+	// `unsupported`. Behind the `sandbox-force-pause` feature flag.
+	Force *bool `json:"force,omitempty"`
+}
+
+// SandboxPersistentStorage The kept disk of a persistent macOS sandbox (`persistent` true at create). Left out for any other sandbox.
+type SandboxPersistentStorage struct {
+	// AutoDeleteOnStorageExpiry Whether Meadow deletes the sandbox and its disk at `storage_expires_at`.
+	AutoDeleteOnStorageExpiry bool `json:"auto_delete_on_storage_expiry"`
+
+	// MaxStorageDays The days the create allowed the disk to be kept.
+	MaxStorageDays int `json:"max_storage_days"`
+
+	// State - `kept`: the disk is kept and the sandbox can start.
+	// - `storage_expired`: past `storage_expires_at`. The sandbox cannot start;
+	//   the disk is kept and billed until you delete the sandbox.
+	// - `deleting`: Meadow is deleting the disk and waits for Daytona to confirm.
+	// - `deleted`: Daytona confirmed the disk is gone.
+	// - `vendor_copies_may_remain`: Daytona refused or never confirmed the
+	//   delete, so a copy of the disk may remain on the provider.
+	State SandboxPersistentStorageState `json:"state"`
+
+	// StorageExpiresAt When the disk's allowed time ends.
+	StorageExpiresAt time.Time `json:"storage_expires_at"`
+}
+
+// SandboxPersistentStorageState - `kept`: the disk is kept and the sandbox can start.
+//   - `storage_expired`: past `storage_expires_at`. The sandbox cannot start;
+//     the disk is kept and billed until you delete the sandbox.
+//   - `deleting`: Meadow is deleting the disk and waits for Daytona to confirm.
+//   - `deleted`: Daytona confirmed the disk is gone.
+//   - `vendor_copies_may_remain`: Daytona refused or never confirmed the
+//     delete, so a copy of the disk may remain on the provider.
+type SandboxPersistentStorageState string
 
 // SandboxProviderHealth What Meadow remembers about recent sandbox creates on this provider with this
 // account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`) only. It is a circuit breaker.
@@ -7069,6 +12229,35 @@ type SandboxProviderHealthState string
 //
 // Examples: daytona, daytona:team-b
 type SandboxProviderRef = string
+
+// SandboxResumeRequest Optional resume options.
+type SandboxResumeRequest struct {
+	// Reboot When true, discard the saved memory snapshot and boot the paused sandbox
+	// from disk instead (E2B). Memory, running processes and unflushed writes are
+	// lost, and open background commands are marked killed. Behind the
+	// `e2b-resume-reboot` feature flag.
+	Reboot *bool `json:"reboot,omitempty"`
+
+	// Reservation Only for a persistent macOS sandbox (`persistent_storage` set). A start runs
+	// on a free slot of a Mac the project already paid for when one has room,
+	// and buys nothing. When none has room, the start buys a Mac for 24 hours
+	// only when this call sends `accept_minimum_charge: true`; the create's
+	// consent does not carry over. Without it the call returns 402
+	// `mac_purchase_required` with the live price in `details`.
+	Reservation *struct {
+		// AcceptMinimumCharge `true` lets this start buy one Mac for 24 hours at Daytona's live price,
+		// when that price is at most the price in Meadow's table. The key that
+		// sends the start pays for it.
+		AcceptMinimumCharge *bool `json:"accept_minimum_charge,omitempty"`
+	} `json:"reservation,omitempty"`
+
+	// Resources Resume the sandbox at a new size (Boat, which picks the smallest type
+	// that holds it). Before the provider is called, Meadow holds the new
+	// size's list rate against key limits and hard budgets, and returns 402
+	// with the sandbox still paused when it does not fit. Any other provider
+	// returns 400 `unsupported`. Behind the `sandbox-resize` feature flag.
+	Resources *ResourcesChange `json:"resources,omitempty"`
+}
 
 // SandboxRoute Where a create with the given body would go now. Returned by `POST /v1/sandboxes/route`.
 type SandboxRoute struct {
@@ -7165,12 +12354,12 @@ type SandboxRouteExclusion struct {
 	Detail   *string                       `json:"detail,omitempty"`
 	Provider SandboxRouteExclusionProvider `json:"provider"`
 
-	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `reservation` when the only configuration that runs `os` buys a machine for a fixed period and the create did not send `reservation.accept_minimum_charge: true` or asked for `count` above 1; `isolation` when no configuration at or above `isolation` also meets the rest of the request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key.
+	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `reservation` when the only configuration that runs `os` buys a machine for a fixed period and the create did not send `reservation.accept_minimum_charge: true` or asked for `count` above 1; `isolation` when no configuration at or above `isolation` also meets the rest of the request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key; `private_network_on_other_provider` when `private_network_id` names a network on another provider or key, or the provider has no private networks; `region` when the configuration does not list `region`, cannot place this create there, or a `provider.options` entry names another region.
 	//
 	// Examples: no_provider_key
 	Reason string `json:"reason"`
 
-	// Requirement What left the provider out. With `missing_capability`: the first capability the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `volumes`, `provider.ignore`, `os`, `isolation`, `reservation.accept_minimum_charge` or `count`. Null with `no_provider_key` and `unsupported`.
+	// Requirement What left the provider out. With `missing_capability`: the first capability the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `volumes`, `private_network_id`, `provider.ignore`, `os`, `isolation`, `region`, `reservation.accept_minimum_charge` or `count`. Null with `no_provider_key` and `unsupported`.
 	//
 	// Examples: docker
 	Requirement *string `json:"requirement,omitempty"`
@@ -7220,11 +12409,140 @@ type SandboxRouting struct {
 	// Meadow accepts a fixed set of keys for each provider and checks their types:
 	//
 	// - `daytona`: `spot`, `public`, `ephemeral`, `kvm` (booleans), `target`, `user`
-	//   (strings), `language` (`python`, `javascript`, or `typescript`).
+	//   (strings), `language` (`python`, `javascript`, or `typescript`),
+	//   `queue_timeout_minutes` (positive integer, behind `daytona-queue-timeout`:
+	//   minutes to wait for runner assignment while creating on Daytona Linux),
+	//   and `api` (`v0` or `v2`, behind `daytona-linux-v2`: `v2` runs a Linux
+	//   create on Daytona's v2 API, a Firecracker VM billed by active CPU). With
+	//   `api` `v2` it also takes `cpu_arch` (`amd64` or `arm64`), `cpu_type`
+	//   (`zen3`, `zen4`, `zen5`, `zen5c`, `graviton`, `graviton3`, `graviton4`,
+	//   `arrowlake1` or `arrowlake2`), `persistent` and `wake_on_request`
+	//   (booleans). Those four are refused without `api` `v2`. A v2 create is
+	//   held at its whole size at the highest region multiplier unless `target`
+	//   names a region, and a key with a dollar limit or a project with a hard
+	//   budget is refused until a Daytona bill confirms the v2 rates.
 	// - `modal`: `cloud` (string), `regions` (array of strings), `runtime` (`gvisor`
 	//   or `vm`), `burst` (boolean). With `burst` true, `resources.cpu` and
 	//   `resources.memory_mb` are only reserved and the sandbox may use more, as
 	//   Modal's own default does. Left out or false, they are hard limits.
+	// - `blaxel` (behind `blaxel-runtime-options`): `extra_args` (object mapping
+	//   `iptables` or `tun` to `enabled` or `disabled`),
+	//   `termination_grace_period_seconds` (integer 0 to 300, seconds after
+	//   SIGTERM before deletion), `standby_grace_period_seconds` (integer 0 to
+	//   300, seconds after SIGUSR2 before standby). Also `process_logging`
+	//   (`enabled` or `disabled`, behind `sandbox-telemetry-controls`): whether
+	//   Blaxel keeps each process's output for its process logs. Under zero data
+	//   retention with that flag on, Blaxel's process logging is always off. Under
+	//   zero data retention, `enabled` leaves Blaxel out of the route.
+	//   `start_process` (behind
+	//   `blaxel-process-options`): `{"command": string, "restart_on_failure":
+	//   boolean, "max_restarts": 1 to 10, "wait_for_ports": [up to 8 ports]}`, a
+	//   process Meadow starts once the sandbox runs. Its time limit is what is
+	//   left of `timeout_seconds`, so neither it nor a restart outlives the
+	//   sandbox. The wait for its ports ends at the create's deadline or after
+	//   one minute, whichever is first, and a wait that runs out fails the create.
+	// - `vercel` (behind `vercel-git-source`): `source`, a public git repository Vercel
+	//   clones into the new sandbox: `{"type": "git", "url": "https://...", "depth": 1,
+	//   "revision": "main"}`. `url` is `https` on port 443 to a public host, with no
+	//   user name, password, query or fragment. `depth` is 1 to 10000. `revision` is a
+	//   branch, tag or commit and may not start with `-`. Private repositories, git
+	//   credentials and `type: "tarball"` return 400. Not with `snapshot_id` or a
+	//   fork. A repository Vercel cannot clone fails the attempt with a detail that
+	//   says so; Meadow takes URLs out of Vercel's error before it logs it.
+	//
+	// Native provider extras, behind the feature flag `sandbox-native-extras-v2` (off
+	// by default; while it is off a create that sends one returns 403
+	// `feature_disabled`):
+	//
+	// - `blaxel.proxy_bypass`: up to 32 host names (`api.example.com`) or domains
+	//   (`.example.com`) the sandbox reaches outside Blaxel's proxy, which Blaxel
+	//   also puts in `NO_PROXY`. No `*`, IP address, CIDR range or port. Refused with
+	//   network rules, and when an entry covers an egress secret's host or a
+	//   `proxy_headers` destination.
+	// - `blaxel.proxy_headers`: up to 16 rules `{destinations, headers}` that add
+	//   headers to HTTPS requests to exact host names. Each value holds at least one
+	//   of Blaxel's dynamic values, written `{{FUNC:name()}}` with name `uuid`,
+	//   `uuidv4`, `uuidv7`, `timestamp`, `timestamp_ms`, `timestamp_ns`, `datetime`,
+	//   `iso8601`, `date`, `time` or `nonce`; at most 10 per rule. No secret: other
+	//   braces, `*` destinations and credential headers such as `authorization` are
+	//   refused. Send a secret as an egress secret.
+	// - `blaxel.schedules`: up to 10 `{cron, command, workdir, timeout_seconds}`
+	//   commands Blaxel runs in the sandbox on a five-field cron schedule. Needs
+	//   `capabilities: ["always_on"]`, so every run is inside the sandbox's renewing
+	//   spend hold, or the create returns 400. Not allowed as a project default.
+	// - `modal.connect_token_metadata`: an object of up to 16 non-secret string
+	//   values, under 512 bytes as JSON. Modal puts it in every port link Meadow
+	//   makes for the sandbox and sends it to the server in the sandbox as the
+	//   `X-Verified-User-Data` header. Anyone with a port link can read it, so a key
+	//   name or value that looks like a credential returns 400.
+	// - `vercel.firewall_rules`: up to 32 rules `{domain, match, response}` that
+	//   answer matching requests from the sandbox with a direct response
+	//   (`status_code`, `headers`, `body`, `content_type`). `match` takes `path`
+	//   (`exact`, `starts_with` or `regex`), `method`, `query_string` and `headers`.
+	//   Forwarding a request to a URL is not offered. A sandbox created with rules
+	//   cannot change its network rules later.
+	// - `boat.share_code`: a Boat snapshot share code (`bsh_...`) another Boat
+	//   account made. The sandbox starts from that account's saved snapshot and is
+	//   billed to your key's account. Needs the project's
+	//   `allow_external_snapshot_shares`, or the create returns 403
+	//   `external_snapshot_share_not_allowed`. Not with an image or `snapshot_id`,
+	//   and not allowed as a project default.
+	//
+	// Named provider secrets, behind the feature flag `provider-named-secrets` (off by
+	// default; while it is off a create that sends one returns 403
+	// `feature_disabled`). Each names a secret that already exists in the provider
+	// account of the key the create uses. Meadow never creates, edits, lists or reads
+	// secrets. Every name must be in that key's `allowed_provider_secrets`, which an
+	// admin sets, or the create returns 403 `provider_secret_not_allowed`. A name the
+	// provider does not have fails the create with the provider's error. Not allowed
+	// in a project's `routing.sandboxes.options`.
+	//
+	// - `modal.secrets`: an array of Modal Secret names in the key's environment.
+	//   Modal sets each Secret's keys as environment variables, so code in the
+	//   sandbox can read the values.
+	// - `daytona.secrets`: an object from environment variable to Daytona
+	//   organization secret name, such as `{"OPENAI_API_KEY": "openai"}`. Daytona
+	//   sets the variable to a placeholder and its proxy puts the value into HTTPS
+	//   request headers sent to the secret's allowed hosts, so the value never
+	//   enters the sandbox. A variable may not start with `MEADOW_` or also be set
+	//   in `env`.
+	// - `e2b.secrets` (also behind `sandbox-egress-secrets-extras`): 1 to 10
+	//   objects `{name, header, hosts}`, each naming a secret already stored in the
+	//   key's E2B project, such as `{"name": "openai", "header": "Authorization",
+	//   "hosts": ["api.openai.com"]}`. E2B's proxy sets `header` to the secret's
+	//   value on HTTPS requests to `hosts`, outside the sandbox, so the secret holds
+	//   the whole header value, such as `Bearer <token>`. A name is 1 to 64 of
+	//   lowercase letters, digits, `.`, `_` and `-`, and may not end in `-es` and a
+	//   number, the form Meadow uses for its own E2B secrets. `header` and `hosts`
+	//   follow the rules of an egress secret. Returns 400 with `network.block_all`,
+	//   with `allow_cidrs` and no `allow_domains`, when `allow_domains` leaves out a
+	//   host, and when two secrets set one header on one host. E2B sends the request
+	//   without the header when the name does not exist.
+	//
+	// `e2b.mcp`, behind the feature flag `e2b-mcp-gateway` (off by default; while
+	// it is off a create that sends it returns 403 `feature_disabled`): third-party
+	// MCP servers for E2B's MCP gateway, as an object from server name to its
+	// configuration, such as `{"exa": {"apiKey": {"secret": "exa-key"}}}`. The
+	// create asks for the `mcp_gateway` capability, so it runs on E2B only, from
+	// E2B's `mcp-gateway` template: leave `image`, `image_id` and `snapshot_id`
+	// out. At most 10 servers of 10 fields each. Each field is one of:
+	//
+	// - `{"secret": "<name>"}`: a stored MCP secret (`PUT /v1/mcp-secrets/{name}`)
+	//   bound to this server and field. An API key needs the `egress_secrets`
+	//   scope and the secret's `keys_may_use`. The create runs on the E2B key the
+	//   secret is bound to.
+	// - A string: an inline key. Only a synchronous create of one sandbox
+	//   (`?wait=true`, no `count`) takes one, and Meadow keeps it only in that
+	//   request's memory until the one E2B call that uses it. An async create
+	//   with one returns 400. Meadow never stores it, logs it or keeps it in an
+	//   `Idempotency-Key` record. If the wait ends before Meadow calls E2B, or
+	//   the call must be made again, the create fails: create again.
+	//
+	// The gateway runs in the sandbox, so code in the sandbox can read the keys.
+	// `GET /v1/sandboxes/{sandbox_id}` shows only the server names, in
+	// `mcp_servers`. `POST /v1/sandboxes/{sandbox_id}/mcp/token` returns the
+	// gateway's URL and token. Not allowed in a project's
+	// `routing.sandboxes.options`.
 	//
 	// Any other key returns 400, whichever provider would have served the request.
 	// The same check runs when a project is created or patched with
@@ -7277,6 +12595,167 @@ type SandboxRoutingIgnore string
 // provider to the end as it does on the automatic route.
 type SandboxRoutingSort string
 
+// SandboxSidecar defines model for SandboxSidecar.
+type SandboxSidecar struct {
+	// ExitCode The exit code of a terminated sidecar, when Modal has one.
+	ExitCode *int `json:"exit_code,omitempty"`
+
+	// Hold The size Meadow holds spend for, for one sidecar, at Modal's list rate on top of
+	// the main container, for the sandbox's whole lifetime, until a Modal bill shows
+	// how Modal charges sidecars. Modal takes no CPU or memory request for a sidecar,
+	// so this is no limit, except on the `vm` runtime, where `memory_mb` is what the
+	// sidecar takes from the sandbox's own `memory_mb`.
+	Hold  *SandboxSidecarHold `json:"hold,omitempty"`
+	Image string              `json:"image"`
+
+	// Name Examples: relay
+	Name string `json:"name"`
+
+	// Network A sidecar's egress rules: `block_all`, or allow lists that fit inside the
+	// sandbox's own `network`. Each host name must be one of the sandbox's or sit under
+	// one of its wildcards, and each range inside one of its ranges. A sidecar's egress
+	// is never open. Every sidecar can reach the main container.
+	Network         *SandboxSidecarNetwork `json:"network,omitempty"`
+	Object          SandboxSidecarObject   `json:"object"`
+	ProviderSecrets *[]string              `json:"provider_secrets,omitempty"`
+
+	// Relay Whether the main container's outbound TCP/443 traffic goes through this sidecar.
+	Relay bool `json:"relay"`
+
+	// State What Modal reports.
+	State SandboxSidecarState `json:"state"`
+}
+
+// SandboxSidecarObject defines model for SandboxSidecar.Object.
+type SandboxSidecarObject string
+
+// SandboxSidecarState What Modal reports.
+type SandboxSidecarState string
+
+// SandboxSidecarCreate defines model for SandboxSidecarCreate.
+type SandboxSidecarCreate struct {
+	// Command The command the sidecar runs. Left out runs the image's own. Meadow keeps it only until the sidecar starts.
+	//
+	// Examples: ["mitmdump","--mode","transparent"]
+	Command *[]string `json:"command,omitempty"`
+
+	// Hold The size Meadow holds spend for, for one sidecar, at Modal's list rate on top of
+	// the main container, for the sandbox's whole lifetime, until a Modal bill shows
+	// how Modal charges sidecars. Modal takes no CPU or memory request for a sidecar,
+	// so this is no limit, except on the `vm` runtime, where `memory_mb` is what the
+	// sidecar takes from the sandbox's own `memory_mb`.
+	Hold *SandboxSidecarHold `json:"hold,omitempty"`
+
+	// Image A registry reference. A Meadow image id is not supported for sidecars yet.
+	//
+	// Examples: mitmproxy/mitmproxy:11
+	Image string `json:"image"`
+
+	// Name The sidecar's name within the sandbox, unique, and not `main`.
+	//
+	// Examples: relay
+	Name string `json:"name"`
+
+	// Network A sidecar's egress rules: `block_all`, or allow lists that fit inside the
+	// sandbox's own `network`. Each host name must be one of the sandbox's or sit under
+	// one of its wildcards, and each range inside one of its ranges. A sidecar's egress
+	// is never open. Every sidecar can reach the main container.
+	Network *SandboxSidecarNetwork `json:"network,omitempty"`
+
+	// ProviderSecrets Names of Modal Secrets to add to the sidecar's environment. Each must be in the provider key's `allowed_provider_secrets`.
+	ProviderSecrets *[]string `json:"provider_secrets,omitempty"`
+}
+
+// SandboxSidecarExec defines model for SandboxSidecarExec.
+type SandboxSidecarExec struct {
+	// Command Examples: ["cat","/tmp/flows.log"]
+	Command        []string `json:"command"`
+	TimeoutSeconds *int     `json:"timeout_seconds,omitempty"`
+
+	// Workdir Absolute working directory.
+	Workdir *string `json:"workdir,omitempty"`
+}
+
+// SandboxSidecarExecResult defines model for SandboxSidecarExecResult.
+type SandboxSidecarExecResult struct {
+	ExitCode        int    `json:"exit_code"`
+	Stderr          string `json:"stderr"`
+	StderrTruncated bool   `json:"stderr_truncated"`
+	Stdout          string `json:"stdout"`
+	StdoutTruncated bool   `json:"stdout_truncated"`
+}
+
+// SandboxSidecarHold The size Meadow holds spend for, for one sidecar, at Modal's list rate on top of
+// the main container, for the sandbox's whole lifetime, until a Modal bill shows
+// how Modal charges sidecars. Modal takes no CPU or memory request for a sidecar,
+// so this is no limit, except on the `vm` runtime, where `memory_mb` is what the
+// sidecar takes from the sandbox's own `memory_mb`.
+type SandboxSidecarHold struct {
+	// CPU CPU cores held.
+	//
+	// Examples: 0.5
+	CPU *float64 `json:"cpu,omitempty"`
+
+	// MemoryMb Memory held, in MB.
+	//
+	// Examples: 500
+	MemoryMb *int `json:"memory_mb,omitempty"`
+}
+
+// SandboxSidecarList defines model for SandboxSidecarList.
+type SandboxSidecarList struct {
+	Data   []SandboxSidecar         `json:"data"`
+	Object SandboxSidecarListObject `json:"object"`
+
+	// Relay Left out when the sandbox has no `proxy_traffic_via_sidecar`.
+	Relay *struct {
+		// Running While false, the main container's outbound TCP/443 traffic fails.
+		Running bool   `json:"running"`
+		Sidecar string `json:"sidecar"`
+	} `json:"relay,omitempty"`
+}
+
+// SandboxSidecarListObject defines model for SandboxSidecarList.Object.
+type SandboxSidecarListObject string
+
+// SandboxSidecarNetwork A sidecar's egress rules: `block_all`, or allow lists that fit inside the
+// sandbox's own `network`. Each host name must be one of the sandbox's or sit under
+// one of its wildcards, and each range inside one of its ranges. A sidecar's egress
+// is never open. Every sidecar can reach the main container.
+type SandboxSidecarNetwork struct {
+	// AllowCidrs Ranges the sidecar may reach.
+	AllowCidrs *[]string `json:"allow_cidrs,omitempty"`
+
+	// AllowDomains Host names the sidecar may reach on port 443, such as `api.example.com` or `*.example.com`.
+	AllowDomains *[]string `json:"allow_domains,omitempty"`
+
+	// BlockAll Block all egress outside the sandbox.
+	BlockAll *bool `json:"block_all,omitempty"`
+}
+
+// SandboxSidecarProxy Send the main container's outbound TCP/443 traffic through one sidecar. The
+// sidecar sees every such connection. Refused with `agent`, `model_access`,
+// `sandbox_access`, `egress_secrets` and `network.block_all`. While the sidecar
+// does not run, that traffic fails.
+type SandboxSidecarProxy struct {
+	// Consent `route_outbound_tcp_443_via:` followed by the sidecar's name, exactly.
+	//
+	// Examples: route_outbound_tcp_443_via:relay
+	Consent string `json:"consent"`
+
+	// Sidecar The name of one of `sidecars`.
+	//
+	// Examples: relay
+	Sidecar string `json:"sidecar"`
+}
+
+// SandboxSidecars The sidecars a sandbox declared at create, without their commands.
+type SandboxSidecars struct {
+	// ProxyTrafficViaSidecar The sidecar that carries the main container's outbound TCP/443 traffic. Left out when none.
+	ProxyTrafficViaSidecar *string                `json:"proxy_traffic_via_sidecar,omitempty"`
+	Sidecars               []SandboxSidecarCreate `json:"sidecars"`
+}
+
 // SandboxStatus - `creating`: accepted. Meadow is trying vendors.
 //   - `running`: ready for exec, file, port, and SSH calls.
 //   - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
@@ -7290,12 +12769,78 @@ type SandboxRoutingSort string
 //     `failure_reason`.
 type SandboxStatus string
 
-// SandboxUpdate defines model for SandboxUpdate.
+// SandboxUpdate Send exactly one of `network`, `timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
 type SandboxUpdate struct {
-	// Network Outbound network rules. With `block_all` false and both lists empty, outbound
-	// traffic is open. `block_all` cannot be combined with the allow lists.
-	Network NetworkRules `json:"network"`
+	// Env Updates the default environment inherited by future commands in a running
+	// sandbox. Send `set`, `unset`, or both. Names must be valid shell variable
+	// names and cannot start with `MEADOW_`.
+	Env *SandboxEnvUpdate `json:"env,omitempty"`
+
+	// Labels Replaces the caller's labels on a running sandbox at both Meadow and
+	// the provider. Send `{}` to clear caller labels. Guarded by the
+	// `sandbox-labels` feature flag.
+	Labels *map[string]string `json:"labels,omitempty"`
+
+	// Network Outbound network rules. With `block_all` false and the allow and deny lists
+	// empty, outbound traffic is open. `block_all` cannot be combined with the allow
+	// or deny lists. A deny entry wins over an allow entry.
+	Network *NetworkRules `json:"network,omitempty"`
+
+	// ProviderSecrets Daytona Linux only. Replaces the Daytona organization secrets mounted in the
+	// running sandbox: each environment variable name maps to a secret name, in the
+	// shape of `provider.options.daytona.secrets`. `{}` detaches every secret. Every
+	// name must be in the `allowed_provider_secrets` of the provider key the sandbox
+	// runs on, or the call returns 403 `provider_secret_not_allowed` and nothing
+	// changes. Meadow never creates, reads or lists the secrets themselves. A key
+	// minted into a sandbox cannot send it (403). The names
+	// appear in the sandbox's `provider_secrets`, and each change is in the audit
+	// log as `sandbox.provider_secrets_named`. Daytona applies a change to new
+	// outbound requests within seconds; a new environment variable reaches only
+	// processes started after it, and a sandbox created with no secrets must be
+	// restarted before new ones work. Another provider returns 400 `unsupported`.
+	// While the `sandbox-native-extras-v2` feature is off for the account, sending it
+	// returns 403 `feature_disabled`.
+	ProviderSecrets *map[string]string `json:"provider_secrets,omitempty"`
+
+	// Resources The sandbox's new size. A field left out keeps its value. Vercel applies
+	// it at the sandbox's next session; InstaBox changes `cpu` and `memory_mb`
+	// of a stopped sandbox and grows `disk_mb` of a running one. Behind the
+	// `sandbox-resize` feature flag.
+	Resources *ResourcesChange `json:"resources,omitempty"`
+
+	// TimeoutSeconds The sandbox's new total lifetime in seconds from `started_at`. It can
+	// only grow. Needs the `extend_lifetime` capability.
+	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
 }
+
+// SandboxWorkloadIdentity The workload identity the create granted. Left out when none. It never holds a
+// token or a claim.
+type SandboxWorkloadIdentity struct {
+	// Audiences The audiences of its tokens.
+	//
+	// Examples: ["oidc.modal.com"]
+	Audiences []string `json:"audiences"`
+
+	// GrantID The id of the grant, as in the `sandbox.workload_identity.granted` audit entries.
+	//
+	// Examples: wig_000057e9
+	GrantID string `json:"grant_id"`
+
+	// Mode Which kind of token the sandbox gets.
+	Mode SandboxWorkloadIdentityMode `json:"mode"`
+}
+
+// SandboxWorkloadIdentityMode Which kind of token the sandbox gets.
+type SandboxWorkloadIdentityMode string
+
+// ServiceStatus The answer of `GET /health` and `GET /ready`.
+type ServiceStatus struct {
+	// Status `ok`, or why the server is not ready.
+	Status ServiceStatusStatus `json:"status"`
+}
+
+// ServiceStatusStatus `ok`, or why the server is not ready.
+type ServiceStatusStatus string
 
 // ShellCommand A command that runs through `sh -c`.
 type ShellCommand = string
@@ -7340,7 +12885,7 @@ type SkippedProviderProvider string
 // Snapshot A saved copy of a sandbox's files, and its memory when `memory` is true. It stays
 // on its provider and key: a sandbox started from it runs there.
 //
-// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T00:57:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"sandbox_ended":false,"sandbox_id":"sbx_0000be20","status":"ready"}
+// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T01:09:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"sandbox_ended":false,"sandbox_id":"sbx_0000be20","status":"ready"}
 type Snapshot struct {
 	// CreatedAt When the snapshot was asked for.
 	CreatedAt time.Time `json:"created_at"`
@@ -7364,6 +12909,9 @@ type Snapshot struct {
 
 	// Name The label given at create. Null when none was given.
 	Name *string `json:"name,omitempty"`
+
+	// Path The folder a directory snapshot saved. Null for a snapshot of the whole sandbox.
+	Path *string `json:"path,omitempty"`
 
 	// ProjectID The project the snapshot belongs to.
 	ProjectID *string `json:"project_id,omitempty"`
@@ -7407,6 +12955,7 @@ type Snapshot struct {
 type SnapshotCreate struct {
 	// EndSandbox Allow the snapshot to end the source sandbox. Modal ends the source when it
 	// takes a memory snapshot, so a memory snapshot on Modal needs this set to true.
+	// Vercel stops the source on every snapshot, so a snapshot on Vercel needs it too.
 	// Without it the call returns 400 with code `unsupported`.
 	EndSandbox *bool `json:"end_sandbox,omitempty"`
 
@@ -7415,6 +12964,19 @@ type SnapshotCreate struct {
 
 	// Name A label for people. It need not be unique.
 	Name *string `json:"name,omitempty"`
+
+	// Path Save one folder of the sandbox in place of the whole sandbox: a directory
+	// snapshot. An absolute path, not `/`, with no `.` or `..` part, and not under
+	// `/proc`, `/sys`, `/dev`, `/boot`, `/etc`, `/bin`, `/sbin`, `/lib` or `/lib64`.
+	// Only Modal takes one; other providers return 400 `unsupported`. Not with
+	// `memory: true`. A directory snapshot cannot be a create's `snapshot_id`: mount it
+	// into a new sandbox with `snapshot_mounts`. Behind the feature flag
+	// `modal-directory-snapshots`, off by default: while it is off, a request that
+	// sends `path` gets 403 `feature_disabled`.
+	//
+	//
+	// Examples: /workspace/cache
+	Path *string `json:"path,omitempty"`
 
 	// TTLSeconds How long to keep the snapshot, in seconds, up to 365 days. Left out, a files-only snapshot is
 	// kept 30 days. A memory snapshot on Modal is kept 7 days and cannot be kept
@@ -7439,6 +13001,24 @@ type SnapshotList struct {
 // SnapshotListObject Always `list`.
 type SnapshotListObject string
 
+// SnapshotMount defines model for SnapshotMount.
+type SnapshotMount struct {
+	// Path Where the snapshot's files appear in the sandbox. An absolute path, not `/`,
+	// with no `.` or `..` part, and not under `/proc`, `/sys`, `/dev`, `/boot`,
+	// `/etc`, `/bin`, `/sbin`, `/lib` or `/lib64`. No two mounts, and no mount and a
+	// volume, may share a path or sit one inside the other. The sandbox can write to
+	// the mounted files; writes stay in that sandbox.
+	//
+	//
+	// Examples: /workspace/cache
+	Path string `json:"path"`
+
+	// SnapshotID A directory snapshot, one taken with `path`.
+	//
+	// Examples: snap_0000c4a1
+	SnapshotID string `json:"snapshot_id"`
+}
+
 // SSHAccess What an SSH client needs to log in to a sandbox. Treat it as a credential.
 type SSHAccess struct {
 	// ExpiresAt When the credential stops working.
@@ -7450,6 +13030,10 @@ type SSHAccess struct {
 	// HostKey The server's public host key, for `known_hosts`. Null when the provider gives none.
 	HostKey *string `json:"host_key,omitempty"`
 
+	// HostKeyFingerprint The SHA256 fingerprint of the server's host key, as `ssh` prints it on first
+	// connect. Set on InstaBox, which gives no host key. Null otherwise.
+	HostKeyFingerprint *string `json:"host_key_fingerprint,omitempty"`
+
 	// Port The SSH port. Not always 22.
 	Port int `json:"port"`
 
@@ -7459,6 +13043,15 @@ type SSHAccess struct {
 
 	// Username The login name. On Daytona this is a token and is the credential.
 	Username string `json:"username"`
+}
+
+// SSHAccessRequest Optional SSH access options.
+type SSHAccessRequest struct {
+	// TTLSeconds How long the credential lasts. Needs the feature flag `sandbox-ssh-providers`;
+	// without it this field returns 403 `feature_disabled`. The provider may cap it
+	// lower (15 minutes on Daytona macOS, an hour on InstaBox), and no credential
+	// outlives the sandbox. Leave it out for the provider's default.
+	TTLSeconds *int `json:"ttl_seconds,omitempty"`
 }
 
 // UsageKeyTotals One key over the whole range. The 50 keys with the highest cost are returned.
@@ -7910,7 +13503,7 @@ type UsageRequest struct {
 	// Example: 0.002
 	Cost *float64 `json:"cost,omitempty"`
 
-	// CostReason Why the cost is unknown or an estimate. With `price_unknown`: `unknown_model`, `service_tier_unconfirmed` (the request asked for a `service_tier` other than the list price and the vendor did not say which tier served it), `served_model_unknown` (the answer names a model other than the one sent, and Meadow holds no price for it), `provider_not_priced`, `time_of_day_price` (the vendor's price depends on the hour of the call, which Meadow does not price: every `deepseek` call), `deployment_type_unknown` (an Azure deployment with no type stored in `deployment_types`), `deployment_type_unpriced` (an Azure deployment type Meadow does not price: Data Zone, Standard, Batch or Developer), `provisioned_throughput` (an Azure provisioned deployment, billed per hour, not per call), `region_unknown` (a Vertex call with no stored region, such as one made before Vertex had prices), `pricing_modifier` (a service tier, speed or inference region Meadow holds no price for, or audio), `server_tool`, `no_cache_rate`, `out_of_range`, or `cache_split_unknown` (a record written before token classes were stored, on a model with a cache price). With `price_estimated` or `tokens_estimated`: `stream_cut` (the stream ended before the vendor sent its counts, so the tokens are estimated from the text sent) or `usage_not_reported` (the answer carried no counts). With `price_estimated` only: `repriced_no_token_classes` (priced after the fact from list prices, for a record written before token classes were stored). With `provider_reported`: `vendor_lookup` (a cut stream read back from the vendor's own record). `repriced`: priced after the fact with nothing assumed. `interrupted`: on an `abandoned_attempt`, the Meadow server stopped while the call was at the vendor, so nothing is known of its tokens or cost. `null` otherwise.
+	// CostReason Why the cost is unknown or an estimate. With `price_unknown`: `unknown_model`, `service_tier_unconfirmed` (the request asked for a `service_tier` other than the list price and the vendor did not say which tier served it), `served_model_unknown` (the answer names a model other than the one sent, and Meadow holds no price for it), `provider_not_priced`, `time_of_day_price` (the vendor's price depends on the hour of the call, which Meadow does not price: every `deepseek` call), `deployment_type_unknown` (an Azure deployment with no type stored in `deployment_types`), `deployment_type_unpriced` (an Azure deployment type Meadow does not price: Data Zone, Standard, Batch or Developer), `provisioned_throughput` (an Azure provisioned deployment, billed per hour, not per call), `region_unknown` (a Vertex call with no stored region, such as one made before Vertex had prices), `pricing_modifier` (a service tier, speed or inference region Meadow holds no price for, or audio), `server_tool`, `no_cache_rate`, `out_of_range`, or `cache_split_unknown` (a record written before token classes were stored, on a model with a cache price). With `price_estimated` or `tokens_estimated`: `stream_cut` (the stream ended before the vendor sent its counts, so the tokens are estimated from the text sent) or `usage_not_reported` (the answer carried no counts). With `price_estimated` only: `repriced_no_token_classes` (priced after the fact from list prices, for a record written before token classes were stored), and `grounding_full_rate` (the call used Google Search grounding, and every search query is priced at the full rate in `GET /v1/pricing`; Google's monthly free allowance is not taken off, so the bill can be lower). With `provider_reported`: `vendor_lookup` (a cut stream read back from the vendor's own record). `repriced`: priced after the fact with nothing assumed. `interrupted`: on an `abandoned_attempt`, the Meadow server stopped while the call was at the vendor, so nothing is known of its tokens or cost. `null` otherwise.
 	CostReason *string `json:"cost_reason,omitempty"`
 
 	// CostStatus `price_table`: tokens times list price. `price_estimated`: the cost is an estimate, and `cost_reason` says why. `provider_reported`: the cost the vendor returned, with the call or when Meadow read the call back from the vendor. `price_unknown`: no price for this model, tier or tool, or for any model of this provider (`deepseek` has none, `azure` has prices only for a deployment stored as `GlobalStandard`, and `vertex` only for the Claude and Gemini models Google's page prices). `tokens_estimated`: the tokens are an estimate and the model has no list price, so there is no cost. `unmeasured`: an abandoned attempt. `not_served`: the call was not answered.
@@ -7938,7 +13531,7 @@ type UsageRequest struct {
 	// Example: 600
 	FirstByteMs *int `json:"first_byte_ms,omitempty"`
 
-	// CallFormat The format of the call: `chat_completions`, `messages`, `responses` or `generate_content`.
+	// CallFormat The format of the call: `chat_completions`, `messages`, `responses`, `generate_content`, `embeddings`, `embed_content` or `moderations`.
 	//
 	// Example: messages
 	CallFormat string `json:"format"`
@@ -8033,6 +13626,20 @@ type UsageRequest struct {
 	//
 	// Example: measured
 	UsageStatus UsageRequestUsageStatus `json:"usage_status"`
+
+	// Zdr True when the call was handled under zero data retention (ZDR): Meadow kept no request or response content and routed the call only to a provider key eligible under ZDR. It describes what Meadow did; your provider's retention is set by your account with that provider. False on records written before 2026-12-04.
+	//
+	// Example: false
+	Zdr *bool `json:"zdr,omitempty"`
+
+	// ZdrBasis On a ZDR call a provider key served: why that key was eligible. `provider_default` means the provider's own pages say the format and model are not stored by default; `attested` means you attested the key's account; `verified` means Meadow also read the setting with the stored key. `null` otherwise.
+	ZdrBasis *UsageRequestZdrBasis `json:"zdr_basis,omitempty"`
+
+	// ZdrRequestChanges The fields Meadow wrote into a ZDR call to ask the provider not to store it: `store_false` (`store: false`) and `openrouter_zdr` (OpenRouter's `provider.zdr: true` and `provider.data_collection: "deny"`). `null` when it wrote none.
+	ZdrRequestChanges []UsageRequestZdrRequestChanges `json:"zdr_request_changes,omitempty"`
+
+	// ZdrSources The settings that turned ZDR on for the call: the project's `zdr`, the key's own or inherited `zdr`, or the request's `provider.zdr`. `null` when the call was not ZDR.
+	ZdrSources []UsageRequestZdrSources `json:"zdr_sources,omitempty"`
 }
 
 // UsageRequestKind `call` is one model call. `abandoned_attempt` is an attempt that may have been billed though it did not answer.
@@ -8044,6 +13651,15 @@ type UsageRequestKind string
 //
 // Example: measured
 type UsageRequestUsageStatus string
+
+// UsageRequestZdrBasis On a ZDR call a provider key served: why that key was eligible. `provider_default` means the provider's own pages say the format and model are not stored by default; `attested` means you attested the key's account; `verified` means Meadow also read the setting with the stored key. `null` otherwise.
+type UsageRequestZdrBasis string
+
+// UsageRequestZdrRequestChanges defines model for UsageRequest.ZdrRequestChanges.
+type UsageRequestZdrRequestChanges string
+
+// UsageRequestZdrSources defines model for UsageRequest.ZdrSources.
+type UsageRequestZdrSources string
 
 // UsageSandboxGpu GPU time for one GPU class at one provider over the range.
 type UsageSandboxGpu struct {
@@ -8316,6 +13932,12 @@ type VolumeCreate struct {
 	Name string `json:"name"`
 }
 
+// VolumeFork defines model for VolumeFork.
+type VolumeFork struct {
+	// Name The new volume's name. Unique in the project among volumes that are not deleted.
+	Name string `json:"name"`
+}
+
 // VolumeList defines model for VolumeList.
 type VolumeList struct {
 	Data []Volume `json:"data"`
@@ -8350,13 +13972,102 @@ type VolumeMount struct {
 
 	// ReadOnly Mount the volume read-only.
 	ReadOnly *bool `json:"read_only,omitempty"`
+
+	// Subpath Mount one folder of the volume in place of the whole volume, such as
+	// `users/alice`. The sandbox sees only that folder at `path` and cannot reach the
+	// rest of the volume. A relative path: no leading or trailing `/`, no `//`, no
+	// `.` or `..` part, and only letters, digits, `.`, `_` and `-` in each part. A
+	// folder that does not exist yet starts empty. Daytona and Modal mount a subpath;
+	// a create with one leaves out every other provider with reason
+	// `missing_capability`. Behind the feature flag `volume-subpath`, off by default:
+	// while it is off, a create or route dry run that sends `subpath` gets 403
+	// `feature_disabled`. Left out of a sandbox's `volumes` when the mount had none.
+	//
+	//
+	// Examples: users/alice
+	Subpath *string `json:"subpath,omitempty"`
+}
+
+// WorkloadIdentityAudienceGrant defines model for WorkloadIdentityAudienceGrant.
+type WorkloadIdentityAudienceGrant struct {
+	// Audience An exact audience, with no `*`: a create must send the same string.
+	//
+	// Examples: sts.amazonaws.com
+	Audience string `json:"audience"`
+
+	// MaxTTLSeconds The longest lifetime a token for this audience may have.
+	MaxTTLSeconds int `json:"max_ttl_seconds"`
+
+	// TargetHosts Exact lowercase HTTPS host names a token for this audience may be sent to. No wildcard, address or port.
+	//
+	// Examples: ["sts.amazonaws.com"]
+	TargetHosts []string `json:"target_hosts"`
+}
+
+// WorkloadIdentityGrants defines model for WorkloadIdentityGrants.
+type WorkloadIdentityGrants struct {
+	// AllowModalOidc Let a create on this Modal key ask for Modal's OIDC token. Only for a `modal` key.
+	AllowModalOidc *bool `json:"allow_modal_oidc,omitempty"`
+
+	// Audiences The E2B token audiences a create on this key may ask for. Only for an `e2b` key.
+	Audiences *[]WorkloadIdentityAudienceGrant `json:"audiences,omitempty"`
+}
+
+// WorkloadIdentityRequest Ask the provider for an identity token that code in the sandbox can exchange for
+// cloud credentials, such as with AWS `AssumeRoleWithWebIdentity`. Send exactly one
+// of `modal_oidc` and `tokens`. Needs the `workload_identity` key scope (403
+// `scope_missing` without it) and an entry in the `allowed_workload_identities` of
+// the provider key the create uses (403 `workload_identity_not_allowed` outside
+// it). The route keeps only the provider that issues the asked kind of token. Meadow
+// never sees, stores, logs or returns a token or its claims. A sandbox with workload
+// identity cannot be snapshotted or forked, and a create with it cannot ask for
+// `always_on` or `memory_snapshot` or send `snapshot_id` (400). Two Meadow projects that use one provider key get tokens a cloud trust policy cannot tell
+// apart, and credentials exchanged from a token can outlive the sandbox. No provider
+// lists the `workload_identity` capability yet: it is built but not live-tested.
+// Behind the feature flag `sandbox-workload-identity`, off by default: while it is
+// off, a create or route dry run that sends this field returns 403
+// `feature_disabled`.
+type WorkloadIdentityRequest struct {
+	// ModalOidc Modal's OIDC identity token, in `MODAL_IDENTITY_TOKEN`, with the audience
+	// `oidc.modal.com`. Needs `allow_modal_oidc` on the Modal key. Refused with a GPU.
+	ModalOidc *bool `json:"modal_oidc,omitempty"`
+
+	// Tokens E2B's named tokens, at most 5, each for one audience the E2B key allows.
+	Tokens *[]WorkloadIdentityToken `json:"tokens,omitempty"`
+}
+
+// WorkloadIdentityToken defines model for WorkloadIdentityToken.
+type WorkloadIdentityToken struct {
+	// Audience The token's audience. Must equal an `audience` of the key's `allowed_workload_identities` exactly.
+	//
+	// Examples: sts.amazonaws.com
+	Audience string `json:"audience"`
+
+	// Name The token's name in the sandbox. Unique in the create.
+	//
+	// Examples: aws
+	Name string `json:"name"`
+
+	// TargetHosts The HTTPS hosts the token may be sent to. Each must be on the key's entry for the audience.
+	//
+	// Examples: ["sts.amazonaws.com"]
+	TargetHosts []string `json:"target_hosts"`
+
+	// TTLSeconds How long the token lives. At most the entry's `max_ttl_seconds`.
+	TTLSeconds int `json:"ttl_seconds"`
 }
 
 // IdempotencyKey defines model for IdempotencyKey.
 type IdempotencyKey = string
 
+// RecordingID defines model for RecordingId.
+type RecordingID = string
+
 // SandboxID Examples: sbx_0000be20
 type SandboxID = string
+
+// SidecarName Examples: relay
+type SidecarName = string
 
 // BadListQuery The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.
@@ -8388,11 +14099,47 @@ type Conflict = Error
 // Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type ExecNotFound = Error
 
+// FileOpNotFound The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type FileOpNotFound = Error
+
+// FileOpRefused The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type FileOpRefused = Error
+
 // ForbiddenAdmin The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.
 //
 // Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type ForbiddenAdmin = Error
+
+// ForbiddenFileExtras The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type ForbiddenFileExtras = Error
+
+// ForbiddenFileLinks The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type ForbiddenFileLinks = Error
+
+// ForbiddenFileOps The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type ForbiddenFileOps = Error
+
+// ForbiddenFileOpsExtras The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type ForbiddenFileOpsExtras = Error
 
 // ForbiddenSandboxes The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.
@@ -8418,6 +14165,31 @@ type ImageNotFound = Error
 // Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type InternalError = Error
 
+// ModelInternalError The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelInternalError = ModelRouteError
+
+// ModelListError The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelListError = ModelRouteError
+
+// ModelListRateLimited The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelListRateLimited = ModelRouteError
+
+// ModelScopeForbidden The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelScopeForbidden = ModelRouteError
+
+// ModelUnauthorized The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelUnauthorized = ModelRouteError
+
 // PayloadTooLarge The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.
 //
@@ -8435,6 +14207,18 @@ type ProjectNotFound = Error
 //
 // Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type RateLimited = Error
+
+// RecordingNotFound The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type RecordingNotFound = Error
+
+// RecordingZDRRefused The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type RecordingZDRRefused = Error
 
 // ResourceNotFound The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.
@@ -8466,6 +14250,12 @@ type SandboxProviderError = Error
 // Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type SandboxRateLimited = Error
 
+// SidecarNotFound The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type SidecarNotFound = Error
+
 // SpendLimitReached The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.
 //
@@ -8483,6 +14273,15 @@ type Unauthorized = Error
 //
 // Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type Unsupported = Error
+
+// VendorNotFound defines model for VendorNotFound.
+type VendorNotFound = any
+
+// GetOpenAPISpecParams defines parameters for GetOpenAPISpec.
+type GetOpenAPISpecParams struct {
+	// IfNoneMatch An `ETag` from an earlier response. When it matches, the answer is 304 with no body.
+	IfNoneMatch *string `json:"If-None-Match,omitempty"`
+}
 
 // ListAgentCredentials200JSONResponseBodyObject defines model for ListAgentCredentials200JSONResponseBody.Object.
 type ListAgentCredentials200JSONResponseBodyObject string
@@ -8507,6 +14306,9 @@ type ListAuditLogsParams struct {
 
 // ListAuditLogs200JSONResponseBodyObject defines model for ListAuditLogs200JSONResponseBody.Object.
 type ListAuditLogs200JSONResponseBodyObject string
+
+// ListEgressSecrets200JSONResponseBodyObject defines model for ListEgressSecrets200JSONResponseBody.Object.
+type ListEgressSecrets200JSONResponseBodyObject string
 
 // GetGenerationParams defines parameters for GetGeneration.
 type GetGenerationParams struct {
@@ -8549,6 +14351,12 @@ type CreateImageParams struct {
 	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
 	// or the header sent twice, returns 400. A UUID works well.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// GetImageBuildLogsParams defines parameters for GetImageBuildLogs.
+type GetImageBuildLogsParams struct {
+	// Limit The most lines to return, from 1 to 2000. A value outside that range returns 400.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ListInvites200JSONResponseBodyObject defines model for ListInvites200JSONResponseBody.Object.
@@ -8601,6 +14409,9 @@ type CreateKey201JSONResponseBodyLimitAction string
 // CreateKey201JSONResponseBodyLimitReset defines model for CreateKey201JSONResponseBody.LimitReset.
 type CreateKey201JSONResponseBodyLimitReset string
 
+// CreateKey201JSONResponseBodySandboxScope defines model for CreateKey201JSONResponseBody.SandboxScope.
+type CreateKey201JSONResponseBodySandboxScope string
+
 // CreateKey201JSONResponseBodyScopes defines model for CreateKey201JSONResponseBody.Scopes.
 type CreateKey201JSONResponseBodyScopes string
 
@@ -8633,11 +14444,46 @@ type RotateKey200JSONResponseBodyLimitAction string
 // RotateKey200JSONResponseBodyLimitReset defines model for RotateKey200JSONResponseBody.LimitReset.
 type RotateKey200JSONResponseBodyLimitReset string
 
+// RotateKey200JSONResponseBodySandboxScope defines model for RotateKey200JSONResponseBody.SandboxScope.
+type RotateKey200JSONResponseBodySandboxScope string
+
 // RotateKey200JSONResponseBodyScopes defines model for RotateKey200JSONResponseBody.Scopes.
 type RotateKey200JSONResponseBodyScopes string
 
+// ListMCPSecrets200JSONResponseBodyObject defines model for ListMCPSecrets200JSONResponseBody.Object.
+type ListMCPSecrets200JSONResponseBodyObject string
+
 // ListMembers200JSONResponseBodyObject defines model for ListMembers200JSONResponseBody.Object.
 type ListMembers200JSONResponseBodyObject string
+
+// ListModels200JSONResponseBodyObject defines model for ListModels200JSONResponseBody.Object.
+type ListModels200JSONResponseBodyObject string
+
+// ModelList defines model for ListModels200JSONResponseBody.
+type ModelList struct {
+	// Data One entry per model. Empty when no stored key can serve any model.
+	Data []Model `json:"data"`
+
+	// HasMore Always false. This list is not paged.
+	HasMore *bool `json:"has_more,omitempty"`
+
+	// Object Always `list`, as on OpenAI.
+	Object *ListModels200JSONResponseBodyObject `json:"object,omitempty"`
+
+	// Warnings Only while `provider-model-lists` is on: one entry for each stored key
+	// whose own model list could not be read. The models that key's provider
+	// serves from the catalog are still listed. Absent when every list was read.
+	Warnings *[]ModelListWarning `json:"warnings,omitempty"`
+}
+
+// FinishBoatOAuthParams defines parameters for FinishBoatOAuth.
+type FinishBoatOAuthParams struct {
+	// Code The authorization code Boat sent back.
+	Code string `form:"code" json:"code"`
+
+	// State The `state` Boat sent back, unchanged.
+	State string `form:"state" json:"state"`
+}
 
 // ListProjects200JSONResponseBodyObject defines model for ListProjects200JSONResponseBody.Object.
 type ListProjects200JSONResponseBodyObject string
@@ -8670,6 +14516,30 @@ type ListModalEnvironments200JSONResponseBodyObject string
 
 // ReorderProviderKeys200JSONResponseBodyObject defines model for ReorderProviderKeys200JSONResponseBody.Object.
 type ReorderProviderKeys200JSONResponseBodyObject string
+
+// GetProviderAccountFactsParams defines parameters for GetProviderAccountFacts.
+type GetProviderAccountFactsParams struct {
+	// Region Optional region filter for regional capabilities and public egress ranges (for Blaxel, passed to `GET /v0/publicIps?region=...`).
+	Region *string `form:"region,omitempty" json:"region,omitempty"`
+
+	// Start Inclusive RFC 3339 start timestamp for team metrics (for E2B, defaults to 7 days before `end`).
+	Start *time.Time `form:"start,omitempty" json:"start,omitempty"`
+
+	// End Inclusive RFC 3339 end timestamp for team metrics (for E2B, defaults to now).
+	End *time.Time `form:"end,omitempty" json:"end,omitempty"`
+}
+
+// ListProviderTemplatesParams defines parameters for ListProviderTemplates.
+type ListProviderTemplatesParams struct {
+	// MeadowOnly When `true`, return only templates whose name or alias starts with `meadow-`.
+	MeadowOnly *bool `form:"meadow_only,omitempty" json:"meadow_only,omitempty"`
+}
+
+// ListProviderTemplateTagsParams defines parameters for ListProviderTemplateTags.
+type ListProviderTemplateTagsParams struct {
+	// Template Template ID or name.
+	Template string `form:"template" json:"template"`
+}
 
 // ListSandboxesParams defines parameters for ListSandboxes.
 type ListSandboxesParams struct {
@@ -8721,6 +14591,51 @@ type CreateSandbox202JSONResponseBody struct {
 	union json.RawMessage
 }
 
+// GetDesktopA11YTreeParams defines parameters for GetDesktopA11YTree.
+type GetDesktopA11YTreeParams struct {
+	// Scope Traversal scope (`focused`, `pid`, or `all`). Default `focused`.
+	Scope *GetDesktopA11YTreeParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+
+	// Pid Process ID when `scope=pid`.
+	Pid *int `form:"pid,omitempty" json:"pid,omitempty"`
+
+	// MaxDepth Maximum tree depth (-1 for unbounded, 0 for root only).
+	MaxDepth *int `form:"max_depth,omitempty" json:"max_depth,omitempty"`
+}
+
+// GetDesktopA11YTreeParamsScope defines parameters for GetDesktopA11YTree.
+type GetDesktopA11YTreeParamsScope string
+
+// GetDesktopScreenParams defines parameters for GetDesktopScreen.
+type GetDesktopScreenParams struct {
+	// X Region left coordinate in pixels (requires `y`, `width`, `height` and the `desktop-extras` flag).
+	X *int `form:"x,omitempty" json:"x,omitempty"`
+
+	// Y Region top coordinate in pixels (requires `x`, `width`, `height` and the `desktop-extras` flag).
+	Y *int `form:"y,omitempty" json:"y,omitempty"`
+
+	// Width Region width in pixels (requires `x`, `y`, `height` and the `desktop-extras` flag).
+	Width *int `form:"width,omitempty" json:"width,omitempty"`
+
+	// Height Region height in pixels (requires `x`, `y`, `width` and the `desktop-extras` flag).
+	Height *int `form:"height,omitempty" json:"height,omitempty"`
+
+	// Format Output image format (`png` or `jpeg`; requires the `desktop-extras` flag).
+	Format *GetDesktopScreenParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// Quality JPEG compression quality from 1 to 100 (requires the `desktop-extras` flag).
+	Quality *int `form:"quality,omitempty" json:"quality,omitempty"`
+
+	// Scale Downscale factor from 0.1 to 1.0 (requires the `desktop-extras` flag).
+	Scale *float64 `form:"scale,omitempty" json:"scale,omitempty"`
+
+	// ShowCursor Draw the cursor on the screenshot when true (requires the `desktop-extras` flag).
+	ShowCursor *bool `form:"show_cursor,omitempty" json:"show_cursor,omitempty"`
+}
+
+// GetDesktopScreenParamsFormat defines parameters for GetDesktopScreen.
+type GetDesktopScreenParamsFormat string
+
 // GetDesktopStreamParams defines parameters for GetDesktopStream.
 type GetDesktopStreamParams struct {
 	// TTLSeconds How long the link works, in seconds, from 60 to 14400. Meadow shortens it to the sandbox's remaining lifetime. A value outside the range returns 400 `parameter_invalid`.
@@ -8728,6 +14643,12 @@ type GetDesktopStreamParams struct {
 
 	// ViewOnly true returns a link that shows the desktop and sends no input to it, enforced in the sandbox.
 	ViewOnly *bool `form:"view_only,omitempty" json:"view_only,omitempty"`
+}
+
+// ListDesktopWindowsParams defines parameters for ListDesktopWindows.
+type ListDesktopWindowsParams struct {
+	// Application Optional application class or title filter.
+	Application *string `form:"application,omitempty" json:"application,omitempty"`
 }
 
 // ExecInSandboxParams defines parameters for ExecInSandbox.
@@ -8761,6 +14682,15 @@ type GetExecParams struct {
 	WaitSeconds *int `form:"wait_seconds,omitempty" json:"wait_seconds,omitempty"`
 }
 
+// AttachExecParams defines parameters for AttachExec.
+type AttachExecParams struct {
+	// Mode `write` (default) attaches the one socket that may type and resize. `read` attaches a socket that only receives output.
+	Mode *AttachExecParamsMode `form:"mode,omitempty" json:"mode,omitempty"`
+}
+
+// AttachExecParamsMode defines parameters for AttachExec.
+type AttachExecParamsMode string
+
 // WriteExecStdinJSONBody defines body for WriteExecStdin for application/json ContentType.
 type WriteExecStdinJSONBody struct {
 	// Close End the input after writing `data`. Stdin cannot be reopened.
@@ -8770,28 +14700,192 @@ type WriteExecStdinJSONBody struct {
 	Data *string `json:"data,omitempty"`
 }
 
-// DownloadFileParams defines parameters for DownloadFile.
-type DownloadFileParams struct {
+// DeleteFileParams defines parameters for DeleteFile.
+type DeleteFileParams struct {
+	// Recursive true deletes a directory and everything in it. Needed for any directory.
+	Recursive *bool `form:"recursive,omitempty" json:"recursive,omitempty"`
+
 	// Path Absolute path inside the sandbox, at most 4096 bytes, with no `..` segment.
 	// For a single file it must not end with `/`.
 	Path string `form:"path" json:"path"`
+}
 
+// DownloadFileParams defines parameters for DownloadFile.
+type DownloadFileParams struct {
 	// Archive Set to `tar` to send or receive a directory as an uncompressed tar stream.
 	// Entries are relative to `path`, with no top-level folder. Any other value
 	// returns 400.
-	Archive *string `form:"archive,omitempty" json:"archive,omitempty"`
+	Archive *DownloadFileParamsArchive `form:"archive,omitempty" json:"archive,omitempty"`
+
+	// Path Absolute path inside the sandbox, at most 4096 bytes, with no `..` segment.
+	// For a single file it must not end with `/`.
+	Path string `form:"path" json:"path"`
 }
+
+// DownloadFileParamsArchive defines parameters for DownloadFile.
+type DownloadFileParamsArchive string
 
 // UploadFileParams defines parameters for UploadFile.
 type UploadFileParams struct {
-	// Path Absolute path inside the sandbox, at most 4096 bytes, with no `..` segment.
-	// For a single file it must not end with `/`.
-	Path string `form:"path" json:"path"`
-
 	// Archive Set to `tar` to send or receive a directory as an uncompressed tar stream.
 	// Entries are relative to `path`, with no top-level folder. Any other value
 	// returns 400.
-	Archive *string `form:"archive,omitempty" json:"archive,omitempty"`
+	Archive *UploadFileParamsArchive `form:"archive,omitempty" json:"archive,omitempty"`
+
+	// Path Absolute path inside the sandbox, at most 4096 bytes, with no `..` segment.
+	// For a single file it must not end with `/`.
+	Path string `form:"path" json:"path"`
+}
+
+// UploadFileParamsArchive defines parameters for UploadFile.
+type UploadFileParamsArchive string
+
+// ChmodFileParams defines parameters for ChmodFile.
+type ChmodFileParams struct {
+	// Path Absolute path of the file or directory, at most 4096 bytes, with no `..` segment. Not `/`.
+	Path string `form:"path" json:"path"`
+
+	// Mode The permission bits as three or four octal digits, such as `0755`. A leading `0o` is accepted. At most `7777`.
+	Mode string `form:"mode" json:"mode"`
+}
+
+// ListFilesParams defines parameters for ListFiles.
+type ListFilesParams struct {
+	// Path Absolute path of a directory inside the sandbox, at most 4096 bytes, with no `..` segment. `/` is allowed.
+	Path string `form:"path" json:"path"`
+
+	// Limit Page size, from 1 to 1000. A value outside that range returns 400.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor The `next_cursor` of the previous page, for the same sandbox and `path`. Leave out for the first page. A value Meadow did not issue returns 400.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// MakeDirectoryParams defines parameters for MakeDirectory.
+type MakeDirectoryParams struct {
+	// Path Absolute path of the directory to make, at most 4096 bytes, with no `..` segment.
+	Path string `form:"path" json:"path"`
+}
+
+// MoveFileParams defines parameters for MoveFile.
+type MoveFileParams struct {
+	// Path Absolute path of what to move, at most 4096 bytes, with no `..` segment. Not `/`.
+	Path string `form:"path" json:"path"`
+
+	// To Absolute path it moves to, with the same rules as `path`. Not `/`, not `path`, and not inside `path`.
+	To string `form:"to" json:"to"`
+
+	// Overwrite true replaces a file or link already at `to`. A directory at `to` is never replaced.
+	Overwrite *bool `form:"overwrite,omitempty" json:"overwrite,omitempty"`
+}
+
+// SearchFileContentsParams defines parameters for SearchFileContents.
+type SearchFileContentsParams struct {
+	// Path Absolute path of the directory to search, at most 4096 bytes, with no `..` segment. Not `/`, and not a symbolic link.
+	Path string `form:"path" json:"path"`
+
+	// Query The literal bytes to find, 1 to 256 bytes, with no line break. It is never read as a pattern.
+	Query string `form:"query" json:"query"`
+
+	// Limit The most paths to return, 1 to 1000.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// StatFileParams defines parameters for StatFile.
+type StatFileParams struct {
+	// Path Absolute path inside the sandbox, at most 4096 bytes, with no `..` segment.
+	Path string `form:"path" json:"path"`
+}
+
+// WatchFilesParams defines parameters for WatchFiles.
+type WatchFilesParams struct {
+	// Path Absolute path of a directory inside the sandbox, at most 4096 bytes, with no `..` segment. `/` is allowed. `/dev`, `/proc`, `/sys` and paths below them return 400.
+	Path string `form:"path" json:"path"`
+
+	// IdleTimeoutSeconds How long the watch stays open with no change, from 10 to 3600. Default 300. A value outside that range returns 400.
+	IdleTimeoutSeconds *int `form:"idle_timeout_seconds,omitempty" json:"idle_timeout_seconds,omitempty"`
+}
+
+// ForkSandboxParams defines parameters for ForkSandbox.
+type ForkSandboxParams struct {
+	// Wait Hold the request until every fork is `running` or `failed`, or until `wait_timeout_seconds` passes.
+	Wait *bool `form:"wait,omitempty" json:"wait,omitempty"`
+
+	// WaitTimeoutSeconds How long `wait=true` holds the request, from 1 to 900 seconds.
+	WaitTimeoutSeconds *int `form:"wait_timeout_seconds,omitempty" json:"wait_timeout_seconds,omitempty"`
+
+	// IdempotencyKey Makes a retry safe. A repeat with the same key and the same body returns the
+	// result of the first call instead of starting again. The same key with a
+	// different body returns 409. On `POST /v1/keys`, `POST /v1/projects` and
+	// `POST /v1/images` a value is scoped to the API key that sent it: another key
+	// that sends the same value starts its own request. The sandbox and exec
+	// routes scope it to the API key too. On the exec route the header only has an
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
+	// long a value is kept.
+	//
+	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
+	// or the header sent twice, returns 400. A UUID works well.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// GetSandboxLogsParams defines parameters for GetSandboxLogs.
+type GetSandboxLogsParams struct {
+	// Limit The most lines to return, from 1 to 1000. A value outside that range returns 400.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor The `next_cursor` of an earlier page of this sandbox. Leave out to start at the beginning. A value Meadow did not issue returns 400.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Stream Filter by stream (`stdout`, `stderr`, or `system`). Behind `sandbox-logs-extended`.
+	Stream *GetSandboxLogsParamsStream `form:"stream,omitempty" json:"stream,omitempty"`
+
+	// Level Minimum severity level (for example `debug`, `info`, `warn`, `error`). Behind `sandbox-logs-extended`. Supported on E2B; providers without log levels return 400 `unsupported`.
+	Level *string `form:"level,omitempty" json:"level,omitempty"`
+
+	// Search Substring match on log message text (up to 256 bytes). Behind `sandbox-logs-extended`.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// Direction Order of lines returned (`forward` oldest first, or `backward` newest first). Behind `sandbox-logs-extended`.
+	Direction *GetSandboxLogsParamsDirection `form:"direction,omitempty" json:"direction,omitempty"`
+
+	// Tail Return the most recent `limit` lines instead of starting at sandbox creation. Cannot be combined with `cursor`. Behind `sandbox-logs-extended`.
+	Tail *bool `form:"tail,omitempty" json:"tail,omitempty"`
+}
+
+// GetSandboxLogsParamsStream defines parameters for GetSandboxLogs.
+type GetSandboxLogsParamsStream string
+
+// GetSandboxLogsParamsDirection defines parameters for GetSandboxLogs.
+type GetSandboxLogsParamsDirection string
+
+// GetSandboxMetricsParams defines parameters for GetSandboxMetrics.
+type GetSandboxMetricsParams struct {
+	// Start Start of a provider metrics time range (RFC 3339). Behind `sandbox-metrics-extended`. Supported on E2B; other providers return 400 `unsupported`.
+	Start *time.Time `form:"start,omitempty" json:"start,omitempty"`
+
+	// End End of a provider metrics time range (RFC 3339). Behind `sandbox-metrics-extended`. Supported on E2B; other providers return 400 `unsupported`.
+	End *time.Time `form:"end,omitempty" json:"end,omitempty"`
+}
+
+// UnmountSandboxSnapshotParams defines parameters for UnmountSandboxSnapshot.
+type UnmountSandboxSnapshotParams struct {
+	// Path The mounted folder. An absolute path, not `/`, with no `.` or `..` part, and
+	// not under `/proc`, `/sys`, `/dev`, `/boot`, `/etc`, `/bin`, `/sbin`, `/lib` or
+	// `/lib64`. At most 1024 bytes.
+	Path string `form:"path" json:"path"`
+}
+
+// DownloadSandboxSidecarFileParams defines parameters for DownloadSandboxSidecarFile.
+type DownloadSandboxSidecarFileParams struct {
+	// Path Absolute path inside the sidecar.
+	Path string `form:"path" json:"path"`
+}
+
+// UploadSandboxSidecarFileParams defines parameters for UploadSandboxSidecarFile.
+type UploadSandboxSidecarFileParams struct {
+	// Path Absolute path inside the sidecar.
+	Path string `form:"path" json:"path"`
 }
 
 // CreateSnapshotParams defines parameters for CreateSnapshot.
@@ -8930,6 +15024,40 @@ type CreateVolumeParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// ForkVolumeParams defines parameters for ForkVolume.
+type ForkVolumeParams struct {
+	// IdempotencyKey Makes a retry safe. A repeat with the same key and the same body returns the
+	// result of the first call instead of starting again. The same key with a
+	// different body returns 409. On `POST /v1/keys`, `POST /v1/projects` and
+	// `POST /v1/images` a value is scoped to the API key that sent it: another key
+	// that sends the same value starts its own request. The sandbox and exec
+	// routes scope it to the API key too. On the exec route the header only has an
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
+	// long a value is kept.
+	//
+	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
+	// or the header sent twice, returns 400. A UUID works well.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// ListE2BWebhooks200JSONResponseBodyObject defines model for ListE2BWebhooks200JSONResponseBody.Object.
+type ListE2BWebhooks200JSONResponseBodyObject string
+
+// ListGeminiModelsParams defines parameters for ListGeminiModels.
+type ListGeminiModelsParams struct {
+	PageSize  *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageToken *string `form:"pageToken,omitempty" json:"pageToken,omitempty"`
+}
+
+// GeminiModelList defines model for ListGeminiModels200JSONResponseBody.
+type GeminiModelList struct {
+	Models []GeminiModel `json:"models"`
+
+	// NextPageToken Present when there is another page.
+	NextPageToken *string `json:"nextPageToken,omitempty"`
+}
+
 // CreateAccessRequestJSONRequestBody defines body for CreateAccessRequest for application/json ContentType.
 type CreateAccessRequestJSONRequestBody = AccessRequestCreate
 
@@ -8941,6 +15069,9 @@ type PutNamedAgentCredentialJSONRequestBody = AgentCredentialPut
 
 // PutAccountBudgetJSONRequestBody defines body for PutAccountBudget for application/json ContentType.
 type PutAccountBudgetJSONRequestBody = BudgetWrite
+
+// PutEgressSecretJSONRequestBody defines body for PutEgressSecret for application/json ContentType.
+type PutEgressSecretJSONRequestBody = EgressSecretPut
 
 // CreateImageJSONRequestBody defines body for CreateImage for application/json ContentType.
 type CreateImageJSONRequestBody = ImageCreate
@@ -8957,11 +15088,17 @@ type UpdateKeyJSONRequestBody = KeyUpdate
 // RotateKeyJSONRequestBody defines body for RotateKey for application/json ContentType.
 type RotateKeyJSONRequestBody = KeyRotate
 
+// PutMCPSecretJSONRequestBody defines body for PutMCPSecret for application/json ContentType.
+type PutMCPSecretJSONRequestBody = MCPSecretPut
+
 // PutMyPreferencesJSONRequestBody defines body for PutMyPreferences for application/json ContentType.
 type PutMyPreferencesJSONRequestBody = UserPreferencesWrite
 
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = MemberUpdate
+
+// CreateSandboxNetworkJSONRequestBody defines body for CreateSandboxNetwork for application/json ContentType.
+type CreateSandboxNetworkJSONRequestBody = SandboxNetworkCreate
 
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody = ProjectCreate
@@ -8984,8 +15121,20 @@ type UpdateNamedProviderKeyJSONRequestBody = ProviderKeyUpdate
 // PutNamedProviderKeyJSONRequestBody defines body for PutNamedProviderKey for application/json ContentType.
 type PutNamedProviderKeyJSONRequestBody = NamedProviderKeyWrite
 
+// PutProviderKeyZDRJSONRequestBody defines body for PutProviderKeyZDR for application/json ContentType.
+type PutProviderKeyZDRJSONRequestBody = ProviderKeyZDRAttestationWrite
+
 // ReorderProviderKeysJSONRequestBody defines body for ReorderProviderKeys for application/json ContentType.
 type ReorderProviderKeysJSONRequestBody = ProviderKeyOrder
+
+// CleanupProviderTemplatesJSONRequestBody defines body for CleanupProviderTemplates for application/json ContentType.
+type CleanupProviderTemplatesJSONRequestBody = ProviderTemplateCleanupRequest
+
+// DeleteProviderTemplateTagsJSONRequestBody defines body for DeleteProviderTemplateTags for application/json ContentType.
+type DeleteProviderTemplateTagsJSONRequestBody = ProviderTemplateTagsDeleteRequest
+
+// AssignProviderTemplateTagsJSONRequestBody defines body for AssignProviderTemplateTags for application/json ContentType.
+type AssignProviderTemplateTagsJSONRequestBody = ProviderTemplateTagsAssignRequest
 
 // CreateSandboxJSONRequestBody defines body for CreateSandbox for application/json ContentType.
 type CreateSandboxJSONRequestBody = SandboxCreate
@@ -8996,8 +15145,20 @@ type RouteSandboxJSONRequestBody = SandboxCreate
 // UpdateSandboxJSONRequestBody defines body for UpdateSandbox for application/json ContentType.
 type UpdateSandboxJSONRequestBody = SandboxUpdate
 
+// RunSandboxCodeJSONRequestBody defines body for RunSandboxCode for application/json ContentType.
+type RunSandboxCodeJSONRequestBody = CodeRunRequest
+
+// RunDesktopA11YActionJSONRequestBody defines body for RunDesktopA11YAction for application/json ContentType.
+type RunDesktopA11YActionJSONRequestBody = DesktopA11YActionRequest
+
+// FindDesktopA11YNodesJSONRequestBody defines body for FindDesktopA11YNodes for application/json ContentType.
+type FindDesktopA11YNodesJSONRequestBody = DesktopA11YFindRequest
+
 // SendDesktopInputJSONRequestBody defines body for SendDesktopInput for application/json ContentType.
 type SendDesktopInputJSONRequestBody = DesktopInput
+
+// StartDesktopRecordingJSONRequestBody defines body for StartDesktopRecording for application/json ContentType.
+type StartDesktopRecordingJSONRequestBody = DesktopRecordingStart
 
 // ExecInSandboxJSONRequestBody defines body for ExecInSandbox for application/json ContentType.
 type ExecInSandboxJSONRequestBody = ExecRequest
@@ -9005,11 +15166,65 @@ type ExecInSandboxJSONRequestBody = ExecRequest
 // WriteExecStdinJSONRequestBody defines body for WriteExecStdin for application/json ContentType.
 type WriteExecStdinJSONRequestBody WriteExecStdinJSONBody
 
+// BulkReadFilesJSONRequestBody defines body for BulkReadFiles for application/json ContentType.
+type BulkReadFilesJSONRequestBody = FileBulkReadRequest
+
+// BulkWriteFilesJSONRequestBody defines body for BulkWriteFiles for application/json ContentType.
+type BulkWriteFilesJSONRequestBody = FileBulkWriteRequest
+
+// CopyFileJSONRequestBody defines body for CopyFile for application/json ContentType.
+type CopyFileJSONRequestBody = FileCopyRequest
+
+// FindInFilesJSONRequestBody defines body for FindInFiles for application/json ContentType.
+type FindInFilesJSONRequestBody = FileFindRequest
+
+// SetFilePermissionsJSONRequestBody defines body for SetFilePermissions for application/json ContentType.
+type SetFilePermissionsJSONRequestBody = FilePermissionsRequest
+
+// ReplaceInFilesJSONRequestBody defines body for ReplaceInFiles for application/json ContentType.
+type ReplaceInFilesJSONRequestBody = FileReplaceRequest
+
+// SearchFilesJSONRequestBody defines body for SearchFiles for application/json ContentType.
+type SearchFilesJSONRequestBody = FileSearchRequest
+
+// SignFileLinkJSONRequestBody defines body for SignFileLink for application/json ContentType.
+type SignFileLinkJSONRequestBody = FileLinkRequest
+
+// CreateSymlinkJSONRequestBody defines body for CreateSymlink for application/json ContentType.
+type CreateSymlinkJSONRequestBody = FileSymlinkRequest
+
+// ForkSandboxJSONRequestBody defines body for ForkSandbox for application/json ContentType.
+type ForkSandboxJSONRequestBody = SandboxForkCreate
+
+// MountSandboxSnapshotJSONRequestBody defines body for MountSandboxSnapshot for application/json ContentType.
+type MountSandboxSnapshotJSONRequestBody = SandboxMountCreate
+
+// PauseSandboxJSONRequestBody defines body for PauseSandbox for application/json ContentType.
+type PauseSandboxJSONRequestBody = SandboxPauseRequest
+
+// PublishPortJSONRequestBody defines body for PublishPort for application/json ContentType.
+type PublishPortJSONRequestBody = PortPublishRequest
+
+// ResumeSandboxJSONRequestBody defines body for ResumeSandbox for application/json ContentType.
+type ResumeSandboxJSONRequestBody = SandboxResumeRequest
+
+// StartSandboxSidecarJSONRequestBody defines body for StartSandboxSidecar for application/json ContentType.
+type StartSandboxSidecarJSONRequestBody = SandboxSidecarCreate
+
+// ExecInSandboxSidecarJSONRequestBody defines body for ExecInSandboxSidecar for application/json ContentType.
+type ExecInSandboxSidecarJSONRequestBody = SandboxSidecarExec
+
 // CreateSnapshotJSONRequestBody defines body for CreateSnapshot for application/json ContentType.
 type CreateSnapshotJSONRequestBody = SnapshotCreate
 
+// CreateSSHAccessJSONRequestBody defines body for CreateSSHAccess for application/json ContentType.
+type CreateSSHAccessJSONRequestBody = SSHAccessRequest
+
 // CreateVolumeJSONRequestBody defines body for CreateVolume for application/json ContentType.
 type CreateVolumeJSONRequestBody = VolumeCreate
+
+// ForkVolumeJSONRequestBody defines body for ForkVolume for application/json ContentType.
+type ForkVolumeJSONRequestBody = VolumeFork
 
 // BudgetEventJSONRequestBody defines body for BudgetEvent for application/json ContentType.
 type BudgetEventJSONRequestBody = BudgetEvent
@@ -9075,6 +15290,68 @@ func (t ExecRequest_Command) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ExecRequest_Command) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsOpenAIError returns the union data inside the ModelRouteError as a OpenAIError
+func (t ModelRouteError) AsOpenAIError() (OpenAIError, error) {
+	var body OpenAIError
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOpenAIError overwrites any union data inside the ModelRouteError as the provided OpenAIError
+func (t *ModelRouteError) FromOpenAIError(v OpenAIError) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOpenAIError performs a merge with any union data inside the ModelRouteError, using the provided OpenAIError
+func (t *ModelRouteError) MergeOpenAIError(v OpenAIError) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAnthropicError returns the union data inside the ModelRouteError as a AnthropicError
+func (t ModelRouteError) AsAnthropicError() (AnthropicError, error) {
+	var body AnthropicError
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAnthropicError overwrites any union data inside the ModelRouteError as the provided AnthropicError
+func (t *ModelRouteError) FromAnthropicError(v AnthropicError) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAnthropicError performs a merge with any union data inside the ModelRouteError, using the provided AnthropicError
+func (t *ModelRouteError) MergeAnthropicError(v AnthropicError) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ModelRouteError) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ModelRouteError) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

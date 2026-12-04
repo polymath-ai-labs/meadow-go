@@ -56,8 +56,16 @@ func RedactedJSON(plain any, paths ...string) string {
 
 func hidePath(doc map[string]any, path string, length bool) {
 	if head, rest, nested := strings.Cut(path, "."); nested {
-		if inner, ok := doc[head].(map[string]any); ok {
+		switch inner := doc[head].(type) {
+		case map[string]any:
 			hidePath(inner, rest, length)
+		case []any:
+			// A path through a list applies to each object in it.
+			for _, item := range inner {
+				if obj, ok := item.(map[string]any); ok {
+					hidePath(obj, rest, length)
+				}
+			}
 		}
 		return
 	}
@@ -631,3 +639,187 @@ func (d DesktopStream) String() string { return fmt.Sprint(d) }
 
 // GoString prints the desktop link with its URLs hidden.
 func (d DesktopStream) GoString() string { return fmt.Sprint(d) }
+
+// Format prints the file entry.
+func (e FileEntry) Format(f fmt.State, _ rune) {
+	type plain FileEntry
+	FormatRedacted(f, "meadow.FileEntry", plain(e))
+}
+
+// String prints the file entry.
+func (e FileEntry) String() string { return fmt.Sprint(e) }
+
+// GoString prints the file entry.
+func (e FileEntry) GoString() string { return fmt.Sprint(e) }
+
+// Format prints the search result.
+func (r FileContentSearchResult) Format(f fmt.State, _ rune) {
+	type plain FileContentSearchResult
+	FormatRedacted(f, "meadow.FileContentSearchResult", plain(r))
+}
+
+// String prints the search result.
+func (r FileContentSearchResult) String() string { return fmt.Sprint(r) }
+
+// GoString prints the search result.
+func (r FileContentSearchResult) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the search result.
+func (r FileSearchResult) Format(f fmt.State, _ rune) {
+	type plain FileSearchResult
+	FormatRedacted(f, "meadow.FileSearchResult", plain(r))
+}
+
+// String prints the search result.
+func (r FileSearchResult) String() string { return fmt.Sprint(r) }
+
+// GoString prints the search result.
+func (r FileSearchResult) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the matches with the length of each line and its context in
+// place of the file text.
+func (r FileFindResult) Format(f fmt.State, _ rune) {
+	type plain FileFindResult
+	FormatRedacted(f, "meadow.FileFindResult", plain(r), "len:data.text", "len:data.context")
+}
+
+// String prints the matches with the file text as its length.
+func (r FileFindResult) String() string { return fmt.Sprint(r) }
+
+// GoString prints the matches with the file text as its length.
+func (r FileFindResult) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the replace outcome.
+func (r FileReplaceResult) Format(f fmt.State, _ rune) {
+	type plain FileReplaceResult
+	FormatRedacted(f, "meadow.FileReplaceResult", plain(r))
+}
+
+// String prints the replace outcome.
+func (r FileReplaceResult) String() string { return fmt.Sprint(r) }
+
+// GoString prints the replace outcome.
+func (r FileReplaceResult) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the files read with the length of each content in place of
+// the content.
+func (r FileBulkReadResponse) Format(f fmt.State, _ rune) {
+	type plain FileBulkReadResponse
+	FormatRedacted(f, "meadow.FileBulkReadResponse", plain(r), "len:data.content", "len:data.content_base64")
+}
+
+// String prints the files read with each content as its length.
+func (r FileBulkReadResponse) String() string { return fmt.Sprint(r) }
+
+// GoString prints the files read with each content as its length.
+func (r FileBulkReadResponse) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the write outcome.
+func (r FileBulkWriteResponse) Format(f fmt.State, _ rune) {
+	type plain FileBulkWriteResponse
+	FormatRedacted(f, "meadow.FileBulkWriteResponse", plain(r))
+}
+
+// String prints the write outcome.
+func (r FileBulkWriteResponse) String() string { return fmt.Sprint(r) }
+
+// GoString prints the write outcome.
+func (r FileBulkWriteResponse) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the files to write with the length of each content in place
+// of the content.
+func (r FileBulkWriteRequest) Format(f fmt.State, _ rune) {
+	type plain FileBulkWriteRequest
+	FormatRedacted(f, "meadow.FileBulkWriteRequest", plain(r), "len:files.content", "len:files.content_base64")
+}
+
+// String prints the files to write with each content as its length.
+func (r FileBulkWriteRequest) String() string { return fmt.Sprint(r) }
+
+// GoString prints the files to write with each content as its length.
+func (r FileBulkWriteRequest) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the file link with url, ticket and header hidden: each
+// grants access to the file.
+func (l FileLink) Format(f fmt.State, _ rune) {
+	type plain FileLink
+	FormatRedacted(f, "meadow.FileLink", plain(l), "url", "ticket", "header")
+}
+
+// String prints the file link with its credentials hidden.
+func (l FileLink) String() string { return fmt.Sprint(l) }
+
+// GoString prints the file link with its credentials hidden.
+func (l FileLink) GoString() string { return fmt.Sprint(l) }
+
+// Format prints the revocation.
+func (r FileLinkRevocation) Format(f fmt.State, _ rune) {
+	type plain FileLinkRevocation
+	FormatRedacted(f, "meadow.FileLinkRevocation", plain(r))
+}
+
+// String prints the revocation.
+func (r FileLinkRevocation) String() string { return fmt.Sprint(r) }
+
+// GoString prints the revocation.
+func (r FileLinkRevocation) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the model.
+func (m Model) Format(f fmt.State, _ rune) {
+	type plain Model
+	FormatRedacted(f, "meadow.Model", plain(m))
+}
+
+// String prints the model.
+func (m Model) String() string { return fmt.Sprint(m) }
+
+// GoString prints the model.
+func (m Model) GoString() string { return fmt.Sprint(m) }
+
+// Format prints the model list.
+func (l ModelList) Format(f fmt.State, _ rune) {
+	type plain ModelList
+	FormatRedacted(f, "meadow.ModelList", plain(l))
+}
+
+// String prints the model list.
+func (l ModelList) String() string { return fmt.Sprint(l) }
+
+// GoString prints the model list.
+func (l ModelList) GoString() string { return fmt.Sprint(l) }
+
+// Format prints the model.
+func (m GeminiModel) Format(f fmt.State, _ rune) {
+	type plain GeminiModel
+	FormatRedacted(f, "meadow.GeminiModel", plain(m))
+}
+
+// String prints the model.
+func (m GeminiModel) String() string { return fmt.Sprint(m) }
+
+// GoString prints the model.
+func (m GeminiModel) GoString() string { return fmt.Sprint(m) }
+
+// Format prints the model list.
+func (l GeminiModelList) Format(f fmt.State, _ rune) {
+	type plain GeminiModelList
+	FormatRedacted(f, "meadow.GeminiModelList", plain(l))
+}
+
+// String prints the model list.
+func (l GeminiModelList) String() string { return fmt.Sprint(l) }
+
+// GoString prints the model list.
+func (l GeminiModelList) GoString() string { return fmt.Sprint(l) }
+
+// Format prints the ports of the command.
+func (l ExecPortList) Format(f fmt.State, _ rune) {
+	type plain ExecPortList
+	FormatRedacted(f, "meadow.ExecPortList", plain(l))
+}
+
+// String prints the ports of the command.
+func (l ExecPortList) String() string { return fmt.Sprint(l) }
+
+// GoString prints the ports of the command.
+func (l ExecPortList) GoString() string { return fmt.Sprint(l) }

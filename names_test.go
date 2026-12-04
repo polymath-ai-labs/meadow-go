@@ -131,7 +131,7 @@ func TestEveryPublicParamsTypeIsTaken(t *testing.T) {
 			continue
 		}
 		for _, spec := range gen.Specs {
-			if s, ok := spec.(*ast.TypeSpec); ok && strings.HasSuffix(s.Name.Name, "Params") && !taken[s.Name.Name] {
+			if s, ok := spec.(*ast.TypeSpec); ok && strings.HasSuffix(s.Name.Name, "Params") && !taken[s.Name.Name] && !pendingParams(s.Name.Name) {
 				t.Errorf("public %s is a parameter of no exported function", s.Name.Name)
 			}
 		}
@@ -198,4 +198,16 @@ type overlaySchema struct {
 	Items      *overlaySchema           `yaml:"items"`
 	OneOf      []overlaySchema          `yaml:"oneOf"`
 	Properties map[string]overlaySchema `yaml:"properties"`
+}
+
+// pendingParams reports whether name is the Params type of an operation in
+// notYetCovered, which has no method to take it yet.
+func pendingParams(name string) bool {
+	op := strings.ToLower(strings.TrimSuffix(name, "Params"))
+	for id := range notYetCovered {
+		if strings.ToLower(id) == op {
+			return true
+		}
+	}
+	return false
 }

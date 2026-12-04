@@ -53,10 +53,63 @@ type AgentCredential = apigen.AgentCredential
 // Unknown fields return 400.
 type AgentCredentialPut = apigen.AgentCredentialPut
 
+// AnthropicError is a Meadow API schema.
+//
+// An error in Anthropic's envelope,
+// `{"type": "error", "error": {"type", "message"}, "request_id"}`. The Anthropic
+// SDKs pick the error class from the HTTP status and expose `error.type` as
+// `type` and `error.details.error_code` as `error_code`. `code`, `param` and
+// `attempts` inside `error` are Meadow's additions.
+//
+// Examples: {"error":{"code":"parameter_missing","details":{"error_code":"parameter_missing"},"message":"model is required","param":"model","type":"invalid_request_error"},"request_id":"req_000000000000000000005fda","type":"error"}
+type AnthropicError = apigen.AnthropicError
+
+// AnthropicErrorErrorType is a Meadow API enum.
+//
+// Anthropic's class for the failure: `invalid_request_error` (400, 405,
+// 422), `authentication_error` (401), `billing_error` (402),
+// `permission_error` (403),
+// `not_found_error` (404), `conflict_error` (409), `request_too_large`
+// (413), `rate_limit_error` (429) and `api_error` (500, 501, 502, 503).
+type AnthropicErrorErrorType = apigen.AnthropicErrorErrorType
+
+// The values of AnthropicErrorErrorType.
+const (
+	AnthropicErrorErrorTypeAPIError            AnthropicErrorErrorType = apigen.AnthropicErrorErrorTypeAPIError
+	AnthropicErrorErrorTypeAuthenticationError AnthropicErrorErrorType = apigen.AnthropicErrorErrorTypeAuthenticationError
+	AnthropicErrorErrorTypeBillingError        AnthropicErrorErrorType = apigen.AnthropicErrorErrorTypeBillingError
+	AnthropicErrorErrorTypeConflictError       AnthropicErrorErrorType = apigen.AnthropicErrorErrorTypeConflictError
+	AnthropicErrorErrorTypeInvalidRequestError AnthropicErrorErrorType = apigen.AnthropicErrorErrorTypeInvalidRequestError
+	AnthropicErrorErrorTypeNotFoundError       AnthropicErrorErrorType = apigen.AnthropicErrorErrorTypeNotFoundError
+	AnthropicErrorErrorTypePermissionError     AnthropicErrorErrorType = apigen.AnthropicErrorErrorTypePermissionError
+	AnthropicErrorErrorTypeRateLimitError      AnthropicErrorErrorType = apigen.AnthropicErrorErrorTypeRateLimitError
+	AnthropicErrorErrorTypeRequestTooLarge     AnthropicErrorErrorType = apigen.AnthropicErrorErrorTypeRequestTooLarge
+)
+
+// AnthropicErrorType is a Meadow API enum.
+type AnthropicErrorType = apigen.AnthropicErrorType
+
+// The values of AnthropicErrorType.
+const (
+	AnthropicErrorTypeError AnthropicErrorType = apigen.AnthropicErrorTypeError
+)
+
 // ArgvCommand is a Meadow API schema.
 //
 // A command run as given, with no shell. Its first entry must not be empty.
 type ArgvCommand = apigen.ArgvCommand
+
+// AttachExecParams holds the query and header parameters of attachExec.
+type AttachExecParams = apigen.AttachExecParams
+
+// AttachExecParamsMode is a Meadow API enum.
+type AttachExecParamsMode = apigen.AttachExecParamsMode
+
+// The values of AttachExecParamsMode.
+const (
+	AttachExecParamsModeRead  AttachExecParamsMode = apigen.AttachExecParamsModeRead
+	AttachExecParamsModeWrite AttachExecParamsMode = apigen.AttachExecParamsModeWrite
+)
 
 // Attempt is a Meadow API schema.
 //
@@ -182,6 +235,12 @@ const (
 // The signed-in person who made the change. Present only when `type` is `session`.
 type AuditLogSessionActor = apigen.AuditLogSessionActor
 
+// BoatOAuthStart is a Meadow API schema.
+type BoatOAuthStart = apigen.BoatOAuthStart
+
+// BucketMount is a Meadow API schema.
+type BucketMount = apigen.BucketMount
+
 // Budget is a Meadow API schema.
 type Budget = apigen.Budget
 
@@ -274,6 +333,50 @@ type BuildContext = apigen.BuildContext
 // CapabilityInfo is a Meadow API schema.
 type CapabilityInfo = apigen.CapabilityInfo
 
+// ChmodFileParams holds the query and header parameters of chmodFile.
+type ChmodFileParams = apigen.ChmodFileParams
+
+// CodeContext is a Meadow API schema.
+type CodeContext = apigen.CodeContext
+
+// CodeContextList is a Meadow API schema.
+type CodeContextList = apigen.CodeContextList
+
+// CodeError is a Meadow API schema.
+//
+// The error the code raised. `TimeoutError` means it ran past `timeout_seconds`. On Daytona without a context, a run that exits with a non-zero code reads `ExitCode`, and the traceback is in `stdout`.
+type CodeError = apigen.CodeError
+
+// CodeResult is a Meadow API schema.
+//
+// One typed result. Each format the provider returned is a field; images are base64.
+type CodeResult = apigen.CodeResult
+
+// CodeRunRequest is a Meadow API schema.
+//
+// The body of `POST /v1/sandboxes/{sandbox_id}/code`. Unknown fields return 400.
+type CodeRunRequest = apigen.CodeRunRequest
+
+// CodeRunRequestLanguage is a Meadow API enum.
+//
+// The language of `code`. E2B runs all of them; Daytona runs `python`, `javascript` and `typescript`.
+type CodeRunRequestLanguage = apigen.CodeRunRequestLanguage
+
+// The values of CodeRunRequestLanguage.
+const (
+	CodeRunRequestLanguageBash       CodeRunRequestLanguage = apigen.CodeRunRequestLanguageBash
+	CodeRunRequestLanguageJava       CodeRunRequestLanguage = apigen.CodeRunRequestLanguageJava
+	CodeRunRequestLanguageJavascript CodeRunRequestLanguage = apigen.CodeRunRequestLanguageJavascript
+	CodeRunRequestLanguagePython     CodeRunRequestLanguage = apigen.CodeRunRequestLanguagePython
+	CodeRunRequestLanguageR          CodeRunRequestLanguage = apigen.CodeRunRequestLanguageR
+	CodeRunRequestLanguageTypescript CodeRunRequestLanguage = apigen.CodeRunRequestLanguageTypescript
+)
+
+// CodeRunResult is a Meadow API schema.
+//
+// What a run of code returned.
+type CodeRunResult = apigen.CodeRunResult
+
 // CreateImageParams holds the query and header parameters of createImage.
 type CreateImageParams = apigen.CreateImageParams
 
@@ -286,10 +389,82 @@ type CreateSnapshotParams = apigen.CreateSnapshotParams
 // CreateVolumeParams holds the query and header parameters of createVolume.
 type CreateVolumeParams = apigen.CreateVolumeParams
 
+// DeleteFileParams holds the query and header parameters of deleteFile.
+type DeleteFileParams = apigen.DeleteFileParams
+
+// DesktopA11YActionRequest is a Meadow API schema.
+type DesktopA11YActionRequest = apigen.DesktopA11YActionRequest
+
+// DesktopA11YActionRequestType is a Meadow API enum.
+type DesktopA11YActionRequestType = apigen.DesktopA11YActionRequestType
+
+// The values of DesktopA11YActionRequestType.
+const (
+	DesktopA11YActionRequestTypeFocus    DesktopA11YActionRequestType = apigen.DesktopA11YActionRequestTypeFocus
+	DesktopA11YActionRequestTypeInvoke   DesktopA11YActionRequestType = apigen.DesktopA11YActionRequestTypeInvoke
+	DesktopA11YActionRequestTypeSetValue DesktopA11YActionRequestType = apigen.DesktopA11YActionRequestTypeSetValue
+)
+
+// DesktopA11YBounds is a Meadow API schema.
+type DesktopA11YBounds = apigen.DesktopA11YBounds
+
+// DesktopA11YFindRequest is a Meadow API schema.
+type DesktopA11YFindRequest = apigen.DesktopA11YFindRequest
+
+// DesktopA11YFindRequestNameMatch is a Meadow API enum.
+type DesktopA11YFindRequestNameMatch = apigen.DesktopA11YFindRequestNameMatch
+
+// The values of DesktopA11YFindRequestNameMatch.
+const (
+	DesktopA11YFindRequestNameMatchExact     DesktopA11YFindRequestNameMatch = apigen.DesktopA11YFindRequestNameMatchExact
+	DesktopA11YFindRequestNameMatchRegex     DesktopA11YFindRequestNameMatch = apigen.DesktopA11YFindRequestNameMatchRegex
+	DesktopA11YFindRequestNameMatchSubstring DesktopA11YFindRequestNameMatch = apigen.DesktopA11YFindRequestNameMatchSubstring
+)
+
+// DesktopA11YFindRequestScope is a Meadow API enum.
+type DesktopA11YFindRequestScope = apigen.DesktopA11YFindRequestScope
+
+// The values of DesktopA11YFindRequestScope.
+const (
+	DesktopA11YFindRequestScopeAll     DesktopA11YFindRequestScope = apigen.DesktopA11YFindRequestScopeAll
+	DesktopA11YFindRequestScopeFocused DesktopA11YFindRequestScope = apigen.DesktopA11YFindRequestScopeFocused
+	DesktopA11YFindRequestScopePid     DesktopA11YFindRequestScope = apigen.DesktopA11YFindRequestScopePid
+)
+
+// DesktopA11YFindResult is a Meadow API schema.
+type DesktopA11YFindResult = apigen.DesktopA11YFindResult
+
+// DesktopA11YNode is a Meadow API schema.
+type DesktopA11YNode = apigen.DesktopA11YNode
+
+// DesktopA11YTree is a Meadow API schema.
+type DesktopA11YTree = apigen.DesktopA11YTree
+
+// DesktopCursor is a Meadow API schema.
+type DesktopCursor = apigen.DesktopCursor
+
+// DesktopDisplay is a Meadow API schema.
+type DesktopDisplay = apigen.DesktopDisplay
+
+// DesktopInfo is a Meadow API schema.
+type DesktopInfo = apigen.DesktopInfo
+
 // DesktopInput is a Meadow API schema.
 //
-// The body of `POST /v1/sandboxes/{sandbox_id}/desktop/input`. Unknown fields return 400.
+// The body of `POST /v1/sandboxes/{sandbox_id}/desktop/input`. Unknown fields return 400. Extra input types and click options (`button`, `double`, `mouse_move`, `mouse_down`, `mouse_up`, `key_down`, `key_up`, `hotkey`) require the `desktop-extras` feature flag.
 type DesktopInput = apigen.DesktopInput
+
+// DesktopInputButton is a Meadow API enum.
+//
+// Mouse button for `click`, `mouse_down`, or `mouse_up`. Requires the `desktop-extras` flag.
+type DesktopInputButton = apigen.DesktopInputButton
+
+// The values of DesktopInputButton.
+const (
+	DesktopInputButtonLeft   DesktopInputButton = apigen.DesktopInputButtonLeft
+	DesktopInputButtonMiddle DesktopInputButton = apigen.DesktopInputButtonMiddle
+	DesktopInputButtonRight  DesktopInputButton = apigen.DesktopInputButtonRight
+)
 
 // DesktopInputDirection is a Meadow API enum.
 //
@@ -311,33 +486,80 @@ type DesktopInputType = apigen.DesktopInputType
 
 // The values of DesktopInputType.
 const (
-	DesktopInputTypeClick  DesktopInputType = apigen.DesktopInputTypeClick
-	DesktopInputTypeDrag   DesktopInputType = apigen.DesktopInputTypeDrag
-	DesktopInputTypeKey    DesktopInputType = apigen.DesktopInputTypeKey
-	DesktopInputTypeScroll DesktopInputType = apigen.DesktopInputTypeScroll
-	DesktopInputTypeText   DesktopInputType = apigen.DesktopInputTypeText
+	DesktopInputTypeClick     DesktopInputType = apigen.DesktopInputTypeClick
+	DesktopInputTypeDrag      DesktopInputType = apigen.DesktopInputTypeDrag
+	DesktopInputTypeHotkey    DesktopInputType = apigen.DesktopInputTypeHotkey
+	DesktopInputTypeKey       DesktopInputType = apigen.DesktopInputTypeKey
+	DesktopInputTypeKeyDown   DesktopInputType = apigen.DesktopInputTypeKeyDown
+	DesktopInputTypeKeyUp     DesktopInputType = apigen.DesktopInputTypeKeyUp
+	DesktopInputTypeMouseDown DesktopInputType = apigen.DesktopInputTypeMouseDown
+	DesktopInputTypeMouseMove DesktopInputType = apigen.DesktopInputTypeMouseMove
+	DesktopInputTypeMouseUp   DesktopInputType = apigen.DesktopInputTypeMouseUp
+	DesktopInputTypeScroll    DesktopInputType = apigen.DesktopInputTypeScroll
+	DesktopInputTypeText      DesktopInputType = apigen.DesktopInputTypeText
+)
+
+// DesktopRecording is a Meadow API schema.
+//
+// One screen recording the provider keeps inside the sandbox. Meadow stores none of it.
+type DesktopRecording = apigen.DesktopRecording
+
+// DesktopRecordingList is a Meadow API schema.
+type DesktopRecordingList = apigen.DesktopRecordingList
+
+// DesktopRecordingListObject is a Meadow API enum.
+type DesktopRecordingListObject = apigen.DesktopRecordingListObject
+
+// The values of DesktopRecordingListObject.
+const (
+	DesktopRecordingListObjectList DesktopRecordingListObject = apigen.DesktopRecordingListObjectList
+)
+
+// DesktopRecordingObject is a Meadow API enum.
+type DesktopRecordingObject = apigen.DesktopRecordingObject
+
+// The values of DesktopRecordingObject.
+const (
+	DesktopRecordingObjectDesktopRecording DesktopRecordingObject = apigen.DesktopRecordingObjectDesktopRecording
+)
+
+// DesktopRecordingStart is a Meadow API schema.
+type DesktopRecordingStart = apigen.DesktopRecordingStart
+
+// DesktopRecordingStatus is a Meadow API enum.
+//
+// `recording` while it runs. `failed` also covers a state Meadow does not know.
+type DesktopRecordingStatus = apigen.DesktopRecordingStatus
+
+// The values of DesktopRecordingStatus.
+const (
+	DesktopRecordingStatusCompleted DesktopRecordingStatus = apigen.DesktopRecordingStatusCompleted
+	DesktopRecordingStatusFailed    DesktopRecordingStatus = apigen.DesktopRecordingStatusFailed
+	DesktopRecordingStatusRecording DesktopRecordingStatus = apigen.DesktopRecordingStatusRecording
 )
 
 // DesktopStream is a Meadow API schema.
 //
-// A short-lived link to a sandbox's live desktop. It is a bearer link: treat it as
-// a credential. `kind` says how the link reaches the desktop; Meadow may add kinds
-// later, such as a WebSocket through Meadow, so read `kind` before using the other
-// fields.
+// A short-lived link to a sandbox's live desktop. Treat it as a credential. `kind`
+// says how the link reaches the desktop; Meadow may add kinds later, so read
+// `kind` before using the other fields.
 type DesktopStream = apigen.DesktopStream
 
 // DesktopStreamKind is a Meadow API enum.
 //
-// How the link reaches the desktop. Both go straight to the provider, which checks
-// the token in them; Meadow is not in the path.
+// How the link reaches the desktop.
 //
-//   - `novnc_page`: `url` opens the provider's noVNC page (Daytona Linux).
-//   - `vnc_websocket`: there is no page and `url` is null; connect a VNC client
-//     such as noVNC to `websocket_url` (Daytona macOS).
+//   - `novnc_page`: `url` opens the provider's noVNC page (Daytona Linux). The
+//     link goes straight to the provider; Meadow is not in the path.
+//   - `meadow_proxy`: Meadow carries the desktop (Daytona macOS, E2B). `url` opens
+//     Meadow's viewer page; `websocket_url` and `ticket` serve a client of your own.
+//   - `vnc_websocket`: returned by no provider now; `url` would be null and
+//     `websocket_url` a provider's VNC WebSocket.
 type DesktopStreamKind = apigen.DesktopStreamKind
 
 // The values of DesktopStreamKind.
 const (
+	DesktopStreamKindMeadowProxy  DesktopStreamKind = apigen.DesktopStreamKindMeadowProxy
 	DesktopStreamKindNovncPage    DesktopStreamKind = apigen.DesktopStreamKindNovncPage
 	DesktopStreamKindVncWebsocket DesktopStreamKind = apigen.DesktopStreamKindVncWebsocket
 )
@@ -349,6 +571,44 @@ type DesktopStreamObject = apigen.DesktopStreamObject
 const (
 	DesktopStreamObjectDesktopStream DesktopStreamObject = apigen.DesktopStreamObjectDesktopStream
 )
+
+// DesktopWindow is a Meadow API schema.
+type DesktopWindow = apigen.DesktopWindow
+
+// DesktopWindowList is a Meadow API schema.
+type DesktopWindowList = apigen.DesktopWindowList
+
+// DownloadFileParamsArchive is a Meadow API enum.
+type DownloadFileParamsArchive = apigen.DownloadFileParamsArchive
+
+// The values of DownloadFileParamsArchive.
+const (
+	DownloadFileParamsArchiveTar DownloadFileParamsArchive = apigen.DownloadFileParamsArchiveTar
+)
+
+// DownloadSandboxSidecarFileParams holds the query and header parameters of
+// downloadSandboxSidecarFile.
+type DownloadSandboxSidecarFileParams = apigen.DownloadSandboxSidecarFileParams
+
+// EgressSecret is a Meadow API schema.
+//
+// One of a project's egress secrets, without its value.
+type EgressSecret = apigen.EgressSecret
+
+// EgressSecretObject is a Meadow API enum.
+//
+// Always `egress_secret`.
+type EgressSecretObject = apigen.EgressSecretObject
+
+// The values of EgressSecretObject.
+const (
+	EgressSecretObjectEgressSecret EgressSecretObject = apigen.EgressSecretObjectEgressSecret
+)
+
+// EgressSecretPut is a Meadow API schema.
+//
+// Unknown fields return 400.
+type EgressSecretPut = apigen.EgressSecretPut
 
 // ErrorBody is the Meadow API schema Error.
 //
@@ -431,7 +691,9 @@ const (
 //   - `rate_limited`: too many requests (429).
 //   - `insufficient_quota`: a dollar `limit` on the key, or on a key above
 //     it, is spent (402). The name is OpenAI's.
-//   - `unavailable`: a dependency Meadow needs is not set up (503).
+//   - `unavailable`: a dependency Meadow needs is not set up, or the
+//     providers tried were rate limited or overloaded and the last was
+//     overloaded (`provider_overloaded`) (503).
 //   - `internal`: Meadow failed (500), or the feature is not set up (501).
 type ErrorType = apigen.ErrorType
 
@@ -455,6 +717,30 @@ const (
 //
 // The state of a background command, with output from the requested offsets onward.
 type Exec = apigen.Exec
+
+// ExecAttach is a Meadow API schema.
+//
+// A single-use ticket to attach to an interactive terminal. Treat it as a credential.
+type ExecAttach = apigen.ExecAttach
+
+// ExecAttachMode is a Meadow API enum.
+//
+// `write` may type and resize; `read` only receives output.
+type ExecAttachMode = apigen.ExecAttachMode
+
+// The values of ExecAttachMode.
+const (
+	ExecAttachModeRead  ExecAttachMode = apigen.ExecAttachModeRead
+	ExecAttachModeWrite ExecAttachMode = apigen.ExecAttachModeWrite
+)
+
+// ExecAttachObject is a Meadow API enum.
+type ExecAttachObject = apigen.ExecAttachObject
+
+// The values of ExecAttachObject.
+const (
+	ExecAttachObjectExecAttach ExecAttachObject = apigen.ExecAttachObjectExecAttach
+)
 
 // ExecFailureReason is a Meadow API enum.
 //
@@ -484,6 +770,20 @@ const (
 	ExecFailureReasonProviderUnreachable ExecFailureReason = apigen.ExecFailureReasonProviderUnreachable
 	ExecFailureReasonSandboxLost         ExecFailureReason = apigen.ExecFailureReasonSandboxLost
 	ExecFailureReasonStateLost           ExecFailureReason = apigen.ExecFailureReasonStateLost
+)
+
+// ExecPortInfo is a Meadow API schema.
+type ExecPortInfo = apigen.ExecPortInfo
+
+// ExecPortList is a Meadow API schema.
+type ExecPortList = apigen.ExecPortList
+
+// ExecPortListObject is a Meadow API enum.
+type ExecPortListObject = apigen.ExecPortListObject
+
+// The values of ExecPortListObject.
+const (
+	ExecPortListObjectExecPorts ExecPortListObject = apigen.ExecPortListObjectExecPorts
 )
 
 // ExecRequest is a Meadow API schema.
@@ -521,10 +821,278 @@ const (
 	ExecStatusTimedOut ExecStatus = apigen.ExecStatusTimedOut
 )
 
+// FileBulkReadEntry is a Meadow API schema.
+type FileBulkReadEntry = apigen.FileBulkReadEntry
+
+// FileBulkReadRequest is a Meadow API schema.
+type FileBulkReadRequest = apigen.FileBulkReadRequest
+
+// FileBulkReadResponse is a Meadow API schema.
+type FileBulkReadResponse = apigen.FileBulkReadResponse
+
+// FileBulkReadResponseObject is a Meadow API enum.
+type FileBulkReadResponseObject = apigen.FileBulkReadResponseObject
+
+// The values of FileBulkReadResponseObject.
+const (
+	FileBulkReadResponseObjectList FileBulkReadResponseObject = apigen.FileBulkReadResponseObjectList
+)
+
+// FileBulkWriteEntry is a Meadow API schema.
+type FileBulkWriteEntry = apigen.FileBulkWriteEntry
+
+// FileBulkWriteOutcome is a Meadow API schema.
+type FileBulkWriteOutcome = apigen.FileBulkWriteOutcome
+
+// FileBulkWriteRequest is a Meadow API schema.
+type FileBulkWriteRequest = apigen.FileBulkWriteRequest
+
+// FileBulkWriteResponse is a Meadow API schema.
+type FileBulkWriteResponse = apigen.FileBulkWriteResponse
+
+// FileBulkWriteResponseObject is a Meadow API enum.
+type FileBulkWriteResponseObject = apigen.FileBulkWriteResponseObject
+
+// The values of FileBulkWriteResponseObject.
+const (
+	FileBulkWriteResponseObjectList FileBulkWriteResponseObject = apigen.FileBulkWriteResponseObjectList
+)
+
+// FileContentMatch is a Meadow API schema.
+type FileContentMatch = apigen.FileContentMatch
+
+// FileContentSearchMatch is a Meadow API schema.
+//
+// One file whose content holds the query.
+type FileContentSearchMatch = apigen.FileContentSearchMatch
+
+// FileContentSearchMatchObject is a Meadow API enum.
+type FileContentSearchMatchObject = apigen.FileContentSearchMatchObject
+
+// The values of FileContentSearchMatchObject.
+const (
+	FileContentSearchMatchObjectFileMatch FileContentSearchMatchObject = apigen.FileContentSearchMatchObjectFileMatch
+)
+
+// FileContentSearchResult is a Meadow API schema.
+//
+// The files under a directory whose content holds a string.
+type FileContentSearchResult = apigen.FileContentSearchResult
+
+// FileContentSearchResultObject is a Meadow API enum.
+//
+// Always `list`, as on OpenAI and Stripe.
+type FileContentSearchResultObject = apigen.FileContentSearchResultObject
+
+// The values of FileContentSearchResultObject.
+const (
+	FileContentSearchResultObjectList FileContentSearchResultObject = apigen.FileContentSearchResultObjectList
+)
+
+// FileCopyRequest is a Meadow API schema.
+type FileCopyRequest = apigen.FileCopyRequest
+
+// FileEntry is a Meadow API schema.
+//
+// One path in a sandbox, as `stat` reports it without following a link. A name
+// holds whatever bytes the sandbox stored. JSON carries only UTF-8, so when a
+// string field holds bytes that are not UTF-8, each run of such bytes is shown as U+FFFD
+// and the field's `_base64` twin holds the exact bytes, in standard base64. The
+// twin is left out otherwise.
+type FileEntry = apigen.FileEntry
+
+// FileEntryObject is a Meadow API enum.
+//
+// Always `file_entry`.
+type FileEntryObject = apigen.FileEntryObject
+
+// The values of FileEntryObject.
+const (
+	FileEntryObjectFileEntry FileEntryObject = apigen.FileEntryObjectFileEntry
+)
+
+// FileEntryType is a Meadow API enum.
+//
+//   - `file`: a regular file.
+//
+// - `directory`: a directory.
+// - `symlink`: a symbolic link, whatever it points to. It was not followed.
+// - `other`: a device, socket or named pipe.
+type FileEntryType = apigen.FileEntryType
+
+// The values of FileEntryType.
+const (
+	FileEntryTypeDirectory FileEntryType = apigen.FileEntryTypeDirectory
+	FileEntryTypeFile      FileEntryType = apigen.FileEntryTypeFile
+	FileEntryTypeOther     FileEntryType = apigen.FileEntryTypeOther
+	FileEntryTypeSymlink   FileEntryType = apigen.FileEntryTypeSymlink
+)
+
+// FileFindRequest is a Meadow API schema.
+type FileFindRequest = apigen.FileFindRequest
+
+// FileFindResult is a Meadow API schema.
+type FileFindResult = apigen.FileFindResult
+
+// FileFindResultObject is a Meadow API enum.
+type FileFindResultObject = apigen.FileFindResultObject
+
+// The values of FileFindResultObject.
+const (
+	FileFindResultObjectList FileFindResultObject = apigen.FileFindResultObjectList
+)
+
+// FileLink is a Meadow API schema.
+//
+// A signed link to one file in a sandbox. Treat it as a credential.
+type FileLink = apigen.FileLink
+
+// FileLinkMethod is a Meadow API enum.
+//
+// The HTTP method to send to `url`.
+type FileLinkMethod = apigen.FileLinkMethod
+
+// The values of FileLinkMethod.
+const (
+	FileLinkMethodGET  FileLinkMethod = apigen.FileLinkMethodGET
+	FileLinkMethodPOST FileLinkMethod = apigen.FileLinkMethodPOST
+	FileLinkMethodPUT  FileLinkMethod = apigen.FileLinkMethodPUT
+)
+
+// FileLinkMode is a Meadow API enum.
+//
+// `proxy`: Meadow carries the bytes and checks the key on use. `direct`: the provider's own link.
+type FileLinkMode = apigen.FileLinkMode
+
+// The values of FileLinkMode.
+const (
+	FileLinkModeDirect FileLinkMode = apigen.FileLinkModeDirect
+	FileLinkModeProxy  FileLinkMode = apigen.FileLinkModeProxy
+)
+
+// FileLinkObject is a Meadow API enum.
+//
+// Always `file_link`.
+type FileLinkObject = apigen.FileLinkObject
+
+// The values of FileLinkObject.
+const (
+	FileLinkObjectFileLink FileLinkObject = apigen.FileLinkObjectFileLink
+)
+
+// FileLinkOperation is a Meadow API enum.
+//
+// What the link does.
+type FileLinkOperation = apigen.FileLinkOperation
+
+// The values of FileLinkOperation.
+const (
+	FileLinkOperationRead  FileLinkOperation = apigen.FileLinkOperationRead
+	FileLinkOperationWrite FileLinkOperation = apigen.FileLinkOperationWrite
+)
+
+// FileLinkRequest is a Meadow API schema.
+type FileLinkRequest = apigen.FileLinkRequest
+
+// FileLinkRequestOperation is a Meadow API enum.
+//
+// `read` downloads the file with `GET`; `write` creates or replaces it with `PUT`.
+type FileLinkRequestOperation = apigen.FileLinkRequestOperation
+
+// The values of FileLinkRequestOperation.
+const (
+	FileLinkRequestOperationRead  FileLinkRequestOperation = apigen.FileLinkRequestOperationRead
+	FileLinkRequestOperationWrite FileLinkRequestOperation = apigen.FileLinkRequestOperationWrite
+)
+
+// FileLinkRevocation is a Meadow API schema.
+type FileLinkRevocation = apigen.FileLinkRevocation
+
+// FileLinkRevocationObject is a Meadow API enum.
+//
+// Always `file_link_revocation`.
+type FileLinkRevocationObject = apigen.FileLinkRevocationObject
+
+// The values of FileLinkRevocationObject.
+const (
+	FileLinkRevocationObjectFileLinkRevocation FileLinkRevocationObject = apigen.FileLinkRevocationObjectFileLinkRevocation
+)
+
+// FileList is a Meadow API schema.
+//
+// One page of a directory's entries.
+type FileList = apigen.FileList
+
+// FileListObject is a Meadow API enum.
+//
+// Always `list`, as on OpenAI and Stripe.
+type FileListObject = apigen.FileListObject
+
+// The values of FileListObject.
+const (
+	FileListObjectList FileListObject = apigen.FileListObjectList
+)
+
+// FilePermissionsRequest is a Meadow API schema.
+type FilePermissionsRequest = apigen.FilePermissionsRequest
+
+// FileReplaceOutcome is a Meadow API schema.
+type FileReplaceOutcome = apigen.FileReplaceOutcome
+
+// FileReplaceRequest is a Meadow API schema.
+type FileReplaceRequest = apigen.FileReplaceRequest
+
+// FileReplaceResult is a Meadow API schema.
+type FileReplaceResult = apigen.FileReplaceResult
+
+// FileReplaceResultObject is a Meadow API enum.
+type FileReplaceResultObject = apigen.FileReplaceResultObject
+
+// The values of FileReplaceResultObject.
+const (
+	FileReplaceResultObjectList FileReplaceResultObject = apigen.FileReplaceResultObjectList
+)
+
+// FileSearchMatch is a Meadow API schema.
+type FileSearchMatch = apigen.FileSearchMatch
+
+// FileSearchRequest is a Meadow API schema.
+type FileSearchRequest = apigen.FileSearchRequest
+
+// FileSearchResult is a Meadow API schema.
+type FileSearchResult = apigen.FileSearchResult
+
+// FileSearchResultObject is a Meadow API enum.
+type FileSearchResultObject = apigen.FileSearchResultObject
+
+// The values of FileSearchResultObject.
+const (
+	FileSearchResultObjectList FileSearchResultObject = apigen.FileSearchResultObjectList
+)
+
+// FileSymlinkRequest is a Meadow API schema.
+type FileSymlinkRequest = apigen.FileSymlinkRequest
+
+// FinishBoatOAuthParams holds the query and header parameters of
+// finishBoatOAuth.
+type FinishBoatOAuthParams = apigen.FinishBoatOAuthParams
+
+// ForkSandboxParams holds the query and header parameters of forkSandbox.
+type ForkSandboxParams = apigen.ForkSandboxParams
+
+// ForkVolumeParams holds the query and header parameters of forkVolume.
+type ForkVolumeParams = apigen.ForkVolumeParams
+
 // GPUType is a Meadow API schema.
 //
 // One GPU of this type, such as `H100`.
 type GPUType = apigen.GPUType
+
+// GeminiModel is a Meadow API schema.
+type GeminiModel = apigen.GeminiModel
+
+// GeminiModelList is a Meadow API schema.
+type GeminiModelList = apigen.GeminiModelList
 
 // Generation is a Meadow API schema.
 //
@@ -557,12 +1125,107 @@ const (
 	GenerationDataRegionGlobal GenerationDataRegion = apigen.GenerationDataRegionGlobal
 )
 
+// GenerationZdrBasis is a Meadow API enum.
+//
+// Meadow. On a ZDR call a provider key served: why that key was eligible. `provider_default` means the provider's own pages say the format and model are not stored by default; `attested` means you attested the key's account; `verified` means Meadow also read the setting with the stored key. `null` otherwise.
+type GenerationZdrBasis = apigen.GenerationZdrBasis
+
+// The values of GenerationZdrBasis.
+const (
+	GenerationZdrBasisAttested        GenerationZdrBasis = apigen.GenerationZdrBasisAttested
+	GenerationZdrBasisProviderDefault GenerationZdrBasis = apigen.GenerationZdrBasisProviderDefault
+	GenerationZdrBasisVerified        GenerationZdrBasis = apigen.GenerationZdrBasisVerified
+)
+
+// GenerationZdrRequestChanges is a Meadow API enum.
+type GenerationZdrRequestChanges = apigen.GenerationZdrRequestChanges
+
+// The values of GenerationZdrRequestChanges.
+const (
+	GenerationZdrRequestChangesOpenrouterZdr GenerationZdrRequestChanges = apigen.GenerationZdrRequestChangesOpenrouterZdr
+	GenerationZdrRequestChangesStoreFalse    GenerationZdrRequestChanges = apigen.GenerationZdrRequestChangesStoreFalse
+)
+
+// GenerationZdrSources is a Meadow API enum.
+type GenerationZdrSources = apigen.GenerationZdrSources
+
+// The values of GenerationZdrSources.
+const (
+	GenerationZdrSourcesKey     GenerationZdrSources = apigen.GenerationZdrSourcesKey
+	GenerationZdrSourcesProject GenerationZdrSources = apigen.GenerationZdrSourcesProject
+	GenerationZdrSourcesRequest GenerationZdrSources = apigen.GenerationZdrSourcesRequest
+)
+
+// GetDesktopA11YTreeParams holds the query and header parameters of
+// getDesktopA11YTree.
+type GetDesktopA11YTreeParams = apigen.GetDesktopA11YTreeParams
+
+// GetDesktopA11YTreeParamsScope is a Meadow API enum.
+type GetDesktopA11YTreeParamsScope = apigen.GetDesktopA11YTreeParamsScope
+
+// The values of GetDesktopA11YTreeParamsScope.
+const (
+	GetDesktopA11YTreeParamsScopeAll     GetDesktopA11YTreeParamsScope = apigen.GetDesktopA11YTreeParamsScopeAll
+	GetDesktopA11YTreeParamsScopeFocused GetDesktopA11YTreeParamsScope = apigen.GetDesktopA11YTreeParamsScopeFocused
+	GetDesktopA11YTreeParamsScopePid     GetDesktopA11YTreeParamsScope = apigen.GetDesktopA11YTreeParamsScopePid
+)
+
+// GetDesktopScreenParams holds the query and header parameters of
+// getDesktopScreen.
+type GetDesktopScreenParams = apigen.GetDesktopScreenParams
+
+// GetDesktopScreenParamsFormat is a Meadow API enum.
+type GetDesktopScreenParamsFormat = apigen.GetDesktopScreenParamsFormat
+
+// The values of GetDesktopScreenParamsFormat.
+const (
+	GetDesktopScreenParamsFormatJpeg GetDesktopScreenParamsFormat = apigen.GetDesktopScreenParamsFormatJpeg
+	GetDesktopScreenParamsFormatPng  GetDesktopScreenParamsFormat = apigen.GetDesktopScreenParamsFormatPng
+)
+
 // GetDesktopStreamParams holds the query and header parameters of
 // getDesktopStream.
 type GetDesktopStreamParams = apigen.GetDesktopStreamParams
 
 // GetExecParams holds the query and header parameters of getExec.
 type GetExecParams = apigen.GetExecParams
+
+// GetImageBuildLogsParams holds the query and header parameters of
+// getImageBuildLogs.
+type GetImageBuildLogsParams = apigen.GetImageBuildLogsParams
+
+// GetOpenAPISpecParams holds the query and header parameters of getOpenAPISpec.
+type GetOpenAPISpecParams = apigen.GetOpenAPISpecParams
+
+// GetProviderAccountFactsParams holds the query and header parameters of
+// getProviderAccountFacts.
+type GetProviderAccountFactsParams = apigen.GetProviderAccountFactsParams
+
+// GetSandboxLogsParams holds the query and header parameters of getSandboxLogs.
+type GetSandboxLogsParams = apigen.GetSandboxLogsParams
+
+// GetSandboxLogsParamsDirection is a Meadow API enum.
+type GetSandboxLogsParamsDirection = apigen.GetSandboxLogsParamsDirection
+
+// The values of GetSandboxLogsParamsDirection.
+const (
+	GetSandboxLogsParamsDirectionBackward GetSandboxLogsParamsDirection = apigen.GetSandboxLogsParamsDirectionBackward
+	GetSandboxLogsParamsDirectionForward  GetSandboxLogsParamsDirection = apigen.GetSandboxLogsParamsDirectionForward
+)
+
+// GetSandboxLogsParamsStream is a Meadow API enum.
+type GetSandboxLogsParamsStream = apigen.GetSandboxLogsParamsStream
+
+// The values of GetSandboxLogsParamsStream.
+const (
+	GetSandboxLogsParamsStreamStderr GetSandboxLogsParamsStream = apigen.GetSandboxLogsParamsStreamStderr
+	GetSandboxLogsParamsStreamStdout GetSandboxLogsParamsStream = apigen.GetSandboxLogsParamsStreamStdout
+	GetSandboxLogsParamsStreamSystem GetSandboxLogsParamsStream = apigen.GetSandboxLogsParamsStreamSystem
+)
+
+// GetSandboxMetricsParams holds the query and header parameters of
+// getSandboxMetrics.
+type GetSandboxMetricsParams = apigen.GetSandboxMetricsParams
 
 // GetUsageParams holds the query and header parameters of getUsage.
 type GetUsageParams = apigen.GetUsageParams
@@ -598,6 +1261,24 @@ type Image = apigen.Image
 //
 // The build of one image on one provider.
 type ImageBuild = apigen.ImageBuild
+
+// ImageBuildLogEntry is a Meadow API schema.
+//
+// One line of a provider's image build log.
+type ImageBuildLogEntry = apigen.ImageBuildLogEntry
+
+// ImageBuildLogList is a Meadow API schema.
+//
+// The provider's build log for one build of an image, oldest first.
+type ImageBuildLogList = apigen.ImageBuildLogList
+
+// ImageBuildLogListObject is a Meadow API enum.
+type ImageBuildLogListObject = apigen.ImageBuildLogListObject
+
+// The values of ImageBuildLogListObject.
+const (
+	ImageBuildLogListObjectList ImageBuildLogListObject = apigen.ImageBuildLogListObjectList
+)
 
 // ImageBuildProvider is a Meadow API enum.
 //
@@ -876,14 +1557,43 @@ const (
 	KeyCreateLimitResetWeekly  KeyCreateLimitReset = apigen.KeyCreateLimitResetWeekly
 )
 
+// KeyCreateSandboxScope is a Meadow API enum.
+//
+// `own` limits the key to the sandboxes it creates and the sandboxes the
+// keys minted from it create, with their snapshots, and to the volumes those
+// keys create. Every other sandbox, snapshot and volume of the project
+// answers 404 to the key, as if it did not exist, and lists leave it out.
+// A fork or a restore from a snapshot belongs to the key that makes it.
+//
+// A key minted from an `own` key is `own` too, whatever the request says,
+// and sees only its own sandboxes, not those of the key above it. A key
+// Meadow puts in a sandbox for `sandbox_access` is `own` while the feature
+// `sandbox-scoped-keys` is on for the account. Null or left out, the
+// default, keeps today's access: every sandbox of the project. It cannot
+// be changed after the key is minted.
+//
+// Off by default behind the feature `sandbox-scoped-keys` (`features` on
+// `GET /v1/key`): sending `own` while it is off answers 403
+// `feature_disabled`.
+//
+// Examples: own
+type KeyCreateSandboxScope = apigen.KeyCreateSandboxScope
+
+// The values of KeyCreateSandboxScope.
+const (
+	KeyCreateSandboxScopeOwn KeyCreateSandboxScope = apigen.KeyCreateSandboxScopeOwn
+)
+
 // KeyCreateScopes is a Meadow API enum.
 type KeyCreateScopes = apigen.KeyCreateScopes
 
 // The values of KeyCreateScopes.
 const (
-	KeyCreateScopesAdmin     KeyCreateScopes = apigen.KeyCreateScopesAdmin
-	KeyCreateScopesModels    KeyCreateScopes = apigen.KeyCreateScopesModels
-	KeyCreateScopesSandboxes KeyCreateScopes = apigen.KeyCreateScopesSandboxes
+	KeyCreateScopesAdmin            KeyCreateScopes = apigen.KeyCreateScopesAdmin
+	KeyCreateScopesEgressSecrets    KeyCreateScopes = apigen.KeyCreateScopesEgressSecrets
+	KeyCreateScopesModels           KeyCreateScopes = apigen.KeyCreateScopesModels
+	KeyCreateScopesSandboxes        KeyCreateScopes = apigen.KeyCreateScopesSandboxes
+	KeyCreateScopesWorkloadIdentity KeyCreateScopes = apigen.KeyCreateScopesWorkloadIdentity
 )
 
 // KeyLimitAction is a Meadow API enum.
@@ -948,14 +1658,43 @@ const (
 // Examples: {"grace_period_seconds":90000}
 type KeyRotate = apigen.KeyRotate
 
+// KeySandboxScope is a Meadow API enum.
+//
+// `own` limits the key to the sandboxes it creates and the sandboxes the
+// keys minted from it create, with their snapshots, and to the volumes those
+// keys create. Every other sandbox, snapshot and volume of the project
+// answers 404 to the key, as if it did not exist, and lists leave it out.
+// A fork or a restore from a snapshot belongs to the key that makes it.
+//
+// A key minted from an `own` key is `own` too, whatever the request says,
+// and sees only its own sandboxes, not those of the key above it. A key
+// Meadow puts in a sandbox for `sandbox_access` is `own` while the feature
+// `sandbox-scoped-keys` is on for the account. Null or left out, the
+// default, keeps today's access: every sandbox of the project. It cannot
+// be changed after the key is minted.
+//
+// Off by default behind the feature `sandbox-scoped-keys` (`features` on
+// `GET /v1/key`): sending `own` while it is off answers 403
+// `feature_disabled`.
+//
+// Examples: own
+type KeySandboxScope = apigen.KeySandboxScope
+
+// The values of KeySandboxScope.
+const (
+	KeySandboxScopeOwn KeySandboxScope = apigen.KeySandboxScopeOwn
+)
+
 // KeyScopes is a Meadow API enum.
 type KeyScopes = apigen.KeyScopes
 
 // The values of KeyScopes.
 const (
-	KeyScopesAdmin     KeyScopes = apigen.KeyScopesAdmin
-	KeyScopesModels    KeyScopes = apigen.KeyScopesModels
-	KeyScopesSandboxes KeyScopes = apigen.KeyScopesSandboxes
+	KeyScopesAdmin            KeyScopes = apigen.KeyScopesAdmin
+	KeyScopesEgressSecrets    KeyScopes = apigen.KeyScopesEgressSecrets
+	KeyScopesModels           KeyScopes = apigen.KeyScopesModels
+	KeyScopesSandboxes        KeyScopes = apigen.KeyScopesSandboxes
+	KeyScopesWorkloadIdentity KeyScopes = apigen.KeyScopesWorkloadIdentity
 )
 
 // KeyUpdate is a Meadow API schema.
@@ -1022,11 +1761,30 @@ const (
 // ListAuditLogsParams holds the query and header parameters of listAuditLogs.
 type ListAuditLogsParams = apigen.ListAuditLogsParams
 
+// ListDesktopWindowsParams holds the query and header parameters of
+// listDesktopWindows.
+type ListDesktopWindowsParams = apigen.ListDesktopWindowsParams
+
+// ListFilesParams holds the query and header parameters of listFiles.
+type ListFilesParams = apigen.ListFilesParams
+
+// ListGeminiModelsParams holds the query and header parameters of
+// listGeminiModels.
+type ListGeminiModelsParams = apigen.ListGeminiModelsParams
+
 // ListImagesParams holds the query and header parameters of listImages.
 type ListImagesParams = apigen.ListImagesParams
 
 // ListKeysParams holds the query and header parameters of listKeys.
 type ListKeysParams = apigen.ListKeysParams
+
+// ListProviderTemplateTagsParams holds the query and header parameters of
+// listProviderTemplateTags.
+type ListProviderTemplateTagsParams = apigen.ListProviderTemplateTagsParams
+
+// ListProviderTemplatesParams holds the query and header parameters of
+// listProviderTemplates.
+type ListProviderTemplatesParams = apigen.ListProviderTemplatesParams
 
 // ListSandboxesParams holds the query and header parameters of listSandboxes.
 type ListSandboxesParams = apigen.ListSandboxesParams
@@ -1049,6 +1807,41 @@ const (
 
 // ListVolumesParams holds the query and header parameters of listVolumes.
 type ListVolumesParams = apigen.ListVolumesParams
+
+// MCPGatewayToken is a Meadow API schema.
+//
+// How to reach a sandbox's MCP gateway. A credential.
+type MCPGatewayToken = apigen.MCPGatewayToken
+
+// MCPGatewayTokenObject is a Meadow API enum.
+//
+// Always `mcp_gateway_token`.
+type MCPGatewayTokenObject = apigen.MCPGatewayTokenObject
+
+// The values of MCPGatewayTokenObject.
+const (
+	MCPGatewayTokenObjectMcpGatewayToken MCPGatewayTokenObject = apigen.MCPGatewayTokenObjectMcpGatewayToken
+)
+
+// MCPSecret is a Meadow API schema.
+//
+// One of a project's MCP secrets, without its value.
+type MCPSecret = apigen.MCPSecret
+
+// MCPSecretObject is a Meadow API enum.
+//
+// Always `mcp_secret`.
+type MCPSecretObject = apigen.MCPSecretObject
+
+// The values of MCPSecretObject.
+const (
+	MCPSecretObjectMcpSecret MCPSecretObject = apigen.MCPSecretObjectMcpSecret
+)
+
+// MCPSecretPut is a Meadow API schema.
+//
+// Unknown fields return 400.
+type MCPSecretPut = apigen.MCPSecretPut
 
 // Me is a Meadow API schema.
 type Me = apigen.Me
@@ -1088,6 +1881,109 @@ const (
 // ModalEnvironmentsRequest is a Meadow API schema.
 type ModalEnvironmentsRequest = apigen.ModalEnvironmentsRequest
 
+// Model is a Meadow API schema.
+//
+// A model the calling key can use, and who can serve it.
+type Model = apigen.Model
+
+// ModelErrorDetails is a Meadow API schema.
+//
+// The data of a code a caller acts on. `no_provider_meets_zdr` sets `excluded`.
+// `parameter_unsupported_for_model` sets `model`, `provider`, `format`, and
+// `allowed` and `use_instead` when they apply.
+type ModelErrorDetails = apigen.ModelErrorDetails
+
+// ModelFormatParamRules is a Meadow API schema.
+type ModelFormatParamRules = apigen.ModelFormatParamRules
+
+// ModelInternalError is a Meadow API schema.
+//
+// The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelInternalError = apigen.ModelInternalError
+
+// ModelList is a Meadow API schema.
+type ModelList = apigen.ModelList
+
+// ModelListError is a Meadow API schema.
+//
+// The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelListError = apigen.ModelListError
+
+// ModelListRateLimited is a Meadow API schema.
+//
+// The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelListRateLimited = apigen.ModelListRateLimited
+
+// ModelListWarning is a Meadow API schema.
+//
+// A stored provider key whose own model list could not be read.
+type ModelListWarning = apigen.ModelListWarning
+
+// ModelObject is a Meadow API enum.
+//
+// Always `model`, as on OpenAI.
+type ModelObject = apigen.ModelObject
+
+// The values of ModelObject.
+const (
+	ModelObjectModel ModelObject = apigen.ModelObjectModel
+)
+
+// ModelParamRule is a Meadow API schema.
+//
+// What the model takes for one field. Every property is optional.
+type ModelParamRule = apigen.ModelParamRule
+
+// ModelParamRules is a Meadow API schema.
+//
+// What this model takes on this provider, by format, from the provider's docs
+// and Meadow's live parameter sweep of 2026-12-04. Meadow applies the rules of
+// the format a call is sent in: a call that Meadow converts (for example Chat
+// Completions to a Claude model) is checked against the rules of the format it
+// is converted to, with that format's field names, and an error names the
+// caller's own field. A field that `params` does not list is passed through.
+type ModelParamRules = apigen.ModelParamRules
+
+// ModelPriceSource is a Meadow API enum.
+//
+// Only while `provider-model-lists` is on. `meadow`: `pricing` is the lowest list
+// price in Meadow's verified price table (`GET /v1/pricing`) among the model's
+// providers. `provider_reported`: `pricing` is the price the provider's own model
+// list gave. Meadow has not checked it and never holds or bills by it.
+// `unknown`: no price is known and `pricing` is absent.
+type ModelPriceSource = apigen.ModelPriceSource
+
+// The values of ModelPriceSource.
+const (
+	ModelPriceSourceMeadow           ModelPriceSource = apigen.ModelPriceSourceMeadow
+	ModelPriceSourceProviderReported ModelPriceSource = apigen.ModelPriceSourceProviderReported
+	ModelPriceSourceUnknown          ModelPriceSource = apigen.ModelPriceSourceUnknown
+)
+
+// ModelProvidersFormats is a Meadow API enum.
+type ModelProvidersFormats = apigen.ModelProvidersFormats
+
+// The values of ModelProvidersFormats.
+const (
+	ModelProvidersFormatsChatCompletions ModelProvidersFormats = apigen.ModelProvidersFormatsChatCompletions
+	ModelProvidersFormatsGenerateContent ModelProvidersFormats = apigen.ModelProvidersFormatsGenerateContent
+	ModelProvidersFormatsMessages        ModelProvidersFormats = apigen.ModelProvidersFormatsMessages
+	ModelProvidersFormatsResponses       ModelProvidersFormats = apigen.ModelProvidersFormatsResponses
+)
+
+// ModelRouteError is a Meadow API schema.
+//
+// The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelRouteError = apigen.ModelRouteError
+
 // ModelRouting is a Meadow API schema.
 //
 // Which model providers may serve a request, and in what order. Send it as
@@ -1099,11 +1995,12 @@ type ModalEnvironmentsRequest = apigen.ModalEnvironmentsRequest
 // (`GET /v1/provider-keys`), and a rate limit or an error before any output moves
 // the call to the next key, as OpenRouter does with your keys. An unknown field
 // returns 400 with `param` naming it, such as `provider.quantizations`: OpenRouter's
-// `require_parameters`, `data_collection`, `zdr`, `enforce_distillable_text`,
-// `quantizations`, `preferred_min_throughput`, `preferred_max_latency` and
-// `options` are not supported yet, and say why.
+// `require_parameters`, `data_collection`, `enforce_distillable_text`,
+// `quantizations`, `preferred_min_throughput` and `preferred_max_latency` are not
+// supported yet at this level, and say why. Send OpenRouter's own preferences in
+// `options.openrouter`.
 //
-// Examples: {"allow_fallbacks":true,"order":["openrouter","google"]}, {"max_price":{"completion":4,"prompt":1},"sort":"price"}
+// Examples: {"allow_fallbacks":true,"order":["openrouter","google"]}, {"max_price":{"completion":4,"prompt":1},"sort":"price"}, {"options":{"openrouter":{"only":["deepinfra","together"],"quantizations":["fp8"],"require_parameters":true}}}
 type ModelRouting = apigen.ModelRouting
 
 // ModelRoutingMaxPrice is a Meadow API schema.
@@ -1173,6 +2070,37 @@ const (
 	ModelRoutingSortPartitionNone  ModelRoutingSortPartition = apigen.ModelRoutingSortPartitionNone
 )
 
+// ModelScopeForbidden is a Meadow API schema.
+//
+// The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelScopeForbidden = apigen.ModelScopeForbidden
+
+// ModelSource is a Meadow API enum.
+//
+// Only while `provider-model-lists` is on. `catalog`: a model in Meadow's own
+// catalog. `provider_list`: a model only a stored key's own model list names.
+// Its id is the provider's id, plain when one provider lists it, or pinned as
+// `<provider>/<id>` when more than one does or the id holds a `/`.
+type ModelSource = apigen.ModelSource
+
+// The values of ModelSource.
+const (
+	ModelSourceCatalog      ModelSource = apigen.ModelSourceCatalog
+	ModelSourceProviderList ModelSource = apigen.ModelSourceProviderList
+)
+
+// ModelUnauthorized is a Meadow API schema.
+//
+// The body of an error Meadow makes on a model route: OpenAI's envelope on
+// `/v1/chat/completions`, `/v1/responses` and `/v1/models`, Anthropic's on
+// `/v1/messages`. See Errors on the model routes in the introduction.
+type ModelUnauthorized = apigen.ModelUnauthorized
+
+// MoveFileParams holds the query and header parameters of moveFile.
+type MoveFileParams = apigen.MoveFileParams
+
 // NamedProviderKeyWrite is a Meadow API schema.
 //
 // A credential to store under a key name, with its settings. The fields are
@@ -1182,22 +2110,118 @@ type NamedProviderKeyWrite = apigen.NamedProviderKeyWrite
 
 // NetworkRules is a Meadow API schema.
 //
-// Outbound network rules. With `block_all` false and both lists empty, outbound
-// traffic is open. `block_all` cannot be combined with the allow lists.
+// Outbound network rules. With `block_all` false and the allow and deny lists
+// empty, outbound traffic is open. `block_all` cannot be combined with the allow
+// or deny lists. A deny entry wins over an allow entry.
 type NetworkRules = apigen.NetworkRules
+
+// OpenAIError is a Meadow API schema.
+//
+// An error in OpenAI's envelope, `{"error": {"message", "type", "param", "code"}}`.
+// The OpenAI SDKs pick the error class from the HTTP status and expose these four
+// fields. `attempts` and `request_id` are Meadow's additions.
+//
+// Examples: {"error":{"code":"parameter_missing","message":"model is required","param":"model","type":"invalid_request_error"},"request_id":"req_000000000000000000005fda"}
+type OpenAIError = apigen.OpenAIError
+
+// OpenAIErrorErrorType is a Meadow API enum.
+//
+// OpenAI's class for the failure: `invalid_request_error` for a 400, 401,
+// 403, 404, 405, 409, 413 or 422, `insufficient_quota` for a 402, `rate_limit_error` for a 429, `server_error`
+// for a 500, 501 or 502, and `service_unavailable_error` for a 503.
+type OpenAIErrorErrorType = apigen.OpenAIErrorErrorType
+
+// The values of OpenAIErrorErrorType.
+const (
+	OpenAIErrorErrorTypeInsufficientQuota       OpenAIErrorErrorType = apigen.OpenAIErrorErrorTypeInsufficientQuota
+	OpenAIErrorErrorTypeInvalidRequestError     OpenAIErrorErrorType = apigen.OpenAIErrorErrorTypeInvalidRequestError
+	OpenAIErrorErrorTypeRateLimitError          OpenAIErrorErrorType = apigen.OpenAIErrorErrorTypeRateLimitError
+	OpenAIErrorErrorTypeServerError             OpenAIErrorErrorType = apigen.OpenAIErrorErrorTypeServerError
+	OpenAIErrorErrorTypeServiceUnavailableError OpenAIErrorErrorType = apigen.OpenAIErrorErrorTypeServiceUnavailableError
+)
 
 // OpenInvite is a Meadow API schema.
 type OpenInvite = apigen.OpenInvite
+
+// OpenRouterRouting is a Meadow API schema.
+//
+// OpenRouter's own provider routing preferences
+// (https://openrouter.ai/docs/guides/routing/provider-selection.md), sent
+// to OpenRouter as its `provider` object. `order`, `only` and `ignore`
+// name OpenRouter's upstream providers. When this is set, only the
+// `openrouter` provider may serve the call: when the route has no
+// OpenRouter key that can serve it, the call returns 422
+// `no_provider_key` with `param` `provider.options.openrouter`, and no
+// provider is called.
+//
+// Meadow's limits stay on top. `provider.max_price` (or the project's)
+// lowers `max_price.prompt` and `max_price.completion` where it is lower.
+// Under zero data retention, Meadow writes `zdr: true` and
+// `data_collection: "deny"` after these preferences, so they cannot be
+// turned off. `zdr` and `data_collection` are not fields here, and any
+// field not listed returns 400.
+type OpenRouterRouting = apigen.OpenRouterRouting
+
+// OpenRouterRoutingMaxPrice is a Meadow API schema.
+//
+// The most an upstream provider may charge. `prompt` and `completion` are US dollars per million tokens, `request` per request and `image` per image. A number, or a string holding one.
+type OpenRouterRoutingMaxPrice = apigen.OpenRouterRoutingMaxPrice
+
+// OpenRouterRoutingQuantizations is a Meadow API enum.
+type OpenRouterRoutingQuantizations = apigen.OpenRouterRoutingQuantizations
+
+// The values of OpenRouterRoutingQuantizations.
+const (
+	OpenRouterRoutingQuantizationsBf16    OpenRouterRoutingQuantizations = apigen.OpenRouterRoutingQuantizationsBf16
+	OpenRouterRoutingQuantizationsFp16    OpenRouterRoutingQuantizations = apigen.OpenRouterRoutingQuantizationsFp16
+	OpenRouterRoutingQuantizationsFp32    OpenRouterRoutingQuantizations = apigen.OpenRouterRoutingQuantizationsFp32
+	OpenRouterRoutingQuantizationsFp4     OpenRouterRoutingQuantizations = apigen.OpenRouterRoutingQuantizationsFp4
+	OpenRouterRoutingQuantizationsFp6     OpenRouterRoutingQuantizations = apigen.OpenRouterRoutingQuantizationsFp6
+	OpenRouterRoutingQuantizationsFp8     OpenRouterRoutingQuantizations = apigen.OpenRouterRoutingQuantizationsFp8
+	OpenRouterRoutingQuantizationsInt4    OpenRouterRoutingQuantizations = apigen.OpenRouterRoutingQuantizationsInt4
+	OpenRouterRoutingQuantizationsInt8    OpenRouterRoutingQuantizations = apigen.OpenRouterRoutingQuantizationsInt8
+	OpenRouterRoutingQuantizationsUnknown OpenRouterRoutingQuantizations = apigen.OpenRouterRoutingQuantizationsUnknown
+)
+
+// OpenRouterRoutingSort is a Meadow API enum.
+type OpenRouterRoutingSort = apigen.OpenRouterRoutingSort
+
+// The values of OpenRouterRoutingSort.
+const (
+	OpenRouterRoutingSortLatency    OpenRouterRoutingSort = apigen.OpenRouterRoutingSortLatency
+	OpenRouterRoutingSortPrice      OpenRouterRoutingSort = apigen.OpenRouterRoutingSortPrice
+	OpenRouterRoutingSortThroughput OpenRouterRoutingSort = apigen.OpenRouterRoutingSortThroughput
+)
 
 // PortAccess is a Meadow API schema.
 //
 // How to reach one port of a sandbox. Treat it as a credential.
 type PortAccess = apigen.PortAccess
 
+// PortPublishRequest is a Meadow API schema.
+//
+// Make a port public. See `publishPort`.
+type PortPublishRequest = apigen.PortPublishRequest
+
+// PricingCPUTier is a Meadow API schema.
+//
+// One compute price tier: the CPU types billed at it, with "" for a create that names none.
+type PricingCPUTier = apigen.PricingCPUTier
+
+// PricingCacheStorage is a Meadow API schema.
+//
+// The storage price of an explicit context cache of one model at one provider.
+type PricingCacheStorage = apigen.PricingCacheStorage
+
 // PricingGpu is a Meadow API schema.
 //
 // One GPU type's price per hour. A price the vendor does not sell is left out.
 type PricingGpu = apigen.PricingGpu
+
+// PricingImage is a Meadow API schema.
+//
+// The per-image prices of one image generation model. A call holds `n` images at the dearest price its quality and size allow.
+type PricingImage = apigen.PricingImage
 
 // PricingModel is a Meadow API schema.
 //
@@ -1219,20 +2243,70 @@ const (
 // A multiplier on every token price when a call sets `field` to `value`.
 type PricingModifier = apigen.PricingModifier
 
+// PricingOperation is a Meadow API schema.
+//
+// The price of one provider operation. An empty `model` prices every model of the operation at that provider.
+type PricingOperation = apigen.PricingOperation
+
 // PricingRates is a Meadow API schema.
 //
 // Token prices in US dollars per million tokens. A rate the vendor does not sell is left out.
 type PricingRates = apigen.PricingRates
+
+// PricingRealtime is a Meadow API schema.
+//
+// The price of one model on one socket API. Token rates are US dollars per million tokens; minute rates US dollars per minute. A row with `per_minute` is billed by the minute and its token rates are unused.
+type PricingRealtime = apigen.PricingRealtime
+
+// PricingRegionMultiplier is a Meadow API schema.
+//
+// The multiplier on every rate of a sandbox class in one region.
+type PricingRegionMultiplier = apigen.PricingRegionMultiplier
+
+// PricingRerank is a Meadow API schema.
+//
+// The price of one rerank model at one provider.
+type PricingRerank = apigen.PricingRerank
+
+// PricingReservedMachine is a Meadow API schema.
+//
+// The hourly rates a running sandbox may be billed on a reserved machine of one model, on top of the machine: (cores x (core_hour + os_core_hour) + GiB of memory x memory_gib_hour) x region_multiplier, in US dollars. All 0 means no running rate is held or charged.
+type PricingReservedMachine = apigen.PricingReservedMachine
 
 // PricingSandbox is a Meadow API schema.
 //
 // A sandbox vendor's prices, in US dollars per hour.
 type PricingSandbox = apigen.PricingSandbox
 
+// PricingSandboxClass is a Meadow API schema.
+//
+// The hourly rates of one sandbox class, in US dollars: (cores x the core rate of the CPU type's tier + GiB of memory x the memory rate + GiB of persistent disk x persistent_disk_gib_hour) x the multiplier of the region the create names.
+type PricingSandboxClass = apigen.PricingSandboxClass
+
+// PricingSandboxFee is a Meadow API schema.
+//
+// A provider charge that is not a rate per hour of a running sandbox. Meadow does not hold or charge it.
+type PricingSandboxFee = apigen.PricingSandboxFee
+
+// PricingSandboxRegion is a Meadow API schema.
+//
+// A sandbox provider's CPU and memory prices in one region, in US dollars per hour.
+type PricingSandboxRegion = apigen.PricingSandboxRegion
+
+// PricingSandboxSize is a Meadow API schema.
+//
+// One fixed sandbox size and its price, in US dollars per hour.
+type PricingSandboxSize = apigen.PricingSandboxSize
+
 // PricingServiceTier is a Meadow API schema.
 //
 // Prices for the vendor's service tiers named in `names`, used when the vendor says one of them served the call.
 type PricingServiceTier = apigen.PricingServiceTier
+
+// PricingSpeech is a Meadow API schema.
+//
+// The per-character price of one text to speech model.
+type PricingSpeech = apigen.PricingSpeech
 
 // PricingTable is a Meadow API schema.
 //
@@ -1254,8 +2328,19 @@ type PricingTier = apigen.PricingTier
 
 // PricingTool is a Meadow API schema.
 //
-// The price of one request to a vendor's server tool, in US dollars.
+// The price of one request to a provider's server tool, in US dollars. `web_search` is one search, for every model of the provider. `google_search` is one Google Search grounding query, for the models in `models` only; it is charged in full, with no free allowance taken off.
 type PricingTool = apigen.PricingTool
+
+// PricingToolTool is a Meadow API enum.
+//
+// Example: web_search
+type PricingToolTool = apigen.PricingToolTool
+
+// The values of PricingToolTool.
+const (
+	PricingToolToolGoogleSearch PricingToolTool = apigen.PricingToolToolGoogleSearch
+	PricingToolToolWebSearch    PricingToolTool = apigen.PricingToolToolWebSearch
+)
 
 // PricingUnpricedProvider is a Meadow API schema.
 type PricingUnpricedProvider = apigen.PricingUnpricedProvider
@@ -1360,6 +2445,66 @@ const (
 // One sandbox provider, with each way it can run a sandbox.
 type Provider = apigen.Provider
 
+// ProviderAccess is a Meadow API enum.
+//
+//   - `direct`: the key's project stores a usable key for this provider, and
+//
+//     the provider bills that account.
+//
+//   - `unavailable`: the project stores no usable key for it.
+//
+//   - `not_allowed`: the provider is outside the `allowed_sandbox_providers` of
+//     the calling key or of a key above it, so a create by this key never uses
+//     it. It does not say whether the project stores a key for it.
+//
+// Examples: direct
+type ProviderAccess = apigen.ProviderAccess
+
+// The values of ProviderAccess.
+const (
+	ProviderAccessDirect      ProviderAccess = apigen.ProviderAccessDirect
+	ProviderAccessNotAllowed  ProviderAccess = apigen.ProviderAccessNotAllowed
+	ProviderAccessUnavailable ProviderAccess = apigen.ProviderAccessUnavailable
+)
+
+// ProviderAccountBalance is a Meadow API schema.
+//
+// The balance the provider reports for the account its stored key belongs to (for
+// DeepSeek, `GET /user/balance`). `scope` is always `provider_account`: the balance
+// is shared by every project and every other user of that provider account, so it
+// never shows what one Meadow project spent. Meadow never works out a project's
+// charges from changes in it.
+type ProviderAccountBalance = apigen.ProviderAccountBalance
+
+// ProviderAccountBalanceScope is a Meadow API enum.
+//
+// Always `provider_account`.
+type ProviderAccountBalanceScope = apigen.ProviderAccountBalanceScope
+
+// The values of ProviderAccountBalanceScope.
+const (
+	ProviderAccountBalanceScopeProviderAccount ProviderAccountBalanceScope = apigen.ProviderAccountBalanceScopeProviderAccount
+)
+
+// ProviderAccountFacts is a Meadow API schema.
+//
+// Read-only account facts returned by `GET /v1/providers/{provider}/account`.
+type ProviderAccountFacts = apigen.ProviderAccountFacts
+
+// ProviderAccountFactsObject is a Meadow API enum.
+type ProviderAccountFactsObject = apigen.ProviderAccountFactsObject
+
+// The values of ProviderAccountFactsObject.
+const (
+	ProviderAccountFactsObjectProviderAccountFacts ProviderAccountFactsObject = apigen.ProviderAccountFactsObjectProviderAccountFacts
+)
+
+// ProviderBalanceAmount is a Meadow API schema.
+type ProviderBalanceAmount = apigen.ProviderBalanceAmount
+
+// ProviderBucketGrant is a Meadow API schema.
+type ProviderBucketGrant = apigen.ProviderBucketGrant
+
 // ProviderConfiguration is a Meadow API schema.
 type ProviderConfiguration = apigen.ProviderConfiguration
 
@@ -1412,8 +2557,75 @@ type ProviderKeyUpdate = apigen.ProviderKeyUpdate
 // ProviderKeyWrite is a Meadow API schema.
 type ProviderKeyWrite = apigen.ProviderKeyWrite
 
+// ProviderKeyZDR is a Meadow API schema.
+//
+// The key's standing under zero data retention (ZDR). Present on model provider
+// keys while the feature flag `zero-data-retention` is on.
+type ProviderKeyZDR = apigen.ProviderKeyZDR
+
+// ProviderKeyZDRAttestationWrite is a Meadow API schema.
+//
+// A zero data retention attestation for one provider key (ADR 0093).
+type ProviderKeyZDRAttestationWrite = apigen.ProviderKeyZDRAttestationWrite
+
+// ProviderKeyZDRAttestationWriteBasis is a Meadow API enum.
+//
+// Why the account keeps no content: `contract` (the account's contract with the provider), `account_setting` (a setting you control in the provider account), `provider_terms` (the provider's own published terms say it keeps no content for these calls).
+type ProviderKeyZDRAttestationWriteBasis = apigen.ProviderKeyZDRAttestationWriteBasis
+
+// The values of ProviderKeyZDRAttestationWriteBasis.
+const (
+	ProviderKeyZDRAttestationWriteBasisAccountSetting ProviderKeyZDRAttestationWriteBasis = apigen.ProviderKeyZDRAttestationWriteBasisAccountSetting
+	ProviderKeyZDRAttestationWriteBasisContract       ProviderKeyZDRAttestationWriteBasis = apigen.ProviderKeyZDRAttestationWriteBasisContract
+	ProviderKeyZDRAttestationWriteBasisProviderTerms  ProviderKeyZDRAttestationWriteBasis = apigen.ProviderKeyZDRAttestationWriteBasisProviderTerms
+)
+
+// ProviderKeyZDRBasis is a Meadow API enum.
+type ProviderKeyZDRBasis = apigen.ProviderKeyZDRBasis
+
+// The values of ProviderKeyZDRBasis.
+const (
+	ProviderKeyZDRBasisAccountSetting ProviderKeyZDRBasis = apigen.ProviderKeyZDRBasisAccountSetting
+	ProviderKeyZDRBasisContract       ProviderKeyZDRBasis = apigen.ProviderKeyZDRBasisContract
+	ProviderKeyZDRBasisProviderTerms  ProviderKeyZDRBasis = apigen.ProviderKeyZDRBasisProviderTerms
+)
+
+// ProviderKeyZDRChecks is a Meadow API enum.
+type ProviderKeyZDRChecks = apigen.ProviderKeyZDRChecks
+
+// The values of ProviderKeyZDRChecks.
+const (
+	ProviderKeyZDRChecksContradicted ProviderKeyZDRChecks = apigen.ProviderKeyZDRChecksContradicted
+	ProviderKeyZDRChecksOk           ProviderKeyZDRChecks = apigen.ProviderKeyZDRChecksOk
+	ProviderKeyZDRChecksUnreadable   ProviderKeyZDRChecks = apigen.ProviderKeyZDRChecksUnreadable
+)
+
+// ProviderKeyZDRStatus is a Meadow API enum.
+//
+// `provider_default`: no attestation, and the provider's own default covers some
+// calls (Fireworks library models). `attested`: attested by you, not verified
+// by Meadow. `verified`: verified by Meadow, shown only when Meadow read every
+// setting the attestation vouches for in the last 48 hours and each was `ok`
+// (xAI and Bedrock only). `contradicted`: a check read a setting that
+// contradicts the attestation; the key serves no ZDR call until you attest it
+// again, and still serves other calls. `not_eligible`: no attestation and no
+// provider default, or a DeepSeek key.
+type ProviderKeyZDRStatus = apigen.ProviderKeyZDRStatus
+
+// The values of ProviderKeyZDRStatus.
+const (
+	ProviderKeyZDRStatusAttested        ProviderKeyZDRStatus = apigen.ProviderKeyZDRStatusAttested
+	ProviderKeyZDRStatusContradicted    ProviderKeyZDRStatus = apigen.ProviderKeyZDRStatusContradicted
+	ProviderKeyZDRStatusNotEligible     ProviderKeyZDRStatus = apigen.ProviderKeyZDRStatusNotEligible
+	ProviderKeyZDRStatusProviderDefault ProviderKeyZDRStatus = apigen.ProviderKeyZDRStatusProviderDefault
+	ProviderKeyZDRStatusVerified        ProviderKeyZDRStatus = apigen.ProviderKeyZDRStatusVerified
+)
+
 // ProviderList is a Meadow API schema.
 type ProviderList = apigen.ProviderList
+
+// ProviderPublicIPRange is a Meadow API schema.
+type ProviderPublicIPRange = apigen.ProviderPublicIPRange
 
 // ProviderRef is a Meadow API schema.
 //
@@ -1427,6 +2639,9 @@ type ProviderList = apigen.ProviderList
 //
 // Examples: anthropic, anthropic:batch
 type ProviderRef = apigen.ProviderRef
+
+// ProviderRegionCapabilities is a Meadow API schema.
+type ProviderRegionCapabilities = apigen.ProviderRegionCapabilities
 
 // ProviderSlug is a Meadow API enum.
 //
@@ -1457,12 +2672,210 @@ const (
 	ProviderSlugXai            ProviderSlug = apigen.ProviderSlugXai
 )
 
+// ProviderTeamMetricPeak is a Meadow API schema.
+type ProviderTeamMetricPeak = apigen.ProviderTeamMetricPeak
+
+// ProviderTeamMetricSample is a Meadow API schema.
+type ProviderTeamMetricSample = apigen.ProviderTeamMetricSample
+
+// ProviderTeamMetrics is a Meadow API schema.
+type ProviderTeamMetrics = apigen.ProviderTeamMetrics
+
+// ProviderTemplateCleanupFailure is a Meadow API schema.
+type ProviderTemplateCleanupFailure = apigen.ProviderTemplateCleanupFailure
+
+// ProviderTemplateCleanupRequest is a Meadow API schema.
+type ProviderTemplateCleanupRequest = apigen.ProviderTemplateCleanupRequest
+
+// ProviderTemplateCleanupResult is a Meadow API schema.
+type ProviderTemplateCleanupResult = apigen.ProviderTemplateCleanupResult
+
+// ProviderTemplateCleanupResultObject is a Meadow API enum.
+type ProviderTemplateCleanupResultObject = apigen.ProviderTemplateCleanupResultObject
+
+// The values of ProviderTemplateCleanupResultObject.
+const (
+	ProviderTemplateCleanupResultObjectProviderTemplateCleanup ProviderTemplateCleanupResultObject = apigen.ProviderTemplateCleanupResultObjectProviderTemplateCleanup
+)
+
+// ProviderTemplateList is a Meadow API schema.
+type ProviderTemplateList = apigen.ProviderTemplateList
+
+// ProviderTemplateListObject is a Meadow API enum.
+type ProviderTemplateListObject = apigen.ProviderTemplateListObject
+
+// The values of ProviderTemplateListObject.
+const (
+	ProviderTemplateListObjectList ProviderTemplateListObject = apigen.ProviderTemplateListObjectList
+)
+
+// ProviderTemplateSummary is a Meadow API schema.
+type ProviderTemplateSummary = apigen.ProviderTemplateSummary
+
+// ProviderTemplateTag is a Meadow API schema.
+type ProviderTemplateTag = apigen.ProviderTemplateTag
+
+// ProviderTemplateTagList is a Meadow API schema.
+type ProviderTemplateTagList = apigen.ProviderTemplateTagList
+
+// ProviderTemplateTagListObject is a Meadow API enum.
+type ProviderTemplateTagListObject = apigen.ProviderTemplateTagListObject
+
+// The values of ProviderTemplateTagListObject.
+const (
+	ProviderTemplateTagListObjectList ProviderTemplateTagListObject = apigen.ProviderTemplateTagListObjectList
+)
+
+// ProviderTemplateTagsAssignRequest is a Meadow API schema.
+type ProviderTemplateTagsAssignRequest = apigen.ProviderTemplateTagsAssignRequest
+
+// ProviderTemplateTagsAssignResult is a Meadow API schema.
+type ProviderTemplateTagsAssignResult = apigen.ProviderTemplateTagsAssignResult
+
+// ProviderTemplateTagsAssignResultObject is a Meadow API enum.
+type ProviderTemplateTagsAssignResultObject = apigen.ProviderTemplateTagsAssignResultObject
+
+// The values of ProviderTemplateTagsAssignResultObject.
+const (
+	ProviderTemplateTagsAssignResultObjectProviderTemplateTags ProviderTemplateTagsAssignResultObject = apigen.ProviderTemplateTagsAssignResultObjectProviderTemplateTags
+)
+
+// ProviderTemplateTagsDeleteRequest is a Meadow API schema.
+type ProviderTemplateTagsDeleteRequest = apigen.ProviderTemplateTagsDeleteRequest
+
+// ProviderWebhook is a Meadow API schema.
+//
+// A receiver for a provider's signed lifecycle webhooks, without its secret.
+type ProviderWebhook = apigen.ProviderWebhook
+
+// ProviderWebhookCreated is a Meadow API schema.
+//
+// A new receiver, with its secret.
+type ProviderWebhookCreated = apigen.ProviderWebhookCreated
+
+// ProviderWebhookCreatedObject is a Meadow API enum.
+//
+// Always `provider_webhook`.
+type ProviderWebhookCreatedObject = apigen.ProviderWebhookCreatedObject
+
+// The values of ProviderWebhookCreatedObject.
+const (
+	ProviderWebhookCreatedObjectProviderWebhook ProviderWebhookCreatedObject = apigen.ProviderWebhookCreatedObjectProviderWebhook
+)
+
+// ProviderWebhookCreatedProvider is a Meadow API enum.
+//
+// The provider that sends to it.
+type ProviderWebhookCreatedProvider = apigen.ProviderWebhookCreatedProvider
+
+// The values of ProviderWebhookCreatedProvider.
+const (
+	ProviderWebhookCreatedProviderE2B ProviderWebhookCreatedProvider = apigen.ProviderWebhookCreatedProviderE2B
+)
+
+// ProviderWebhookDelivery is a Meadow API schema.
+//
+// What Meadow did with one signed lifecycle event.
+type ProviderWebhookDelivery = apigen.ProviderWebhookDelivery
+
+// ProviderWebhookDeliveryObject is a Meadow API enum.
+//
+// Always `provider_webhook_delivery`.
+type ProviderWebhookDeliveryObject = apigen.ProviderWebhookDeliveryObject
+
+// The values of ProviderWebhookDeliveryObject.
+const (
+	ProviderWebhookDeliveryObjectProviderWebhookDelivery ProviderWebhookDeliveryObject = apigen.ProviderWebhookDeliveryObjectProviderWebhookDelivery
+)
+
+// ProviderWebhookDeliveryOutcome is a Meadow API enum.
+//
+// See the route's description.
+type ProviderWebhookDeliveryOutcome = apigen.ProviderWebhookDeliveryOutcome
+
+// The values of ProviderWebhookDeliveryOutcome.
+const (
+	ProviderWebhookDeliveryOutcomeAfterEnd       ProviderWebhookDeliveryOutcome = apigen.ProviderWebhookDeliveryOutcomeAfterEnd
+	ProviderWebhookDeliveryOutcomeApplied        ProviderWebhookDeliveryOutcome = apigen.ProviderWebhookDeliveryOutcomeApplied
+	ProviderWebhookDeliveryOutcomeDuplicate      ProviderWebhookDeliveryOutcome = apigen.ProviderWebhookDeliveryOutcomeDuplicate
+	ProviderWebhookDeliveryOutcomeOutOfOrder     ProviderWebhookDeliveryOutcome = apigen.ProviderWebhookDeliveryOutcomeOutOfOrder
+	ProviderWebhookDeliveryOutcomeUnknownSandbox ProviderWebhookDeliveryOutcome = apigen.ProviderWebhookDeliveryOutcomeUnknownSandbox
+)
+
+// ProviderWebhookObject is a Meadow API enum.
+//
+// Always `provider_webhook`.
+type ProviderWebhookObject = apigen.ProviderWebhookObject
+
+// The values of ProviderWebhookObject.
+const (
+	ProviderWebhookObjectProviderWebhook ProviderWebhookObject = apigen.ProviderWebhookObjectProviderWebhook
+)
+
+// ProviderWebhookProvider is a Meadow API enum.
+//
+// The provider that sends to it.
+type ProviderWebhookProvider = apigen.ProviderWebhookProvider
+
+// The values of ProviderWebhookProvider.
+const (
+	ProviderWebhookProviderE2B ProviderWebhookProvider = apigen.ProviderWebhookProviderE2B
+)
+
+// RecordingID is a Meadow API schema.
+type RecordingID = apigen.RecordingID
+
+// RegistryAuth is a Meadow API schema.
+//
+// Login for a private registry image. On `POST /v1/sandboxes` it needs `image`, and
+// cannot be combined with `image_id` or a Meadow image id in `image`. On
+// `POST /v1/images` it is the login for the Dockerfile's base image.
+//
+// Meadow passes the login to the provider for this create or build only and never
+// stores it after that. While the create or build is queued, it is kept encrypted
+// and erased when it ends, whether it succeeded or failed. It is never returned,
+// logged or kept with an `Idempotency-Key`.
+//
+// `type` picks the form:
+//
+//   - `basic` (the default): `username` and `password`. E2B and Modal.
+//   - `aws_ecr`: `aws_access_key_id`, `aws_secret_access_key` and `aws_region`, for
+//     a private Amazon ECR image. E2B and Modal.
+//   - `gcp_artifact`: `gcp_service_account_json`, for a Google Artifact Registry or
+//     Container Registry image. E2B and Modal.
+//
+// `aws_ecr` and `gcp_artifact` answer 403 `feature_disabled` while the
+// `sandbox-registry-auth` feature is off for the account. A provider that does
+// not take the form is skipped. Daytona takes no `registry_auth` and is skipped:
+// it pulls private images only through registries added to the Daytona
+// organization, which every create in the organization can use. Add the
+// registry there and send no `registry_auth`.
+type RegistryAuth = apigen.RegistryAuth
+
+// RegistryAuthType is a Meadow API enum.
+//
+// The form of the login.
+type RegistryAuthType = apigen.RegistryAuthType
+
+// The values of RegistryAuthType.
+const (
+	RegistryAuthTypeAwsEcr      RegistryAuthType = apigen.RegistryAuthTypeAwsEcr
+	RegistryAuthTypeBasic       RegistryAuthType = apigen.RegistryAuthTypeBasic
+	RegistryAuthTypeGcpArtifact RegistryAuthType = apigen.RegistryAuthTypeGcpArtifact
+)
+
 // Resources is a Meadow API schema.
 //
 // The size of the sandbox. Unknown fields return 400.
 //
 // Examples: {"cpu":1,"memory_mb":1000}
 type Resources = apigen.Resources
+
+// ResourcesChange is a Meadow API schema.
+//
+// A new size for a sandbox. Send at least one field; a field left out keeps the
+// sandbox's value. The units are those of `Resources`. A GPU cannot change.
+type ResourcesChange = apigen.ResourcesChange
 
 // Retention is a Meadow API schema.
 type Retention = apigen.Retention
@@ -1496,6 +2909,11 @@ const (
 //
 // What an SSH client needs to log in to a sandbox. Treat it as a credential.
 type SSHAccess = apigen.SSHAccess
+
+// SSHAccessRequest is a Meadow API schema.
+//
+// Optional SSH access options.
+type SSHAccessRequest = apigen.SSHAccessRequest
 
 // SandboxObject is the Meadow API schema Sandbox.
 type SandboxObject = apigen.Sandbox
@@ -1553,17 +2971,18 @@ const (
 // figure of Meadow's own is `egress_cost`, kept apart.
 //
 //   - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-//     the vendor after the sandbox ended. Daytona and Modal report dollars per
+//     the vendor after the sandbox ended. Daytona, Modal and Blaxel report dollars per
 //     sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
 //     because no sandbox started there.
 //   - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
 //     says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
 //     ended and Meadow has not yet read the vendor's figure: Daytona's and
-//     Modal's are usually readable within minutes), `vendor_window_unavailable` (it has ended and
+//     Modal's are usually readable within minutes, Blaxel's 30 minutes after the end), `vendor_window_unavailable` (it has ended and
 //     Meadow can no longer read the vendor's figure: the account stores no key for
 //     the vendor, or the sandbox ended more than 4 days ago),
-//     `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per
-//     sandbox: no current vendor), or `not_recorded` (no usage
+//     `vendor_reports_no_sandbox_cost` (this provider does not report a cost per
+//     sandbox to Meadow: every provider but Daytona, Modal and Blaxel, and a Daytona
+//     macOS sandbox), or `not_recorded` (no usage
 //     record exists yet, or the create never reached a vendor). When one vendor
 //     sandbox of the create has no cost, `cost` is null for the whole sandbox.
 type SandboxCost = apigen.SandboxCost
@@ -1619,13 +3038,29 @@ const (
 	SandboxCreateAgentCodex      SandboxCreateAgent = apigen.SandboxCreateAgentCodex
 )
 
+// SandboxCreateArchitecture is a Meadow API enum.
+//
+// CPU architecture for the sandbox: `amd64` (default) or `arm64`. When
+// `arm64` is requested, providers that do not support `arm64` are excluded
+// from the route with reason `missing_capability`. On Vercel, `arm64` is in
+// beta and runs only in `iad1` (billed at `amd64` rates). Behind the
+// `sandbox-architecture` feature flag.
+type SandboxCreateArchitecture = apigen.SandboxCreateArchitecture
+
+// The values of SandboxCreateArchitecture.
+const (
+	SandboxCreateArchitectureAmd64 SandboxCreateArchitecture = apigen.SandboxCreateArchitectureAmd64
+	SandboxCreateArchitectureArm64 SandboxCreateArchitecture = apigen.SandboxCreateArchitectureArm64
+)
+
 // SandboxCreateGPU is a Meadow API schema.
 //
 // The GPUs to attach. A string such as `H100` means one GPU of that type. An
-// object is the same as `resources.gpu`. When both are sent they must ask for the
-// same types in the same order and the same count, or the call returns 400
-// `parameter_invalid`. The sandbox returns the GPUs in both `gpu` and
-// `resources.gpu`.
+// object is the same as `resources.gpu`, except that its `type` may also be one
+// string, which means a list of that one name: `{"type": "H100", "count": 2}`.
+// When both are sent they must ask for the same types in the same order and the
+// same count, or the call returns 400 `parameter_invalid`. The sandbox returns
+// the GPUs in both `gpu` and `resources.gpu`.
 type SandboxCreateGPU = apigen.SandboxCreateGPU
 
 // SandboxCreateIsolation is a Meadow API enum.
@@ -1650,10 +3085,11 @@ const (
 // SandboxCreateOs is a Meadow API enum.
 //
 // The guest operating system. `linux` is the default of every provider.
-// `macos` runs on Daytona only where the `sandbox-macos` feature flag is on, else
-// it returns 403 `feature_disabled`; and only with
-// `reservation.accept_minimum_charge: true`, because each such create buys a Mac
-// for at least 24 hours (see `reservation`). `windows` leaves no provider and
+// `macos` runs on Daytona where the `sandbox-macos` feature flag is on, and on
+// InstaBox where the `sandbox-macos-instabox` feature flag is on; with neither it
+// returns 403 `feature_disabled`. It runs only with
+// `reservation.accept_minimum_charge: true`, because each such create may buy a
+// Mac for at least 24 hours (see `reservation`). `windows` leaves no provider and
 // returns 400 `no_eligible_provider`.
 type SandboxCreateOs = apigen.SandboxCreateOs
 
@@ -1678,6 +3114,13 @@ const (
 	SandboxEgressCapActionSandboxEnded   SandboxEgressCapAction = apigen.SandboxEgressCapActionSandboxEnded
 )
 
+// SandboxEnvUpdate is a Meadow API schema.
+//
+// Updates the default environment inherited by future commands in a running
+// sandbox. Send `set`, `unset`, or both. Names must be valid shell variable
+// names and cannot start with `MEADOW_`.
+type SandboxEnvUpdate = apigen.SandboxEnvUpdate
+
 // SandboxEvent is a Meadow API schema.
 //
 // The body of a webhook delivery.
@@ -1697,6 +3140,8 @@ const (
 	SandboxEventTypeSandboxProviderFailed   SandboxEventType = apigen.SandboxEventTypeSandboxProviderFailed
 	SandboxEventTypeSandboxResumed          SandboxEventType = apigen.SandboxEventTypeSandboxResumed
 	SandboxEventTypeSandboxRunning          SandboxEventType = apigen.SandboxEventTypeSandboxRunning
+	SandboxEventTypeSandboxStorageExpired   SandboxEventType = apigen.SandboxEventTypeSandboxStorageExpired
+	SandboxEventTypeSandboxStorageExpiring  SandboxEventType = apigen.SandboxEventTypeSandboxStorageExpiring
 	SandboxEventTypeSandboxTerminated       SandboxEventType = apigen.SandboxEventTypeSandboxTerminated
 )
 
@@ -1724,6 +3169,27 @@ const (
 	SandboxFailureReasonTimeout            SandboxFailureReason = apigen.SandboxFailureReasonTimeout
 )
 
+// SandboxFork is a Meadow API schema.
+//
+// The answer to `POST /v1/sandboxes/{sandbox_id}/fork`: one entry per fork, in order,
+// as a `count` batch on `POST /v1/sandboxes`.
+type SandboxFork = apigen.SandboxFork
+
+// SandboxForkCreate is a Meadow API schema.
+//
+// The body of `POST /v1/sandboxes/{sandbox_id}/fork`. Every field is optional. Unknown fields return 400.
+type SandboxForkCreate = apigen.SandboxForkCreate
+
+// SandboxForkObject is a Meadow API enum.
+//
+// Always `list`.
+type SandboxForkObject = apigen.SandboxForkObject
+
+// The values of SandboxForkObject.
+const (
+	SandboxForkObjectList SandboxForkObject = apigen.SandboxForkObjectList
+)
+
 // SandboxGpu is a Meadow API schema.
 //
 // GPUs on a sandbox, as `resources.gpu`.
@@ -1733,6 +3199,119 @@ type SandboxGpu = apigen.SandboxGpu
 //
 // Examples: sbx_0000be20
 type SandboxID = apigen.SandboxID
+
+// SandboxLogEntry is a Meadow API schema.
+type SandboxLogEntry = apigen.SandboxLogEntry
+
+// SandboxLogPage is a Meadow API schema.
+//
+// One page of a provider's log of a sandbox.
+type SandboxLogPage = apigen.SandboxLogPage
+
+// SandboxLogPageObject is a Meadow API enum.
+type SandboxLogPageObject = apigen.SandboxLogPageObject
+
+// The values of SandboxLogPageObject.
+const (
+	SandboxLogPageObjectList SandboxLogPageObject = apigen.SandboxLogPageObjectList
+)
+
+// SandboxMetrics is a Meadow API schema.
+//
+// One sample of a running sandbox's CPU, memory and disk use. A figure Meadow cannot work out is `null`.
+type SandboxMetrics = apigen.SandboxMetrics
+
+// SandboxMetricsObject is a Meadow API enum.
+type SandboxMetricsObject = apigen.SandboxMetricsObject
+
+// The values of SandboxMetricsObject.
+const (
+	SandboxMetricsObjectSandboxMetrics SandboxMetricsObject = apigen.SandboxMetricsObjectSandboxMetrics
+)
+
+// SandboxMetricsSample is a Meadow API schema.
+//
+// One historical CPU, memory and disk sample in a metrics range query.
+type SandboxMetricsSample = apigen.SandboxMetricsSample
+
+// SandboxMetricsSource is a Meadow API enum.
+//
+// `provider` is the provider's own metrics call. `guest` is Meadow's script inside the sandbox, which reads the cgroup and `/proc` files and `df /`.
+type SandboxMetricsSource = apigen.SandboxMetricsSource
+
+// The values of SandboxMetricsSource.
+const (
+	SandboxMetricsSourceGuest    SandboxMetricsSource = apigen.SandboxMetricsSourceGuest
+	SandboxMetricsSourceProvider SandboxMetricsSource = apigen.SandboxMetricsSourceProvider
+)
+
+// SandboxMountCreate is a Meadow API schema.
+//
+// The body of `POST /v1/sandboxes/{sandbox_id}/mounts`. Unknown fields return 400.
+type SandboxMountCreate = apigen.SandboxMountCreate
+
+// SandboxNetwork is a Meadow API schema.
+//
+// A private network between sandboxes of one project, one provider and one provider key.
+//
+// Examples: {"created_at":"2026-01-01T00:55:00Z","id":"snet_0000c3d4","members":[{"joined_at":"2026-01-01T00:56:00Z","sandbox_id":"sbx_0000a7b8"}],"mesh_scope":"network","name":"workers","object":"sandbox_network","project_id":"prj_0000a1b2","provider":"primeintellect","provider_key_id":"pk_0000e5f6"}
+type SandboxNetwork = apigen.SandboxNetwork
+
+// SandboxNetworkCreate is a Meadow API schema.
+//
+// The body of `POST /v1/networks`. Unknown fields return 400.
+type SandboxNetworkCreate = apigen.SandboxNetworkCreate
+
+// SandboxNetworkCreateProvider is a Meadow API enum.
+//
+// The provider every member runs on.
+type SandboxNetworkCreateProvider = apigen.SandboxNetworkCreateProvider
+
+// The values of SandboxNetworkCreateProvider.
+const (
+	SandboxNetworkCreateProviderDaytona        SandboxNetworkCreateProvider = apigen.SandboxNetworkCreateProviderDaytona
+	SandboxNetworkCreateProviderModal          SandboxNetworkCreateProvider = apigen.SandboxNetworkCreateProviderModal
+	SandboxNetworkCreateProviderPrimeintellect SandboxNetworkCreateProvider = apigen.SandboxNetworkCreateProviderPrimeintellect
+)
+
+// SandboxNetworkList is a Meadow API schema.
+type SandboxNetworkList = apigen.SandboxNetworkList
+
+// SandboxNetworkListObject is a Meadow API enum.
+//
+// Always `list`.
+type SandboxNetworkListObject = apigen.SandboxNetworkListObject
+
+// The values of SandboxNetworkListObject.
+const (
+	SandboxNetworkListObjectList SandboxNetworkListObject = apigen.SandboxNetworkListObjectList
+)
+
+// SandboxNetworkMember is a Meadow API schema.
+type SandboxNetworkMember = apigen.SandboxNetworkMember
+
+// SandboxNetworkMeshScope is a Meadow API enum.
+//
+//   - `network`: only the network's members reach each other through it.
+//   - `provider_workspace`: Modal I6PN. Every I6PN sandbox in the same Modal
+//     workspace and region can reach the members.
+type SandboxNetworkMeshScope = apigen.SandboxNetworkMeshScope
+
+// The values of SandboxNetworkMeshScope.
+const (
+	SandboxNetworkMeshScopeNetwork           SandboxNetworkMeshScope = apigen.SandboxNetworkMeshScopeNetwork
+	SandboxNetworkMeshScopeProviderWorkspace SandboxNetworkMeshScope = apigen.SandboxNetworkMeshScopeProviderWorkspace
+)
+
+// SandboxNetworkObject is a Meadow API enum.
+//
+// Always `sandbox_network`.
+type SandboxNetworkObject = apigen.SandboxNetworkObject
+
+// The values of SandboxNetworkObject.
+const (
+	SandboxNetworkObjectSandboxNetwork SandboxNetworkObject = apigen.SandboxNetworkObjectSandboxNetwork
+)
 
 // SandboxNetworkUsage is a Meadow API schema.
 //
@@ -1766,6 +3345,41 @@ const (
 	SandboxNetworkUsageStatusPartial          SandboxNetworkUsageStatus = apigen.SandboxNetworkUsageStatusPartial
 	SandboxNetworkUsageStatusProviderReported SandboxNetworkUsageStatus = apigen.SandboxNetworkUsageStatusProviderReported
 	SandboxNetworkUsageStatusUnknown          SandboxNetworkUsageStatus = apigen.SandboxNetworkUsageStatusUnknown
+)
+
+// SandboxOOMKill is a Meadow API schema.
+//
+// One out-of-memory kill reported by the sandbox kernel.
+type SandboxOOMKill = apigen.SandboxOOMKill
+
+// SandboxPauseRequest is a Meadow API schema.
+//
+// Optional pause options.
+type SandboxPauseRequest = apigen.SandboxPauseRequest
+
+// SandboxPersistentStorage is a Meadow API schema.
+//
+// The kept disk of a persistent macOS sandbox (`persistent` true at create). Left out for any other sandbox.
+type SandboxPersistentStorage = apigen.SandboxPersistentStorage
+
+// SandboxPersistentStorageState is a Meadow API enum.
+//
+//   - `kept`: the disk is kept and the sandbox can start.
+//   - `storage_expired`: past `storage_expires_at`. The sandbox cannot start;
+//     the disk is kept and billed until you delete the sandbox.
+//   - `deleting`: Meadow is deleting the disk and waits for Daytona to confirm.
+//   - `deleted`: Daytona confirmed the disk is gone.
+//   - `vendor_copies_may_remain`: Daytona refused or never confirmed the
+//     delete, so a copy of the disk may remain on the provider.
+type SandboxPersistentStorageState = apigen.SandboxPersistentStorageState
+
+// The values of SandboxPersistentStorageState.
+const (
+	SandboxPersistentStorageStateStorageDeleted               SandboxPersistentStorageState = apigen.SandboxPersistentStorageStateStorageDeleted
+	SandboxPersistentStorageStateStorageDeleting              SandboxPersistentStorageState = apigen.SandboxPersistentStorageStateStorageDeleting
+	SandboxPersistentStorageStateStorageExpired               SandboxPersistentStorageState = apigen.SandboxPersistentStorageStateStorageExpired
+	SandboxPersistentStorageStateStorageKept                  SandboxPersistentStorageState = apigen.SandboxPersistentStorageStateStorageKept
+	SandboxPersistentStorageStateStorageVendorCopiesMayRemain SandboxPersistentStorageState = apigen.SandboxPersistentStorageStateStorageVendorCopiesMayRemain
 )
 
 // SandboxProvider is a Meadow API enum.
@@ -1846,6 +3460,11 @@ type SandboxProviderRef = apigen.SandboxProviderRef
 // room left is refused with 402 before anything is bought. A macOS create takes
 // `count` 1 only.
 type SandboxReservation = apigen.SandboxReservation
+
+// SandboxResumeRequest is a Meadow API schema.
+//
+// Optional resume options.
+type SandboxResumeRequest = apigen.SandboxResumeRequest
 
 // SandboxRoute is a Meadow API schema.
 //
@@ -1973,6 +3592,79 @@ const (
 	SandboxRoutingSortPrice   SandboxRoutingSort = apigen.SandboxRoutingSortPrice
 )
 
+// SandboxSidecar is a Meadow API schema.
+type SandboxSidecar = apigen.SandboxSidecar
+
+// SandboxSidecarCreate is a Meadow API schema.
+type SandboxSidecarCreate = apigen.SandboxSidecarCreate
+
+// SandboxSidecarExec is a Meadow API schema.
+type SandboxSidecarExec = apigen.SandboxSidecarExec
+
+// SandboxSidecarExecResult is a Meadow API schema.
+type SandboxSidecarExecResult = apigen.SandboxSidecarExecResult
+
+// SandboxSidecarHold is a Meadow API schema.
+//
+// The size Meadow holds spend for, for one sidecar, at Modal's list rate on top of
+// the main container, for the sandbox's whole lifetime, until a Modal bill shows
+// how Modal charges sidecars. Modal takes no CPU or memory request for a sidecar,
+// so this is no limit, except on the `vm` runtime, where `memory_mb` is what the
+// sidecar takes from the sandbox's own `memory_mb`.
+type SandboxSidecarHold = apigen.SandboxSidecarHold
+
+// SandboxSidecarList is a Meadow API schema.
+type SandboxSidecarList = apigen.SandboxSidecarList
+
+// SandboxSidecarListObject is a Meadow API enum.
+type SandboxSidecarListObject = apigen.SandboxSidecarListObject
+
+// The values of SandboxSidecarListObject.
+const (
+	SandboxSidecarListObjectList SandboxSidecarListObject = apigen.SandboxSidecarListObjectList
+)
+
+// SandboxSidecarNetwork is a Meadow API schema.
+//
+// A sidecar's egress rules: `block_all`, or allow lists that fit inside the
+// sandbox's own `network`. Each host name must be one of the sandbox's or sit under
+// one of its wildcards, and each range inside one of its ranges. A sidecar's egress
+// is never open. Every sidecar can reach the main container.
+type SandboxSidecarNetwork = apigen.SandboxSidecarNetwork
+
+// SandboxSidecarObject is a Meadow API enum.
+type SandboxSidecarObject = apigen.SandboxSidecarObject
+
+// The values of SandboxSidecarObject.
+const (
+	SandboxSidecarObjectSandboxSidecar SandboxSidecarObject = apigen.SandboxSidecarObjectSandboxSidecar
+)
+
+// SandboxSidecarProxy is a Meadow API schema.
+//
+// Send the main container's outbound TCP/443 traffic through one sidecar. The
+// sidecar sees every such connection. Refused with `agent`, `model_access`,
+// `sandbox_access`, `egress_secrets` and `network.block_all`. While the sidecar
+// does not run, that traffic fails.
+type SandboxSidecarProxy = apigen.SandboxSidecarProxy
+
+// SandboxSidecarState is a Meadow API enum.
+//
+// What Modal reports.
+type SandboxSidecarState = apigen.SandboxSidecarState
+
+// The values of SandboxSidecarState.
+const (
+	SandboxSidecarStateNotStarted SandboxSidecarState = apigen.SandboxSidecarStateNotStarted
+	SandboxSidecarStateRunning    SandboxSidecarState = apigen.SandboxSidecarStateRunning
+	SandboxSidecarStateTerminated SandboxSidecarState = apigen.SandboxSidecarStateTerminated
+)
+
+// SandboxSidecars is a Meadow API schema.
+//
+// The sidecars a sandbox declared at create, without their commands.
+type SandboxSidecars = apigen.SandboxSidecars
+
 // SandboxStatus is a Meadow API enum.
 //
 //   - `creating`: accepted. Meadow is trying vendors.
@@ -2029,12 +3721,56 @@ const (
 )
 
 // SandboxUpdate is a Meadow API schema.
+//
+// Send exactly one of `network`, `timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
 type SandboxUpdate = apigen.SandboxUpdate
+
+// SandboxWorkloadIdentity is a Meadow API schema.
+//
+// The workload identity the create granted. Left out when none. It never holds a
+// token or a claim.
+type SandboxWorkloadIdentity = apigen.SandboxWorkloadIdentity
+
+// SandboxWorkloadIdentityMode is a Meadow API enum.
+//
+// Which kind of token the sandbox gets.
+type SandboxWorkloadIdentityMode = apigen.SandboxWorkloadIdentityMode
+
+// The values of SandboxWorkloadIdentityMode.
+const (
+	SandboxWorkloadIdentityModeE2BTokens SandboxWorkloadIdentityMode = apigen.SandboxWorkloadIdentityModeE2BTokens
+	SandboxWorkloadIdentityModeModalOidc SandboxWorkloadIdentityMode = apigen.SandboxWorkloadIdentityModeModalOidc
+)
+
+// SearchFileContentsParams holds the query and header parameters of
+// searchFileContents.
+type SearchFileContentsParams = apigen.SearchFileContentsParams
+
+// ServiceStatus is a Meadow API schema.
+//
+// The answer of `GET /health` and `GET /ready`.
+type ServiceStatus = apigen.ServiceStatus
+
+// ServiceStatusStatus is a Meadow API enum.
+//
+// `ok`, or why the server is not ready.
+type ServiceStatusStatus = apigen.ServiceStatusStatus
+
+// The values of ServiceStatusStatus.
+const (
+	ServiceStatusStatusDatabaseUnreachable ServiceStatusStatus = apigen.ServiceStatusStatusDatabaseUnreachable
+	ServiceStatusStatusOk                  ServiceStatusStatus = apigen.ServiceStatusStatusOk
+)
 
 // ShellCommand is a Meadow API schema.
 //
 // A command that runs through `sh -c`.
 type ShellCommand = apigen.ShellCommand
+
+// SidecarName is a Meadow API schema.
+//
+// Examples: relay
+type SidecarName = apigen.SidecarName
 
 // SkippedProvider is a Meadow API schema.
 //
@@ -2061,7 +3797,7 @@ const (
 // A saved copy of a sandbox's files, and its memory when `memory` is true. It stays
 // on its provider and key: a sandbox started from it runs there.
 //
-// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T00:57:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"sandbox_ended":false,"sandbox_id":"sbx_0000be20","status":"ready"}
+// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T01:09:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"sandbox_ended":false,"sandbox_id":"sbx_0000be20","status":"ready"}
 type Snapshot = apigen.Snapshot
 
 // SnapshotCreate is a Meadow API schema.
@@ -2081,6 +3817,25 @@ type SnapshotListObject = apigen.SnapshotListObject
 const (
 	SnapshotListObjectList SnapshotListObject = apigen.SnapshotListObjectList
 )
+
+// SnapshotMount is a Meadow API schema.
+type SnapshotMount = apigen.SnapshotMount
+
+// UnmountSandboxSnapshotParams holds the query and header parameters of
+// unmountSandboxSnapshot.
+type UnmountSandboxSnapshotParams = apigen.UnmountSandboxSnapshotParams
+
+// UploadFileParamsArchive is a Meadow API enum.
+type UploadFileParamsArchive = apigen.UploadFileParamsArchive
+
+// The values of UploadFileParamsArchive.
+const (
+	UploadFileParamsArchiveTar UploadFileParamsArchive = apigen.UploadFileParamsArchiveTar
+)
+
+// UploadSandboxSidecarFileParams holds the query and header parameters of
+// uploadSandboxSidecarFile.
+type UploadSandboxSidecarFileParams = apigen.UploadSandboxSidecarFileParams
 
 // UsageKeyTotals is a Meadow API schema.
 //
@@ -2175,6 +3930,37 @@ const (
 	UsageRequestUsageStatusUnmeasured UsageRequestUsageStatus = apigen.UsageRequestUsageStatusUnmeasured
 )
 
+// UsageRequestZdrBasis is a Meadow API enum.
+//
+// On a ZDR call a provider key served: why that key was eligible. `provider_default` means the provider's own pages say the format and model are not stored by default; `attested` means you attested the key's account; `verified` means Meadow also read the setting with the stored key. `null` otherwise.
+type UsageRequestZdrBasis = apigen.UsageRequestZdrBasis
+
+// The values of UsageRequestZdrBasis.
+const (
+	UsageRequestZdrBasisAttested        UsageRequestZdrBasis = apigen.UsageRequestZdrBasisAttested
+	UsageRequestZdrBasisProviderDefault UsageRequestZdrBasis = apigen.UsageRequestZdrBasisProviderDefault
+	UsageRequestZdrBasisVerified        UsageRequestZdrBasis = apigen.UsageRequestZdrBasisVerified
+)
+
+// UsageRequestZdrRequestChanges is a Meadow API enum.
+type UsageRequestZdrRequestChanges = apigen.UsageRequestZdrRequestChanges
+
+// The values of UsageRequestZdrRequestChanges.
+const (
+	UsageRequestZdrRequestChangesOpenrouterZdr UsageRequestZdrRequestChanges = apigen.UsageRequestZdrRequestChangesOpenrouterZdr
+	UsageRequestZdrRequestChangesStoreFalse    UsageRequestZdrRequestChanges = apigen.UsageRequestZdrRequestChangesStoreFalse
+)
+
+// UsageRequestZdrSources is a Meadow API enum.
+type UsageRequestZdrSources = apigen.UsageRequestZdrSources
+
+// The values of UsageRequestZdrSources.
+const (
+	UsageRequestZdrSourcesKey     UsageRequestZdrSources = apigen.UsageRequestZdrSourcesKey
+	UsageRequestZdrSourcesProject UsageRequestZdrSources = apigen.UsageRequestZdrSourcesProject
+	UsageRequestZdrSourcesRequest UsageRequestZdrSources = apigen.UsageRequestZdrSourcesRequest
+)
+
 // UsageSandboxGpu is a Meadow API schema.
 //
 // GPU time for one GPU class at one provider over the range.
@@ -2209,6 +3995,9 @@ const (
 // UserPreferencesWrite is a Meadow API schema.
 type UserPreferencesWrite = apigen.UserPreferencesWrite
 
+// VendorNotFound is a Meadow API schema.
+type VendorNotFound = apigen.VendorNotFound
+
 // Volume is a Meadow API schema.
 //
 // Named storage that outlives a sandbox. It mounts on one provider and key, chosen by the first create that mounts it.
@@ -2220,6 +4009,9 @@ type Volume = apigen.Volume
 //
 // The body of `POST /v1/volumes`. Unknown fields return 400.
 type VolumeCreate = apigen.VolumeCreate
+
+// VolumeFork is a Meadow API schema.
+type VolumeFork = apigen.VolumeFork
 
 // VolumeList is a Meadow API schema.
 type VolumeList = apigen.VolumeList
@@ -2236,3 +4028,33 @@ const (
 
 // VolumeMount is a Meadow API schema.
 type VolumeMount = apigen.VolumeMount
+
+// WatchFilesParams holds the query and header parameters of watchFiles.
+type WatchFilesParams = apigen.WatchFilesParams
+
+// WorkloadIdentityAudienceGrant is a Meadow API schema.
+type WorkloadIdentityAudienceGrant = apigen.WorkloadIdentityAudienceGrant
+
+// WorkloadIdentityGrants is a Meadow API schema.
+type WorkloadIdentityGrants = apigen.WorkloadIdentityGrants
+
+// WorkloadIdentityRequest is a Meadow API schema.
+//
+// Ask the provider for an identity token that code in the sandbox can exchange for
+// cloud credentials, such as with AWS `AssumeRoleWithWebIdentity`. Send exactly one
+// of `modal_oidc` and `tokens`. Needs the `workload_identity` key scope (403
+// `scope_missing` without it) and an entry in the `allowed_workload_identities` of
+// the provider key the create uses (403 `workload_identity_not_allowed` outside
+// it). The route keeps only the provider that issues the asked kind of token. Meadow
+// never sees, stores, logs or returns a token or its claims. A sandbox with workload
+// identity cannot be snapshotted or forked, and a create with it cannot ask for
+// `always_on` or `memory_snapshot` or send `snapshot_id` (400). Two Meadow projects that use one provider key get tokens a cloud trust policy cannot tell
+// apart, and credentials exchanged from a token can outlive the sandbox. No provider
+// lists the `workload_identity` capability yet: it is built but not live-tested.
+// Behind the feature flag `sandbox-workload-identity`, off by default: while it is
+// off, a create or route dry run that sends this field returns 403
+// `feature_disabled`.
+type WorkloadIdentityRequest = apigen.WorkloadIdentityRequest
+
+// WorkloadIdentityToken is a Meadow API schema.
+type WorkloadIdentityToken = apigen.WorkloadIdentityToken

@@ -48,6 +48,12 @@ type Client struct {
 	Volumes *VolumesService
 	// Providers lists the sandbox providers and what each can do.
 	Providers *ProvidersService
+	// Files holds the file operations of a sandbox. [Sandbox.Files] holds
+	// the same ones for one sandbox.
+	Files *FilesService
+	// Models lists the models a key can reach. Model calls use the
+	// official OpenAI, Anthropic and Google SDKs: see [Client.OpenAIBaseURL].
+	Models *ModelsService
 	// Images builds and lists sandbox images and uploads build contexts.
 	Images *ImagesService
 	// Projects manages the projects of the account.
@@ -287,6 +293,8 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.Snapshots = &SnapshotsService{c: c}
 	c.Volumes = &VolumesService{c: c}
 	c.Providers = &ProvidersService{c: c}
+	c.Files = &FilesService{c: c}
+	c.Models = &ModelsService{c: c}
 	c.AgentCredentials = &AgentCredentialsService{c: c}
 	c.Images = &ImagesService{c: c}
 	c.Projects = &ProjectsService{c: c}

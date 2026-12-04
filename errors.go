@@ -47,6 +47,12 @@ type Error struct {
 	RequestID string `json:"request_id,omitempty"`
 	// Attempts lists the providers Meadow tried, when it tried any.
 	Attempts []Attempt `json:"attempts,omitempty"`
+	// Hint says what to do about the failure, when the API sent one. It is
+	// sanitized as Message is, and empty when the API sent none.
+	Hint string `json:"hint,omitempty"`
+	// DocsURL links to the docs page about the failure, when the API sent
+	// one. Only an http or https URL is kept.
+	DocsURL string `json:"docs_url,omitempty"`
 	// Details holds the error's details object, when the API sent one, such
 	// as the providers a create left out (details.excluded) with
 	// no_eligible_provider. Each string in it is sanitized as Message is.
@@ -218,6 +224,8 @@ func (e *Error) errorFields(data []byte, secrets []string) bool {
 	e.Code = text(env.Error["code"], maxFieldRune)
 	e.Param = text(env.Error["param"], maxFieldRune)
 	e.Message = text(env.Error["message"], maxMessageRune)
+	e.Hint = text(env.Error["hint"], maxMessageRune)
+	e.DocsURL = docsURL(text(env.Error["docs_url"], maxMessageRune))
 	if id := text(env.RequestID, maxFieldRune); id != "" {
 		e.RequestID = id
 	}
@@ -230,6 +238,17 @@ func (e *Error) errorFields(data []byte, secrets []string) bool {
 		e.Details, _ = safeDetails(details, secrets).(map[string]any)
 	}
 	return true
+}
+
+// docsURL keeps an absolute http or https link with no user info, and drops
+// anything else, so the error text never carries another kind of value.
+func docsURL(s string) string {
+	u, err := url.Parse(s)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil ||
+		strings.ContainsAny(s, " \t\n") || strings.Contains(s, redacted) {
+		return ""
+	}
+	return s
 }
 
 // safeDetails sanitizes every string inside a details value, keys included.
@@ -268,8 +287,8 @@ func detailsText(details map[string]any) string {
 // value receiver, so an Error and a *Error print the same.
 func (e Error) Format(f fmt.State, verb rune) {
 	if verb == 'v' && (f.Flag('+') || f.Flag('#')) {
-		_, _ = fmt.Fprintf(f, "meadow.Error{StatusCode: %d, Type: %q, Code: %q, Param: %q, Message: %q, RequestID: %q, Attempts: %d, Details: %s}",
-			e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.RequestID, len(e.Attempts), detailsText(e.Details))
+		_, _ = fmt.Fprintf(f, "meadow.Error{StatusCode: %d, Type: %q, Code: %q, Param: %q, Message: %q, Hint: %q, DocsURL: %q, RequestID: %q, Attempts: %d, Details: %s}",
+			e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.Hint, e.DocsURL, e.RequestID, len(e.Attempts), detailsText(e.Details))
 		return
 	}
 	_, _ = io.WriteString(f, e.Error())
@@ -290,6 +309,8 @@ func (e Error) MarshalJSON() ([]byte, error) {
 		Code       string         `json:"code,omitempty"`
 		Param      string         `json:"param,omitempty"`
 		Message    string         `json:"message,omitempty"`
+		Hint       string         `json:"hint,omitempty"`
+		DocsURL    string         `json:"docs_url,omitempty"`
 		RequestID  string         `json:"request_id,omitempty"`
 		Attempts   []Attempt      `json:"attempts,omitempty"`
 		Details    map[string]any `json:"details,omitempty"`
@@ -298,13 +319,13 @@ func (e Error) MarshalJSON() ([]byte, error) {
 	if e.Details != nil {
 		details, _ = safeDetails(e.Details, nil).(map[string]any)
 	}
-	return json.Marshal(safe{e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.RequestID, safeAttempts(e.Attempts, nil), details})
+	return json.Marshal(safe{e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.Hint, e.DocsURL, e.RequestID, safeAttempts(e.Attempts, nil), details})
 }
 
-// Error returns the status, the code, the message, the details when there
-// are any, and the request id, such as "404 sandbox_not_found: no such
-// sandbox (request_id: req_123)". An error with no status, from an exec
-// stream's error event, starts at the code.
+// Error returns the status, the code, the message, the details, hint and
+// docs link when there are any, and the request id, such as
+// "404 sandbox_not_found: no such sandbox (request_id: req_123)". An error
+// with no status, from an exec stream's error event, starts at the code.
 func (e *Error) Error() string {
 	var head []string
 	if e.StatusCode != 0 {
@@ -324,6 +345,12 @@ func (e *Error) Error() string {
 	b.WriteString(message)
 	if len(e.Details) > 0 {
 		b.WriteString(" details: " + detailsText(e.Details))
+	}
+	if e.Hint != "" {
+		b.WriteString(" hint: " + e.Hint)
+	}
+	if e.DocsURL != "" {
+		b.WriteString(" docs: " + e.DocsURL)
 	}
 	if e.RequestID != "" {
 		b.WriteString(" (request_id: " + e.RequestID + ")")
@@ -485,6 +512,48 @@ func (e TimeoutError) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, e.E
 // MarshalJSON writes the fixed message only, never the raw cause.
 func (e TimeoutError) MarshalJSON() ([]byte, error) {
 	return json.Marshal(map[string]string{"type": "timeout_error", "message": e.Error()})
+}
+
+// ExitError is the error of a command run with [WithCheck] that exited with
+// a code other than 0. fmt and Error print the exit code and the length of
+// each output, never the output itself, which can hold secrets: read Stdout
+// and Stderr for it.
+type ExitError struct {
+	// ExitCode is the command's exit code, from 1 to 255.
+	ExitCode int
+	// TimedOut is true when the command was killed at its timeout.
+	TimedOut bool
+	// Stdout is what the command wrote to stdout, up to 4 MiB.
+	Stdout string
+	// Stderr is what the command wrote to stderr, up to 4 MiB.
+	Stderr string
+	// StdoutTruncated is true when Stdout holds only the first 4 MiB.
+	StdoutTruncated bool
+	// StderrTruncated is true when Stderr holds only the first 4 MiB.
+	StderrTruncated bool
+}
+
+// Error returns the exit code and the size of each output, such as
+// "meadow: the command exited with code 2 (stdout: 0 bytes, stderr: 31
+// bytes)".
+func (e *ExitError) Error() string {
+	how := "exited with code " + strconv.Itoa(e.ExitCode)
+	if e.TimedOut {
+		how = "timed out, exit code " + strconv.Itoa(e.ExitCode)
+	}
+	return fmt.Sprintf("meadow: the command %s (stdout: %d bytes, stderr: %d bytes)", how, len(e.Stdout), len(e.Stderr))
+}
+
+// Format prints what Error returns, whatever the verb.
+func (e ExitError) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, e.Error()) }
+
+// MarshalJSON writes the exit code and the size of each output, never the
+// output itself.
+func (e ExitError) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]any{
+		"type": "exit_error", "exit_code": e.ExitCode, "timed_out": e.TimedOut,
+		"stdout_bytes": len(e.Stdout), "stderr_bytes": len(e.Stderr),
+	})
 }
 
 // StreamError is returned by [ExecStream.Err] when a stream ends with an

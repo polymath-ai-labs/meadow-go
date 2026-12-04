@@ -48,10 +48,13 @@ type call struct {
 	idle bool
 	// files marks UploadFile and DownloadFile (which DownloadFileBytes
 	// calls), the calls that take WithArchive.
-	files  bool
-	build  func(server string) (*http.Request, error)
-	accept string
-	opts   []RequestOption
+	files bool
+	// exec marks the calls that run a command, which take WithCheck, and
+	// stream marks ExecStream, which also takes WithStdout and WithStderr.
+	exec, stream bool
+	build        func(server string) (*http.Request, error)
+	accept       string
+	opts         []RequestOption
 }
 
 // deadline is the SDK's own deadline of one call. It ends the call's context
@@ -115,6 +118,12 @@ func (c *Client) send(ctx context.Context, cl call) (*http.Response, error) {
 	}
 	if cfg.archive != "" && !cl.files {
 		return nil, errors.New("meadow: WithArchive is only for UploadFile, DownloadFile and DownloadFileBytes")
+	}
+	if cfg.check && !cl.exec {
+		return nil, errors.New("meadow: WithCheck is only for Exec and ExecStream")
+	}
+	if (cfg.onStdout != nil || cfg.onStderr != nil) && !cl.stream {
+		return nil, errors.New("meadow: WithStdout and WithStderr are only for ExecStream")
 	}
 	timeout, maxRetries := c.limits(cl, cfg)
 	dead := newDeadline(ctx, timeout)

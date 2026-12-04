@@ -16,7 +16,8 @@ Thank you for helping with the Meadow Go SDK. Open an issue before a large chang
 | `example*_test.go` | The `Example` functions that pkg.go.dev shows beside each name. The ones with an `// Output:` comment run in `go test`. |
 | `client.go`, `options.go` | `NewClient`, the client options and the options of one call. |
 | `sandboxes.go`, `images.go`, `projects.go`, `keys.go`, `providerkeys.go`, `usage.go`, `budgets.go`, `auditlogs.go`, `members.go`, `invites.go`, `me.go`, `accessrequests.go` | One file per service of `Client`, with its methods. `services.go` holds how every service prints. |
-| `sandbox.go`, `execstream.go` | The `Sandbox` handle, and the `ExecStream` reader of a command's output. |
+| `files.go`, `models.go`, `ports.go` | `FilesService` and the `SandboxFiles` of one sandbox, with the `FileWatch` reader; `ModelsService` and the base URLs for the official model SDKs; the port methods and the `SandboxPorts` of one sandbox. |
+| `sandbox.go`, `execstream.go`, `sse.go` | The `Sandbox` handle, the `ExecStream` reader of a command's output, and the server-sent events reader both streams use. |
 | `transport.go`, `pagination.go`, `errors.go`, `secrets.go`, `params.go` | Sending a call with retries and one deadline, pages, the error types, hiding sent values in errors, and the id checks. |
 | `nullable.go`, `version.go`, `generate.go` | `Nullable`, the SDK version sent in the User-Agent, and the `go generate` line. |
 | `scripts/` | `generate`, `test`, `update-spec` and `prepare_spec.py`. |
@@ -40,8 +41,8 @@ The SDK does not pull the spec by itself. When the Meadow API changes, take its 
    make update-spec SPEC=/path/to/api/openapi.yaml COMMIT=<API commit>
    ```
 
-   `scripts/update-spec` runs `scripts/prepare_spec.py`, which keeps the operations outside the Models tag and the components they use, replaces every example id and value with a made-up one, and records the commit in the first line of `openapi.yaml`. Then it runs `scripts/generate`. It needs [uv](https://docs.astral.sh/uv/), or a `python3` with PyYAML 6.0.3.
-3. Read the diff. Fix the hand-written layer, the tests and the examples for any removed or renamed field, and add the change to `CHANGELOG.md`.
+   `scripts/update-spec` runs `scripts/prepare_spec.py`, which keeps the operations outside the Models tag, the model lists of that tag (`KEPT_OPERATIONS`), and the components they use, replaces every example id and value with a made-up one, and records the commit in the first line of `openapi.yaml`. Then it runs `scripts/generate`. It needs [uv](https://docs.astral.sh/uv/), or a `python3` with PyYAML 6.0.3.
+3. Read the diff. Fix the hand-written layer, the tests and the examples for any removed or renamed field, and add the change to `CHANGELOG.md`. A new operation fails `TestEveryOperationHasAMethod` in `coverage_test.go` until it has a method in `operationMethods` or is listed in `notYetCovered`.
 4. Run `make test`, and open a pull request.
 
 ## Test
@@ -52,7 +53,7 @@ make test            # or: scripts/test
 
 It runs `gofmt`, `go vet`, golangci-lint v2.15.0 and `go test -race`. golangci-lint's `godoclint` needs a doc comment on every exported name that starts with the name, with lines of at most 77 characters. CI runs the same on Go 1.26.0, the lowest version `go.mod` declares, and on Go 1.27.
 
-Unit tests never call a live Meadow, even with `MEADOW_API_KEY` set. The live contract tests in `contract_test.go` run the README Quickstart (`TestQuickstart`) and every operation (`TestLiveSandbox`, `TestLiveAccount`) against a real Meadow. They run only with the `contract` build tag and `MEADOW_CONTRACT_TEST=1`, and delete what they make on every path, a failure included. The key needs the `admin` and `sandboxes` scopes, and its account a sandbox vendor key. They cost a few cents of the vendor's time:
+Unit tests never call a live Meadow, even with `MEADOW_API_KEY` set. The live contract tests in `contract_test.go` run the README Quickstart (`TestQuickstart`) and every operation (`TestLiveSandbox`, `TestLiveAccount`) against a real Meadow. They run only with the `contract` build tag and `MEADOW_CONTRACT_TEST=1`, and delete what they make on every path, a failure included. The key needs the `admin` and `sandboxes` scopes, and its account a sandbox provider key. They cost a few cents of the provider's time:
 
 ```bash
 MEADOW_CONTRACT_TEST=1 MEADOW_API_KEY=mdw_... go test -tags contract -run 'TestQuickstart|TestLive' -v .
@@ -68,6 +69,7 @@ Every place that turns an error into text, reads a response body, prints the cli
 - `format_test.go` calls every public function against a fake server and prints each result with `%v`, `%+v`, `%#v` and `%s`. `TestPublicCallsCoverEveryResult` reads the source, so a new function that returns a value fails until it is added there.
 - `spec_examples_test.go` checks that every example in `openapi.yaml` is built from synthetic values. It parses YAML with `go.yaml.in/yaml/v3`, which only test files import: a program that imports this module does not compile it.
 - `partial_update_test.go` checks that a request body sends only the fields a caller set.
+- `coverage_test.go` maps every operation of `openapi.yaml` to its method, and logs the ones in `notYetCovered`, which have none yet. An operation in neither table fails it, and so does one in `notYetCovered` that has a method.
 
 ## Commits and releases
 

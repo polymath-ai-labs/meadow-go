@@ -64,10 +64,7 @@ func TestServerErrorsHideWhatTheRequestSent(t *testing.T) {
 			echo: func(_ *http.Request, body string) string { return body },
 			call: func(c *Client) error {
 				_, err := c.Images.Create(ctx, ImageCreate{Dockerfile: Ptr("FROM scratch"), Name: Ptr("tiny"),
-					RegistryAuth: &struct {
-						Password *string `json:"password,omitempty"`
-						Username *string `json:"username,omitempty"`
-					}{Password: Ptr(registrySecret)}}, nil)
+					RegistryAuth: &RegistryAuth{Password: Ptr(registrySecret)}}, nil)
 				return err
 			},
 			hide:  []string{registrySecret, "FROM scratch"},
@@ -77,10 +74,7 @@ func TestServerErrorsHideWhatTheRequestSent(t *testing.T) {
 			name: "the password field below 8 characters",
 			echo: func(_ *http.Request, body string) string { return body },
 			call: func(c *Client) error {
-				_, err := c.Sandboxes.Create(ctx, SandboxCreate{RegistryAuth: &struct {
-					Password *string `json:"password,omitempty"`
-					Username *string `json:"username,omitempty"`
-				}{Password: Ptr(shortSecret)}}, nil)
+				_, err := c.Sandboxes.Create(ctx, SandboxCreate{RegistryAuth: &RegistryAuth{Password: Ptr(shortSecret)}}, nil)
 				return err
 			},
 			hide: []string{shortSecret},

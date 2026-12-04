@@ -4,6 +4,28 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+Generated from the Meadow API spec at commit `cf15c35f47a5bb09c1deb8871c0845f0854f8667`.
+
+### Added
+
+- `Files` on the client and on a `Sandbox` (`sandbox.Files`), with every file operation of the spec: `Read`, `Write`, `Upload`, `UploadTar`, `Download`, `DownloadTar`, `List`, `Stat`, `Mkdir`, `Move`, `Copy`, `Delete`, `Chmod`, `SetPermissions`, `Symlink`, `Search`, `SearchContents`, `Find`, `Replace`, `ReadMany`, `WriteMany`, `SignLink`, `RevokeLinks` and `Watch`. All but the first six and `RevokeLinks` are behind feature flags that may be off for the account.
+- `Models.List`, `Get`, `ListGemini` and `GetGemini` read the models a key can reach. `Client.OpenAIBaseURL`, `AnthropicBaseURL` and `GoogleBaseURL` return the base URL to give each official SDK.
+- `Ports` on a `Sandbox` (`Get`, `Publish`, `Unpublish`, `ListForExec`), and `Sandboxes.PublishPort`, `UnpublishPort` and `ListExecPorts`.
+- `Sandboxes.GetDesktopScreenRegion` returns one region of the screen.
+- `WithCheck` makes a nonzero exit of `Exec` or `ExecStream` a `*ExitError` with `ExitCode`, `Stdout` and `Stderr`. Its text holds the exit code and output sizes only.
+- `WithStdout` and `WithStderr` call a function with each chunk of an `ExecStream`, and `ExecStream.Wait` reads the stream to its end and returns the exit event.
+- `Error.Hint` and `Error.DocsURL` hold the API's `hint` and `docs_url` when it sends them, and the error text includes them. Both are empty when it sends neither.
+- The new fields and types of the spec, such as `SandboxUpdate.TimeoutSeconds`, `Labels`, `Env` and `Resources`, and a named `RegistryAuth`.
+- `TestEveryOperationHasAMethod` lists the spec operations that have no method yet (60, such as sidecars, networks and desktop recordings).
+
+### Changed
+
+- `SandboxUpdate.Network` is a pointer: the update takes one of several fields now.
+- `RegistryAuth` on `SandboxCreate` and `ImageCreate` is the named type `RegistryAuth`, with AWS and GCP fields.
+- `UploadFile`, `DownloadFile` and `DownloadFileBytes` call `Files.Write`, `Files.Download` and `Files.Read`. They behave as before.
+- An error hides the text of an uploaded file, and each of its lines, when the answer echoes it.
+- `make check-generated`, which CI now runs, also fails on a generated file that is not committed.
+
 ## [0.3.0] - 2026-12-04
 
 Generated from the Meadow API spec at commit `530b30529136a925a8bd489a0a44d28ffaf57547`.

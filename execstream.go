@@ -1,7 +1,6 @@
 package meadow
 
 import (
-	"bufio"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -53,7 +52,7 @@ const (
 // [*StreamError].
 type ExecStream struct {
 	body   io.ReadCloser
-	reader *bufio.Reader
+	sse    sseReader
 	client *Client
 	// sent are the values of the request, hidden in an error event. They
 	// never hold the key.
@@ -64,7 +63,20 @@ type ExecStream struct {
 	exited bool
 	closed bool
 	err    error
+	// check, onStdout and onStderr come from WithCheck, WithStdout and
+	// WithStderr. stdout and stderr keep the output for an ExitError, only
+	// when check is set, up to maxCheckOutput each.
+	check          bool
+	onStdout       func(string)
+	onStderr       func(string)
+	stdout, stderr strings.Builder
+	stdoutCut      bool
+	stderrCut      bool
 }
+
+// maxCheckOutput is how much of each output stream an ExecStream with
+// WithCheck keeps for its ExitError: the first 4 MiB, as Exec returns.
+const maxCheckOutput = 4 << 20
 
 // Format prints the stream's state, never the client's key or the request.
 func (st ExecStream) Format(f fmt.State, _ rune) {
@@ -92,66 +104,14 @@ func (st *ExecStream) Next() bool {
 	return false
 }
 
-// readEvent reads one event: its name and its data lines joined by \n.
+// readEvent reads one event, and stops the stream on an error.
 func (st *ExecStream) readEvent() (string, string, bool) {
-	var name string
-	var data strings.Builder
-	lines, size := 0, 0
-	for {
-		line, err := st.readLine()
-		if err != nil {
-			if errors.Is(err, io.EOF) && (name != "" || lines > 0) {
-				return name, data.String(), true
-			}
-			st.fail(err)
-			return "", "", false
-		}
-		switch {
-		case line == "":
-			if name == "" && lines == 0 {
-				continue
-			}
-			return name, data.String(), true
-		case strings.HasPrefix(line, ":"):
-		case strings.HasPrefix(line, "event:"):
-			name = strings.TrimSpace(strings.TrimPrefix(line, "event:"))
-		case strings.HasPrefix(line, "data:"):
-			chunk := strings.TrimPrefix(strings.TrimPrefix(line, "data:"), " ")
-			size += len(chunk) + 1
-			if size > maxSSEEvent {
-				st.fail(&StreamError{Message: "an event is larger than 4 MiB; the stream was closed"})
-				return "", "", false
-			}
-			if lines > 0 {
-				data.WriteByte('\n')
-			}
-			data.WriteString(chunk)
-			lines++
-		}
+	name, data, err := st.sse.next()
+	if err != nil {
+		st.fail(err)
+		return "", "", false
 	}
-}
-
-// readLine reads one line without its line ending, refusing a line over
-// 1 MiB.
-func (st *ExecStream) readLine() (string, error) {
-	var line []byte
-	for {
-		part, err := st.reader.ReadSlice('\n')
-		if len(line)+len(part) > maxSSELine {
-			return "", &StreamError{Message: "a line is longer than 1 MiB; the stream was closed"}
-		}
-		line = append(line, part...)
-		switch {
-		case err == nil:
-			return strings.TrimRight(string(line), "\r\n"), nil
-		case errors.Is(err, bufio.ErrBufferFull):
-			continue
-		case errors.Is(err, io.EOF) && len(line) > 0:
-			return strings.TrimRight(string(line), "\r\n"), nil
-		default:
-			return "", err
-		}
-	}
+	return name, data, true
 }
 
 func (st *ExecStream) fail(err error) {
@@ -176,6 +136,7 @@ func (st *ExecStream) dispatch(name, data string) bool {
 			text = data
 		}
 		st.event = ExecEvent{Event: name, Data: text}
+		st.output(name, text)
 		return true
 	case "exit":
 		code, timedOut, ok := parseExit(data)
@@ -186,6 +147,12 @@ func (st *ExecStream) dispatch(name, data string) bool {
 		}
 		st.event = ExecEvent{Event: "exit", ExitCode: code, TimedOut: timedOut}
 		st.exited = true
+		if st.check && code != 0 {
+			st.err = &ExitError{
+				ExitCode: code, TimedOut: timedOut, Stdout: st.stdout.String(), Stderr: st.stderr.String(),
+				StdoutTruncated: st.stdoutCut, StderrTruncated: st.stderrCut,
+			}
+		}
 		return true
 	case "error":
 		st.err = &StreamError{Message: "the server ended the stream with an error", Err: streamError(data, st.header, st.client.secrets(st.sent))}
@@ -193,6 +160,47 @@ func (st *ExecStream) dispatch(name, data string) bool {
 	default:
 		return false
 	}
+}
+
+// output passes a chunk to the caller's callback, and keeps it for an
+// ExitError when WithCheck is set.
+func (st *ExecStream) output(name, text string) {
+	fn, keep, cut := st.onStdout, &st.stdout, &st.stdoutCut
+	if name == "stderr" {
+		fn, keep, cut = st.onStderr, &st.stderr, &st.stderrCut
+	}
+	if fn != nil {
+		fn(text)
+	}
+	if !st.check || *cut {
+		return
+	}
+	if room := maxCheckOutput - keep.Len(); len(text) > room {
+		text, *cut = text[:room], true
+	}
+	keep.WriteString(text)
+}
+
+// Wait reads the stream to its end, passing output to the WithStdout and
+// WithStderr functions, then closes it. It returns the exit event. It
+// returns an [*ExitError] with the event when the stream was opened with
+// [WithCheck] and the exit code is not 0, and the stream's error when it
+// ended without an exit event.
+func (st *ExecStream) Wait() (*ExecEvent, error) {
+	for st.Next() { //nolint:revive // Next passes each chunk to the callbacks
+	}
+	closeErr := st.Close()
+	if !st.exited {
+		if st.err != nil {
+			return nil, st.err
+		}
+		if closeErr != nil {
+			return nil, closeErr
+		}
+		return nil, &StreamError{Message: "the stream ended with no exit event; the command's outcome is unknown"}
+	}
+	exit := st.event
+	return &exit, st.err
 }
 
 // parseExit reads an exit event. It needs a JSON object with an exit_code
@@ -255,7 +263,8 @@ func streamError(data string, header http.Header, secrets []string) *Error {
 // Event returns the event Next read.
 func (st *ExecStream) Event() ExecEvent { return st.event }
 
-// Err returns the error that stopped the stream, or nil after the exit event.
+// Err returns the error that stopped the stream, or nil after the exit
+// event. With [WithCheck], an exit code other than 0 is an [*ExitError].
 func (st *ExecStream) Err() error { return st.err }
 
 // Close ends the request and frees the connection. It is safe to call more

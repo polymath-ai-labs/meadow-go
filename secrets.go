@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 // An answer from the server can echo what the request sent: a provider key, a
@@ -49,7 +50,8 @@ func (v requestValues) Format(f fmt.State, _ rune) {
 }
 
 // sentValues lists what req sent that an answer could echo: header values,
-// except fixedHeaders; query values; and the strings of a JSON body. A value
+// except fixedHeaders; query values; the strings of a JSON body; and the
+// text and lines of any other body the request can read again. A value
 // that holds the client's key is left out, since the client hides the key
 // itself, so the list never holds the key.
 func (c *Client) sentValues(req *http.Request) requestValues {
@@ -67,7 +69,7 @@ func (c *Client) sentValues(req *http.Request) requestValues {
 			out = c.keep(out, v, minSentLength)
 		}
 	}
-	if req.GetBody == nil || !isJSON(req.Header.Get("Content-Type")) {
+	if req.GetBody == nil {
 		return out
 	}
 	body, err := req.GetBody()
@@ -79,7 +81,25 @@ func (c *Client) sentValues(req *http.Request) requestValues {
 	if err != nil {
 		return out
 	}
-	return append(out, c.jsonValues(data)...)
+	if isJSON(req.Header.Get("Content-Type")) {
+		return append(out, c.jsonValues(data)...)
+	}
+	return append(out, c.textValues(data)...)
+}
+
+// textValues lists what a body that is not JSON could echo, such as the
+// content of an uploaded file: the whole text and each of its lines, from
+// minSentLength. A body that is not UTF-8 text is left out.
+func (c *Client) textValues(data []byte) requestValues {
+	if !utf8.Valid(data) {
+		return nil
+	}
+	text := string(data)
+	out := c.keep(nil, strings.TrimSpace(text), minSentLength)
+	for line := range strings.Lines(text) {
+		out = c.keep(out, strings.TrimSpace(line), minSentLength)
+	}
+	return out
 }
 
 // jsonValues lists the strings of a JSON document: every string from

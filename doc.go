@@ -2,9 +2,11 @@
 // projects, keys, provider keys, usage, budgets, the audit log, and the
 // people of an account.
 //
-// Model calls are not in this SDK. Meadow serves the OpenAI and Anthropic
-// formats, so use the official OpenAI and Anthropic Go SDKs with Meadow's
-// base URL for those.
+// Model calls are not in this SDK. Meadow serves the OpenAI, Anthropic and
+// Gemini formats, so use the official OpenAI, Anthropic and Google Go SDKs
+// with the base URL that [Client.OpenAIBaseURL], [Client.AnthropicBaseURL]
+// or [Client.GoogleBaseURL] returns. [ModelsService] lists the models a key
+// can reach.
 //
 // # Client
 //

@@ -2,7 +2,6 @@ package meadow
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -221,8 +220,10 @@ func (s *SandboxesService) PreviewRoute(ctx context.Context, body SandboxCreate,
 	}})
 }
 
-// Update replaces the network rules of a running sandbox (updateSandbox).
-// body.Network is required: an empty [NetworkRules] opens outbound traffic.
+// Update changes a running sandbox (updateSandbox). Set exactly one of
+// Network, TimeoutSeconds, Labels, Env, Resources or ProviderSecrets. An
+// empty [NetworkRules] in Network opens outbound traffic. Resources and
+// Labels are behind feature flags, which may be off for the account.
 func (s *SandboxesService) Update(ctx context.Context, sandboxID string, body SandboxUpdate, opts ...RequestOption) (*Sandbox, error) {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
@@ -254,35 +255,51 @@ func (s *SandboxesService) Delete(ctx context.Context, sandboxID string, opts ..
 
 // Exec runs a command and waits for it to end (execInSandbox, foreground).
 // The call waits the command's TimeoutSeconds (600 by default) plus 30
-// seconds. It is sent once: a command is never run twice by a retry.
+// seconds. It is sent once: a command is never run twice by a retry. With
+// [WithCheck], an exit code other than 0 returns the result and an
+// [*ExitError] with the exit code, stdout and stderr.
 func (s *SandboxesService) Exec(ctx context.Context, sandboxID string, req ExecRequest, opts ...RequestOption) (*ExecResult, error) {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
 	req.Stream, req.Background = nil, nil
-	return callJSON[ExecResult](ctx, s.c, call{opts: opts, timeout: execTimeout(req), build: func(server string) (*http.Request, error) {
+	res, err := callJSON[ExecResult](ctx, s.c, call{opts: opts, exec: true, timeout: execTimeout(req), build: func(server string) (*http.Request, error) {
 		return apigen.NewExecInSandboxRequest(server, sandboxID, &apigen.ExecInSandboxParams{}, req)
 	}})
+	if err != nil {
+		return nil, err
+	}
+	if resolveOptions(opts).check && res.ExitCode != 0 {
+		return res, &ExitError{
+			ExitCode: res.ExitCode, Stdout: res.Stdout, Stderr: res.Stderr,
+			TimedOut: res.TimedOut != nil && *res.TimedOut,
+		}
+	}
+	return res, nil
 }
 
 // ExecStream runs a command and returns its output as it is written
 // (execInSandbox with stream). The stream has no deadline of the SDK's own:
 // the command's TimeoutSeconds ends it, and ctx or Close ends it sooner. It
-// is sent once.
+// is sent once. [WithStdout] and [WithStderr] call a function with each
+// chunk as it is read, and [WithCheck] makes a nonzero exit an
+// [*ExitError]. [ExecStream.Wait] reads the stream to its end.
 func (s *SandboxesService) ExecStream(ctx context.Context, sandboxID string, req ExecRequest, opts ...RequestOption) (*ExecStream, error) {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
 	req.Stream, req.Background = Ptr(true), nil
-	resp, err := s.c.send(ctx, call{opts: opts, timeout: noTimeout, accept: "text/event-stream", build: func(server string) (*http.Request, error) { //nolint:bodyclose // the returned ExecStream owns the body and closes it
+	resp, err := s.c.send(ctx, call{opts: opts, exec: true, stream: true, timeout: noTimeout, accept: "text/event-stream", build: func(server string) (*http.Request, error) { //nolint:bodyclose // the returned ExecStream owns the body and closes it
 		return apigen.NewExecInSandboxRequest(server, sandboxID, &apigen.ExecInSandboxParams{}, req)
 	}})
 	if err != nil {
 		return nil, err
 	}
 	sent, _ := json.Marshal(req)
+	cfg := resolveOptions(opts)
 	return &ExecStream{
-		body: resp.Body, reader: bufio.NewReaderSize(resp.Body, 64<<10), client: s.c, sent: s.c.jsonValues(sent), header: resp.Header,
+		body: resp.Body, sse: sseReader{reader: bufio.NewReaderSize(resp.Body, 64<<10)}, client: s.c, sent: s.c.jsonValues(sent), header: resp.Header,
+		check: cfg.check, onStdout: cfg.onStdout, onStderr: cfg.onStderr,
 	}, nil
 }
 
@@ -367,22 +384,20 @@ func (s *SandboxesService) CreateSSHAccess(ctx context.Context, sandboxID string
 		return nil, err
 	}
 	return callJSON[SSHAccess](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
-		return apigen.NewCreateSSHAccessRequest(server, sandboxID)
+		return apigen.NewCreateSSHAccessRequest(server, sandboxID, apigen.SSHAccessRequest{})
 	}})
 }
 
 // UploadFile writes content to path in the sandbox, replacing any file there
-// (uploadFile). With [WithArchive]("tar"), content is an uncompressed tar,
-// and the sandbox unpacks it into the directory at path, creating it. A body
-// that is not a valid tar returns a 400 and writes nothing.
+// (uploadFile). It is the same as [FilesService.Write]. With
+// [WithArchive]("tar"), content is an uncompressed tar, and the sandbox
+// unpacks it into the directory at path, creating it. A body that is not a
+// valid tar returns a 400 and writes nothing.
 func (s *SandboxesService) UploadFile(ctx context.Context, sandboxID, path string, content []byte, opts ...RequestOption) error {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return err
 	}
-	params := &apigen.UploadFileParams{Path: path, Archive: archive(opts)}
-	return s.c.doJSON(ctx, call{opts: opts, safe: true, files: true, build: func(server string) (*http.Request, error) {
-		return apigen.NewUploadFileRequestWithBody(server, sandboxID, params, "application/octet-stream", bytes.NewReader(content))
-	}}, nil)
+	return s.c.Files.Write(ctx, sandboxID, path, content, opts...)
 }
 
 // DownloadFile reads the file at path in the sandbox (downloadFile). With
@@ -400,18 +415,12 @@ func (s *SandboxesService) DownloadFile(ctx context.Context, sandboxID, path str
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
-	params := &apigen.DownloadFileParams{Path: path, Archive: archive(opts)}
-	resp, err := s.c.send(ctx, call{opts: opts, safe: true, idle: true, files: true, accept: "application/octet-stream", build: func(server string) (*http.Request, error) { //nolint:bodyclose // the caller closes the returned reader
-		return apigen.NewDownloadFileRequest(server, sandboxID, params)
-	}})
-	if err != nil {
-		return nil, err
-	}
-	return newLimitedBody(resp.Body, s.c.maxDownloadBytes, "download"), nil
+	return s.c.Files.Download(ctx, sandboxID, path, opts...)
 }
 
 // DownloadFileBytes reads the file at path in the sandbox into memory, as
-// the Python and Node SDKs' downloadFile does. It reads at most the client's
+// the Python and Node SDKs' downloadFile does, and as [FilesService.Read]
+// does. It reads at most the client's
 // download limit (2 GiB by default, [WithMaxDownloadBytes]): a larger file
 // returns an error that wraps [ErrResponseTooLarge]. It takes the same
 // options as [SandboxesService.DownloadFile], [WithArchive] included. For a
@@ -420,18 +429,7 @@ func (s *SandboxesService) DownloadFileBytes(ctx context.Context, sandboxID, pat
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
-	body, err := s.DownloadFile(ctx, sandboxID, path, opts...)
-	if err != nil {
-		return nil, err
-	}
-	data, err := readBounded(body, s.c.maxDownloadBytes)
-	if closeErr := body.Close(); err == nil && closeErr != nil {
-		err = closeErr
-	}
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return s.c.Files.Read(ctx, sandboxID, path, opts...)
 }
 
 // WaitRunningParams sets how long [SandboxesService.WaitRunning] and
@@ -556,7 +554,7 @@ func (s *SandboxesService) Pause(ctx context.Context, sandboxID string, opts ...
 		return nil, err
 	}
 	obj, err := callJSON[SandboxObject](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
-		return apigen.NewPauseSandboxRequest(server, sandboxID)
+		return apigen.NewPauseSandboxRequest(server, sandboxID, apigen.SandboxPauseRequest{})
 	}})
 	if err != nil {
 		return nil, err
@@ -573,7 +571,7 @@ func (s *SandboxesService) Resume(ctx context.Context, sandboxID string, opts ..
 		return nil, err
 	}
 	obj, err := callJSON[SandboxObject](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
-		return apigen.NewResumeSandboxRequest(server, sandboxID)
+		return apigen.NewResumeSandboxRequest(server, sandboxID, apigen.SandboxResumeRequest{})
 	}})
 	if err != nil {
 		return nil, err
@@ -614,7 +612,21 @@ func (s *SandboxesService) GetDesktopScreen(ctx context.Context, sandboxID strin
 		return nil, err
 	}
 	return callBytes(ctx, s.c, call{opts: opts, safe: true, accept: "image/png", build: func(server string) (*http.Request, error) {
-		return apigen.NewGetDesktopScreenRequest(server, sandboxID)
+		return apigen.NewGetDesktopScreenRequest(server, sandboxID, &apigen.GetDesktopScreenParams{})
+	}})
+}
+
+// GetDesktopScreenRegion returns a PNG of one region of the sandbox's
+// screen, set by params.X, Y, Width and Height (getDesktopScreen). The
+// region needs the desktop-extras feature flag, which may be off for the
+// account: then it returns a [*FeatureDisabledError]. Otherwise it is
+// [SandboxesService.GetDesktopScreen].
+func (s *SandboxesService) GetDesktopScreenRegion(ctx context.Context, sandboxID string, params GetDesktopScreenParams, opts ...RequestOption) ([]byte, error) {
+	if err := pathIDs("sandboxID", sandboxID); err != nil {
+		return nil, err
+	}
+	return callBytes(ctx, s.c, call{opts: opts, safe: true, accept: "image/png", build: func(server string) (*http.Request, error) {
+		return apigen.NewGetDesktopScreenRequest(server, sandboxID, &params)
 	}})
 }
 
@@ -657,7 +669,11 @@ func (s *SandboxesService) SendDesktopInput(ctx context.Context, sandboxID strin
 }
 
 func (s *SandboxesService) handle(obj SandboxObject) *Sandbox {
-	return &Sandbox{SandboxObject: obj, service: s}
+	return &Sandbox{
+		SandboxObject: obj, service: s,
+		Files: &SandboxFiles{service: s.c.Files, sandboxID: obj.ID},
+		Ports: &SandboxPorts{service: s, sandboxID: obj.ID},
+	}
 }
 
 // waitTimeout is the deadline of a create that can wait for its result: the

@@ -23,6 +23,11 @@ const closeTimeout = 60 * time.Second
 //	defer sandbox.Close()
 type Sandbox struct {
 	SandboxObject
+	// Files holds the file operations of this sandbox:
+	// sandbox.Files.Read(ctx, "/etc/hostname").
+	Files *SandboxFiles `json:"-"`
+	// Ports opens, closes and reads this sandbox's ports.
+	Ports   *SandboxPorts `json:"-"`
 	service *SandboxesService
 	// sent are the values the create of this handle sent, hidden in the
 	// error of a later WaitRunning. Nil on a handle from Get or List. A
@@ -54,19 +59,20 @@ func (s *Sandbox) ExecBackground(ctx context.Context, req ExecRequest, opts ...R
 	return s.service.ExecBackground(ctx, s.ID, req, opts...)
 }
 
-// UploadFile writes content to path in the sandbox.
+// UploadFile writes content to path in the sandbox. It is the same as
+// sandbox.Files.Write.
 func (s *Sandbox) UploadFile(ctx context.Context, path string, content []byte, opts ...RequestOption) error {
 	return s.service.UploadFile(ctx, s.ID, path, content, opts...)
 }
 
 // DownloadFile reads the file at path in the sandbox as a stream. The caller
-// closes the reader. See [SandboxesService.DownloadFile].
+// closes the reader. It is the same as sandbox.Files.Download.
 func (s *Sandbox) DownloadFile(ctx context.Context, path string, opts ...RequestOption) (io.ReadCloser, error) {
 	return s.service.DownloadFile(ctx, s.ID, path, opts...)
 }
 
 // DownloadFileBytes reads the file at path in the sandbox into memory, up to
-// the client's download limit. See [SandboxesService.DownloadFileBytes].
+// the client's download limit. It is the same as sandbox.Files.Read.
 func (s *Sandbox) DownloadFileBytes(ctx context.Context, path string, opts ...RequestOption) ([]byte, error) {
 	return s.service.DownloadFileBytes(ctx, s.ID, path, opts...)
 }

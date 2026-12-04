@@ -184,7 +184,7 @@ func TestLiveSandbox(t *testing.T) {
 	}
 
 	step(t, "Sandboxes.Update (allow list)", func(t *testing.T, rid RequestOption) {
-		sb, err := client.Sandboxes.Update(ctx, sandbox.ID, SandboxUpdate{Network: NetworkRules{AllowDomains: &[]string{"example.com"}}}, rid)
+		sb, err := client.Sandboxes.Update(ctx, sandbox.ID, SandboxUpdate{Network: &NetworkRules{AllowDomains: &[]string{"example.com"}}}, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -200,7 +200,7 @@ func TestLiveSandbox(t *testing.T) {
 		}
 	})
 	step(t, "Sandboxes.Update (open rules)", func(t *testing.T, rid RequestOption) {
-		sb, err := client.Sandboxes.Update(ctx, sandbox.ID, SandboxUpdate{Network: NetworkRules{}}, rid)
+		sb, err := client.Sandboxes.Update(ctx, sandbox.ID, SandboxUpdate{Network: &NetworkRules{}}, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
