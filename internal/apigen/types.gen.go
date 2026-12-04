@@ -152,6 +152,24 @@ func (e AttemptReason) Valid() bool {
 	}
 }
 
+// Defines values for AttemptSpendCode.
+const (
+	AttemptSpendCodeBudgetExceeded        AttemptSpendCode = "budget_exceeded"
+	AttemptSpendCodeKeySpendLimitExceeded AttemptSpendCode = "key_spend_limit_exceeded"
+)
+
+// Valid indicates whether the value is a known member of the AttemptSpendCode enum.
+func (e AttemptSpendCode) Valid() bool {
+	switch e {
+	case AttemptSpendCodeBudgetExceeded:
+		return true
+	case AttemptSpendCodeKeySpendLimitExceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AuditLogActorType.
 const (
 	AuditLogActorTypeAPIKey  AuditLogActorType = "api_key"
@@ -359,6 +377,39 @@ func (e DesktopInputType) Valid() bool {
 	}
 }
 
+// Defines values for DesktopStreamKind.
+const (
+	DesktopStreamKindNovncPage    DesktopStreamKind = "novnc_page"
+	DesktopStreamKindVncWebsocket DesktopStreamKind = "vnc_websocket"
+)
+
+// Valid indicates whether the value is a known member of the DesktopStreamKind enum.
+func (e DesktopStreamKind) Valid() bool {
+	switch e {
+	case DesktopStreamKindNovncPage:
+		return true
+	case DesktopStreamKindVncWebsocket:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DesktopStreamObject.
+const (
+	DesktopStreamObjectDesktopStream DesktopStreamObject = "desktop_stream"
+)
+
+// Valid indicates whether the value is a known member of the DesktopStreamObject enum.
+func (e DesktopStreamObject) Valid() bool {
+	switch e {
+	case DesktopStreamObjectDesktopStream:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ErrorOutcome.
 const (
 	ErrorOutcomeCompleted  ErrorOutcome = "completed"
@@ -556,11 +607,14 @@ func (e ImageStatus) Valid() bool {
 
 // Defines values for ImageVendorCopiesMayRemain.
 const (
-	ImageVendorCopiesMayRemainBlaxel  ImageVendorCopiesMayRemain = "blaxel"
-	ImageVendorCopiesMayRemainDaytona ImageVendorCopiesMayRemain = "daytona"
-	ImageVendorCopiesMayRemainE2B     ImageVendorCopiesMayRemain = "e2b"
-	ImageVendorCopiesMayRemainModal   ImageVendorCopiesMayRemain = "modal"
-	ImageVendorCopiesMayRemainVercel  ImageVendorCopiesMayRemain = "vercel"
+	ImageVendorCopiesMayRemainBlaxel         ImageVendorCopiesMayRemain = "blaxel"
+	ImageVendorCopiesMayRemainBoat           ImageVendorCopiesMayRemain = "boat"
+	ImageVendorCopiesMayRemainDaytona        ImageVendorCopiesMayRemain = "daytona"
+	ImageVendorCopiesMayRemainE2B            ImageVendorCopiesMayRemain = "e2b"
+	ImageVendorCopiesMayRemainInstabox       ImageVendorCopiesMayRemain = "instabox"
+	ImageVendorCopiesMayRemainModal          ImageVendorCopiesMayRemain = "modal"
+	ImageVendorCopiesMayRemainPrimeintellect ImageVendorCopiesMayRemain = "primeintellect"
+	ImageVendorCopiesMayRemainVercel         ImageVendorCopiesMayRemain = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the ImageVendorCopiesMayRemain enum.
@@ -568,11 +622,17 @@ func (e ImageVendorCopiesMayRemain) Valid() bool {
 	switch e {
 	case ImageVendorCopiesMayRemainBlaxel:
 		return true
+	case ImageVendorCopiesMayRemainBoat:
+		return true
 	case ImageVendorCopiesMayRemainDaytona:
 		return true
 	case ImageVendorCopiesMayRemainE2B:
 		return true
+	case ImageVendorCopiesMayRemainInstabox:
+		return true
 	case ImageVendorCopiesMayRemainModal:
+		return true
+	case ImageVendorCopiesMayRemainPrimeintellect:
 		return true
 	case ImageVendorCopiesMayRemainVercel:
 		return true
@@ -583,11 +643,14 @@ func (e ImageVendorCopiesMayRemain) Valid() bool {
 
 // Defines values for ImageBuildProvider.
 const (
-	ImageBuildProviderBlaxel  ImageBuildProvider = "blaxel"
-	ImageBuildProviderDaytona ImageBuildProvider = "daytona"
-	ImageBuildProviderE2B     ImageBuildProvider = "e2b"
-	ImageBuildProviderModal   ImageBuildProvider = "modal"
-	ImageBuildProviderVercel  ImageBuildProvider = "vercel"
+	ImageBuildProviderBlaxel         ImageBuildProvider = "blaxel"
+	ImageBuildProviderBoat           ImageBuildProvider = "boat"
+	ImageBuildProviderDaytona        ImageBuildProvider = "daytona"
+	ImageBuildProviderE2B            ImageBuildProvider = "e2b"
+	ImageBuildProviderInstabox       ImageBuildProvider = "instabox"
+	ImageBuildProviderModal          ImageBuildProvider = "modal"
+	ImageBuildProviderPrimeintellect ImageBuildProvider = "primeintellect"
+	ImageBuildProviderVercel         ImageBuildProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the ImageBuildProvider enum.
@@ -595,11 +658,17 @@ func (e ImageBuildProvider) Valid() bool {
 	switch e {
 	case ImageBuildProviderBlaxel:
 		return true
+	case ImageBuildProviderBoat:
+		return true
 	case ImageBuildProviderDaytona:
 		return true
 	case ImageBuildProviderE2B:
 		return true
+	case ImageBuildProviderInstabox:
+		return true
 	case ImageBuildProviderModal:
+		return true
+	case ImageBuildProviderPrimeintellect:
 		return true
 	case ImageBuildProviderVercel:
 		return true
@@ -631,11 +700,14 @@ func (e ImageBuildStatus) Valid() bool {
 
 // Defines values for ImageCreateBuildOn.
 const (
-	ImageCreateBuildOnBlaxel  ImageCreateBuildOn = "blaxel"
-	ImageCreateBuildOnDaytona ImageCreateBuildOn = "daytona"
-	ImageCreateBuildOnE2B     ImageCreateBuildOn = "e2b"
-	ImageCreateBuildOnModal   ImageCreateBuildOn = "modal"
-	ImageCreateBuildOnVercel  ImageCreateBuildOn = "vercel"
+	ImageCreateBuildOnBlaxel         ImageCreateBuildOn = "blaxel"
+	ImageCreateBuildOnBoat           ImageCreateBuildOn = "boat"
+	ImageCreateBuildOnDaytona        ImageCreateBuildOn = "daytona"
+	ImageCreateBuildOnE2B            ImageCreateBuildOn = "e2b"
+	ImageCreateBuildOnInstabox       ImageCreateBuildOn = "instabox"
+	ImageCreateBuildOnModal          ImageCreateBuildOn = "modal"
+	ImageCreateBuildOnPrimeintellect ImageCreateBuildOn = "primeintellect"
+	ImageCreateBuildOnVercel         ImageCreateBuildOn = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the ImageCreateBuildOn enum.
@@ -643,11 +715,17 @@ func (e ImageCreateBuildOn) Valid() bool {
 	switch e {
 	case ImageCreateBuildOnBlaxel:
 		return true
+	case ImageCreateBuildOnBoat:
+		return true
 	case ImageCreateBuildOnDaytona:
 		return true
 	case ImageCreateBuildOnE2B:
 		return true
+	case ImageCreateBuildOnInstabox:
+		return true
 	case ImageCreateBuildOnModal:
+		return true
+	case ImageCreateBuildOnPrimeintellect:
 		return true
 	case ImageCreateBuildOnVercel:
 		return true
@@ -658,11 +736,14 @@ func (e ImageCreateBuildOn) Valid() bool {
 
 // Defines values for ImageRegistrationProvider.
 const (
-	ImageRegistrationProviderBlaxel  ImageRegistrationProvider = "blaxel"
-	ImageRegistrationProviderDaytona ImageRegistrationProvider = "daytona"
-	ImageRegistrationProviderE2B     ImageRegistrationProvider = "e2b"
-	ImageRegistrationProviderModal   ImageRegistrationProvider = "modal"
-	ImageRegistrationProviderVercel  ImageRegistrationProvider = "vercel"
+	ImageRegistrationProviderBlaxel         ImageRegistrationProvider = "blaxel"
+	ImageRegistrationProviderBoat           ImageRegistrationProvider = "boat"
+	ImageRegistrationProviderDaytona        ImageRegistrationProvider = "daytona"
+	ImageRegistrationProviderE2B            ImageRegistrationProvider = "e2b"
+	ImageRegistrationProviderInstabox       ImageRegistrationProvider = "instabox"
+	ImageRegistrationProviderModal          ImageRegistrationProvider = "modal"
+	ImageRegistrationProviderPrimeintellect ImageRegistrationProvider = "primeintellect"
+	ImageRegistrationProviderVercel         ImageRegistrationProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the ImageRegistrationProvider enum.
@@ -670,11 +751,17 @@ func (e ImageRegistrationProvider) Valid() bool {
 	switch e {
 	case ImageRegistrationProviderBlaxel:
 		return true
+	case ImageRegistrationProviderBoat:
+		return true
 	case ImageRegistrationProviderDaytona:
 		return true
 	case ImageRegistrationProviderE2B:
 		return true
+	case ImageRegistrationProviderInstabox:
+		return true
 	case ImageRegistrationProviderModal:
+		return true
+	case ImageRegistrationProviderPrimeintellect:
 		return true
 	case ImageRegistrationProviderVercel:
 		return true
@@ -790,11 +877,14 @@ func (e KeyAllowedProviders) Valid() bool {
 
 // Defines values for KeyAllowedSandboxProviders.
 const (
-	KeyAllowedSandboxProvidersBlaxel  KeyAllowedSandboxProviders = "blaxel"
-	KeyAllowedSandboxProvidersDaytona KeyAllowedSandboxProviders = "daytona"
-	KeyAllowedSandboxProvidersE2B     KeyAllowedSandboxProviders = "e2b"
-	KeyAllowedSandboxProvidersModal   KeyAllowedSandboxProviders = "modal"
-	KeyAllowedSandboxProvidersVercel  KeyAllowedSandboxProviders = "vercel"
+	KeyAllowedSandboxProvidersBlaxel         KeyAllowedSandboxProviders = "blaxel"
+	KeyAllowedSandboxProvidersBoat           KeyAllowedSandboxProviders = "boat"
+	KeyAllowedSandboxProvidersDaytona        KeyAllowedSandboxProviders = "daytona"
+	KeyAllowedSandboxProvidersE2B            KeyAllowedSandboxProviders = "e2b"
+	KeyAllowedSandboxProvidersInstabox       KeyAllowedSandboxProviders = "instabox"
+	KeyAllowedSandboxProvidersModal          KeyAllowedSandboxProviders = "modal"
+	KeyAllowedSandboxProvidersPrimeintellect KeyAllowedSandboxProviders = "primeintellect"
+	KeyAllowedSandboxProvidersVercel         KeyAllowedSandboxProviders = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the KeyAllowedSandboxProviders enum.
@@ -802,11 +892,17 @@ func (e KeyAllowedSandboxProviders) Valid() bool {
 	switch e {
 	case KeyAllowedSandboxProvidersBlaxel:
 		return true
+	case KeyAllowedSandboxProvidersBoat:
+		return true
 	case KeyAllowedSandboxProvidersDaytona:
 		return true
 	case KeyAllowedSandboxProvidersE2B:
 		return true
+	case KeyAllowedSandboxProvidersInstabox:
+		return true
 	case KeyAllowedSandboxProvidersModal:
+		return true
+	case KeyAllowedSandboxProvidersPrimeintellect:
 		return true
 	case KeyAllowedSandboxProvidersVercel:
 		return true
@@ -916,11 +1012,14 @@ func (e KeyCreateAllowedProviders) Valid() bool {
 
 // Defines values for KeyCreateAllowedSandboxProviders.
 const (
-	KeyCreateAllowedSandboxProvidersBlaxel  KeyCreateAllowedSandboxProviders = "blaxel"
-	KeyCreateAllowedSandboxProvidersDaytona KeyCreateAllowedSandboxProviders = "daytona"
-	KeyCreateAllowedSandboxProvidersE2B     KeyCreateAllowedSandboxProviders = "e2b"
-	KeyCreateAllowedSandboxProvidersModal   KeyCreateAllowedSandboxProviders = "modal"
-	KeyCreateAllowedSandboxProvidersVercel  KeyCreateAllowedSandboxProviders = "vercel"
+	KeyCreateAllowedSandboxProvidersBlaxel         KeyCreateAllowedSandboxProviders = "blaxel"
+	KeyCreateAllowedSandboxProvidersBoat           KeyCreateAllowedSandboxProviders = "boat"
+	KeyCreateAllowedSandboxProvidersDaytona        KeyCreateAllowedSandboxProviders = "daytona"
+	KeyCreateAllowedSandboxProvidersE2B            KeyCreateAllowedSandboxProviders = "e2b"
+	KeyCreateAllowedSandboxProvidersInstabox       KeyCreateAllowedSandboxProviders = "instabox"
+	KeyCreateAllowedSandboxProvidersModal          KeyCreateAllowedSandboxProviders = "modal"
+	KeyCreateAllowedSandboxProvidersPrimeintellect KeyCreateAllowedSandboxProviders = "primeintellect"
+	KeyCreateAllowedSandboxProvidersVercel         KeyCreateAllowedSandboxProviders = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the KeyCreateAllowedSandboxProviders enum.
@@ -928,11 +1027,17 @@ func (e KeyCreateAllowedSandboxProviders) Valid() bool {
 	switch e {
 	case KeyCreateAllowedSandboxProvidersBlaxel:
 		return true
+	case KeyCreateAllowedSandboxProvidersBoat:
+		return true
 	case KeyCreateAllowedSandboxProvidersDaytona:
 		return true
 	case KeyCreateAllowedSandboxProvidersE2B:
 		return true
+	case KeyCreateAllowedSandboxProvidersInstabox:
+		return true
 	case KeyCreateAllowedSandboxProvidersModal:
+		return true
+	case KeyCreateAllowedSandboxProvidersPrimeintellect:
 		return true
 	case KeyCreateAllowedSandboxProvidersVercel:
 		return true
@@ -1042,11 +1147,14 @@ func (e KeyUpdateAllowedProviders) Valid() bool {
 
 // Defines values for KeyUpdateAllowedSandboxProviders.
 const (
-	KeyUpdateAllowedSandboxProvidersBlaxel  KeyUpdateAllowedSandboxProviders = "blaxel"
-	KeyUpdateAllowedSandboxProvidersDaytona KeyUpdateAllowedSandboxProviders = "daytona"
-	KeyUpdateAllowedSandboxProvidersE2B     KeyUpdateAllowedSandboxProviders = "e2b"
-	KeyUpdateAllowedSandboxProvidersModal   KeyUpdateAllowedSandboxProviders = "modal"
-	KeyUpdateAllowedSandboxProvidersVercel  KeyUpdateAllowedSandboxProviders = "vercel"
+	KeyUpdateAllowedSandboxProvidersBlaxel         KeyUpdateAllowedSandboxProviders = "blaxel"
+	KeyUpdateAllowedSandboxProvidersBoat           KeyUpdateAllowedSandboxProviders = "boat"
+	KeyUpdateAllowedSandboxProvidersDaytona        KeyUpdateAllowedSandboxProviders = "daytona"
+	KeyUpdateAllowedSandboxProvidersE2B            KeyUpdateAllowedSandboxProviders = "e2b"
+	KeyUpdateAllowedSandboxProvidersInstabox       KeyUpdateAllowedSandboxProviders = "instabox"
+	KeyUpdateAllowedSandboxProvidersModal          KeyUpdateAllowedSandboxProviders = "modal"
+	KeyUpdateAllowedSandboxProvidersPrimeintellect KeyUpdateAllowedSandboxProviders = "primeintellect"
+	KeyUpdateAllowedSandboxProvidersVercel         KeyUpdateAllowedSandboxProviders = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the KeyUpdateAllowedSandboxProviders enum.
@@ -1054,11 +1162,17 @@ func (e KeyUpdateAllowedSandboxProviders) Valid() bool {
 	switch e {
 	case KeyUpdateAllowedSandboxProvidersBlaxel:
 		return true
+	case KeyUpdateAllowedSandboxProvidersBoat:
+		return true
 	case KeyUpdateAllowedSandboxProvidersDaytona:
 		return true
 	case KeyUpdateAllowedSandboxProvidersE2B:
 		return true
+	case KeyUpdateAllowedSandboxProvidersInstabox:
+		return true
 	case KeyUpdateAllowedSandboxProvidersModal:
+		return true
+	case KeyUpdateAllowedSandboxProvidersPrimeintellect:
 		return true
 	case KeyUpdateAllowedSandboxProvidersVercel:
 		return true
@@ -1283,23 +1397,62 @@ func (e ProjectWriteRoutingFormatConversion) Valid() bool {
 	}
 }
 
+// Defines values for ProviderConfigurationNetworkUsage.
+const (
+	ProviderConfigurationNetworkUsageMeasured ProviderConfigurationNetworkUsage = "measured"
+	ProviderConfigurationNetworkUsageUnknown  ProviderConfigurationNetworkUsage = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ProviderConfigurationNetworkUsage enum.
+func (e ProviderConfigurationNetworkUsage) Valid() bool {
+	switch e {
+	case ProviderConfigurationNetworkUsageMeasured:
+		return true
+	case ProviderConfigurationNetworkUsageUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderEgressPriceStatus.
+const (
+	ProviderEgressPriceStatusListed  ProviderEgressPriceStatus = "listed"
+	ProviderEgressPriceStatusUnknown ProviderEgressPriceStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ProviderEgressPriceStatus enum.
+func (e ProviderEgressPriceStatus) Valid() bool {
+	switch e {
+	case ProviderEgressPriceStatusListed:
+		return true
+	case ProviderEgressPriceStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProviderSlug.
 const (
-	ProviderSlugAnthropic  ProviderSlug = "anthropic"
-	ProviderSlugAzure      ProviderSlug = "azure"
-	ProviderSlugBedrock    ProviderSlug = "bedrock"
-	ProviderSlugBlaxel     ProviderSlug = "blaxel"
-	ProviderSlugDaytona    ProviderSlug = "daytona"
-	ProviderSlugDeepseek   ProviderSlug = "deepseek"
-	ProviderSlugE2B        ProviderSlug = "e2b"
-	ProviderSlugFireworks  ProviderSlug = "fireworks"
-	ProviderSlugGoogle     ProviderSlug = "google"
-	ProviderSlugModal      ProviderSlug = "modal"
-	ProviderSlugOpenai     ProviderSlug = "openai"
-	ProviderSlugOpenrouter ProviderSlug = "openrouter"
-	ProviderSlugVercel     ProviderSlug = "vercel"
-	ProviderSlugVertex     ProviderSlug = "vertex"
-	ProviderSlugXai        ProviderSlug = "xai"
+	ProviderSlugAnthropic      ProviderSlug = "anthropic"
+	ProviderSlugAzure          ProviderSlug = "azure"
+	ProviderSlugBedrock        ProviderSlug = "bedrock"
+	ProviderSlugBlaxel         ProviderSlug = "blaxel"
+	ProviderSlugBoat           ProviderSlug = "boat"
+	ProviderSlugDaytona        ProviderSlug = "daytona"
+	ProviderSlugDeepseek       ProviderSlug = "deepseek"
+	ProviderSlugE2B            ProviderSlug = "e2b"
+	ProviderSlugFireworks      ProviderSlug = "fireworks"
+	ProviderSlugGoogle         ProviderSlug = "google"
+	ProviderSlugInstabox       ProviderSlug = "instabox"
+	ProviderSlugModal          ProviderSlug = "modal"
+	ProviderSlugOpenai         ProviderSlug = "openai"
+	ProviderSlugOpenrouter     ProviderSlug = "openrouter"
+	ProviderSlugPrimeintellect ProviderSlug = "primeintellect"
+	ProviderSlugVercel         ProviderSlug = "vercel"
+	ProviderSlugVertex         ProviderSlug = "vertex"
+	ProviderSlugXai            ProviderSlug = "xai"
 )
 
 // Valid indicates whether the value is a known member of the ProviderSlug enum.
@@ -1313,6 +1466,8 @@ func (e ProviderSlug) Valid() bool {
 		return true
 	case ProviderSlugBlaxel:
 		return true
+	case ProviderSlugBoat:
+		return true
 	case ProviderSlugDaytona:
 		return true
 	case ProviderSlugDeepseek:
@@ -1323,11 +1478,15 @@ func (e ProviderSlug) Valid() bool {
 		return true
 	case ProviderSlugGoogle:
 		return true
+	case ProviderSlugInstabox:
+		return true
 	case ProviderSlugModal:
 		return true
 	case ProviderSlugOpenai:
 		return true
 	case ProviderSlugOpenrouter:
+		return true
+	case ProviderSlugPrimeintellect:
 		return true
 	case ProviderSlugVercel:
 		return true
@@ -1429,11 +1588,14 @@ func (e SandboxFailureReason) Valid() bool {
 
 // Defines values for SandboxProvider.
 const (
-	SandboxProviderBlaxel  SandboxProvider = "blaxel"
-	SandboxProviderDaytona SandboxProvider = "daytona"
-	SandboxProviderE2B     SandboxProvider = "e2b"
-	SandboxProviderModal   SandboxProvider = "modal"
-	SandboxProviderVercel  SandboxProvider = "vercel"
+	SandboxProviderBlaxel         SandboxProvider = "blaxel"
+	SandboxProviderBoat           SandboxProvider = "boat"
+	SandboxProviderDaytona        SandboxProvider = "daytona"
+	SandboxProviderE2B            SandboxProvider = "e2b"
+	SandboxProviderInstabox       SandboxProvider = "instabox"
+	SandboxProviderModal          SandboxProvider = "modal"
+	SandboxProviderPrimeintellect SandboxProvider = "primeintellect"
+	SandboxProviderVercel         SandboxProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the SandboxProvider enum.
@@ -1441,13 +1603,52 @@ func (e SandboxProvider) Valid() bool {
 	switch e {
 	case SandboxProviderBlaxel:
 		return true
+	case SandboxProviderBoat:
+		return true
 	case SandboxProviderDaytona:
 		return true
 	case SandboxProviderE2B:
 		return true
+	case SandboxProviderInstabox:
+		return true
 	case SandboxProviderModal:
 		return true
+	case SandboxProviderPrimeintellect:
+		return true
 	case SandboxProviderVercel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxStatusReason.
+const (
+	SandboxStatusReasonAlwaysOnAccountDisabled SandboxStatusReason = "always_on_account_disabled"
+	SandboxStatusReasonAlwaysOnBudget          SandboxStatusReason = "always_on_budget"
+	SandboxStatusReasonAlwaysOnKeyDisabled     SandboxStatusReason = "always_on_key_disabled"
+	SandboxStatusReasonAlwaysOnKeyExpired      SandboxStatusReason = "always_on_key_expired"
+	SandboxStatusReasonAlwaysOnKeyRevoked      SandboxStatusReason = "always_on_key_revoked"
+	SandboxStatusReasonAlwaysOnSpendLimit      SandboxStatusReason = "always_on_spend_limit"
+	SandboxStatusReasonIdle                    SandboxStatusReason = "idle"
+)
+
+// Valid indicates whether the value is a known member of the SandboxStatusReason enum.
+func (e SandboxStatusReason) Valid() bool {
+	switch e {
+	case SandboxStatusReasonAlwaysOnAccountDisabled:
+		return true
+	case SandboxStatusReasonAlwaysOnBudget:
+		return true
+	case SandboxStatusReasonAlwaysOnKeyDisabled:
+		return true
+	case SandboxStatusReasonAlwaysOnKeyExpired:
+		return true
+	case SandboxStatusReasonAlwaysOnKeyRevoked:
+		return true
+	case SandboxStatusReasonAlwaysOnSpendLimit:
+		return true
+	case SandboxStatusReasonIdle:
 		return true
 	default:
 		return false
@@ -1547,21 +1748,42 @@ func (e SandboxCreateOs) Valid() bool {
 	}
 }
 
+// Defines values for SandboxEgressCapAction.
+const (
+	SandboxEgressCapActionNetworkBlocked SandboxEgressCapAction = "network_blocked"
+	SandboxEgressCapActionSandboxEnded   SandboxEgressCapAction = "sandbox_ended"
+)
+
+// Valid indicates whether the value is a known member of the SandboxEgressCapAction enum.
+func (e SandboxEgressCapAction) Valid() bool {
+	switch e {
+	case SandboxEgressCapActionNetworkBlocked:
+		return true
+	case SandboxEgressCapActionSandboxEnded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SandboxEventType.
 const (
-	SandboxEventTypeSandboxCreating       SandboxEventType = "sandbox.creating"
-	SandboxEventTypeSandboxFailed         SandboxEventType = "sandbox.failed"
-	SandboxEventTypeSandboxPaused         SandboxEventType = "sandbox.paused"
-	SandboxEventTypeSandboxProviderFailed SandboxEventType = "sandbox.provider_failed"
-	SandboxEventTypeSandboxResumed        SandboxEventType = "sandbox.resumed"
-	SandboxEventTypeSandboxRunning        SandboxEventType = "sandbox.running"
-	SandboxEventTypeSandboxTerminated     SandboxEventType = "sandbox.terminated"
+	SandboxEventTypeSandboxCreating         SandboxEventType = "sandbox.creating"
+	SandboxEventTypeSandboxEgressCapReached SandboxEventType = "sandbox.egress_cap_reached"
+	SandboxEventTypeSandboxFailed           SandboxEventType = "sandbox.failed"
+	SandboxEventTypeSandboxPaused           SandboxEventType = "sandbox.paused"
+	SandboxEventTypeSandboxProviderFailed   SandboxEventType = "sandbox.provider_failed"
+	SandboxEventTypeSandboxResumed          SandboxEventType = "sandbox.resumed"
+	SandboxEventTypeSandboxRunning          SandboxEventType = "sandbox.running"
+	SandboxEventTypeSandboxTerminated       SandboxEventType = "sandbox.terminated"
 )
 
 // Valid indicates whether the value is a known member of the SandboxEventType enum.
 func (e SandboxEventType) Valid() bool {
 	switch e {
 	case SandboxEventTypeSandboxCreating:
+		return true
+	case SandboxEventTypeSandboxEgressCapReached:
 		return true
 	case SandboxEventTypeSandboxFailed:
 		return true
@@ -1574,6 +1796,30 @@ func (e SandboxEventType) Valid() bool {
 	case SandboxEventTypeSandboxRunning:
 		return true
 	case SandboxEventTypeSandboxTerminated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxNetworkUsageStatus.
+const (
+	SandboxNetworkUsageStatusMeasured         SandboxNetworkUsageStatus = "measured"
+	SandboxNetworkUsageStatusPartial          SandboxNetworkUsageStatus = "partial"
+	SandboxNetworkUsageStatusProviderReported SandboxNetworkUsageStatus = "provider_reported"
+	SandboxNetworkUsageStatusUnknown          SandboxNetworkUsageStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SandboxNetworkUsageStatus enum.
+func (e SandboxNetworkUsageStatus) Valid() bool {
+	switch e {
+	case SandboxNetworkUsageStatusMeasured:
+		return true
+	case SandboxNetworkUsageStatusPartial:
+		return true
+	case SandboxNetworkUsageStatusProviderReported:
+		return true
+	case SandboxNetworkUsageStatusUnknown:
 		return true
 	default:
 		return false
@@ -1666,11 +1912,14 @@ func (e SandboxRouteSort) Valid() bool {
 
 // Defines values for SandboxRouteCandidateProvider.
 const (
-	SandboxRouteCandidateProviderBlaxel  SandboxRouteCandidateProvider = "blaxel"
-	SandboxRouteCandidateProviderDaytona SandboxRouteCandidateProvider = "daytona"
-	SandboxRouteCandidateProviderE2B     SandboxRouteCandidateProvider = "e2b"
-	SandboxRouteCandidateProviderModal   SandboxRouteCandidateProvider = "modal"
-	SandboxRouteCandidateProviderVercel  SandboxRouteCandidateProvider = "vercel"
+	SandboxRouteCandidateProviderBlaxel         SandboxRouteCandidateProvider = "blaxel"
+	SandboxRouteCandidateProviderBoat           SandboxRouteCandidateProvider = "boat"
+	SandboxRouteCandidateProviderDaytona        SandboxRouteCandidateProvider = "daytona"
+	SandboxRouteCandidateProviderE2B            SandboxRouteCandidateProvider = "e2b"
+	SandboxRouteCandidateProviderInstabox       SandboxRouteCandidateProvider = "instabox"
+	SandboxRouteCandidateProviderModal          SandboxRouteCandidateProvider = "modal"
+	SandboxRouteCandidateProviderPrimeintellect SandboxRouteCandidateProvider = "primeintellect"
+	SandboxRouteCandidateProviderVercel         SandboxRouteCandidateProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the SandboxRouteCandidateProvider enum.
@@ -1678,11 +1927,17 @@ func (e SandboxRouteCandidateProvider) Valid() bool {
 	switch e {
 	case SandboxRouteCandidateProviderBlaxel:
 		return true
+	case SandboxRouteCandidateProviderBoat:
+		return true
 	case SandboxRouteCandidateProviderDaytona:
 		return true
 	case SandboxRouteCandidateProviderE2B:
 		return true
+	case SandboxRouteCandidateProviderInstabox:
+		return true
 	case SandboxRouteCandidateProviderModal:
+		return true
+	case SandboxRouteCandidateProviderPrimeintellect:
 		return true
 	case SandboxRouteCandidateProviderVercel:
 		return true
@@ -1693,11 +1948,14 @@ func (e SandboxRouteCandidateProvider) Valid() bool {
 
 // Defines values for SandboxRouteExclusionProvider.
 const (
-	SandboxRouteExclusionProviderBlaxel  SandboxRouteExclusionProvider = "blaxel"
-	SandboxRouteExclusionProviderDaytona SandboxRouteExclusionProvider = "daytona"
-	SandboxRouteExclusionProviderE2B     SandboxRouteExclusionProvider = "e2b"
-	SandboxRouteExclusionProviderModal   SandboxRouteExclusionProvider = "modal"
-	SandboxRouteExclusionProviderVercel  SandboxRouteExclusionProvider = "vercel"
+	SandboxRouteExclusionProviderBlaxel         SandboxRouteExclusionProvider = "blaxel"
+	SandboxRouteExclusionProviderBoat           SandboxRouteExclusionProvider = "boat"
+	SandboxRouteExclusionProviderDaytona        SandboxRouteExclusionProvider = "daytona"
+	SandboxRouteExclusionProviderE2B            SandboxRouteExclusionProvider = "e2b"
+	SandboxRouteExclusionProviderInstabox       SandboxRouteExclusionProvider = "instabox"
+	SandboxRouteExclusionProviderModal          SandboxRouteExclusionProvider = "modal"
+	SandboxRouteExclusionProviderPrimeintellect SandboxRouteExclusionProvider = "primeintellect"
+	SandboxRouteExclusionProviderVercel         SandboxRouteExclusionProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the SandboxRouteExclusionProvider enum.
@@ -1705,11 +1963,17 @@ func (e SandboxRouteExclusionProvider) Valid() bool {
 	switch e {
 	case SandboxRouteExclusionProviderBlaxel:
 		return true
+	case SandboxRouteExclusionProviderBoat:
+		return true
 	case SandboxRouteExclusionProviderDaytona:
 		return true
 	case SandboxRouteExclusionProviderE2B:
 		return true
+	case SandboxRouteExclusionProviderInstabox:
+		return true
 	case SandboxRouteExclusionProviderModal:
+		return true
+	case SandboxRouteExclusionProviderPrimeintellect:
 		return true
 	case SandboxRouteExclusionProviderVercel:
 		return true
@@ -1720,11 +1984,14 @@ func (e SandboxRouteExclusionProvider) Valid() bool {
 
 // Defines values for SandboxRoutingIgnore.
 const (
-	SandboxRoutingIgnoreBlaxel  SandboxRoutingIgnore = "blaxel"
-	SandboxRoutingIgnoreDaytona SandboxRoutingIgnore = "daytona"
-	SandboxRoutingIgnoreE2B     SandboxRoutingIgnore = "e2b"
-	SandboxRoutingIgnoreModal   SandboxRoutingIgnore = "modal"
-	SandboxRoutingIgnoreVercel  SandboxRoutingIgnore = "vercel"
+	SandboxRoutingIgnoreBlaxel         SandboxRoutingIgnore = "blaxel"
+	SandboxRoutingIgnoreBoat           SandboxRoutingIgnore = "boat"
+	SandboxRoutingIgnoreDaytona        SandboxRoutingIgnore = "daytona"
+	SandboxRoutingIgnoreE2B            SandboxRoutingIgnore = "e2b"
+	SandboxRoutingIgnoreInstabox       SandboxRoutingIgnore = "instabox"
+	SandboxRoutingIgnoreModal          SandboxRoutingIgnore = "modal"
+	SandboxRoutingIgnorePrimeintellect SandboxRoutingIgnore = "primeintellect"
+	SandboxRoutingIgnoreVercel         SandboxRoutingIgnore = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the SandboxRoutingIgnore enum.
@@ -1732,11 +1999,17 @@ func (e SandboxRoutingIgnore) Valid() bool {
 	switch e {
 	case SandboxRoutingIgnoreBlaxel:
 		return true
+	case SandboxRoutingIgnoreBoat:
+		return true
 	case SandboxRoutingIgnoreDaytona:
 		return true
 	case SandboxRoutingIgnoreE2B:
 		return true
+	case SandboxRoutingIgnoreInstabox:
+		return true
 	case SandboxRoutingIgnoreModal:
+		return true
+	case SandboxRoutingIgnorePrimeintellect:
 		return true
 	case SandboxRoutingIgnoreVercel:
 		return true
@@ -1795,11 +2068,14 @@ func (e SandboxStatus) Valid() bool {
 
 // Defines values for SkippedProviderProvider.
 const (
-	SkippedProviderProviderBlaxel  SkippedProviderProvider = "blaxel"
-	SkippedProviderProviderDaytona SkippedProviderProvider = "daytona"
-	SkippedProviderProviderE2B     SkippedProviderProvider = "e2b"
-	SkippedProviderProviderModal   SkippedProviderProvider = "modal"
-	SkippedProviderProviderVercel  SkippedProviderProvider = "vercel"
+	SkippedProviderProviderBlaxel         SkippedProviderProvider = "blaxel"
+	SkippedProviderProviderBoat           SkippedProviderProvider = "boat"
+	SkippedProviderProviderDaytona        SkippedProviderProvider = "daytona"
+	SkippedProviderProviderE2B            SkippedProviderProvider = "e2b"
+	SkippedProviderProviderInstabox       SkippedProviderProvider = "instabox"
+	SkippedProviderProviderModal          SkippedProviderProvider = "modal"
+	SkippedProviderProviderPrimeintellect SkippedProviderProvider = "primeintellect"
+	SkippedProviderProviderVercel         SkippedProviderProvider = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the SkippedProviderProvider enum.
@@ -1807,11 +2083,17 @@ func (e SkippedProviderProvider) Valid() bool {
 	switch e {
 	case SkippedProviderProviderBlaxel:
 		return true
+	case SkippedProviderProviderBoat:
+		return true
 	case SkippedProviderProviderDaytona:
 		return true
 	case SkippedProviderProviderE2B:
 		return true
+	case SkippedProviderProviderInstabox:
+		return true
 	case SkippedProviderProviderModal:
+		return true
+	case SkippedProviderProviderPrimeintellect:
 		return true
 	case SkippedProviderProviderVercel:
 		return true
@@ -2086,11 +2368,14 @@ func (e CreateKey201JSONResponseBodyAllowedProviders) Valid() bool {
 
 // Defines values for CreateKey201JSONResponseBodyAllowedSandboxProviders.
 const (
-	CreateKey201JSONResponseBodyAllowedSandboxProvidersBlaxel  CreateKey201JSONResponseBodyAllowedSandboxProviders = "blaxel"
-	CreateKey201JSONResponseBodyAllowedSandboxProvidersDaytona CreateKey201JSONResponseBodyAllowedSandboxProviders = "daytona"
-	CreateKey201JSONResponseBodyAllowedSandboxProvidersE2B     CreateKey201JSONResponseBodyAllowedSandboxProviders = "e2b"
-	CreateKey201JSONResponseBodyAllowedSandboxProvidersModal   CreateKey201JSONResponseBodyAllowedSandboxProviders = "modal"
-	CreateKey201JSONResponseBodyAllowedSandboxProvidersVercel  CreateKey201JSONResponseBodyAllowedSandboxProviders = "vercel"
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersBlaxel         CreateKey201JSONResponseBodyAllowedSandboxProviders = "blaxel"
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersBoat           CreateKey201JSONResponseBodyAllowedSandboxProviders = "boat"
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersDaytona        CreateKey201JSONResponseBodyAllowedSandboxProviders = "daytona"
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersE2B            CreateKey201JSONResponseBodyAllowedSandboxProviders = "e2b"
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersInstabox       CreateKey201JSONResponseBodyAllowedSandboxProviders = "instabox"
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersModal          CreateKey201JSONResponseBodyAllowedSandboxProviders = "modal"
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersPrimeintellect CreateKey201JSONResponseBodyAllowedSandboxProviders = "primeintellect"
+	CreateKey201JSONResponseBodyAllowedSandboxProvidersVercel         CreateKey201JSONResponseBodyAllowedSandboxProviders = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the CreateKey201JSONResponseBodyAllowedSandboxProviders enum.
@@ -2098,11 +2383,17 @@ func (e CreateKey201JSONResponseBodyAllowedSandboxProviders) Valid() bool {
 	switch e {
 	case CreateKey201JSONResponseBodyAllowedSandboxProvidersBlaxel:
 		return true
+	case CreateKey201JSONResponseBodyAllowedSandboxProvidersBoat:
+		return true
 	case CreateKey201JSONResponseBodyAllowedSandboxProvidersDaytona:
 		return true
 	case CreateKey201JSONResponseBodyAllowedSandboxProvidersE2B:
 		return true
+	case CreateKey201JSONResponseBodyAllowedSandboxProvidersInstabox:
+		return true
 	case CreateKey201JSONResponseBodyAllowedSandboxProvidersModal:
+		return true
+	case CreateKey201JSONResponseBodyAllowedSandboxProvidersPrimeintellect:
 		return true
 	case CreateKey201JSONResponseBodyAllowedSandboxProvidersVercel:
 		return true
@@ -2212,11 +2503,14 @@ func (e RotateKey200JSONResponseBodyAllowedProviders) Valid() bool {
 
 // Defines values for RotateKey200JSONResponseBodyAllowedSandboxProviders.
 const (
-	RotateKey200JSONResponseBodyAllowedSandboxProvidersBlaxel  RotateKey200JSONResponseBodyAllowedSandboxProviders = "blaxel"
-	RotateKey200JSONResponseBodyAllowedSandboxProvidersDaytona RotateKey200JSONResponseBodyAllowedSandboxProviders = "daytona"
-	RotateKey200JSONResponseBodyAllowedSandboxProvidersE2B     RotateKey200JSONResponseBodyAllowedSandboxProviders = "e2b"
-	RotateKey200JSONResponseBodyAllowedSandboxProvidersModal   RotateKey200JSONResponseBodyAllowedSandboxProviders = "modal"
-	RotateKey200JSONResponseBodyAllowedSandboxProvidersVercel  RotateKey200JSONResponseBodyAllowedSandboxProviders = "vercel"
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersBlaxel         RotateKey200JSONResponseBodyAllowedSandboxProviders = "blaxel"
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersBoat           RotateKey200JSONResponseBodyAllowedSandboxProviders = "boat"
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersDaytona        RotateKey200JSONResponseBodyAllowedSandboxProviders = "daytona"
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersE2B            RotateKey200JSONResponseBodyAllowedSandboxProviders = "e2b"
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersInstabox       RotateKey200JSONResponseBodyAllowedSandboxProviders = "instabox"
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersModal          RotateKey200JSONResponseBodyAllowedSandboxProviders = "modal"
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersPrimeintellect RotateKey200JSONResponseBodyAllowedSandboxProviders = "primeintellect"
+	RotateKey200JSONResponseBodyAllowedSandboxProvidersVercel         RotateKey200JSONResponseBodyAllowedSandboxProviders = "vercel"
 )
 
 // Valid indicates whether the value is a known member of the RotateKey200JSONResponseBodyAllowedSandboxProviders enum.
@@ -2224,11 +2518,17 @@ func (e RotateKey200JSONResponseBodyAllowedSandboxProviders) Valid() bool {
 	switch e {
 	case RotateKey200JSONResponseBodyAllowedSandboxProvidersBlaxel:
 		return true
+	case RotateKey200JSONResponseBodyAllowedSandboxProvidersBoat:
+		return true
 	case RotateKey200JSONResponseBodyAllowedSandboxProvidersDaytona:
 		return true
 	case RotateKey200JSONResponseBodyAllowedSandboxProvidersE2B:
 		return true
+	case RotateKey200JSONResponseBodyAllowedSandboxProvidersInstabox:
+		return true
 	case RotateKey200JSONResponseBodyAllowedSandboxProvidersModal:
+		return true
+	case RotateKey200JSONResponseBodyAllowedSandboxProvidersPrimeintellect:
 		return true
 	case RotateKey200JSONResponseBodyAllowedSandboxProvidersVercel:
 		return true
@@ -2591,7 +2891,7 @@ type Attempt struct {
 
 	// Provider The name of a vendor. Model providers and sandbox providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
 	Provider ProviderSlug `json:"provider"`
 
 	// ProviderKey The name of the stored key this try used, at the time of the try. Present on
@@ -2627,6 +2927,16 @@ type Attempt struct {
 	//
 	// Examples: quota_exceeded
 	Reason *AttemptReason `json:"reason,omitempty"`
+
+	// SpendCode Set on a sandbox create try that could not buy a machine because the key or
+	// a hard budget has no room for it: the 402 code the create's hold was refused
+	// with. It happens on a macOS create the project accepted to run only on a Mac
+	// it already paid for, when that Mac had no free slot (`outcome` `no_capacity`).
+	// Retrying does not help until the key's limit or the budget has room.
+	//
+	//
+	// Examples: key_spend_limit_exceeded
+	SpendCode *AttemptSpendCode `json:"spend_code,omitempty"`
 
 	// StartedAt When Meadow started this try. Absent on attempts recorded before 2026-11-24.
 	StartedAt *time.Time `json:"started_at,omitempty"`
@@ -2666,6 +2976,15 @@ type AttemptOutcome string
 //
 // Examples: quota_exceeded
 type AttemptReason string
+
+// AttemptSpendCode Set on a sandbox create try that could not buy a machine because the key or
+// a hard budget has no room for it: the 402 code the create's hold was refused
+// with. It happens on a macOS create the project accepted to run only on a Mac
+// it already paid for, when that Mac had no free slot (`outcome` `no_capacity`).
+// Retrying does not help until the key's limit or the budget has room.
+//
+// Examples: key_spend_limit_exceeded
+type AttemptSpendCode string
 
 // AuditLog One change to the account. The shape follows OpenAI's audit log object, with Stripe's link from a change to its request.
 type AuditLog struct {
@@ -2748,6 +3067,7 @@ type AuditLog struct {
 	// | `access.revoked` | Meadow's operators revoked a person's beta access: their open invite to this account was revoked, their membership removed, or both. `actor.type` is `system`. `details` holds `email`, `invite_revoked` and `membership_removed`. |
 	// | `member.joined` | A person accepted an invite. The resource is the invite id, the actor is the person's session, and `details` holds `role`. |
 	// | `sandbox.stopped_at_limit` | Meadow deleted a running sandbox because a key with `limit_action` `stop_sandboxes` spent its `limit`. |
+	// | `sandbox.stopped_at_egress_cap` | Meadow deleted a running sandbox that reached its `max_egress_gb`, because its provider refused to block its network. |
 	//
 	//
 	// Examples: api_key.updated
@@ -2839,7 +3159,7 @@ type Budget struct {
 	// Scope Whether the budget covers the whole account or one project.
 	Scope BudgetScope `json:"scope"`
 
-	// SpendUsd What was spent in the current window, from the usage records: model calls at list price, and sandboxes that ended in the window with a cost the vendor reported. A running sandbox adds nothing until it ends and the vendor reports it. The name is OpenRouter's.
+	// SpendUsd What was spent in the current window, from the usage records: model calls at list price, and sandboxes that ended in the window with a cost the vendor reported, plus their `egress_cost`. A running sandbox adds nothing until it ends and the vendor reports it. The name is OpenRouter's.
 	SpendUsd float64 `json:"spend_usd"`
 
 	// UnknownCostRecords Records in the window with no cost: calls on a provider Meadow has no price for, calls with estimated tokens, sandboxes with no price. When this is above 0, `spend_usd` is lower than what you were billed.
@@ -2995,6 +3315,51 @@ type DesktopInputDirection string
 
 // DesktopInputType The input.
 type DesktopInputType string
+
+// DesktopStream A short-lived link to a sandbox's live desktop. It is a bearer link: treat it as
+// a credential. `kind` says how the link reaches the desktop; Meadow may add kinds
+// later, such as a WebSocket through Meadow, so read `kind` before using the other
+// fields.
+type DesktopStream struct {
+	// Bearer Always true. Anyone who holds `url` or `websocket_url` can watch and drive the desktop until `expires_at`, with no Meadow key.
+	Bearer bool `json:"bearer"`
+
+	// ExpiresAt When the provider ends the link. A session opened with it closes then too.
+	ExpiresAt time.Time `json:"expires_at"`
+
+	// Kind How the link reaches the desktop. Both go straight to the provider, which checks
+	// the token in them; Meadow is not in the path.
+	//
+	// - `novnc_page`: `url` opens the provider's noVNC page (Daytona Linux).
+	// - `vnc_websocket`: there is no page and `url` is null; connect a VNC client
+	//   such as noVNC to `websocket_url` (Daytona macOS).
+	Kind   DesktopStreamKind   `json:"kind"`
+	Object DesktopStreamObject `json:"object"`
+
+	// Provider The provider that runs the sandbox and signed the link.
+	Provider  string `json:"provider"`
+	SandboxID string `json:"sandbox_id"`
+
+	// URL With `kind` `novnc_page`, open it in a browser: the provider's noVNC page connects at once and scales the screen to the window. Null with `vnc_websocket`.
+	URL *string `json:"url"`
+
+	// ViewOnly True when the link shows the desktop and sends no input. Meadow enforces it in the sandbox, not in the page.
+	ViewOnly bool `json:"view_only"`
+
+	// WebsocketURL The VNC protocol (RFB) over a WebSocket, for a VNC client of your own, such as noVNC in your page. The VNC server asks for no password.
+	WebsocketURL string `json:"websocket_url"`
+}
+
+// DesktopStreamKind How the link reaches the desktop. Both go straight to the provider, which checks
+// the token in them; Meadow is not in the path.
+//
+//   - `novnc_page`: `url` opens the provider's noVNC page (Daytona Linux).
+//   - `vnc_websocket`: there is no page and `url` is null; connect a VNC client
+//     such as noVNC to `websocket_url` (Daytona macOS).
+type DesktopStreamKind string
+
+// DesktopStreamObject defines model for DesktopStream.Object.
+type DesktopStreamObject string
 
 // Error The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.
@@ -3809,6 +4174,10 @@ type InviteLinkRole string
 
 // Key defines model for Key.
 type Key struct {
+	// AccountID Only on `GET /v1/key`: the id of the key's account (`acc_...`). Feature flags
+	// target it as `account_id`, and the key's `project_id` as `project_id`.
+	AccountID *string `json:"account_id,omitempty"`
+
 	// AllowedModels Model ids the key may call. Left out, the key may call any model. An empty
 	// list returns 400: leave the field out instead. Absent from responses when
 	// not set.
@@ -3909,6 +4278,13 @@ type Key struct {
 
 	// ExpiresAt When the key stops working. Must be in the future. Null or left out means it does not expire.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
+	// Features Only on `GET /v1/key`: every feature flag and whether it is on for this
+	// key's account and project, keyed by flag key, such as `sandboxes-create`
+	// or `provider-e2b`. A route whose flag is off answers 403
+	// `feature_disabled`. The same map a signed-in person gets from
+	// `GET /v1/me`.
+	Features *map[string]bool `json:"features,omitempty"`
 
 	// ID The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
 	ID string `json:"id"`
@@ -4023,6 +4399,28 @@ type Key struct {
 	// OpenRouter returns no such field. It is here so that you need not compute
 	// the boundary.
 	LimitResetAt *time.Time `json:"limit_reset_at,omitempty"`
+
+	// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox made with this key may send
+	// out. Meadow checks it at each reading of the sandbox's network counters,
+	// about once a minute. When a sandbox reaches it, Meadow blocks the
+	// sandbox's outbound network, or ends the sandbox where the provider cannot
+	// block it, and sends the `sandbox.egress_cap_reached` event.
+	// `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+	// sends between two readings, so it can end above the cap.
+	//
+	// It wins over the project's `max_egress_gb`, higher or lower. A key minted
+	// from this one is held to it too: the lowest `max_egress_gb` on the key and
+	// the keys above it applies, so a minted key's own value can only lower it.
+	// Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+	// It acts only on a sandbox whose provider configuration
+	// measures network use (`network_usage` in `GET /v1/providers`), and only
+	// while the feature `sandbox-egress-cap` is on for the account (`features`
+	// on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+	// uses the project's.
+	//
+	//
+	// Examples: 10
+	MaxEgressGb *float64 `json:"max_egress_gb,omitempty"`
 
 	// MaxRequests The most model requests the key may make in one period: its whole life, or each day, week or month when `limit_reset` is set. Null or left out means no limit.
 	MaxRequests *int `json:"max_requests,omitempty"`
@@ -4330,6 +4728,28 @@ type KeyCreate struct {
 	// Examples: daily
 	LimitReset nullable.Nullable[KeyCreateLimitReset] `json:"limit_reset,omitempty"`
 
+	// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox made with this key may send
+	// out. Meadow checks it at each reading of the sandbox's network counters,
+	// about once a minute. When a sandbox reaches it, Meadow blocks the
+	// sandbox's outbound network, or ends the sandbox where the provider cannot
+	// block it, and sends the `sandbox.egress_cap_reached` event.
+	// `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+	// sends between two readings, so it can end above the cap.
+	//
+	// It wins over the project's `max_egress_gb`, higher or lower. A key minted
+	// from this one is held to it too: the lowest `max_egress_gb` on the key and
+	// the keys above it applies, so a minted key's own value can only lower it.
+	// Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+	// It acts only on a sandbox whose provider configuration
+	// measures network use (`network_usage` in `GET /v1/providers`), and only
+	// while the feature `sandbox-egress-cap` is on for the account (`features`
+	// on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+	// uses the project's.
+	//
+	//
+	// Examples: 10
+	MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
+
 	// MaxRequests The most model requests the key may make in one period: its whole life, or each day, week or month when `limit_reset` is set. Null or left out means no limit.
 	MaxRequests nullable.Nullable[int] `json:"max_requests,omitempty"`
 
@@ -4450,6 +4870,9 @@ type KeyUpdate struct {
 	// LimitReset When the counters reset. Null means no reset. See `limit_reset` on `POST /v1/keys`.
 	LimitReset nullable.Nullable[KeyUpdateLimitReset] `json:"limit_reset,omitempty"`
 
+	// MaxEgressGb The new egress cap per sandbox, in GB. Null removes it. See `max_egress_gb` on `POST /v1/keys`. Running sandboxes of the key get the new cap at their next reading.
+	MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
+
 	// MaxRequests The new request limit. Null removes the limit. It cannot be higher than the limit of the key that minted this key.
 	MaxRequests nullable.Nullable[int] `json:"max_requests,omitempty"`
 
@@ -4477,6 +4900,18 @@ type KeyUpdateLimitReset string
 
 // Me defines model for Me.
 type Me struct {
+	// AccountID The id of the account this request acted in (`acc_...`): the person's account, or
+	// the one `x-meadow-account` names. Null for a person in no account. Feature flags
+	// target it as `account_id`.
+	AccountID *string `json:"account_id"`
+
+	// Features Every feature flag and whether it is on for the person's account, and for the
+	// project `x-meadow-project` names when the request sends it. Keyed by flag key,
+	// such as `sandboxes-create` or `provider-e2b`. A route whose flag is off answers
+	// 403 `feature_disabled`. The dashboard hides the sections that are off. The
+	// Meadow team turns flags on and off; a flag never replaces a role or scope check.
+	Features map[string]bool `json:"features"`
+
 	// Memberships The accounts the person belongs to. One at launch. Empty for a person who has not joined an account.
 	Memberships []Membership `json:"memberships"`
 	Object      MeObject     `json:"object"`
@@ -5076,6 +5511,25 @@ type Project struct {
 	// Examples: prj_000013
 	ID string `json:"id"`
 
+	// MaxAlwaysOnSandboxes The most always-on sandboxes (`capabilities: ["always_on"]`) of this project
+	// that may be alive at once. 0, the default, allows none: a create asking for
+	// one returns 403 `project_always_on_limit_exceeded`. Raise it to let the
+	// project's keys create sandboxes that cost money with no end time. They also
+	// count toward `max_sandboxes`. Lowering it ends no sandbox.
+	//
+	//
+	// Examples: 2
+	MaxAlwaysOnSandboxes *int `json:"max_always_on_sandboxes,omitempty"`
+
+	// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox of this project may send out
+	// before Meadow blocks its network or ends it, for a key with no
+	// `max_egress_gb` of its own or above it. Null or left out, the default, sets no cap. See
+	// `max_egress_gb` on `POST /v1/keys`.
+	//
+	//
+	// Examples: 50
+	MaxEgressGb *float64 `json:"max_egress_gb,omitempty"`
+
 	// MaxSandboxes The most sandboxes of this project that may be alive at once, whichever key
 	// made them. Null or left out means no cap. It counts the same states as
 	// `max_sandboxes` on a key, and a create past it returns 403
@@ -5153,6 +5607,25 @@ type ProjectCreate struct {
 	//
 	// Examples: 20000
 	DefaultOutputCap nullable.Nullable[int] `json:"default_output_cap,omitempty"`
+
+	// MaxAlwaysOnSandboxes The most always-on sandboxes (`capabilities: ["always_on"]`) of this project
+	// that may be alive at once. 0, the default, allows none: a create asking for
+	// one returns 403 `project_always_on_limit_exceeded`. Raise it to let the
+	// project's keys create sandboxes that cost money with no end time. They also
+	// count toward `max_sandboxes`. Lowering it ends no sandbox.
+	//
+	//
+	// Examples: 2
+	MaxAlwaysOnSandboxes *int `json:"max_always_on_sandboxes,omitempty"`
+
+	// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox of this project may send out
+	// before Meadow blocks its network or ends it, for a key with no
+	// `max_egress_gb` of its own or above it. Null or left out, the default, sets no cap. See
+	// `max_egress_gb` on `POST /v1/keys`.
+	//
+	//
+	// Examples: 50
+	MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
 
 	// MaxSandboxes The most sandboxes of this project that may be alive at once, whichever key
 	// made them. Null or left out means no cap. It counts the same states as
@@ -5281,6 +5754,25 @@ type ProjectUpdate struct {
 	// Examples: 20000
 	DefaultOutputCap nullable.Nullable[int] `json:"default_output_cap,omitempty"`
 
+	// MaxAlwaysOnSandboxes The most always-on sandboxes (`capabilities: ["always_on"]`) of this project
+	// that may be alive at once. 0, the default, allows none: a create asking for
+	// one returns 403 `project_always_on_limit_exceeded`. Raise it to let the
+	// project's keys create sandboxes that cost money with no end time. They also
+	// count toward `max_sandboxes`. Lowering it ends no sandbox.
+	//
+	//
+	// Examples: 2
+	MaxAlwaysOnSandboxes *int `json:"max_always_on_sandboxes,omitempty"`
+
+	// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox of this project may send out
+	// before Meadow blocks its network or ends it, for a key with no
+	// `max_egress_gb` of its own or above it. Null or left out, the default, sets no cap. See
+	// `max_egress_gb` on `POST /v1/keys`.
+	//
+	//
+	// Examples: 50
+	MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
+
 	// MaxSandboxes The most sandboxes of this project that may be alive at once, whichever key
 	// made them. Null or left out means no cap. It counts the same states as
 	// `max_sandboxes` on a key, and a create past it returns 403
@@ -5331,6 +5823,25 @@ type ProjectWrite struct {
 	// Examples: 20000
 	DefaultOutputCap *int `json:"default_output_cap,omitempty"`
 
+	// MaxAlwaysOnSandboxes The most always-on sandboxes (`capabilities: ["always_on"]`) of this project
+	// that may be alive at once. 0, the default, allows none: a create asking for
+	// one returns 403 `project_always_on_limit_exceeded`. Raise it to let the
+	// project's keys create sandboxes that cost money with no end time. They also
+	// count toward `max_sandboxes`. Lowering it ends no sandbox.
+	//
+	//
+	// Examples: 2
+	MaxAlwaysOnSandboxes *int `json:"max_always_on_sandboxes,omitempty"`
+
+	// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox of this project may send out
+	// before Meadow blocks its network or ends it, for a key with no
+	// `max_egress_gb` of its own or above it. Null or left out, the default, sets no cap. See
+	// `max_egress_gb` on `POST /v1/keys`.
+	//
+	//
+	// Examples: 50
+	MaxEgressGb *float64 `json:"max_egress_gb,omitempty"`
+
 	// MaxSandboxes The most sandboxes of this project that may be alive at once, whichever key
 	// made them. Null or left out means no cap. It counts the same states as
 	// `max_sandboxes` on a key, and a create past it returns 403
@@ -5377,7 +5888,12 @@ type Provider struct {
 	// pick one by name.
 	Configurations []ProviderConfiguration `json:"configurations"`
 
-	// ID The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel`.
+	// Egress What the provider lists for data a sandbox sends out, as Meadow prices it for
+	// `egress_cost`. Meadow takes no free allowance off, because it cannot see the
+	// account's other traffic.
+	Egress *ProviderEgressPrice `json:"egress,omitempty"`
+
+	// ID The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect`.
 	//
 	// Examples: modal
 	ID string `json:"id"`
@@ -5402,9 +5918,60 @@ type ProviderConfiguration struct {
 	// MaxTimeoutSeconds The longest `timeout_seconds` it takes. Null means no limit.
 	MaxTimeoutSeconds *int `json:"max_timeout_seconds"`
 
+	// NetworkUsage `measured`: Meadow reads a sandbox's network counters on this configuration, so
+	// its sandboxes show `network_usage` bytes, are charged egress and obey
+	// `max_egress_gb`. Listed only after a live test sent a known number of bytes
+	// out and the counters matched. `unknown`: Meadow has no figure, charges no
+	// egress, and `max_egress_gb` does nothing.
+	NetworkUsage *ProviderConfigurationNetworkUsage `json:"network_usage,omitempty"`
+
 	// Os The operating systems it starts.
 	Os []string `json:"os"`
+
+	// ReservedPeriodSeconds Set when each create on this configuration buys a whole machine for this many
+	// seconds, charged in full even when the sandbox ends early: 86400 for Daytona
+	// macOS, where Apple's licence leases a Mac for at least 24 hours. Such a
+	// configuration takes a create only with its `os` and
+	// `reservation.accept_minimum_charge: true`. Null for the others.
+	//
+	//
+	// Examples: 90000
+	ReservedPeriodSeconds *int `json:"reserved_period_seconds,omitempty"`
 }
+
+// ProviderConfigurationNetworkUsage `measured`: Meadow reads a sandbox's network counters on this configuration, so
+// its sandboxes show `network_usage` bytes, are charged egress and obey
+// `max_egress_gb`. Listed only after a live test sent a known number of bytes
+// out and the counters matched. `unknown`: Meadow has no figure, charges no
+// egress, and `max_egress_gb` does nothing.
+type ProviderConfigurationNetworkUsage string
+
+// ProviderEgressPrice What the provider lists for data a sandbox sends out, as Meadow prices it for
+// `egress_cost`. Meadow takes no free allowance off, because it cannot see the
+// account's other traffic.
+type ProviderEgressPrice struct {
+	// CheckedOn When Meadow last read that page.
+	CheckedOn *Date `json:"checked_on"`
+
+	// FreeAllowance The free allowance the provider lists, in its own words, for the account and not per sandbox. Null when it lists none.
+	//
+	// Examples: 1 TiB a month on Starter, 10 TiB on Team, 100 TiB on Enterprise
+	FreeAllowance *string `json:"free_allowance"`
+
+	// Source The pricing page the figure comes from.
+	Source *string `json:"source"`
+
+	// Status `listed`: read from the provider's pricing page on `checked_on`. `unknown`: Meadow has no price for it, and its sandboxes are charged no egress.
+	Status ProviderEgressPriceStatus `json:"status"`
+
+	// UsdPerGib US dollars per GiB (2^30 bytes) sent out. 0 when the provider lists no network charge. Null when `status` is `unknown`.
+	//
+	// Examples: 0.04
+	UsdPerGib *float64 `json:"usd_per_gib"`
+}
+
+// ProviderEgressPriceStatus `listed`: read from the provider's pricing page on `checked_on`. `unknown`: Meadow has no price for it, and its sandboxes are charged no egress.
+type ProviderEgressPriceStatus string
 
 // ProviderKey A stored vendor credential, without its secret. A key belongs to one project. A
 // project holds up to 10 keys of each provider, each with a fixed `id` and a
@@ -5447,11 +6014,11 @@ type ProviderKey struct {
 
 	// Provider The name of a vendor. Model providers and sandbox providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
 	Provider ProviderSlug `json:"provider"`
 
 	// SandboxHealth What Meadow remembers about recent sandbox creates on this provider with this
-	// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`) only. It is a circuit breaker.
+	// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`) only. It is a circuit breaker.
 	// `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 	// create with another provider in its route tries the other one first, until
 	// `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -5530,6 +6097,9 @@ type ProviderKeyWrite struct {
 	// - `e2b`: `{api_key}`, an E2B project API key.
 	// - `blaxel`: `{api_key, workspace}`, a Blaxel API key and the workspace name.
 	// - `vercel`: `{token, team_id, project_id}`, a Vercel access token with access to the team, the team id and the id or name of the project that holds the sandboxes.
+	// - `instabox`: `{api_key}`, an InstaBox API key.
+	// - `boat`: `{api_key}`, a Boat API key (`boat_...`).
+	// - `primeintellect`: `{api_key}`, and optionally `team_id`, a Prime Intellect API key and the team its sandboxes go to.
 	//
 	// Any other field returns 400. A string field longer than 8192 bytes returns
 	// 400 `parameter_invalid` naming it, before any call to the vendor.
@@ -5575,7 +6145,7 @@ type ProviderRef = string
 
 // ProviderSlug The name of a vendor. Model providers and sandbox providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`.
+// `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
 type ProviderSlug string
 
 // Resources The size of the sandbox. Unknown fields return 400.
@@ -5664,20 +6234,27 @@ type Sandbox struct {
 	// sign-in itself.
 	AgentSignIn *string `json:"agent_sign_in,omitempty"`
 
+	// AlwaysOn True for a sandbox created with `capabilities: ["always_on"]`. It has no end time: its `expires_at` is the end of the 24 hour window Meadow holds, and Meadow renews the window before it ends.
+	AlwaysOn *bool `json:"always_on,omitempty"`
+
+	// AlwaysOnWindow The spend of an always-on sandbox. Returned by `GET /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of the other sandbox responses. Null for every other sandbox.
+	AlwaysOnWindow *SandboxAlwaysOnWindow `json:"always_on_window,omitempty"`
+
 	// Attempts Every try to create the sandbox, in order. Empty until the first try ends.
 	Attempts *[]Attempt `json:"attempts,omitempty"`
 
 	// Billing `direct`: the provider bills the account behind the project's provider key. Always `direct`.
 	Billing *string `json:"billing,omitempty"`
 
-	// Capabilities The capabilities this sandbox can use, from the configuration that served. A capability the provider fixes at create is listed only when the create asked for it: `pause` (also listed with `memory_pause`), `memory_pause`, `memory_snapshot`, and `ssh` (or `ssh: true`). `ports` is listed when the create listed ports. `snapshot` and `memory_snapshot` are left out while the sandbox holds credentials Meadow put there. `desktop` is listed for Daytona's default image or when the create asked for it. Empty until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
+	// Capabilities The capabilities this sandbox can use, from the configuration that served. A capability the provider fixes at create is listed only when the create asked for it: `pause` (also listed with `memory_pause`), `memory_pause`, `memory_snapshot`, and `ssh` (or `ssh: true`). `ports` is listed when the create listed ports. `snapshot` and `memory_snapshot` are left out while the sandbox holds credentials Meadow put there. `desktop` and `desktop_stream` are listed for Daytona's default image or when the create asked for either. Empty until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
 	Capabilities *[]string `json:"capabilities,omitempty"`
 
 	// Cost What the vendor billed for this sandbox, as the vendor reports it. Returned by
 	// `GET /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of the
 	// other sandbox responses. It covers every vendor sandbox the create started, a
-	// provider that Meadow moved on from included. Meadow states no cost of its own
-	// for a sandbox: no list price times time, and nothing while the sandbox runs.
+	// provider that Meadow moved on from included. `cost` is never Meadow's own
+	// figure: no list price times time, and nothing while the sandbox runs. The one
+	// figure of Meadow's own is `egress_cost`, kept apart.
 	//
 	// - `provider_reported`: `cost` is the sum of what the vendor billed, read from
 	//   the vendor after the sandbox ended. Daytona and Modal report dollars per
@@ -5698,7 +6275,7 @@ type Sandbox struct {
 	// CreatedAt When the create call was accepted.
 	CreatedAt time.Time `json:"created_at"`
 
-	// ExpiresAt When `timeout_seconds` ends the sandbox: `started_at` plus the timeout. Null until it is running.
+	// ExpiresAt When `timeout_seconds` ends the sandbox: `started_at` plus the timeout. Null until it is running. For an always-on sandbox, the end of the 24 hour window Meadow holds; Meadow moves it a window ahead at each renewal, and it never ends the sandbox.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 
 	// FailureReason Why the sandbox is `failed`. Null otherwise.
@@ -5721,6 +6298,9 @@ type Sandbox struct {
 	// Examples: sbx_0000be20
 	ID string `json:"id"`
 
+	// IdleTimeoutSeconds The `idle_timeout_seconds` sent at create. Null when none was sent: the sandbox then ends at `timeout_seconds` or on delete. For an always-on sandbox, 3600 when none was sent, and null when it was sent as 0.
+	IdleTimeoutSeconds *int `json:"idle_timeout_seconds,omitempty"`
+
 	// Image The `image` or `image_id` sent at create. For a create that named neither, the provider's default image once a provider serves it, and null before that. Null for a sandbox created before 2026-12-03, and for one started from a snapshot.
 	Image *string `json:"image,omitempty"`
 
@@ -5738,7 +6318,26 @@ type Sandbox struct {
 	// present. Null for a sandbox created before Meadow recorded the rules.
 	Network *NetworkRules `json:"network,omitempty"`
 
-	// Os The guest operating system of the configuration that served, `linux`. Null until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
+	// NetworkUsage The data the sandbox sent and received, summed over every provider sandbox the
+	// create started. Returned by `GET /v1/sandboxes/{sandbox_id}` and
+	// `GET /v1/sandboxes`, and left out of the other sandbox responses.
+	//
+	// Meadow reads the network interface counters inside the sandbox about once a
+	// minute while it runs, and again before it pauses, ends or reaches
+	// `expires_at`. A root user in the sandbox can change or route around those
+	// counters, so a `measured` figure is a floor.
+	//
+	// - `measured`: Meadow's readings cover the sandbox's life up to the last read.
+	// - `partial`: the sandbox ended before Meadow's last read, so the figure leaves
+	//   out what it sent after the reading before. It is still charged.
+	// - `provider_reported`: the provider's own figure. No provider on main reports
+	//   one yet.
+	// - `unknown`: no figure. The provider configuration is not measured (see
+	//   `network_usage` in `GET /v1/providers`), or no reading has succeeded yet.
+	//   Unknown never means none was sent.
+	NetworkUsage *SandboxNetworkUsage `json:"network_usage,omitempty"`
+
+	// Os The guest operating system of the configuration that served: `linux`, or `macos` for a Daytona macOS sandbox. Null until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
 	Os *string `json:"os,omitempty"`
 
 	// PausedAt When the sandbox was paused. Null unless it is `paused`.
@@ -5798,8 +6397,30 @@ type Sandbox struct {
 	//   `failure_reason`.
 	Status SandboxStatus `json:"status"`
 
+	// StatusReason Why Meadow paused or ended the sandbox on its own. Null otherwise, and after a
+	// resume.
+	//
+	// - `idle`: an always-on sandbox passed its `idle_timeout_seconds` and was paused.
+	// - `always_on_spend_limit`: the next 24 hour window does not fit the dollar `limit` of the key that created the sandbox, or of a key above it.
+	// - `always_on_budget`: the next window does not fit a hard budget.
+	// - `always_on_key_revoked`: the key that created the sandbox is revoked, was minted from a key that is, or no longer exists.
+	// - `always_on_key_expired`: that key has expired.
+	// - `always_on_key_disabled`: that key, or a key above it, is disabled.
+	// - `always_on_account_disabled`: the account is disabled.
+	//
+	// For the `always_on_` reasons Meadow pauses the sandbox, or ends it on a
+	// provider that cannot pause. A paused one stays paused until it is resumed or
+	// deleted, and a resume renews the window first, so it is refused with the same
+	// reason until the limit, budget or key allows it.
+	StatusReason *SandboxStatusReason `json:"status_reason,omitempty"`
+
 	// TerminatedAt When the sandbox became `terminated`. Null otherwise.
 	TerminatedAt *time.Time `json:"terminated_at,omitempty"`
+
+	// TimeoutSeconds The longest the sandbox lives, in seconds: the `timeout_seconds` sent at create, or the 3600 second default when none was sent. `expires_at` is `started_at` plus this. Left out for an always-on sandbox, which has no end time.
+	//
+	// Examples: 4000
+	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
 
 	// Volumes The volumes mounted at create. Empty when none.
 	Volumes *[]VolumeMount `json:"volumes,omitempty"`
@@ -5822,6 +6443,48 @@ type SandboxFailureReason string
 
 // SandboxProvider defines model for Sandbox.Provider.
 type SandboxProvider string
+
+// SandboxStatusReason Why Meadow paused or ended the sandbox on its own. Null otherwise, and after a
+// resume.
+//
+// - `idle`: an always-on sandbox passed its `idle_timeout_seconds` and was paused.
+// - `always_on_spend_limit`: the next 24 hour window does not fit the dollar `limit` of the key that created the sandbox, or of a key above it.
+// - `always_on_budget`: the next window does not fit a hard budget.
+// - `always_on_key_revoked`: the key that created the sandbox is revoked, was minted from a key that is, or no longer exists.
+// - `always_on_key_expired`: that key has expired.
+// - `always_on_key_disabled`: that key, or a key above it, is disabled.
+// - `always_on_account_disabled`: the account is disabled.
+//
+// For the `always_on_` reasons Meadow pauses the sandbox, or ends it on a
+// provider that cannot pause. A paused one stays paused until it is resumed or
+// deleted, and a resume renews the window first, so it is refused with the same
+// reason until the limit, budget or key allows it.
+type SandboxStatusReason string
+
+// SandboxAlwaysOnWindow What an always-on sandbox has cost Meadow's counters so far and what it holds now.
+// These are Meadow's figures at the provider's list price, the ones the key's
+// `limit` and hard budgets count. They are not the provider's bill: `cost` is that,
+// once the sandbox has ended.
+type SandboxAlwaysOnWindow struct {
+	// ChargedUsd Charged to the key's `limit` and the hard budgets so far: list price times the time the sandbox has run or been paused, until the provider's figure replaces it after the end, plus the egress measured so far.
+	//
+	// Examples: 10
+	ChargedUsd float64 `json:"charged_usd"`
+
+	// HeldUsd Held for the current window: 24 hours at list price. 0 once the sandbox has ended.
+	//
+	// Examples: 6
+	HeldUsd float64 `json:"held_usd"`
+
+	// NextRenewalAt When Meadow renews the hold next: 2 hours before the window ends, or 15 minutes after a refused renewal. Null once the sandbox has ended.
+	NextRenewalAt *time.Time `json:"next_renewal_at,omitempty"`
+
+	// Renewals Renewals that held a new window.
+	Renewals int `json:"renewals"`
+
+	// WindowEndsAt When the current window's hold ends.
+	WindowEndsAt time.Time `json:"window_ends_at"`
+}
 
 // SandboxBatch The answer to `POST /v1/sandboxes` with `count` above 1: one entry per copy asked
 // for, in order. Each entry holds the copy's sandbox, or the error that kept it
@@ -5864,8 +6527,9 @@ type SandboxBatchItem struct {
 // SandboxCost What the vendor billed for this sandbox, as the vendor reports it. Returned by
 // `GET /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of the
 // other sandbox responses. It covers every vendor sandbox the create started, a
-// provider that Meadow moved on from included. Meadow states no cost of its own
-// for a sandbox: no list price times time, and nothing while the sandbox runs.
+// provider that Meadow moved on from included. `cost` is never Meadow's own
+// figure: no list price times time, and nothing while the sandbox runs. The one
+// figure of Meadow's own is `egress_cost`, kept apart.
 //
 //   - `provider_reported`: `cost` is the sum of what the vendor billed, read from
 //     the vendor after the sandbox ended. Daytona and Modal report dollars per
@@ -5910,6 +6574,19 @@ type SandboxCost struct {
 	//
 	// Examples: USD
 	Currency string `json:"currency"`
+
+	// EgressCost The data the sandbox sent out, priced at the provider's list egress price
+	// with no free allowance taken off: `network_usage.egress_bytes` times
+	// `egress.usd_per_gib` of the provider in `GET /v1/providers`. It is Meadow's
+	// figure, kept apart from `cost`, and it counts toward key limits and hard
+	// budgets on top of the sandbox's other charge. It is 0 on a provider that
+	// lists no egress price, and only goes up. Null when `network_usage.status` is
+	// `unknown`. Left out of responses other than `GET /v1/sandboxes/{sandbox_id}`
+	// and `GET /v1/sandboxes`.
+	//
+	//
+	// Examples: 0.008
+	EgressCost *float64 `json:"egress_cost,omitempty"`
 }
 
 // SandboxCostCostStatus Where the cost came from. See above.
@@ -5969,8 +6646,22 @@ type SandboxCreate struct {
 	// `ssh` also turns SSH on, as `ssh: true` does. `ports` only filters: list the
 	// ports in `ports` as before. `volumes` filters providers now, and the routes that use it are not
 	// available yet (see Known limits). `desktop` routes the create to Daytona.
+	// `desktop_stream` does too, where the `desktop-stream` feature flag is on; where it
+	// is off, asking for it returns 403 `feature_disabled`.
 	// Meadow does not check the image at create: the desktop routes say what an
 	// image lacks on first use.
+	//
+	// `always_on` asks for a sandbox with no end time. Leave `timeout_seconds` out.
+	// Only Daytona lists it. The project must allow it with
+	// `max_always_on_sandboxes`, which is 0 until an admin raises it, and the
+	// account needs the feature turned on (403 `feature_disabled` otherwise). The
+	// sandbox costs money for as long as it runs or is paused, with no end:
+	// Meadow holds 24 hours of its list price against the key's `limit` and the
+	// hard budgets, and renews the hold about every 22 hours, charging the time it
+	// ran. When the next 24 hours do not fit, or the key that created the sandbox
+	// is revoked, expired or disabled, Meadow pauses the sandbox (or ends it on a
+	// provider that cannot pause) and says why in `status_reason`. `model_access`
+	// and `sandbox_access` cannot be combined with it yet.
 	Capabilities *[]string `json:"capabilities,omitempty"`
 
 	// Count How many sandboxes to start from this request, from 1 to 20. Above 1 the answer
@@ -5994,6 +6685,11 @@ type SandboxCreate struct {
 	// background command running. At least 1. Left out, the sandbox never ends for
 	// being idle. A foreground or streamed `exec` call, a file upload, and a file
 	// download count as activity for as long as they are open.
+	//
+	// With `capabilities: ["always_on"]` the idle timeout is on by default: left
+	// out, it is 3600. An idle always-on sandbox is paused, not ended, on a
+	// provider that can pause, and its `status_reason` reads `idle`. `0` turns the
+	// idle timeout off, and is accepted only with `always_on`.
 	IdleTimeoutSeconds *int `json:"idle_timeout_seconds,omitempty"`
 
 	// Image A registry image both providers can pull, with its tag. On Modal the image's default command must keep running. If it exits, the sandbox becomes `failed` with `provider_lost`.
@@ -6005,9 +6701,12 @@ type SandboxCreate struct {
 	// returns 400, as before.
 	//
 	// Left out, with no `image_id` or `snapshot_id`, each provider starts its default
-	// image: `daytonaio/sandbox:0.11.0` on Daytona (it has the desktop packages) and
-	// `python:3.12-slim` on Modal. E2B has no default image in Meadow yet and is skipped
-	// with an `unsupported` attempt. The sandbox's `image` says which image it got. An empty
+	// image: `daytonaio/sandbox:0.11.0` on Daytona (it has the desktop packages),
+	// `python:3.12-slim` on Modal, Vercel's managed
+	// `vcr.vercel.com/vercel/sandbox/universal:latest` on Vercel and
+	// `blaxel/base-image:latest` on Blaxel and `instabox/agent-browser:latest`
+	// (InstaBox's default template) on InstaBox. E2B has no default image
+	// in Meadow yet and is skipped with an `unsupported` attempt. The sandbox's `image` says which image it got. An empty
 	// string returns 400.
 	//
 	//
@@ -6075,9 +6774,12 @@ type SandboxCreate struct {
 		BlockAll *bool `json:"block_all,omitempty"`
 	} `json:"network,omitempty"`
 
-	// Os The guest operating system. Every provider configuration Meadow serves runs
-	// `linux`, so `macos` and `windows` leave no provider and return 400
-	// `no_eligible_provider`.
+	// Os The guest operating system. `linux` is the default of every provider.
+	// `macos` runs on Daytona only where the `sandbox-macos` feature flag is on, else
+	// it returns 403 `feature_disabled`; and only with
+	// `reservation.accept_minimum_charge: true`, because each such create buys a Mac
+	// for at least 24 hours (see `reservation`). `windows` leaves no provider and
+	// returns 400 `no_eligible_provider`.
 	Os *SandboxCreateOs `json:"os,omitempty"`
 
 	// Ports Ports inside the sandbox to make reachable from outside. They must be listed here:
@@ -6103,6 +6805,17 @@ type SandboxCreate struct {
 		// Username The registry user name.
 		Username *string `json:"username,omitempty"`
 	} `json:"registry_auth,omitempty"`
+
+	// Reservation Only with `os: "macos"`; with any other `os` the call returns 400
+	// `parameter_invalid`. A macOS create buys one Mac for one period of at least 24
+	// hours, Apple's minimum lease. The provider charges the whole period when it
+	// sells the Mac, even when the sandbox ends early, never starts, or is deleted
+	// within the hour. Meadow buys the Mac with automatic renewal off, so the
+	// reservation ends with its period and nothing renews. The create holds the whole
+	// period's price against the key's limit and hard budgets, so a key with less
+	// room left is refused with 402 before anything is bought. A macOS create takes
+	// `count` 1 only.
+	Reservation *SandboxReservation `json:"reservation,omitempty"`
 
 	// Resources The size of the sandbox. Unknown fields return 400.
 	//
@@ -6132,6 +6845,10 @@ type SandboxCreate struct {
 	// for your account is lower than `timeout_seconds` is skipped with an
 	// `unsupported` attempt that says so (checked on Daytona, which reports the
 	// time it will end a sandbox).
+	//
+	// Leave it out with `capabilities: ["always_on"]`: such a sandbox has no end
+	// time, and sending `timeout_seconds` with it returns 400. `null` still returns
+	// 400.
 	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
 
 	// Volumes Volumes to mount, at most 8. A volume bound to a provider keeps the create on
@@ -6189,10 +6906,44 @@ type SandboxCreateGPU struct {
 // configuration.
 type SandboxCreateIsolation string
 
-// SandboxCreateOs The guest operating system. Every provider configuration Meadow serves runs
-// `linux`, so `macos` and `windows` leave no provider and return 400
-// `no_eligible_provider`.
+// SandboxCreateOs The guest operating system. `linux` is the default of every provider.
+// `macos` runs on Daytona only where the `sandbox-macos` feature flag is on, else
+// it returns 403 `feature_disabled`; and only with
+// `reservation.accept_minimum_charge: true`, because each such create buys a Mac
+// for at least 24 hours (see `reservation`). `windows` leaves no provider and
+// returns 400 `no_eligible_provider`.
 type SandboxCreateOs string
+
+// SandboxReservation Only with `os: "macos"`; with any other `os` the call returns 400
+// `parameter_invalid`. A macOS create buys one Mac for one period of at least 24
+// hours, Apple's minimum lease. The provider charges the whole period when it
+// sells the Mac, even when the sandbox ends early, never starts, or is deleted
+// within the hour. Meadow buys the Mac with automatic renewal off, so the
+// reservation ends with its period and nothing renews. The create holds the whole
+// period's price against the key's limit and hard budgets, so a key with less
+// room left is refused with 402 before anything is bought. A macOS create takes
+// `count` 1 only.
+type SandboxReservation struct {
+	// AcceptMinimumCharge `true` accepts the whole-period charge. Without it a macOS create leaves
+	// Daytona out with reason `reservation` and returns 400
+	// `no_eligible_provider`.
+	AcceptMinimumCharge *bool `json:"accept_minimum_charge,omitempty"`
+}
+
+// SandboxEgressCap defines model for SandboxEgressCap.
+type SandboxEgressCap struct {
+	// Action `network_blocked`: Meadow set the sandbox's network to `block_all`, and the network rules can no longer be changed. `sandbox_ended`: the provider could not block it, so Meadow deleted it. Null while Meadow has not yet done either; it tries again at the next reading.
+	Action *SandboxEgressCapAction `json:"action"`
+
+	// LimitGb The cap in force when the sandbox reached it.
+	LimitGb float64 `json:"limit_gb"`
+
+	// ReachedAt When the reading that reached it was taken.
+	ReachedAt time.Time `json:"reached_at"`
+}
+
+// SandboxEgressCapAction `network_blocked`: Meadow set the sandbox's network to `block_all`, and the network rules can no longer be changed. `sandbox_ended`: the provider could not block it, so Meadow deleted it. Null while Meadow has not yet done either; it tries again at the next reading.
+type SandboxEgressCapAction string
 
 // SandboxEvent The body of a webhook delivery.
 type SandboxEvent struct {
@@ -6219,8 +6970,49 @@ type SandboxGpu struct {
 	Type *[]string `json:"type,omitempty"`
 }
 
+// SandboxNetworkUsage The data the sandbox sent and received, summed over every provider sandbox the
+// create started. Returned by `GET /v1/sandboxes/{sandbox_id}` and
+// `GET /v1/sandboxes`, and left out of the other sandbox responses.
+//
+// Meadow reads the network interface counters inside the sandbox about once a
+// minute while it runs, and again before it pauses, ends or reaches
+// `expires_at`. A root user in the sandbox can change or route around those
+// counters, so a `measured` figure is a floor.
+//
+//   - `measured`: Meadow's readings cover the sandbox's life up to the last read.
+//   - `partial`: the sandbox ended before Meadow's last read, so the figure leaves
+//     out what it sent after the reading before. It is still charged.
+//   - `provider_reported`: the provider's own figure. No provider on main reports
+//     one yet.
+//   - `unknown`: no figure. The provider configuration is not measured (see
+//     `network_usage` in `GET /v1/providers`), or no reading has succeeded yet.
+//     Unknown never means none was sent.
+type SandboxNetworkUsage struct {
+	// EgressBytes Bytes sent out. Null when `status` is `unknown`.
+	//
+	// Examples: 200000000
+	EgressBytes *int64 `json:"egress_bytes,omitempty"`
+
+	// EgressCap Set once the sandbox reached its `max_egress_gb`. Null otherwise.
+	EgressCap *SandboxEgressCap `json:"egress_cap,omitempty"`
+
+	// IngressBytes Bytes received. Null when `status` is `unknown`.
+	//
+	// Examples: 900000
+	IngressBytes *int64 `json:"ingress_bytes,omitempty"`
+
+	// ReadAt When Meadow last read the counters. Null when it has not.
+	ReadAt *time.Time `json:"read_at,omitempty"`
+
+	// Status How far the figure can be trusted. See above.
+	Status SandboxNetworkUsageStatus `json:"status"`
+}
+
+// SandboxNetworkUsageStatus How far the figure can be trusted. See above.
+type SandboxNetworkUsageStatus string
+
 // SandboxProviderHealth What Meadow remembers about recent sandbox creates on this provider with this
-// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`) only. It is a circuit breaker.
+// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`) only. It is a circuit breaker.
 // `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 // create with another provider in its route tries the other one first, until
 // `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -6334,7 +7126,7 @@ type SandboxRouteCandidate struct {
 	CreateTimeoutSeconds int `json:"create_timeout_seconds"`
 
 	// Health What Meadow remembers about recent sandbox creates on this provider with this
-	// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`) only. It is a circuit breaker.
+	// account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`) only. It is a circuit breaker.
 	// `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 	// create with another provider in its route tries the other one first, until
 	// `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -6373,12 +7165,12 @@ type SandboxRouteExclusion struct {
 	Detail   *string                       `json:"detail,omitempty"`
 	Provider SandboxRouteExclusionProvider `json:"provider"`
 
-	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `isolation` when no configuration at or above `isolation` also meets the rest of the request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key.
+	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `reservation` when the only configuration that runs `os` buys a machine for a fixed period and the create did not send `reservation.accept_minimum_charge: true` or asked for `count` above 1; `isolation` when no configuration at or above `isolation` also meets the rest of the request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key.
 	//
 	// Examples: no_provider_key
 	Reason string `json:"reason"`
 
-	// Requirement What left the provider out. With `missing_capability`: the first capability the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `volumes`, `provider.ignore`, `os` or `isolation`. Null with `no_provider_key` and `unsupported`.
+	// Requirement What left the provider out. With `missing_capability`: the first capability the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `volumes`, `provider.ignore`, `os`, `isolation`, `reservation.accept_minimum_charge` or `count`. Null with `no_provider_key` and `unsupported`.
 	//
 	// Examples: docker
 	Requirement *string `json:"requirement,omitempty"`
@@ -6548,7 +7340,7 @@ type SkippedProviderProvider string
 // Snapshot A saved copy of a sandbox's files, and its memory when `memory` is true. It stays
 // on its provider and key: a sandbox started from it runs there.
 //
-// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T00:56:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"sandbox_ended":false,"sandbox_id":"sbx_0000be20","status":"ready"}
+// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T00:57:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"sandbox_ended":false,"sandbox_id":"sbx_0000be20","status":"ready"}
 type Snapshot struct {
 	// CreatedAt When the snapshot was asked for.
 	CreatedAt time.Time `json:"created_at"`
@@ -7299,10 +8091,25 @@ type UsageSandboxProvider struct {
 	// Example: 20000
 	DiskGibSeconds float64 `json:"disk_gib_seconds"`
 
+	// EgressBytes Bytes sent out by the provider sandboxes that ended inside the range, as `network_usage` counts them. Sandboxes with no figure add nothing: see `unknown_network_records`.
+	//
+	// Example: 200000000
+	EgressBytes *int64 `json:"egress_bytes,omitempty"`
+
+	// EgressCost Their `egress_cost`: the bytes sent out at the provider's list egress price. Meadow's figure, not in `cost`.
+	//
+	// Example: 0.007
+	EgressCost *float64 `json:"egress_cost,omitempty"`
+
 	// GpuSeconds Seconds times GPUs.
 	//
 	// Example: 0
 	GpuSeconds float64 `json:"gpu_seconds"`
+
+	// IngressBytes Bytes received by the same sandboxes.
+	//
+	// Example: 900000
+	IngressBytes *int64 `json:"ingress_bytes,omitempty"`
 
 	// MemoryGibSeconds Seconds times GiB of memory granted.
 	//
@@ -7326,6 +8133,11 @@ type UsageSandboxProvider struct {
 	//
 	// Example: 0
 	UnknownCostRecords int `json:"unknown_cost_records"`
+
+	// UnknownNetworkRecords Provider sandboxes that served, ended inside the range and have no network figure, such as every Daytona sandbox. They add nothing to the byte and cost figures.
+	//
+	// Example: 0
+	UnknownNetworkRecords *int64 `json:"unknown_network_records,omitempty"`
 }
 
 // UsageSandboxes Sandbox figures for the range.
@@ -7907,6 +8719,15 @@ type CreateSandboxParams struct {
 // CreateSandbox202JSONResponseBody defines the 202 response body for CreateSandbox for application/json ContentType.
 type CreateSandbox202JSONResponseBody struct {
 	union json.RawMessage
+}
+
+// GetDesktopStreamParams defines parameters for GetDesktopStream.
+type GetDesktopStreamParams struct {
+	// TTLSeconds How long the link works, in seconds, from 60 to 14400. Meadow shortens it to the sandbox's remaining lifetime. A value outside the range returns 400 `parameter_invalid`.
+	TTLSeconds *int `form:"ttl_seconds,omitempty" json:"ttl_seconds,omitempty"`
+
+	// ViewOnly true returns a link that shows the desktop and sends no input to it, enforced in the sandbox.
+	ViewOnly *bool `form:"view_only,omitempty" json:"view_only,omitempty"`
 }
 
 // ExecInSandboxParams defines parameters for ExecInSandbox.
