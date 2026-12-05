@@ -222,6 +222,49 @@ exit, err := stream.Wait()
 
 `ExecBackground` starts a command and returns at once. Read its output with `client.Sandboxes.GetExec`, send input with `WriteStdin` and stop it with `KillExec`.
 
+A background command started with `Tty: meadow.Ptr(true)` runs under a terminal. `sandbox.AttachExec(ctx, execID, nil)` returns a single-use `Ticket` and a `WebsocketURL`: open the WebSocket and send the ticket as its first message within 5 seconds. Pass `&meadow.AttachExecParams{Mode: meadow.Ptr(meadow.AttachExecParamsModeRead)}` to only watch. The ticket is a credential, so fmt prints it and the address hidden. It needs the `sandbox-pty` flag.
+
+### Code interpreter
+
+A sandbox created with `Capabilities: &[]string{"code_interpreter"}` (E2B and Daytona) runs code in a kept interpreter. Variables and imports stay for the next run in the same context:
+
+```go
+out, err := sandbox.Code.Run(ctx, meadow.CodeRunRequest{
+	Language: meadow.CodeRunRequestLanguagePython,
+	Code:     "x = 41\nx + 1",
+})
+if err != nil {
+	return err
+}
+if out.Error != nil { // the code raised: out.Error.Name, Value and Traceback
+	return fmt.Errorf("%s: %s", out.Error.Name, out.Error.Value)
+}
+fmt.Println(*out.Results[0].Text) // 42
+```
+
+`NewContext: meadow.Ptr(true)` makes a context and returns its `ContextID`; send it as `ContextID` on later runs. `Run` is sent once, so a retry never runs the code twice. It needs the `sandbox-code-interpreter` flag.
+
+`RunStream` returns the output as it is written. Each event is `stdout`, `stderr`, `result`, `error` (what the code raised) or `done`. `Wait` reads it to the end and returns the whole result:
+
+```go
+stream, err := sandbox.Code.RunStream(ctx, meadow.CodeRunRequest{
+	Language: meadow.CodeRunRequestLanguagePython,
+	Code:     "for i in range(3): print(i)",
+})
+if err != nil {
+	return err
+}
+defer stream.Close()
+for stream.Next() {
+	if ev := stream.Event(); ev.Event == "stdout" {
+		fmt.Print(ev.Text)
+	}
+}
+return stream.Err()
+```
+
+`sandbox.Code.ListContexts`, `DeleteContext` and `RestartContext` manage the contexts. `RunStream` and these three need the `sandbox-code-extras` flag too. fmt prints the output of a run as its length.
+
 ### Files
 
 `sandbox.Files` holds every file operation of the sandbox, and `client.Files` the same ones with the sandbox id first:
@@ -330,13 +373,15 @@ if errors.As(err, &failed) {
 A sandbox created with `Capabilities: &[]string{"pause"}`, on a provider that can pause, can stop and keep its files. Its processes end. Commands, files, ports, SSH and the desktop return 409 while it is paused, and it still ends at its `ExpiresAt`:
 
 ```go
-if err := sandbox.Pause(ctx); err != nil { // sandbox.Status is now "paused"
+if err := sandbox.Pause(ctx, nil); err != nil { // sandbox.Status is now "paused"
 	return err
 }
-if err := sandbox.Resume(ctx); err != nil { // "running" again, same files
+if err := sandbox.Resume(ctx, nil); err != nil { // "running" again, same files
 	return err
 }
 ```
+
+`Pause` and `Resume` take optional options, nil for none. `&meadow.SandboxPauseRequest{Force: meadow.Ptr(true)}` stops a Boat sandbox that cannot save its disk now, and loses what was written since the last save (`sandbox-force-pause` flag). `&meadow.SandboxResumeRequest{Reboot: meadow.Ptr(true)}` boots an E2B sandbox from disk and drops its saved memory (`e2b-resume-reboot` flag); `Resources` resumes a Boat sandbox at a new size (`sandbox-resize` flag).
 
 A snapshot saves a running sandbox's files, and its memory with `Memory: meadow.Ptr(true)`. Start new sandboxes from it with `SnapshotID`. It stays on the provider and key of its sandbox, and so do sandboxes started from it:
 
@@ -366,6 +411,8 @@ sandbox, err := client.Sandboxes.Create(ctx, meadow.SandboxCreate{
 }, &meadow.CreateSandboxParams{Wait: meadow.Ptr(true)})
 ```
 
+`client.Volumes.Fork(ctx, volumeID, meadow.VolumeFork{Name: "copy"}, nil)` copies a ready Vercel volume into a new one, behind the `sandbox-volume-advanced` and `volumes-vercel` flags. On Modal, `sandbox.ReloadVolumes(ctx)` makes writes other sandboxes committed show up (`volume-reload` flag), and `sandbox.Mounts.Add` and `Remove` mount a directory snapshot into a running sandbox and take it out again (`modal-runtime-mount` flag).
+
 The first create that mounts a volume binds it to one provider and one provider key. From then on every create that mounts it runs only there, with no fallback to another provider. `ReadOnly` works on Modal only, so a read-only mount leaves Daytona out. A snapshot does not include its sandbox's volumes. `client.Volumes.Delete` returns nil when the volume is gone, the volume with `Status` `"deleting"` while the provider delete runs, and 409 while a sandbox that has not ended still mounts it.
 
 ### Desktop
@@ -386,6 +433,89 @@ link, err := sandbox.GetDesktopStream(ctx, &meadow.GetDesktopStreamParams{TTLSec
 ```
 
 The link is a bearer credential: anyone who holds it can use the desktop until `ExpiresAt`, with no Meadow key. `fmt` prints `URL` and `WebsocketURL` hidden. It is behind the `desktop-stream` feature flag; while that is off for your account the call returns a `*meadow.FeatureDisabledError`.
+
+`sandbox.GetDesktopInfo` returns the displays and the cursor, and `sandbox.ListDesktopWindows` the open windows, behind the `desktop-extras` flag. So does `sandbox.Accessibility`, which reads the accessibility tree on Daytona and acts on its nodes:
+
+```go
+found, err := sandbox.Accessibility.FindNodes(ctx, meadow.DesktopA11YFindRequest{Role: meadow.Ptr("push button"), Name: meadow.Ptr("OK")})
+if err != nil {
+	return err
+}
+if len(found.Matches) == 0 {
+	return nil
+}
+return sandbox.Accessibility.RunAction(ctx, meadow.DesktopA11YActionRequest{
+	ID:   found.Matches[0].ID,
+	Type: meadow.DesktopA11YActionRequestTypeInvoke,
+})
+```
+
+`sandbox.Recordings` records the screen of a Daytona Linux sandbox, behind the `desktop-recordings` flag. The provider keeps the file inside the sandbox, so ending the sandbox deletes it:
+
+```go
+rec, err := sandbox.Recordings.Start(ctx, &meadow.DesktopRecordingStart{Label: meadow.Ptr("demo")})
+if err != nil {
+	return err
+}
+// ... drive the desktop ...
+if _, err := sandbox.Recordings.Stop(ctx, rec.ID); err != nil {
+	return err
+}
+video, err := sandbox.Recordings.Download(ctx, rec.ID) // an MP4 stream; close it
+if err != nil {
+	return err
+}
+defer video.Close()
+```
+
+### Forks, logs, metrics and sidecars
+
+`sandbox.Fork` copies a running sandbox into up to 20 new ones and returns a `*meadow.Sandbox` for each, as `CreateBatch` does, failures included. It needs the `sandbox-fork` flag and a provider with the `fork` capability:
+
+```go
+forks, err := sandbox.Fork(ctx, meadow.SandboxForkCreate{Count: meadow.Ptr(2)}, &meadow.ForkSandboxParams{Wait: meadow.Ptr(true)})
+if err != nil {
+	return err
+}
+for _, fork := range forks {
+	defer fork.Close()
+}
+```
+
+`sandbox.ListLogs` returns the provider's log of the sandbox as a `*meadow.Page` (`sandbox-logs` flag), and `sandbox.GetMetrics` its CPU, memory and disk use (`sandbox-metrics` flag). A log line can hold anything the sandbox printed, so fmt prints each message as its length. `sandbox.Recover` asks the provider to recover a sandbox from an error state (`sandbox-recover` flag).
+
+`sandbox.Sidecars` works on the sidecars a Modal sandbox declared at create (`modal-sidecars` flag): `List`, `Get`, `Start`, `Terminate`, `Exec`, `ReadFile` and `WriteFile`. `Exec` is sent once and fmt prints its output as its length.
+
+### SSH
+
+A sandbox created with `SSH: meadow.Ptr(true)` gives SSH credentials. `sandbox.SSH.Create(ctx, nil)` returns a new one each call, and fmt prints the username and private key hidden. With the `sandbox-ssh-providers` flag, `&meadow.SSHAccessRequest{TTLSeconds: meadow.Ptr(600)}` sets how long it works (60 to 86400 seconds), and `sandbox.SSH.Revoke(ctx)` revokes every credential of the sandbox. Daytona macOS and Modal cannot revoke and return 400.
+
+### Networks, secrets and provider accounts
+
+- `client.Networks` makes, lists and deletes private networks; a create joins one with `PrivateNetworkID` (`sandbox-private-network` flag).
+- `client.EgressSecrets` stores a header value that the provider adds to a sandbox's outbound requests to chosen hosts, so the value never enters the sandbox. A create names them in `EgressSecrets`. `List` never returns a value.
+- `client.MCPSecrets` stores the keys of the MCP servers an E2B sandbox's gateway calls, and `sandbox.CreateMCPToken` returns the gateway's URL and token (`e2b-mcp-gateway` flag).
+- `client.ProviderWebhooks.CreateE2B` makes a receiver for E2B's sandbox lifecycle webhooks and returns its signing secret once. `ListE2B` and `DeleteE2B` manage them.
+- `client.ProviderTemplates` lists and cleans up the templates Meadow built at a provider, and their tags (`e2b-template-management` flag).
+- `client.Providers.GetAccountFacts` reads facts about the project's account at a provider, such as its balance or regions (`provider-account-facts` flag).
+- `client.Images.GetBuildLogs` reads the build log of one provider build of an image (`image-build-logs` flag). fmt prints each line as its length.
+- `client.ProviderKeys.SetZDR` and `DeleteZDR` store and remove your statement that a provider key keeps no content, for zero data retention calls (`zero-data-retention` flag).
+
+```go
+secret, err := client.EgressSecrets.Put(ctx, "github", meadow.EgressSecretPut{
+	Header: meadow.Ptr("Authorization"),
+	Value:  meadow.Ptr("Bearer " + os.Getenv("GITHUB_TOKEN")),
+	Hosts:  []string{"api.github.com"},
+})
+if err != nil {
+	return err
+}
+fmt.Println(secret.Name, secret.Hosts) // the value is never returned
+```
+
+fmt prints `Value` hidden, and an error never repeats it. Every secret, token, ticket and signed URL these calls return prints hidden too.
+
+A few operations of the API have no method, because no program using the SDK calls them: the health and readiness probes, the spec itself, the webhook E2B sends to Meadow, Boat's browser sign-in, and minting a dashboard playground key.
 
 ### Feature flags, always-on sandboxes and network use
 
@@ -586,7 +716,7 @@ On `Sandboxes.Create`, `Sandboxes.CreateBatch`, `Sandboxes.Snapshot`, `Volumes.C
 
 ## Errors
 
-An error from the API is a `*meadow.Error` with `StatusCode`, `Type`, `Code`, `Param`, `Message`, `Hint`, `DocsURL`, `RequestID`, `Attempts`, `Details` and the response `Header`:
+An error from the API is a `*meadow.Error` with `StatusCode`, `Type`, `Code`, `Param`, `Message`, `ProviderStatus`, `ProviderCode`, `Hint`, `DocsURL`, `RequestID`, `Attempts`, `Details` and the response `Header`:
 
 ```go
 var apiErr *meadow.Error
@@ -698,7 +828,7 @@ The module follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A
 
 ## Examples
 
-`examples/quickstart`, `examples/stream` and `examples/pagination` run against a live Meadow:
+`examples/quickstart`, `examples/stream`, `examples/pagination` and `examples/code` run against a live Meadow:
 
 ```bash
 MEADOW_API_KEY=mdw_... go run ./examples/stream

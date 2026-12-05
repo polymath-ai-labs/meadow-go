@@ -47,6 +47,12 @@ type Error struct {
 	RequestID string `json:"request_id,omitempty"`
 	// Attempts lists the providers Meadow tried, when it tried any.
 	Attempts []Attempt `json:"attempts,omitempty"`
+	// ProviderStatus is the HTTP status a sandbox provider answered with on a
+	// route that called the provider, or 0 when absent.
+	ProviderStatus int `json:"provider_status,omitempty"`
+	// ProviderCode is the provider error code paired with ProviderStatus,
+	// sanitized as Code is, or empty when absent.
+	ProviderCode string `json:"provider_code,omitempty"`
 	// Hint says what to do about the failure, when the API sent one. It is
 	// sanitized as Message is, and empty when the API sent none.
 	Hint string `json:"hint,omitempty"`
@@ -172,6 +178,24 @@ func safeAttempts(attempts []Attempt, secrets []string) []Attempt {
 		if a.SpendCode != nil {
 			a.SpendCode = Ptr(AttemptSpendCode(sanitize(string(*a.SpendCode), secrets, maxFieldRune)))
 		}
+		if a.Model != nil {
+			a.Model = Ptr(sanitize(*a.Model, secrets, maxFieldRune))
+		}
+		if a.ProviderCode != nil {
+			a.ProviderCode = Ptr(sanitize(*a.ProviderCode, secrets, maxFieldRune))
+		}
+		if a.ProviderKey != nil {
+			a.ProviderKey = Ptr(sanitize(*a.ProviderKey, secrets, maxFieldRune))
+		}
+		if a.ProviderKeyID != nil {
+			a.ProviderKeyID = Ptr(sanitize(*a.ProviderKeyID, secrets, maxFieldRune))
+		}
+		if a.ProviderKeyName != nil {
+			a.ProviderKeyName = Ptr(sanitize(*a.ProviderKeyName, secrets, maxFieldRune))
+		}
+		if a.ProviderRequestID != nil {
+			a.ProviderRequestID = Ptr(sanitize(*a.ProviderRequestID, secrets, maxFieldRune))
+		}
 		out[i] = a
 	}
 	return out
@@ -226,6 +250,11 @@ func (e *Error) errorFields(data []byte, secrets []string) bool {
 	e.Message = text(env.Error["message"], maxMessageRune)
 	e.Hint = text(env.Error["hint"], maxMessageRune)
 	e.DocsURL = docsURL(text(env.Error["docs_url"], maxMessageRune))
+	var providerStatus int
+	if raw, ok := env.Error["provider_status"]; ok && json.Unmarshal(raw, &providerStatus) == nil && providerStatus > 0 {
+		e.ProviderStatus = providerStatus
+	}
+	e.ProviderCode = text(env.Error["provider_code"], maxFieldRune)
 	if id := text(env.RequestID, maxFieldRune); id != "" {
 		e.RequestID = id
 	}
@@ -287,8 +316,8 @@ func detailsText(details map[string]any) string {
 // value receiver, so an Error and a *Error print the same.
 func (e Error) Format(f fmt.State, verb rune) {
 	if verb == 'v' && (f.Flag('+') || f.Flag('#')) {
-		_, _ = fmt.Fprintf(f, "meadow.Error{StatusCode: %d, Type: %q, Code: %q, Param: %q, Message: %q, Hint: %q, DocsURL: %q, RequestID: %q, Attempts: %d, Details: %s}",
-			e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.Hint, e.DocsURL, e.RequestID, len(e.Attempts), detailsText(e.Details))
+		_, _ = fmt.Fprintf(f, "meadow.Error{StatusCode: %d, Type: %q, Code: %q, Param: %q, Message: %q, ProviderStatus: %d, ProviderCode: %q, Hint: %q, DocsURL: %q, RequestID: %q, Attempts: %d, Details: %s}",
+			e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.ProviderStatus, e.ProviderCode, e.Hint, e.DocsURL, e.RequestID, len(e.Attempts), detailsText(e.Details))
 		return
 	}
 	_, _ = io.WriteString(f, e.Error())
@@ -304,22 +333,24 @@ func (e Error) String() string { return e.Error() }
 // Header or Body.
 func (e Error) MarshalJSON() ([]byte, error) {
 	type safe struct {
-		StatusCode int            `json:"status_code"`
-		Type       string         `json:"type,omitempty"`
-		Code       string         `json:"code,omitempty"`
-		Param      string         `json:"param,omitempty"`
-		Message    string         `json:"message,omitempty"`
-		Hint       string         `json:"hint,omitempty"`
-		DocsURL    string         `json:"docs_url,omitempty"`
-		RequestID  string         `json:"request_id,omitempty"`
-		Attempts   []Attempt      `json:"attempts,omitempty"`
-		Details    map[string]any `json:"details,omitempty"`
+		StatusCode     int            `json:"status_code"`
+		Type           string         `json:"type,omitempty"`
+		Code           string         `json:"code,omitempty"`
+		Param          string         `json:"param,omitempty"`
+		Message        string         `json:"message,omitempty"`
+		ProviderStatus int            `json:"provider_status,omitempty"`
+		ProviderCode   string         `json:"provider_code,omitempty"`
+		Hint           string         `json:"hint,omitempty"`
+		DocsURL        string         `json:"docs_url,omitempty"`
+		RequestID      string         `json:"request_id,omitempty"`
+		Attempts       []Attempt      `json:"attempts,omitempty"`
+		Details        map[string]any `json:"details,omitempty"`
 	}
 	var details map[string]any
 	if e.Details != nil {
 		details, _ = safeDetails(e.Details, nil).(map[string]any)
 	}
-	return json.Marshal(safe{e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.Hint, e.DocsURL, e.RequestID, safeAttempts(e.Attempts, nil), details})
+	return json.Marshal(safe{e.StatusCode, e.Type, e.Code, e.Param, e.Message, e.ProviderStatus, e.ProviderCode, e.Hint, e.DocsURL, e.RequestID, safeAttempts(e.Attempts, nil), details})
 }
 
 // Error returns the status, the code, the message, the details, hint and

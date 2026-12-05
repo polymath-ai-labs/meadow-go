@@ -155,3 +155,34 @@ func (s *ProviderKeysService) ListModalEnvironments(ctx context.Context, body Mo
 		return apigen.NewListModalEnvironmentsRequest(server, body)
 	}})
 }
+
+// SetZDR stores your statement that the provider account of the key called
+// name keeps no request or response content for the calls in body.Covers,
+// in place of any earlier one (putProviderKeyZDR). A key with a statement
+// may serve a zero data retention call inside Covers. body.TermsVersion
+// must be the current version of the statement's text, or the call
+// returns 400 zdr_terms_outdated. It is safe to send again. It is behind
+// the zero-data-retention feature flag, which may be off for the account:
+// then it returns a [*FeatureDisabledError].
+func (s *ProviderKeysService) SetZDR(ctx context.Context, provider ProviderSlug, name string, body ProviderKeyZDRAttestationWrite, opts ...RequestOption) (*ProviderKey, error) {
+	if err := pathIDs("provider", string(provider), "name", name); err != nil {
+		return nil, err
+	}
+	return callJSON[ProviderKey](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewPutProviderKeyZDRRequest(server, provider, name, body)
+	}})
+}
+
+// DeleteZDR removes the zero data retention statement of the key called
+// name (deleteProviderKeyZDR). Only a signed-in owner may: a key, even
+// with the admin scope, gets 403 scope_missing. It is safe to send again.
+// It is behind the zero-data-retention feature flag, which may be off for
+// the account: then it returns a [*FeatureDisabledError].
+func (s *ProviderKeysService) DeleteZDR(ctx context.Context, provider ProviderSlug, name string, opts ...RequestOption) error {
+	if err := pathIDs("provider", string(provider), "name", name); err != nil {
+		return err
+	}
+	return s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewDeleteProviderKeyZDRRequest(server, provider, name)
+	}}, nil)
+}

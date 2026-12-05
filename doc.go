@@ -59,6 +59,15 @@
 // stop a sandbox, start it again and save it; [Client.Snapshots] and
 // [Client.Volumes] hold what outlives a sandbox.
 //
+// A [Sandbox] holds one field per group of operations on it: Files, Ports,
+// Sidecars, Code, Recordings, Accessibility, Mounts and SSH. The client
+// holds the same groups with the sandbox id first, such as [Client.Code],
+// and the groups that belong to the project, such as [Client.Networks] and
+// [Client.EgressSecrets]. An operation that is a single call, such as
+// [Sandbox.Fork] or [Sandbox.ListLogs], is a method of the sandbox. Many of
+// them are behind feature flags that may be off for the account: each
+// method's doc names its flag.
+//
 // # Lists
 //
 // A paged list returns its first [Page]. [Page.All] yields every item and

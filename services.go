@@ -63,3 +63,42 @@ func (FilesService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.F
 
 // Format prints "meadow.ModelsService".
 func (ModelsService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.ModelsService") }
+
+// Format prints "meadow.SidecarsService".
+func (SidecarsService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.SidecarsService") }
+
+// Format prints "meadow.CodeService".
+func (CodeService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.CodeService") }
+
+// Format prints "meadow.RecordingsService".
+func (RecordingsService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.RecordingsService")
+}
+
+// Format prints "meadow.AccessibilityService".
+func (AccessibilityService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.AccessibilityService")
+}
+
+// Format prints "meadow.NetworksService".
+func (NetworksService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.NetworksService") }
+
+// Format prints "meadow.EgressSecretsService".
+func (EgressSecretsService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.EgressSecretsService")
+}
+
+// Format prints "meadow.MCPSecretsService".
+func (MCPSecretsService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.MCPSecretsService")
+}
+
+// Format prints "meadow.ProviderTemplatesService".
+func (ProviderTemplatesService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.ProviderTemplatesService")
+}
+
+// Format prints "meadow.ProviderWebhooksService".
+func (ProviderWebhooksService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.ProviderWebhooksService")
+}

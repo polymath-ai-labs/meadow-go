@@ -107,8 +107,8 @@ func enumCalls() []enumCall {
 	return []enumCall{
 		{"Sandboxes.Get", of(), false, func(ctx context.Context, c *Client) (any, error) { return c.Sandboxes.Get(ctx, "sbx_1") }},
 		{"Sandboxes.List", of(), true, func(ctx context.Context, c *Client) (any, error) { return c.Sandboxes.List(ctx, nil) }},
-		{"Sandboxes.Pause", of(), false, func(ctx context.Context, c *Client) (any, error) { return c.Sandboxes.Pause(ctx, "sbx_1") }},
-		{"Sandboxes.Resume", of(), false, func(ctx context.Context, c *Client) (any, error) { return c.Sandboxes.Resume(ctx, "sbx_1") }},
+		{"Sandboxes.Pause", of(), false, func(ctx context.Context, c *Client) (any, error) { return c.Sandboxes.Pause(ctx, "sbx_1", nil) }},
+		{"Sandboxes.Resume", of(), false, func(ctx context.Context, c *Client) (any, error) { return c.Sandboxes.Resume(ctx, "sbx_1", nil) }},
 		{"Sandboxes.PreviewRoute", reflect.TypeFor[SandboxRoute](), false, func(ctx context.Context, c *Client) (any, error) {
 			return c.Sandboxes.PreviewRoute(ctx, SandboxCreate{})
 		}},
@@ -120,7 +120,7 @@ func enumCalls() []enumCall {
 			return c.Sandboxes.GetPortAccess(ctx, "sbx_1", 8000)
 		}},
 		{"Sandboxes.CreateSSHAccess", reflect.TypeFor[SSHAccess](), false, func(ctx context.Context, c *Client) (any, error) {
-			return c.Sandboxes.CreateSSHAccess(ctx, "sbx_1")
+			return c.Sandboxes.CreateSSHAccess(ctx, "sbx_1", nil)
 		}},
 		{"Sandboxes.Snapshot", reflect.TypeFor[Snapshot](), false, func(ctx context.Context, c *Client) (any, error) {
 			return c.Sandboxes.Snapshot(ctx, "sbx_1", SnapshotCreate{}, nil)

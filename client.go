@@ -54,6 +54,32 @@ type Client struct {
 	// Models lists the models a key can reach. Model calls use the
 	// official OpenAI, Anthropic and Google SDKs: see [Client.OpenAIBaseURL].
 	Models *ModelsService
+	// Sidecars starts, stops, reads and runs commands in the sidecars of a
+	// sandbox. [Sandbox.Sidecars] holds the same ones for one sandbox.
+	Sidecars *SidecarsService
+	// Code runs code in a sandbox's interpreter and manages its contexts.
+	// [Sandbox.Code] holds the same ones for one sandbox.
+	Code *CodeService
+	// Recordings records the desktop of a sandbox. [Sandbox.Recordings]
+	// holds the same ones for one sandbox.
+	Recordings *RecordingsService
+	// Accessibility reads and drives a sandbox's desktop through its
+	// accessibility tree. [Sandbox.Accessibility] holds the same ones.
+	Accessibility *AccessibilityService
+	// Networks makes, lists and deletes private networks for sandboxes.
+	Networks *NetworksService
+	// EgressSecrets stores the header values a sandbox's outbound requests
+	// get, without the sandbox seeing them.
+	EgressSecrets *EgressSecretsService
+	// MCPSecrets stores the keys of the MCP servers a sandbox's MCP gateway
+	// calls.
+	MCPSecrets *MCPSecretsService
+	// ProviderTemplates lists and cleans up the templates Meadow built in
+	// a provider account, and their tags.
+	ProviderTemplates *ProviderTemplatesService
+	// ProviderWebhooks makes and removes the receivers of a provider's
+	// sandbox lifecycle webhooks.
+	ProviderWebhooks *ProviderWebhooksService
 	// Images builds and lists sandbox images and uploads build contexts.
 	Images *ImagesService
 	// Projects manages the projects of the account.
@@ -295,6 +321,15 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.Providers = &ProvidersService{c: c}
 	c.Files = &FilesService{c: c}
 	c.Models = &ModelsService{c: c}
+	c.Sidecars = &SidecarsService{c: c}
+	c.Code = &CodeService{c: c}
+	c.Recordings = &RecordingsService{c: c}
+	c.Accessibility = &AccessibilityService{c: c}
+	c.Networks = &NetworksService{c: c}
+	c.EgressSecrets = &EgressSecretsService{c: c}
+	c.MCPSecrets = &MCPSecretsService{c: c}
+	c.ProviderTemplates = &ProviderTemplatesService{c: c}
+	c.ProviderWebhooks = &ProviderWebhooksService{c: c}
 	c.AgentCredentials = &AgentCredentialsService{c: c}
 	c.Images = &ImagesService{c: c}
 	c.Projects = &ProjectsService{c: c}

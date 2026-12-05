@@ -39,6 +39,10 @@ func formatClient(t *testing.T, failing bool) *Client {
 		switch r.Header.Get("Accept") {
 		case "text/event-stream":
 			w.Header().Set("Content-Type", "text/event-stream")
+			if strings.HasSuffix(r.URL.Path, "/code") {
+				_, _ = io.WriteString(w, "event: stdout\ndata: \"hi\"\n\nevent: result\ndata: {\"main\":true,\"text\":\"42\"}\n\nevent: error\ndata: {\"name\":\"E\",\"value\":\"v\",\"traceback\":\"t\"}\n\nevent: done\ndata: {\"duration_ms\":5}\n\n")
+				return
+			}
 			if strings.HasSuffix(r.URL.Path, "/files/watch") {
 				_, _ = io.WriteString(w, "event: ready\ndata: {\"path\":\"/w\",\"entries\":1}\n\nevent: created\ndata: {\"name\":\"a\",\"path\":\"/w/a\",\"type\":\"file\"}\n\nevent: end\ndata: {\"reason\":\"idle_timeout\"}\n\n")
 				return
@@ -55,6 +59,11 @@ func formatClient(t *testing.T, failing bool) *Client {
 			if r.Method == http.MethodPost && r.URL.Path == "/v1/sandboxes" && strings.Contains(string(sent), `"count"`) {
 				w.Header().Set("Content-Type", "application/json")
 				_, _ = fmt.Fprintf(w, `{"object":"list","data":[{"index":0,"sandbox":{"id":%q,"status":"running"}}]}`, fmtID)
+				return
+			}
+			if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/fork") && strings.HasPrefix(r.URL.Path, "/v1/sandboxes/") {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = fmt.Fprintf(w, `{"object":"list","source_sandbox_id":%q,"data":[{"index":0,"sandbox":{"id":%q,"status":"running"}}]}`, fmtID, fmtID)
 				return
 			}
 			if strings.HasPrefix(r.URL.Path, "/v1/snapshots/") {
@@ -138,13 +147,16 @@ func watchAll(w *FileWatch, err error) ([]any, error) {
 
 func withHandle(h *Sandbox, err error) ([]any, error) { return []any{h}, err }
 
-func publicCalls() []publicCall {
+func publicCalls() []publicCall { return append(firstPublicCalls(), morePublicCalls()...) }
+
+func firstPublicCalls() []publicCall {
 	exec := ExecRequest{Command: Shell("true")}
 	handle := func(c *Client) *Sandbox { return c.Sandboxes.handle(SandboxObject{ID: fmtID}) }
 	return []publicCall{
 		{covers: []string{"NewClient", "Client.BaseURL"}, local: true, run: func(_ context.Context, c *Client) ([]any, error) {
 			return []any{c, c.BaseURL(), c.Sandboxes, c.Images, c.Projects, c.Keys, c.ProviderKeys, c.Usage, c.Budgets, c.AuditLogs, c.Members, c.Invites, c.Me, c.AccessRequests,
-				c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials}, nil
+				c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials, c.Sidecars, c.Code, c.Recordings, c.Accessibility, c.Networks,
+				c.EgressSecrets, c.MCPSecrets, c.ProviderTemplates, c.ProviderWebhooks}, nil
 		}},
 		{covers: []string{"Shell", "Argv", "GPU", "GPUs"}, local: true, run: func(context.Context, *Client) ([]any, error) {
 			return []any{Shell("echo hi"), Argv("echo", "hi"), GPU("H100"), GPUs(2, "H100", "A100")}, nil
@@ -156,10 +168,10 @@ func publicCalls() []publicCall {
 			return one(c.Sandboxes.CreateBatch(ctx, 2, SandboxCreate{}, nil))
 		}},
 		{covers: []string{"SandboxesService.Pause"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.Pause(ctx, fmtID))
+			return one(c.Sandboxes.Pause(ctx, fmtID, &SandboxPauseRequest{Force: Ptr(true)}))
 		}},
 		{covers: []string{"SandboxesService.Resume"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.Resume(ctx, fmtID))
+			return one(c.Sandboxes.Resume(ctx, fmtID, &SandboxResumeRequest{Reboot: Ptr(true)}))
 		}},
 		{covers: []string{"SandboxesService.Snapshot"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Sandboxes.Snapshot(ctx, fmtID, SnapshotCreate{}, nil))
@@ -178,11 +190,11 @@ func publicCalls() []publicCall {
 		}},
 		{covers: []string{"Sandbox.Pause"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
-			return withHandle(h, h.Pause(ctx))
+			return withHandle(h, h.Pause(ctx, nil))
 		}},
 		{covers: []string{"Sandbox.Resume"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
-			return withHandle(h, h.Resume(ctx))
+			return withHandle(h, h.Resume(ctx, nil))
 		}},
 		{covers: []string{"Sandbox.Snapshot"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(handle(c).Snapshot(ctx, SnapshotCreate{}, nil))
@@ -270,7 +282,7 @@ func publicCalls() []publicCall {
 			return one(c.Sandboxes.GetPortAccess(ctx, fmtID, 8080))
 		}},
 		{covers: []string{"SandboxesService.CreateSSHAccess"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.CreateSSHAccess(ctx, fmtID))
+			return one(c.Sandboxes.CreateSSHAccess(ctx, fmtID, &SSHAccessRequest{TTLSeconds: Ptr(600)}))
 		}},
 		{covers: []string{"SandboxesService.UploadFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return none(c.Sandboxes.UploadFile(ctx, fmtID, "/tmp/f", []byte("x")))
@@ -279,7 +291,9 @@ func publicCalls() []publicCall {
 			return download(c.Sandboxes.DownloadFile(ctx, fmtID, "/tmp/f"))
 		}},
 		{covers: []string{"Client.OpenAIBaseURL", "Client.AnthropicBaseURL", "Client.GoogleBaseURL"}, local: true, run: func(_ context.Context, c *Client) ([]any, error) {
-			return []any{c.OpenAIBaseURL(), c.AnthropicBaseURL(), c.GoogleBaseURL(), c.Files, c.Models, handle(c).Files, handle(c).Ports}, nil
+			h := handle(c)
+			return []any{c.OpenAIBaseURL(), c.AnthropicBaseURL(), c.GoogleBaseURL(), c.Files, c.Models, h.Files, h.Ports,
+				h.Sidecars, h.Code, h.Recordings, h.Accessibility, h.Mounts, h.SSH}, nil
 		}},
 		{covers: []string{"ExecStream.Wait"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			st, err := c.Sandboxes.ExecStream(ctx, fmtID, exec, WithCheck(), WithStdout(func(string) {}), WithStderr(func(string) {}))

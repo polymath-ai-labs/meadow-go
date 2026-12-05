@@ -4,7 +4,7 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
-Generated from the Meadow API spec at commit `cf15c35f47a5bb09c1deb8871c0845f0854f8667`.
+Generated from the Meadow API spec at commit `6cee86475a80e74a99b2e51672732d5c9bd261ff`.
 
 ### Added
 
@@ -16,10 +16,26 @@ Generated from the Meadow API spec at commit `cf15c35f47a5bb09c1deb8871c0845f085
 - `WithStdout` and `WithStderr` call a function with each chunk of an `ExecStream`, and `ExecStream.Wait` reads the stream to its end and returns the exit event.
 - `Error.Hint` and `Error.DocsURL` hold the API's `hint` and `docs_url` when it sends them, and the error text includes them. Both are empty when it sends neither.
 - The new fields and types of the spec, such as `SandboxUpdate.TimeoutSeconds`, `Labels`, `Env` and `Resources`, and a named `RegistryAuth`.
-- `TestEveryOperationHasAMethod` lists the spec operations that have no method yet (60, such as sidecars, networks and desktop recordings).
+- A method for every operation of the spec that a client calls. Many are behind feature flags that may be off for the account, and each method's doc names its flag.
+  - On a `Sandbox` and on the client: `Sidecars` (`List`, `Get`, `Start`, `Terminate`, `Exec`, `ReadFile`, `WriteFile`), `Code` (`Run`, `RunStream`, `ListContexts`, `DeleteContext`, `RestartContext`), `Recordings` (`List`, `Start`, `Stop`, `Delete`, `Download`) and `Accessibility` (`GetTree`, `FindNodes`, `RunAction`).
+  - On a `Sandbox`: `Mounts` (`Add`, `Remove`) and `SSH` (`Create`, `Revoke`), and the methods `Fork`, `Recover`, `ListLogs`, `GetMetrics`, `ReloadVolumes`, `AttachExec`, `CreateMCPToken`, `GetDesktopInfo` and `ListDesktopWindows`. Each is also on `Sandboxes` with the sandbox id first (`Mount`, `Unmount`, `RevokeSSHAccess` and so on).
+  - `Fork` returns a `*Sandbox` for each copy, and a `*SandboxFailedError` with `StartedIDs` when a copy fails, as `CreateBatch` does. `Recover` returns a `*Sandbox` and updates the handle.
+  - `CodeRunStream` reads a streamed code run: `Next`, `Event`, `Err`, `Close`, and `Wait`, which returns the whole `CodeRunResult`. An `error` event is what the code raised, not a failure of the stream.
+  - On the client: `Networks` (`Create`, `List`, `Get`, `Delete`), `EgressSecrets` and `MCPSecrets` (`List`, `Put`, `Delete`), `ProviderTemplates` (`List`, `Cleanup`, `ListTags`, `AssignTags`, `DeleteTags`) and `ProviderWebhooks` (`ListE2B`, `CreateE2B`, `DeleteE2B`).
+  - `Volumes.Fork`, `Images.GetBuildLogs`, `Providers.GetAccountFacts`, and `ProviderKeys.SetZDR` and `DeleteZDR`.
+- The calls that run or make something are sent once (`Code.Run`, `Sidecars.Exec`, `Sidecars.Start`, `Recordings.Start`, `Accessibility.RunAction`, `Networks.Create`, `ProviderWebhooks.CreateE2B`, `Sandboxes.Mount`). `Sandboxes.Fork` and `Volumes.Fork` carry one Idempotency-Key across their retries.
+- fmt prints hidden what grants access or may hold a secret: the terminal ticket and its WebSocket address (`ExecAttach`), the MCP gateway's token and URL, a webhook receiver's signing secret, the value of an `EgressSecretPut` or `MCPSecretPut`, and as its length the output of a code run or a sidecar command and each line of a sandbox log or a build log. An error never repeats a secret value the request sent.
+- `TestEveryOperationHasAMethod` maps every operation of the spec to a method, except 7 that no client calls, each listed in `noMethod` with its reason: `getHealth`, `getReady`, `getOpenAPISpec`, `receiveE2BWebhook`, `startBoatOAuth`, `finishBoatOAuth` and `createPlaygroundKey`.
+- Key spend and filtering fields from the spec: `ListKeysParams.Source`, `Key.Source`, `SpendHeaders`, `ToolHold`, `ToolHoldEffect`, `LimitReserved`, `LimitAvailable`, `ZdrStoredObjects`, and `pause_sandboxes` for `LimitAction` on `Key`, `KeyCreate` and `KeyUpdate`.
+- Sandbox pause and spend-limit fields: `SandboxObject.PausedDeleteAt` and `SandboxStatusReasonSpendLimit`.
+- Usage and generation outcome fields: `ListUsageRequestsParams.Outcome` (`CallOutcome`), `AttemptTrailEntry`, outcome and attempt trail fields on `UsageRequest` and `Generation`, cut and cancelled counts on `UsageTotals`, and try counts on `UsageModelStats`.
+- `Error.ProviderStatus` and `Error.ProviderCode` hold the provider HTTP status and provider error code on sandbox routes that return them, and `Attempt` sanitization covers its new string fields.
+- `examples/code` runs code in a sandbox's interpreter, and the README covers the new groups.
 
 ### Changed
 
+- `Sandboxes.Pause` and `Resume`, also on a `Sandbox`, take an optional `*SandboxPauseRequest` and `*SandboxResumeRequest`, nil for none, for `Force` and for `Reboot`, `Resources` and `Reservation`. `Sandboxes.CreateSSHAccess` takes an optional `*SSHAccessRequest` for `TTLSeconds`. Pass nil to keep the old behaviour.
+- The unused types `UnmountSandboxSnapshotParams`, `ListProviderTemplateTagsParams`, `DownloadSandboxSidecarFileParams` and `UploadSandboxSidecarFileParams` are gone: their methods take the path or template as an argument.
 - `SandboxUpdate.Network` is a pointer: the update takes one of several fields now.
 - `RegistryAuth` on `SandboxCreate` and `ImageCreate` is the named type `RegistryAuth`, with AWS and GCP fields.
 - `UploadFile`, `DownloadFile` and `DownloadFileBytes` call `Files.Write`, `Files.Download` and `Files.Read`. They behave as before.

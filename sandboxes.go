@@ -92,14 +92,20 @@ func (s *SandboxesService) CreateBatch(ctx context.Context, count int, body Sand
 		}
 		batch.Data = []SandboxBatchItem{{Sandbox: &obj}}
 	}
-	requestID := header.Get("X-Request-Id")
-	sent := s.sentValues(body)
+	return s.batchHandles(batch.Data, header.Get("X-Request-Id"), s.sentValues(body))
+}
+
+// batchHandles turns the entries of a batch answer, from CreateBatch or
+// Fork, into handles. When any entry failed, or has no sandbox, it returns
+// a [*SandboxFailedError] for the first one, with Failed and StartedIDs set.
+// sent are the values the request sent, hidden in that error.
+func (s *SandboxesService) batchHandles(items []SandboxBatchItem, requestID string, sent requestValues) ([]*Sandbox, error) {
 	secrets := s.c.secrets(sent)
 	var failed *SandboxFailedError
 	var started []string
-	out := make([]*Sandbox, 0, len(batch.Data))
+	out := make([]*Sandbox, 0, len(items))
 	failures := 0
-	for _, item := range batch.Data {
+	for _, item := range items {
 		var itemErr *SandboxFailedError
 		switch {
 		case item.Sandbox != nil && item.Sandbox.Status == SandboxStatusFailed:
@@ -378,14 +384,36 @@ func (s *SandboxesService) GetPortAccess(ctx context.Context, sandboxID string, 
 }
 
 // CreateSSHAccess returns SSH access to a sandbox created with SSH set
-// (createSshAccess).
-func (s *SandboxesService) CreateSSHAccess(ctx context.Context, sandboxID string, opts ...RequestOption) (*SSHAccess, error) {
+// (createSshAccess). Each call returns a new credential, which fmt prints
+// hidden. nil req asks for the provider's default lifetime. req.TTLSeconds,
+// from 60 to 86400, sets how long the credential works: it is behind the
+// sandbox-ssh-providers feature flag, which may be off for the account,
+// and then the call returns a [*FeatureDisabledError].
+func (s *SandboxesService) CreateSSHAccess(ctx context.Context, sandboxID string, req *SSHAccessRequest, opts ...RequestOption) (*SSHAccess, error) {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
+	var body SSHAccessRequest
+	if req != nil {
+		body = *req
+	}
 	return callJSON[SSHAccess](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
-		return apigen.NewCreateSSHAccessRequest(server, sandboxID, apigen.SSHAccessRequest{})
+		return apigen.NewCreateSSHAccessRequest(server, sandboxID, body)
 	}})
+}
+
+// RevokeSSHAccess revokes every SSH credential the provider issued for the
+// sandbox (revokeSshAccess). Daytona macOS and Modal cannot revoke, and
+// return 400. It is safe to send again. It is behind the
+// sandbox-ssh-providers feature flag, which may be off for the account:
+// then it returns a [*FeatureDisabledError].
+func (s *SandboxesService) RevokeSSHAccess(ctx context.Context, sandboxID string, opts ...RequestOption) error {
+	if err := pathIDs("sandboxID", sandboxID); err != nil {
+		return err
+	}
+	return s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewRevokeSSHAccessRequest(server, sandboxID)
+	}}, nil)
 }
 
 // UploadFile writes content to path in the sandbox, replacing any file there
@@ -549,12 +577,21 @@ func poll(ctx context.Context, timeout, interval time.Duration, waitEnded func()
 // other returns 400 unsupported. While it is paused, Exec, the file calls,
 // ports, SSH and the desktop return 409. A paused sandbox still ends at its
 // ExpiresAt. It is safe to send again, so a 5xx is retried.
-func (s *SandboxesService) Pause(ctx context.Context, sandboxID string, opts ...RequestOption) (*Sandbox, error) {
+//
+// nil req pauses as usual. req.Force stops a sandbox whose provider cannot
+// save its disk now (Boat), and loses what was written since the last
+// save. Force is behind the sandbox-force-pause feature flag, which may be
+// off for the account: then the call returns a [*FeatureDisabledError].
+func (s *SandboxesService) Pause(ctx context.Context, sandboxID string, req *SandboxPauseRequest, opts ...RequestOption) (*Sandbox, error) {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
+	var body SandboxPauseRequest
+	if req != nil {
+		body = *req
+	}
 	obj, err := callJSON[SandboxObject](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
-		return apigen.NewPauseSandboxRequest(server, sandboxID, apigen.SandboxPauseRequest{})
+		return apigen.NewPauseSandboxRequest(server, sandboxID, body)
 	}})
 	if err != nil {
 		return nil, err
@@ -566,12 +603,23 @@ func (s *SandboxesService) Pause(ctx context.Context, sandboxID string, opts ...
 // (resumeSandbox), and returns it running. Its files are as they were, and
 // its processes start again from the image. Resuming a running sandbox
 // changes nothing. It is safe to send again, so a 5xx is retried.
-func (s *SandboxesService) Resume(ctx context.Context, sandboxID string, opts ...RequestOption) (*Sandbox, error) {
+//
+// nil req resumes as usual. req.Reboot boots from disk and drops the saved
+// memory (E2B), req.Resources resumes at a new size (Boat), and
+// req.Reservation lets a persistent macOS start buy a Mac. Reboot and
+// Resources are behind the e2b-resume-reboot and sandbox-resize feature
+// flags, which may be off for the account: then the call returns a
+// [*FeatureDisabledError].
+func (s *SandboxesService) Resume(ctx context.Context, sandboxID string, req *SandboxResumeRequest, opts ...RequestOption) (*Sandbox, error) {
 	if err := pathIDs("sandboxID", sandboxID); err != nil {
 		return nil, err
 	}
+	var body SandboxResumeRequest
+	if req != nil {
+		body = *req
+	}
 	obj, err := callJSON[SandboxObject](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
-		return apigen.NewResumeSandboxRequest(server, sandboxID, apigen.SandboxResumeRequest{})
+		return apigen.NewResumeSandboxRequest(server, sandboxID, body)
 	}})
 	if err != nil {
 		return nil, err
@@ -671,8 +719,14 @@ func (s *SandboxesService) SendDesktopInput(ctx context.Context, sandboxID strin
 func (s *SandboxesService) handle(obj SandboxObject) *Sandbox {
 	return &Sandbox{
 		SandboxObject: obj, service: s,
-		Files: &SandboxFiles{service: s.c.Files, sandboxID: obj.ID},
-		Ports: &SandboxPorts{service: s, sandboxID: obj.ID},
+		Files:         &SandboxFiles{service: s.c.Files, sandboxID: obj.ID},
+		Ports:         &SandboxPorts{service: s, sandboxID: obj.ID},
+		Sidecars:      &SandboxSidecarOps{service: s.c.Sidecars, sandboxID: obj.ID},
+		Code:          &SandboxCode{service: s.c.Code, sandboxID: obj.ID},
+		Recordings:    &SandboxRecordings{service: s.c.Recordings, sandboxID: obj.ID},
+		Accessibility: &SandboxAccessibility{service: s.c.Accessibility, sandboxID: obj.ID},
+		Mounts:        &SandboxMounts{service: s, sandboxID: obj.ID},
+		SSH:           &SandboxSSH{service: s, sandboxID: obj.ID},
 	}
 }
 

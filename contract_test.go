@@ -209,7 +209,7 @@ func TestLiveSandbox(t *testing.T) {
 		}
 	})
 	step(t, "Sandboxes.CreateSSHAccess", func(t *testing.T, rid RequestOption) {
-		access, err := client.Sandboxes.CreateSSHAccess(ctx, sandbox.ID, rid)
+		access, err := client.Sandboxes.CreateSSHAccess(ctx, sandbox.ID, nil, rid)
 		if err != nil {
 			t.Fatal(err)
 		}

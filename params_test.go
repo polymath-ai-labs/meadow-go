@@ -38,7 +38,7 @@ func pathMethods() []pathMethod {
 		return pathMethod{name, 1, func(c *Client, ids []string) error { return f(c, ids[0]) }}
 	}
 	ignore := func(_ any, err error) error { return err }
-	return []pathMethod{
+	return append([]pathMethod{
 		one("Sandboxes.Get", func(c *Client, a string) error { return ignore(c.Sandboxes.Get(ctx, a)) }),
 		one("Sandboxes.Update", func(c *Client, a string) error { return ignore(c.Sandboxes.Update(ctx, a, SandboxUpdate{})) }),
 		one("Sandboxes.Delete", func(c *Client, a string) error { return ignore(c.Sandboxes.Delete(ctx, a)) }),
@@ -55,7 +55,7 @@ func pathMethods() []pathMethod {
 		two("Sandboxes.KillExec", func(c *Client, a, b string) error { return ignore(c.Sandboxes.KillExec(ctx, a, b)) }),
 		two("Sandboxes.WriteStdin", func(c *Client, a, b string) error { return c.Sandboxes.WriteStdin(ctx, a, b, "x", false) }),
 		one("Sandboxes.GetPortAccess", func(c *Client, a string) error { return ignore(c.Sandboxes.GetPortAccess(ctx, a, 8080)) }),
-		one("Sandboxes.CreateSSHAccess", func(c *Client, a string) error { return ignore(c.Sandboxes.CreateSSHAccess(ctx, a)) }),
+		one("Sandboxes.CreateSSHAccess", func(c *Client, a string) error { return ignore(c.Sandboxes.CreateSSHAccess(ctx, a, nil)) }),
 		one("Sandboxes.UploadFile", func(c *Client, a string) error { return c.Sandboxes.UploadFile(ctx, a, "/tmp/f", []byte("x")) }),
 		one("Sandboxes.DownloadFile", func(c *Client, a string) error {
 			r, err := c.Sandboxes.DownloadFile(ctx, a, "/tmp/f")
@@ -73,8 +73,8 @@ func pathMethods() []pathMethod {
 			}
 			return nil
 		}),
-		one("Sandboxes.Pause", func(c *Client, a string) error { return ignore(c.Sandboxes.Pause(ctx, a)) }),
-		one("Sandboxes.Resume", func(c *Client, a string) error { return ignore(c.Sandboxes.Resume(ctx, a)) }),
+		one("Sandboxes.Pause", func(c *Client, a string) error { return ignore(c.Sandboxes.Pause(ctx, a, nil)) }),
+		one("Sandboxes.Resume", func(c *Client, a string) error { return ignore(c.Sandboxes.Resume(ctx, a, nil)) }),
 		one("Sandboxes.Snapshot", func(c *Client, a string) error { return ignore(c.Sandboxes.Snapshot(ctx, a, SnapshotCreate{}, nil)) }),
 		one("Sandboxes.GetDesktopScreen", func(c *Client, a string) error { return ignore(c.Sandboxes.GetDesktopScreen(ctx, a)) }),
 		one("Sandboxes.GetDesktopStream", func(c *Client, a string) error { return ignore(c.Sandboxes.GetDesktopStream(ctx, a, nil)) }),
@@ -122,7 +122,7 @@ func pathMethods() []pathMethod {
 		one("Budgets.GetProject", func(c *Client, a string) error { return ignore(c.Budgets.GetProject(ctx, a)) }),
 		one("Budgets.SetProject", func(c *Client, a string) error { return ignore(c.Budgets.SetProject(ctx, a, BudgetWrite{})) }),
 		one("Budgets.DeleteProject", func(c *Client, a string) error { return c.Budgets.DeleteProject(ctx, a) }),
-	}
+	}, morePathMethods()...)
 }
 
 // countingClient answers every request with 200 and an empty JSON object,

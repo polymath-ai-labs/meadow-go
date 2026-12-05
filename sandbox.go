@@ -27,7 +27,22 @@ type Sandbox struct {
 	// sandbox.Files.Read(ctx, "/etc/hostname").
 	Files *SandboxFiles `json:"-"`
 	// Ports opens, closes and reads this sandbox's ports.
-	Ports   *SandboxPorts `json:"-"`
+	Ports *SandboxPorts `json:"-"`
+	// Sidecars starts, stops, reads and runs commands in this sandbox's
+	// sidecars.
+	Sidecars *SandboxSidecarOps `json:"-"`
+	// Code runs code in this sandbox's interpreter and manages its
+	// contexts.
+	Code *SandboxCode `json:"-"`
+	// Recordings records this sandbox's desktop.
+	Recordings *SandboxRecordings `json:"-"`
+	// Accessibility reads and drives this sandbox's desktop through its
+	// accessibility tree.
+	Accessibility *SandboxAccessibility `json:"-"`
+	// Mounts adds and removes snapshot mounts in this running sandbox.
+	Mounts *SandboxMounts `json:"-"`
+	// SSH issues and revokes SSH credentials for this sandbox.
+	SSH     *SandboxSSH `json:"-"`
 	service *SandboxesService
 	// sent are the values the create of this handle sent, hidden in the
 	// error of a later WaitRunning. Nil on a handle from Get or List. A
@@ -77,10 +92,10 @@ func (s *Sandbox) DownloadFileBytes(ctx context.Context, path string, opts ...Re
 	return s.service.DownloadFileBytes(ctx, s.ID, path, opts...)
 }
 
-// Pause stops the sandbox and keeps its files, and updates its fields. See
-// [SandboxesService.Pause].
-func (s *Sandbox) Pause(ctx context.Context, opts ...RequestOption) error {
-	fresh, err := s.service.Pause(ctx, s.ID, opts...)
+// Pause stops the sandbox and keeps its files, and updates its fields. nil
+// req pauses as usual. See [SandboxesService.Pause].
+func (s *Sandbox) Pause(ctx context.Context, req *SandboxPauseRequest, opts ...RequestOption) error {
+	fresh, err := s.service.Pause(ctx, s.ID, req, opts...)
 	if err != nil {
 		return err
 	}
@@ -88,10 +103,10 @@ func (s *Sandbox) Pause(ctx context.Context, opts ...RequestOption) error {
 	return nil
 }
 
-// Resume starts the paused sandbox again, and updates its fields. See
-// [SandboxesService.Resume].
-func (s *Sandbox) Resume(ctx context.Context, opts ...RequestOption) error {
-	fresh, err := s.service.Resume(ctx, s.ID, opts...)
+// Resume starts the paused sandbox again, and updates its fields. nil req
+// resumes as usual. See [SandboxesService.Resume].
+func (s *Sandbox) Resume(ctx context.Context, req *SandboxResumeRequest, opts ...RequestOption) error {
+	fresh, err := s.service.Resume(ctx, s.ID, req, opts...)
 	if err != nil {
 		return err
 	}
@@ -121,6 +136,65 @@ func (s *Sandbox) GetDesktopStream(ctx context.Context, params *GetDesktopStream
 // [SandboxesService.SendDesktopInput].
 func (s *Sandbox) SendDesktopInput(ctx context.Context, input DesktopInput, opts ...RequestOption) error {
 	return s.service.SendDesktopInput(ctx, s.ID, input, opts...)
+}
+
+// Fork copies the running sandbox into new sandboxes and returns a handle
+// for each. See [SandboxesService.Fork].
+func (s *Sandbox) Fork(ctx context.Context, body SandboxForkCreate, params *ForkSandboxParams, opts ...RequestOption) ([]*Sandbox, error) {
+	return s.service.Fork(ctx, s.ID, body, params, opts...)
+}
+
+// Recover asks the provider to recover the sandbox from an error state,
+// and updates its fields. See [SandboxesService.Recover].
+func (s *Sandbox) Recover(ctx context.Context, opts ...RequestOption) error {
+	fresh, err := s.service.Recover(ctx, s.ID, opts...)
+	if err != nil {
+		return err
+	}
+	s.SandboxObject = fresh.SandboxObject
+	return nil
+}
+
+// ListLogs returns the first page of the provider's log of the sandbox.
+// See [SandboxesService.ListLogs].
+func (s *Sandbox) ListLogs(ctx context.Context, params *GetSandboxLogsParams, opts ...RequestOption) (*Page[SandboxLogEntry], error) {
+	return s.service.ListLogs(ctx, s.ID, params, opts...)
+}
+
+// GetMetrics returns the sandbox's CPU, memory and disk use. See
+// [SandboxesService.GetMetrics].
+func (s *Sandbox) GetMetrics(ctx context.Context, params *GetSandboxMetricsParams, opts ...RequestOption) (*SandboxMetrics, error) {
+	return s.service.GetMetrics(ctx, s.ID, params, opts...)
+}
+
+// ReloadVolumes reloads every volume mounted in the sandbox. See
+// [SandboxesService.ReloadVolumes].
+func (s *Sandbox) ReloadVolumes(ctx context.Context, opts ...RequestOption) error {
+	return s.service.ReloadVolumes(ctx, s.ID, opts...)
+}
+
+// AttachExec returns a ticket to attach to the terminal of a command
+// started with Tty set. See [SandboxesService.AttachExec].
+func (s *Sandbox) AttachExec(ctx context.Context, execID string, params *AttachExecParams, opts ...RequestOption) (*ExecAttach, error) {
+	return s.service.AttachExec(ctx, s.ID, execID, params, opts...)
+}
+
+// CreateMCPToken returns the URL and token of the sandbox's MCP gateway.
+// See [SandboxesService.CreateMCPToken].
+func (s *Sandbox) CreateMCPToken(ctx context.Context, opts ...RequestOption) (*MCPGatewayToken, error) {
+	return s.service.CreateMCPToken(ctx, s.ID, opts...)
+}
+
+// GetDesktopInfo returns the displays and cursor of the sandbox's desktop.
+// See [SandboxesService.GetDesktopInfo].
+func (s *Sandbox) GetDesktopInfo(ctx context.Context, opts ...RequestOption) (*DesktopInfo, error) {
+	return s.service.GetDesktopInfo(ctx, s.ID, opts...)
+}
+
+// ListDesktopWindows lists the open windows of the sandbox's desktop. See
+// [SandboxesService.ListDesktopWindows].
+func (s *Sandbox) ListDesktopWindows(ctx context.Context, params *ListDesktopWindowsParams, opts ...RequestOption) (*DesktopWindowList, error) {
+	return s.service.ListDesktopWindows(ctx, s.ID, params, opts...)
 }
 
 // Refresh reads the sandbox again and updates its fields.

@@ -63,3 +63,25 @@ func (s *VolumesService) Delete(ctx context.Context, volumeID string, opts ...Re
 		return apigen.NewDeleteVolumeRequest(server, volumeID)
 	}})
 }
+
+// Fork copies a ready Vercel volume into a new volume of the same project,
+// provider and provider key, ready at once (forkVolume). Writes to either
+// do not change the other. Vercel stores and bills the copy on your Vercel
+// account, and it takes one of the project's 20 volume places. The call
+// carries one Idempotency-Key across its retries, so a retry cannot make a
+// second copy. It is behind the sandbox-volume-advanced and volumes-vercel
+// feature flags, which may be off for the account: then it returns a
+// [*FeatureDisabledError].
+func (s *VolumesService) Fork(ctx context.Context, volumeID string, body VolumeFork, params *ForkVolumeParams, opts ...RequestOption) (*Volume, error) {
+	if err := pathIDs("volumeID", volumeID); err != nil {
+		return nil, err
+	}
+	var p ForkVolumeParams
+	if params != nil {
+		p = *params
+	}
+	p.IdempotencyKey = s.c.idempotencyKey(p.IdempotencyKey, opts)
+	return callJSON[Volume](ctx, s.c, call{opts: opts, safe: p.IdempotencyKey != nil, build: func(server string) (*http.Request, error) {
+		return apigen.NewForkVolumeRequest(server, volumeID, &p, body)
+	}})
+}
