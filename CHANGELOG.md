@@ -4,7 +4,7 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
-Generated from the Meadow API spec at commit `cf15c35f47a5bb09c1deb8871c0845f0854f8667`.
+Generated from the Meadow API spec at commit `6cee86475a80e74a99b2e51672732d5c9bd261ff`.
 
 ### Added
 
@@ -25,7 +25,11 @@ Generated from the Meadow API spec at commit `cf15c35f47a5bb09c1deb8871c0845f085
   - `Volumes.Fork`, `Images.GetBuildLogs`, `Providers.GetAccountFacts`, and `ProviderKeys.SetZDR` and `DeleteZDR`.
 - The calls that run or make something are sent once (`Code.Run`, `Sidecars.Exec`, `Sidecars.Start`, `Recordings.Start`, `Accessibility.RunAction`, `Networks.Create`, `ProviderWebhooks.CreateE2B`, `Sandboxes.Mount`). `Sandboxes.Fork` and `Volumes.Fork` carry one Idempotency-Key across their retries.
 - fmt prints hidden what grants access or may hold a secret: the terminal ticket and its WebSocket address (`ExecAttach`), the MCP gateway's token and URL, a webhook receiver's signing secret, the value of an `EgressSecretPut` or `MCPSecretPut`, and as its length the output of a code run or a sidecar command and each line of a sandbox log or a build log. An error never repeats a secret value the request sent.
-- `TestEveryOperationHasAMethod` maps every operation of the spec to a method, except 6 that no client calls, each listed in `noMethod` with its reason: `getHealth`, `getReady`, `getOpenAPISpec`, `receiveE2BWebhook`, `startBoatOAuth` and `finishBoatOAuth`.
+- `TestEveryOperationHasAMethod` maps every operation of the spec to a method, except 7 that no client calls, each listed in `noMethod` with its reason: `getHealth`, `getReady`, `getOpenAPISpec`, `receiveE2BWebhook`, `startBoatOAuth`, `finishBoatOAuth` and `createPlaygroundKey`.
+- Key spend and filtering fields from the spec: `ListKeysParams.Source`, `Key.Source`, `SpendHeaders`, `ToolHold`, `ToolHoldEffect`, `LimitReserved`, `LimitAvailable`, `ZdrStoredObjects`, and `pause_sandboxes` for `LimitAction` on `Key`, `KeyCreate` and `KeyUpdate`.
+- Sandbox pause and spend-limit fields: `SandboxObject.PausedDeleteAt` and `SandboxStatusReasonSpendLimit`.
+- Usage and generation outcome fields: `ListUsageRequestsParams.Outcome` (`CallOutcome`), `AttemptTrailEntry`, outcome and attempt trail fields on `UsageRequest` and `Generation`, cut and cancelled counts on `UsageTotals`, and try counts on `UsageModelStats`.
+- `Error.ProviderStatus` and `Error.ProviderCode` hold the provider HTTP status and provider error code on sandbox routes that return them, and `Attempt` sanitization covers its new string fields.
 - `examples/code` runs code in a sandbox's interpreter, and the README covers the new groups.
 
 ### Changed

@@ -515,7 +515,7 @@ fmt.Println(secret.Name, secret.Hosts) // the value is never returned
 
 fmt prints `Value` hidden, and an error never repeats it. Every secret, token, ticket and signed URL these calls return prints hidden too.
 
-A few operations of the API have no method, because no program using the SDK calls them: the health and readiness probes, the spec itself, the webhook E2B sends to Meadow, and Boat's browser sign-in.
+A few operations of the API have no method, because no program using the SDK calls them: the health and readiness probes, the spec itself, the webhook E2B sends to Meadow, Boat's browser sign-in, and minting a dashboard playground key.
 
 ### Feature flags, always-on sandboxes and network use
 
@@ -716,7 +716,7 @@ On `Sandboxes.Create`, `Sandboxes.CreateBatch`, `Sandboxes.Snapshot`, `Volumes.C
 
 ## Errors
 
-An error from the API is a `*meadow.Error` with `StatusCode`, `Type`, `Code`, `Param`, `Message`, `Hint`, `DocsURL`, `RequestID`, `Attempts`, `Details` and the response `Header`:
+An error from the API is a `*meadow.Error` with `StatusCode`, `Type`, `Code`, `Param`, `Message`, `ProviderStatus`, `ProviderCode`, `Hint`, `DocsURL`, `RequestID`, `Attempts`, `Details` and the response `Header`:
 
 ```go
 var apiErr *meadow.Error

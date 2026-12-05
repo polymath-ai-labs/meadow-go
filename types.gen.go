@@ -58,10 +58,10 @@ type AgentCredentialPut = apigen.AgentCredentialPut
 // An error in Anthropic's envelope,
 // `{"type": "error", "error": {"type", "message"}, "request_id"}`. The Anthropic
 // SDKs pick the error class from the HTTP status and expose `error.type` as
-// `type` and `error.details.error_code` as `error_code`. `code`, `param` and
-// `attempts` inside `error` are Meadow's additions.
+// `type` and `error.details.error_code` as `error_code`. `code`, `param`,
+// `attempts`, `hint` and `docs_url` inside `error` are Meadow's additions.
 //
-// Examples: {"error":{"code":"parameter_missing","details":{"error_code":"parameter_missing"},"message":"model is required","param":"model","type":"invalid_request_error"},"request_id":"req_000000000000000000005fda","type":"error"}
+// Examples: {"error":{"code":"parameter_missing","details":{"error_code":"parameter_missing"},"docs_url":"https://docs.usemeadow.ai/reference/errors#parameter_missing","hint":"Add the field that param names, then send the request again.","message":"model is required","param":"model","type":"invalid_request_error"},"request_id":"req_000000000000000000005fda","type":"error"}
 type AnthropicError = apigen.AnthropicError
 
 // AnthropicErrorErrorType is a Meadow API enum.
@@ -113,22 +113,22 @@ const (
 
 // Attempt is a Meadow API schema.
 //
-// One try at one vendor, for a model call or a sandbox create.
+// One try at one provider, for a model call or a sandbox create.
 //
-// Examples: {"duration_ms":1000,"outcome":"served","provider":"daytona"}
+// Examples: {"attempt":1,"duration_ms":1000,"outcome":"served","provider":"daytona"}
 type Attempt = apigen.Attempt
 
 // AttemptOutcome is a Meadow API enum.
 //
 // How the try ended.
 //
-//   - `served`: this vendor served the request.
-//   - `unsupported`: the vendor cannot do what was asked, such as a resource
+//   - `served`: this provider served the request.
+//   - `unsupported`: the provider cannot do what was asked, such as a resource
 //     size, a network rule, or a model it does not offer.
-//   - `refused`: the vendor rejected the request or the stored credential.
-//   - `no_capacity`: the vendor had no capacity.
-//   - `timeout`: the vendor did not answer in time.
-//   - `rate_limited`: the vendor answered 429.
+//   - `refused`: the provider rejected the request or the stored credential.
+//   - `no_capacity`: the provider had no capacity.
+//   - `timeout`: the provider did not answer in time.
+//   - `rate_limited`: the provider answered 429.
 //   - `error`: any other failure.
 type AttemptOutcome = apigen.AttemptOutcome
 
@@ -149,20 +149,28 @@ const (
 // `outcome`, and it is the code to branch on or to count. More values can be
 // added: treat one you do not know like `vendor_error`.
 //
-//   - `served`: this vendor served the request.
-//   - `no_capacity`: the vendor had no capacity.
-//   - `quota_exceeded`: the vendor account is out of quota or credit.
-//   - `rate_limited`: the vendor answered 429.
-//   - `timeout`: the vendor did not answer in time.
-//   - `auth_failed`: the vendor rejected the stored vendor key.
-//   - `invalid_request`: the vendor rejected the request itself.
-//   - `refused`: the vendor refused for another reason.
-//   - `unsupported`: the vendor cannot do what was asked, such as a model, a
+//   - `served`: this provider served the request.
+//   - `no_capacity`: the provider had no capacity.
+//   - `quota_exceeded`: the provider account is out of quota or credit.
+//   - `rate_limited`: the provider answered 429.
+//   - `timeout`: the provider did not answer in time.
+//   - `auth_failed`: the provider rejected the stored provider key.
+//   - `provider_key_limited`: the provider accepted the stored key and refused
+//     the call because a spend limit or budget set at the provider is used up,
+//     such as an OpenRouter key limit or an OpenAI API key spend limit. Raise
+//     the limit at the provider, or wait for it to reset. The next provider is
+//     tried.
+//   - `invalid_request`: the provider rejected the request itself.
+//   - `refused`: the provider refused for another reason.
+//   - `unsupported`: the provider cannot do what was asked, such as a model, a
 //     GPU type, a size or a network rule.
-//   - `no_provider_key`: skipped, because no usable vendor key was stored.
-//   - `image_pull_failed`, `build_failed`: the vendor could not pull or build
+//   - `no_provider_key`: skipped, because no usable provider key was stored.
+//   - `image_pull_failed`, `build_failed`: the provider could not pull or build
 //     the image (sandboxes).
-//   - `provider_lost`: the vendor lost the sandbox while it was starting.
+//   - `provider_lost`: the provider lost the sandbox while it was starting.
+//   - `conversion_refused`: a model call Meadow refused while converting it to
+//     this provider's format, with `outcome` `refused`. No provider was called
+//     for it, and `detail` names the field that could not be converted.
 //   - `vendor_error`: any other failure.
 //
 // Examples: quota_exceeded
@@ -170,20 +178,22 @@ type AttemptReason = apigen.AttemptReason
 
 // The values of AttemptReason.
 const (
-	AttemptReasonAuthFailed      AttemptReason = apigen.AttemptReasonAuthFailed
-	AttemptReasonBuildFailed     AttemptReason = apigen.AttemptReasonBuildFailed
-	AttemptReasonImagePullFailed AttemptReason = apigen.AttemptReasonImagePullFailed
-	AttemptReasonInvalidRequest  AttemptReason = apigen.AttemptReasonInvalidRequest
-	AttemptReasonNoCapacity      AttemptReason = apigen.AttemptReasonNoCapacity
-	AttemptReasonNoProviderKey   AttemptReason = apigen.AttemptReasonNoProviderKey
-	AttemptReasonProviderLost    AttemptReason = apigen.AttemptReasonProviderLost
-	AttemptReasonQuotaExceeded   AttemptReason = apigen.AttemptReasonQuotaExceeded
-	AttemptReasonRateLimited     AttemptReason = apigen.AttemptReasonRateLimited
-	AttemptReasonRefused         AttemptReason = apigen.AttemptReasonRefused
-	AttemptReasonServed          AttemptReason = apigen.AttemptReasonServed
-	AttemptReasonTimeout         AttemptReason = apigen.AttemptReasonTimeout
-	AttemptReasonUnsupported     AttemptReason = apigen.AttemptReasonUnsupported
-	AttemptReasonVendorError     AttemptReason = apigen.AttemptReasonVendorError
+	AttemptReasonAuthFailed         AttemptReason = apigen.AttemptReasonAuthFailed
+	AttemptReasonBuildFailed        AttemptReason = apigen.AttemptReasonBuildFailed
+	AttemptReasonConversionRefused  AttemptReason = apigen.AttemptReasonConversionRefused
+	AttemptReasonImagePullFailed    AttemptReason = apigen.AttemptReasonImagePullFailed
+	AttemptReasonInvalidRequest     AttemptReason = apigen.AttemptReasonInvalidRequest
+	AttemptReasonNoCapacity         AttemptReason = apigen.AttemptReasonNoCapacity
+	AttemptReasonNoProviderKey      AttemptReason = apigen.AttemptReasonNoProviderKey
+	AttemptReasonProviderKeyLimited AttemptReason = apigen.AttemptReasonProviderKeyLimited
+	AttemptReasonProviderLost       AttemptReason = apigen.AttemptReasonProviderLost
+	AttemptReasonQuotaExceeded      AttemptReason = apigen.AttemptReasonQuotaExceeded
+	AttemptReasonRateLimited        AttemptReason = apigen.AttemptReasonRateLimited
+	AttemptReasonRefused            AttemptReason = apigen.AttemptReasonRefused
+	AttemptReasonServed             AttemptReason = apigen.AttemptReasonServed
+	AttemptReasonTimeout            AttemptReason = apigen.AttemptReasonTimeout
+	AttemptReasonUnsupported        AttemptReason = apigen.AttemptReasonUnsupported
+	AttemptReasonVendorError        AttemptReason = apigen.AttemptReasonVendorError
 )
 
 // AttemptSpendCode is a Meadow API enum.
@@ -201,6 +211,39 @@ type AttemptSpendCode = apigen.AttemptSpendCode
 const (
 	AttemptSpendCodeBudgetExceeded        AttemptSpendCode = apigen.AttemptSpendCodeBudgetExceeded
 	AttemptSpendCodeKeySpendLimitExceeded AttemptSpendCode = apigen.AttemptSpendCodeKeySpendLimitExceeded
+)
+
+// AttemptTrailEntry is a Meadow API schema.
+//
+// One try of a model call, as the call's record keeps it. It holds ids, codes,
+// statuses and durations only: no prompt, no answer, no provider error text and no
+// credential. Under zero data retention it holds the same fields, since none of
+// them is content. A record keeps at most 16 tries: a call that made more keeps the
+// first 15 and the last, and `attempts` on the record still counts every try.
+type AttemptTrailEntry = apigen.AttemptTrailEntry
+
+// AttemptTrailEntryOutcome is a Meadow API enum.
+//
+// How the try ended.
+//
+//   - `served`: this try answered the call.
+//   - `refused`: the provider answered with an error status, such as 401, 404, 429 or
+//     a 5xx, and did not bill; or Meadow skipped the try before sending it, because
+//     the model cannot take the request or the key was gone.
+//   - `failed`: no answer (a connection error or a timeout), or an answer Meadow
+//     could not use that costs nothing.
+//   - `abandoned`: the provider may have billed this try although its answer was
+//     not used. The call also has an `abandoned_attempt` record for it.
+//
+// Example: refused
+type AttemptTrailEntryOutcome = apigen.AttemptTrailEntryOutcome
+
+// The values of AttemptTrailEntryOutcome.
+const (
+	AttemptTrailEntryOutcomeAbandoned AttemptTrailEntryOutcome = apigen.AttemptTrailEntryOutcomeAbandoned
+	AttemptTrailEntryOutcomeFailed    AttemptTrailEntryOutcome = apigen.AttemptTrailEntryOutcomeFailed
+	AttemptTrailEntryOutcomeRefused   AttemptTrailEntryOutcome = apigen.AttemptTrailEntryOutcomeRefused
+	AttemptTrailEntryOutcomeServed    AttemptTrailEntryOutcome = apigen.AttemptTrailEntryOutcomeServed
 )
 
 // AuditLog is a Meadow API schema.
@@ -329,6 +372,38 @@ const (
 
 // BuildContext is a Meadow API schema.
 type BuildContext = apigen.BuildContext
+
+// CallOutcome is a Meadow API enum.
+//
+// How the call ended. Read this, never the HTTP status, to learn whether a call
+// worked: a stream committed early answers 200 before any provider event and can
+// still fail.
+//
+//   - `succeeded`: the call worked. `error_code` is `null`.
+//   - `failed`: the call failed. `error_code` says why: Meadow's code, or
+//     `provider_error` for a provider's error passed on as written, or
+//     `stream_failed` for a provider stream that broke after it started.
+//   - `cut_by_limit`: a key limit, a budget or an in-flight limit refused it.
+//   - `cut_by_meadow`: Meadow ended it: a restart or deploy, the stream cap, or a
+//     provider that sent nothing for too long (the `stream_cut` event).
+//   - `cancelled_by_client`: the caller left or stopped reading first.
+//
+// On an `abandoned_attempt` record the outcome is the try's own: `failed`, or
+// `cancelled_by_client` when the caller left after Meadow sent it, or
+// `cut_by_meadow` when Meadow stopped during the call. A failed call keeps the
+// cost a provider billed for it.
+//
+// Example: succeeded
+type CallOutcome = apigen.CallOutcome
+
+// The values of CallOutcome.
+const (
+	CallOutcomeCancelledByClient CallOutcome = apigen.CallOutcomeCancelledByClient
+	CallOutcomeCutByLimit        CallOutcome = apigen.CallOutcomeCutByLimit
+	CallOutcomeCutByMeadow       CallOutcome = apigen.CallOutcomeCutByMeadow
+	CallOutcomeFailed            CallOutcome = apigen.CallOutcomeFailed
+	CallOutcomeSucceeded         CallOutcome = apigen.CallOutcomeSucceeded
+)
 
 // CapabilityInfo is a Meadow API schema.
 type CapabilityInfo = apigen.CapabilityInfo
@@ -611,7 +686,7 @@ type EgressSecretPut = apigen.EgressSecretPut
 // The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.
 //
-// Examples: {"error":{"code":"parameter_missing","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+// Examples: {"error":{"code":"parameter_missing","docs_url":"https://docs.usemeadow.ai/reference/errors#parameter_missing","hint":"Add the field that param names, then send the request again.","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"sandbox_not_found","message":"sandbox not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type ErrorBody = apigen.Error
 
 // ErrorOutcome is a Meadow API enum.
@@ -646,8 +721,8 @@ const (
 // (https://boxrouter.ai/docs/error-codes).
 //
 //   - `safe`: send the same request again, after `retry-after` seconds when the
-//     response has that header. A 429, a 409 `exec_start_in_progress` or
-//     `idempotency_request_in_progress`, a 502 `sandbox_unreachable`, and a 5xx
+//     response has that header. A 429, a 409 `exec_start_in_progress`,
+//     `fork_source_not_ready` or `idempotency_request_in_progress`, a 502 `sandbox_unreachable`, and a 5xx
 //     on a `GET`, `PUT` or `DELETE`, on `POST /v1/sandboxes/route`, or on a
 //     sandbox create, background command start or key rotation sent with `Idempotency-Key`.
 //   - `after_fix`: change the request, the key or the account first. Any other
@@ -682,8 +757,8 @@ const (
 //     project's routing is locked (403).
 //   - `not_found`: no such resource or route (404).
 //   - `no_provider_key`: no stored credential can serve this request (422).
-//   - `all_providers_failed`: every vendor in the route was tried (502).
-//   - `provider_error`: a vendor failed and no fallback was possible (502).
+//   - `all_providers_failed`: every provider in the route was tried (502).
+//   - `provider_error`: a provider failed and no fallback was possible (502).
 //   - `rate_limited`: too many requests (429).
 //   - `insufficient_quota`: a dollar `limit` on the key, or on a key above
 //     it, is spent (402). The name is OpenAI's.
@@ -746,11 +821,11 @@ const (
 //     `/tmp/.meadow-exec`, or the process that supervises it) was gone for more
 //     than 2 minutes, so the exit code is unknown and `exit_code` is null. The
 //     command itself may have finished.
-//   - `sandbox_lost`: the vendor lost the sandbox while the command was running.
+//   - `sandbox_lost`: the provider lost the sandbox while the command was running.
 //     The sandbox reads `failed` with `failure_reason` `provider_lost`. This
 //     value is new (2026-11-24). These commands read `killed` with a null
 //     `exit_code` before.
-//   - `provider_unreachable`: for 10 minutes the vendor answered "not found" or
+//   - `provider_unreachable`: for 10 minutes the provider answered "not found" or
 //     "not running" on every call about this command while it reported the
 //     sandbox as running. Meadow stopped tracking this one command. Other
 //     commands and the sandbox are not changed. The command itself may still
@@ -1350,7 +1425,7 @@ const (
 // ImageStatus is a Meadow API enum.
 //
 //   - `active`: the image can be used.
-//   - `deleting`: `DELETE /v1/images/{image_id}` was called and a vendor image is
+//   - `deleting`: `DELETE /v1/images/{image_id}` was called and a provider image is
 //     still being removed. A `deleting` image cannot start a sandbox. Posting the
 //     same Dockerfile again builds a new image with a new `id`.
 //   - `deleted`: shown only on an image with `vendor_copies_may_remain`, which
@@ -1503,26 +1578,35 @@ const (
 // What happens to running sandboxes when this key's `limit` is spent. The
 // `limit` counts model calls and ended sandboxes, so both can spend it. Null
 // or left out, the default, leaves them running: only new sandboxes and
-// model calls are refused. `stop_sandboxes` also deletes every running
-// sandbox made with this key or with a key minted from it, within about a
-// minute of the `limit` being spent or of the first model call this key's
-// `limit` refuses with 402, also
-// while `usage` is below `limit`. One such refusal is enough, also one for a
-// single request with a large output cap. Stopped sandboxes are not
-// restarted when the limit resets or is raised. It is the same delete as
-// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
+// model calls are refused. `stop_sandboxes` deletes every live sandbox
+// made with this key or with a key minted from it, within about a minute
+// of the `limit` being spent or of the first model call this key's `limit`
+// refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+// pauses running sandboxes whose provider supports native pause and has a
+// known paused storage rate in the price table, sets a 72 hour auto-delete
+// deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+// falls back to deleting sandboxes that cannot be paused (emitting
+// `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+// refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+// the period resets, and places a fresh running spend hold first.
+//
+// One 402 refusal is enough, also one for a single request with a large
+// output cap. Stopped sandboxes are not restarted when the limit resets or
+// is raised. `stop_sandboxes` uses the normal delete (`DELETE
+// /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
 // `sandbox.terminated` webhook event is sent, and work in it is lost.
 //
 // It acts only on the `limit` of the key it is set on. No reference product
-// stops running compute at a budget, so the name is Meadow's, in the
-// `limit_` family.
+// stops or pauses running compute at a budget, so the name is Meadow's, in
+// the `limit_` family.
 //
-// Examples: stop_sandboxes
+// Examples: stop_sandboxes, pause_sandboxes
 type KeyCreateLimitAction = apigen.KeyCreateLimitAction
 
 // The values of KeyCreateLimitAction.
 const (
-	KeyCreateLimitActionStopSandboxes KeyCreateLimitAction = apigen.KeyCreateLimitActionStopSandboxes
+	KeyCreateLimitActionPauseSandboxes KeyCreateLimitAction = apigen.KeyCreateLimitActionPauseSandboxes
+	KeyCreateLimitActionStopSandboxes  KeyCreateLimitAction = apigen.KeyCreateLimitActionStopSandboxes
 )
 
 // KeyCreateLimitReset is a Meadow API enum.
@@ -1592,31 +1676,77 @@ const (
 	KeyCreateScopesWorkloadIdentity KeyCreateScopes = apigen.KeyCreateScopesWorkloadIdentity
 )
 
+// KeyCreateToolHold is a Meadow API enum.
+//
+// How a dollar limit holds for server tools (web search, web fetch, code
+// execution, grounding) on this key's model calls. It matters only while a
+// `limit` applies to the key, on it or on a key above it.
+//
+// `strict`, the default: each tool use holds one context window of the model
+// that serves, and a tool Meadow cannot bound is refused with 403
+// `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+// server tools.
+//
+// `estimated`: each tool use holds an estimate, and those tools are admitted.
+// The limit is hard for model tokens and advisory for server tools. A call can
+// cost more than it held, and it is charged in full. Calls in flight together
+// can pass what is left of the limit. There is no promised maximum overage.
+// Once the limit is spent, the next call is refused.
+//
+// Only an owner or admin, or a key with the `admin` scope other than this key,
+// may set `estimated`, on the key that carries the `limit`. It returns 409
+// `tool_hold_strict_above` when a key above this one has a `limit` and
+// `strict`, or a budget with `hard_limit` covers the key (its project's budget
+// or the account's budget). A key minted from this one takes its value and
+// can set `strict`; it can set `estimated` only under the same rules. A request
+// cannot change it. Left out, the new key takes the minting key's value, or
+// `strict`. A key minted with `estimated`, sent or taken from the minting key,
+// writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+// guide, Server tools.
+//
+// Examples: strict
+type KeyCreateToolHold = apigen.KeyCreateToolHold
+
+// The values of KeyCreateToolHold.
+const (
+	KeyCreateToolHoldEstimated KeyCreateToolHold = apigen.KeyCreateToolHoldEstimated
+	KeyCreateToolHoldStrict    KeyCreateToolHold = apigen.KeyCreateToolHoldStrict
+)
+
 // KeyLimitAction is a Meadow API enum.
 //
 // What happens to running sandboxes when this key's `limit` is spent. The
 // `limit` counts model calls and ended sandboxes, so both can spend it. Null
 // or left out, the default, leaves them running: only new sandboxes and
-// model calls are refused. `stop_sandboxes` also deletes every running
-// sandbox made with this key or with a key minted from it, within about a
-// minute of the `limit` being spent or of the first model call this key's
-// `limit` refuses with 402, also
-// while `usage` is below `limit`. One such refusal is enough, also one for a
-// single request with a large output cap. Stopped sandboxes are not
-// restarted when the limit resets or is raised. It is the same delete as
-// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
+// model calls are refused. `stop_sandboxes` deletes every live sandbox
+// made with this key or with a key minted from it, within about a minute
+// of the `limit` being spent or of the first model call this key's `limit`
+// refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+// pauses running sandboxes whose provider supports native pause and has a
+// known paused storage rate in the price table, sets a 72 hour auto-delete
+// deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+// falls back to deleting sandboxes that cannot be paused (emitting
+// `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+// refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+// the period resets, and places a fresh running spend hold first.
+//
+// One 402 refusal is enough, also one for a single request with a large
+// output cap. Stopped sandboxes are not restarted when the limit resets or
+// is raised. `stop_sandboxes` uses the normal delete (`DELETE
+// /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
 // `sandbox.terminated` webhook event is sent, and work in it is lost.
 //
 // It acts only on the `limit` of the key it is set on. No reference product
-// stops running compute at a budget, so the name is Meadow's, in the
-// `limit_` family.
+// stops or pauses running compute at a budget, so the name is Meadow's, in
+// the `limit_` family.
 //
-// Examples: stop_sandboxes
+// Examples: stop_sandboxes, pause_sandboxes
 type KeyLimitAction = apigen.KeyLimitAction
 
 // The values of KeyLimitAction.
 const (
-	KeyLimitActionStopSandboxes KeyLimitAction = apigen.KeyLimitActionStopSandboxes
+	KeyLimitActionPauseSandboxes KeyLimitAction = apigen.KeyLimitActionPauseSandboxes
+	KeyLimitActionStopSandboxes  KeyLimitAction = apigen.KeyLimitActionStopSandboxes
 )
 
 // KeyLimitReset is a Meadow API enum.
@@ -1693,6 +1823,83 @@ const (
 	KeyScopesWorkloadIdentity KeyScopes = apigen.KeyScopesWorkloadIdentity
 )
 
+// KeySource is a Meadow API enum.
+//
+// How the key was minted: `api` for keys created through `POST /v1/keys` or
+// bootstrap, and `playground` for ephemeral one-call keys minted by
+// `POST /v1/playground/keys`. Set by the server and never changed by callers.
+type KeySource = apigen.KeySource
+
+// The values of KeySource.
+const (
+	KeySourceAPI        KeySource = apigen.KeySourceAPI
+	KeySourcePlayground KeySource = apigen.KeySourcePlayground
+)
+
+// KeySpendLimitEvent is a Meadow API schema.
+//
+// The body of a `key.spend_limit_exceeded` webhook delivery. Never includes key secrets.
+type KeySpendLimitEvent = apigen.KeySpendLimitEvent
+
+// KeySpendLimitEventKeyAction is a Meadow API enum.
+//
+// The action configured on the key (`stop_sandboxes`, `pause_sandboxes`, or `none` when `limit_action` is null).
+type KeySpendLimitEventKeyAction = apigen.KeySpendLimitEventKeyAction
+
+// The values of KeySpendLimitEventKeyAction.
+const (
+	KeySpendLimitEventKeyActionNone           KeySpendLimitEventKeyAction = apigen.KeySpendLimitEventKeyActionNone
+	KeySpendLimitEventKeyActionPauseSandboxes KeySpendLimitEventKeyAction = apigen.KeySpendLimitEventKeyActionPauseSandboxes
+	KeySpendLimitEventKeyActionStopSandboxes  KeySpendLimitEventKeyAction = apigen.KeySpendLimitEventKeyActionStopSandboxes
+)
+
+// KeySpendLimitEventType is a Meadow API enum.
+//
+// Always `key.spend_limit_exceeded`.
+type KeySpendLimitEventType = apigen.KeySpendLimitEventType
+
+// The values of KeySpendLimitEventType.
+const (
+	KeySpendLimitEventTypeKeySpendLimitExceeded KeySpendLimitEventType = apigen.KeySpendLimitEventTypeKeySpendLimitExceeded
+)
+
+// KeyToolHold is a Meadow API enum.
+//
+// How a dollar limit holds for server tools (web search, web fetch, code
+// execution, grounding) on this key's model calls. It matters only while a
+// `limit` applies to the key, on it or on a key above it.
+//
+// `strict`, the default: each tool use holds one context window of the model
+// that serves, and a tool Meadow cannot bound is refused with 403
+// `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+// server tools.
+//
+// `estimated`: each tool use holds an estimate, and those tools are admitted.
+// The limit is hard for model tokens and advisory for server tools. A call can
+// cost more than it held, and it is charged in full. Calls in flight together
+// can pass what is left of the limit. There is no promised maximum overage.
+// Once the limit is spent, the next call is refused.
+//
+// Only an owner or admin, or a key with the `admin` scope other than this key,
+// may set `estimated`, on the key that carries the `limit`. It returns 409
+// `tool_hold_strict_above` when a key above this one has a `limit` and
+// `strict`, or a budget with `hard_limit` covers the key (its project's budget
+// or the account's budget). A key minted from this one takes its value and
+// can set `strict`; it can set `estimated` only under the same rules. A request
+// cannot change it. Left out, the new key takes the minting key's value, or
+// `strict`. A key minted with `estimated`, sent or taken from the minting key,
+// writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+// guide, Server tools.
+//
+// Examples: strict
+type KeyToolHold = apigen.KeyToolHold
+
+// The values of KeyToolHold.
+const (
+	KeyToolHoldEstimated KeyToolHold = apigen.KeyToolHoldEstimated
+	KeyToolHoldStrict    KeyToolHold = apigen.KeyToolHoldStrict
+)
+
 // KeyUpdate is a Meadow API schema.
 //
 // The fields of a key that can be changed. Every field is optional. A field left out is not changed.
@@ -1734,12 +1941,13 @@ const (
 
 // KeyUpdateLimitAction is a Meadow API enum.
 //
-// What happens to running sandboxes when the `limit` is spent. Null leaves them running. See `limit_action` on `POST /v1/keys`. Setting `stop_sandboxes` on a key whose limit is already spent deletes its running sandboxes within about a minute.
+// What happens to running sandboxes when the `limit` is spent. Null leaves them running. See `limit_action` on `POST /v1/keys`. Setting `stop_sandboxes` or `pause_sandboxes` on a key whose limit is already spent acts on its running sandboxes within about a minute.
 type KeyUpdateLimitAction = apigen.KeyUpdateLimitAction
 
 // The values of KeyUpdateLimitAction.
 const (
-	KeyUpdateLimitActionStopSandboxes KeyUpdateLimitAction = apigen.KeyUpdateLimitActionStopSandboxes
+	KeyUpdateLimitActionPauseSandboxes KeyUpdateLimitAction = apigen.KeyUpdateLimitActionPauseSandboxes
+	KeyUpdateLimitActionStopSandboxes  KeyUpdateLimitAction = apigen.KeyUpdateLimitActionStopSandboxes
 )
 
 // KeyUpdateLimitReset is a Meadow API enum.
@@ -1752,6 +1960,27 @@ const (
 	KeyUpdateLimitResetDaily   KeyUpdateLimitReset = apigen.KeyUpdateLimitResetDaily
 	KeyUpdateLimitResetMonthly KeyUpdateLimitReset = apigen.KeyUpdateLimitResetMonthly
 	KeyUpdateLimitResetWeekly  KeyUpdateLimitReset = apigen.KeyUpdateLimitResetWeekly
+)
+
+// KeyUpdateToolHold is a Meadow API enum.
+//
+// The new `tool_hold`. See `tool_hold` on `POST /v1/keys`. `estimated` makes
+// the key's dollar `limit` hard for model tokens and advisory for server
+// tools: a call can cost more than it held, calls in flight together can pass
+// what is left, and there is no promised maximum overage. Only an owner or
+// admin, or a key with the `admin` scope other than this key, may set
+// `estimated`, and only on a key with its own `limit` (in this request or
+// already). A member gets 403 `role_not_allowed`. A key above with a `limit`
+// and `strict`, or a budget with `hard_limit` on the key's project or
+// account, returns 409 `tool_hold_strict_above`. `strict` can always be set.
+// A change writes the audit entry `api_key.tool_hold_changed`. A call already
+// running keeps the hold it was admitted with.
+type KeyUpdateToolHold = apigen.KeyUpdateToolHold
+
+// The values of KeyUpdateToolHold.
+const (
+	KeyUpdateToolHoldEstimated KeyUpdateToolHold = apigen.KeyUpdateToolHoldEstimated
+	KeyUpdateToolHoldStrict    KeyUpdateToolHold = apigen.KeyUpdateToolHoldStrict
 )
 
 // ListAuditLogsParams holds the query and header parameters of listAuditLogs.
@@ -1773,6 +2002,15 @@ type ListImagesParams = apigen.ListImagesParams
 
 // ListKeysParams holds the query and header parameters of listKeys.
 type ListKeysParams = apigen.ListKeysParams
+
+// ListKeysParamsSource is a Meadow API enum.
+type ListKeysParamsSource = apigen.ListKeysParamsSource
+
+// The values of ListKeysParamsSource.
+const (
+	ListKeysParamsSourceAPI        ListKeysParamsSource = apigen.ListKeysParamsSourceAPI
+	ListKeysParamsSourcePlayground ListKeysParamsSource = apigen.ListKeysParamsSourcePlayground
+)
 
 // ListProviderTemplatesParams holds the query and header parameters of
 // listProviderTemplates.
@@ -1882,8 +2120,47 @@ type Model = apigen.Model
 //
 // The data of a code a caller acts on. `no_provider_meets_zdr` sets `excluded`.
 // `parameter_unsupported_for_model` sets `model`, `provider`, `format`, and
-// `allowed` and `use_instead` when they apply.
+// `allowed` and `use_instead` when they apply. `key_spend_tool_unbounded` sets
+// `reason`.
 type ModelErrorDetails = apigen.ModelErrorDetails
+
+// ModelErrorDetailsReason is a Meadow API enum.
+//
+// For `key_spend_tool_unbounded`: why a hard spend limit cannot bound the
+// server tool `param` names. `tool_uses_unbounded`: nothing bounds how often it
+// runs (Google Search grounding, code execution). `dynamic_filtering`: an
+// Anthropic web tool runs code execution on its results. `tool_calls_per_turn_unbounded`:
+// xAI's `max_turns` bounds turns, and a turn may call several tools.
+// `tool_cap_not_verified`: Meadow has not verified that the provider enforces
+// `max_tool_calls`. `context_window_unknown`: Meadow knows no context window
+// for the provider. `tool_not_held`: Meadow has no hold rule for the tool type,
+// or for a field that makes the provider run billed work (`mcp_servers`,
+// `container`, `web_search_options`, `search_parameters`, `plugins`, an
+// OpenRouter `:online` model), or that lets OpenRouter run a model Meadow did
+// not price (`fallbacks`, `route`). `tools_unreadable`: `tools` is not an array
+// of objects with string types, or writes a key twice in one object.
+// `tools_not_visible`: the provider runs tools the request does not show (a
+// Responses `prompt` template, a cached content made before Meadow recorded its
+// tools, `extra_body`, an OpenRouter `preset` or a model id OpenRouter resolves
+// itself). `tool_price_not_held`: the tool is billed at a price Meadow does not
+// hold on the route (`image_generation`). `beta_not_held`: an `anthropic-beta`
+// value, in the header or the body's `anthropic_beta`, that starts billed server
+// work or that Meadow has not read, or an `OpenAI-Beta` header sent to OpenAI.
+type ModelErrorDetailsReason = apigen.ModelErrorDetailsReason
+
+// The values of ModelErrorDetailsReason.
+const (
+	ModelErrorDetailsReasonBetaNotHeld               ModelErrorDetailsReason = apigen.ModelErrorDetailsReasonBetaNotHeld
+	ModelErrorDetailsReasonContextWindowUnknown      ModelErrorDetailsReason = apigen.ModelErrorDetailsReasonContextWindowUnknown
+	ModelErrorDetailsReasonDynamicFiltering          ModelErrorDetailsReason = apigen.ModelErrorDetailsReasonDynamicFiltering
+	ModelErrorDetailsReasonToolCallsPerTurnUnbounded ModelErrorDetailsReason = apigen.ModelErrorDetailsReasonToolCallsPerTurnUnbounded
+	ModelErrorDetailsReasonToolCapNotVerified        ModelErrorDetailsReason = apigen.ModelErrorDetailsReasonToolCapNotVerified
+	ModelErrorDetailsReasonToolNotHeld               ModelErrorDetailsReason = apigen.ModelErrorDetailsReasonToolNotHeld
+	ModelErrorDetailsReasonToolPriceNotHeld          ModelErrorDetailsReason = apigen.ModelErrorDetailsReasonToolPriceNotHeld
+	ModelErrorDetailsReasonToolUsesUnbounded         ModelErrorDetailsReason = apigen.ModelErrorDetailsReasonToolUsesUnbounded
+	ModelErrorDetailsReasonToolsNotVisible           ModelErrorDetailsReason = apigen.ModelErrorDetailsReasonToolsNotVisible
+	ModelErrorDetailsReasonToolsUnreadable           ModelErrorDetailsReason = apigen.ModelErrorDetailsReasonToolsUnreadable
+)
 
 // ModelFormatParamRules is a Meadow API schema.
 type ModelFormatParamRules = apigen.ModelFormatParamRules
@@ -1944,9 +2221,13 @@ type ModelParamRules = apigen.ModelParamRules
 
 // ModelPriceSource is a Meadow API enum.
 //
-// Only while `provider-model-lists` is on. `meadow`: `pricing` is the lowest list
+// Only on `GET /v1/models`, while model lists from your provider keys are on
+// for the account. `meadow`: `pricing` is the lowest list
 // price in Meadow's verified price table (`GET /v1/pricing`) among the model's
-// providers. `provider_reported`: `pricing` is the price the provider's own model
+// providers: the row in effect today (by its `from` and `until`) for exactly the
+// provider's model id, or for a provider alias Meadow's catalog declares, such as
+// `claude-haiku-4-5` for `claude-haiku-4-5-20251001`. A row for a similar or
+// shorter id never prices a model. `provider_reported`: `pricing` is the price the provider's own model
 // list gave. Meadow has not checked it and never holds or bills by it.
 // `unknown`: no price is known and `pricing` is absent.
 type ModelPriceSource = apigen.ModelPriceSource
@@ -2071,7 +2352,8 @@ type ModelScopeForbidden = apigen.ModelScopeForbidden
 
 // ModelSource is a Meadow API enum.
 //
-// Only while `provider-model-lists` is on. `catalog`: a model in Meadow's own
+// Only on `GET /v1/models`, while model lists from your provider keys are on
+// for the account. `catalog`: a model in Meadow's own
 // catalog. `provider_list`: a model only a stored key's own model list names.
 // Its id is the provider's id, plain when one provider lists it, or pinned as
 // `<provider>/<id>` when more than one does or the id holds a `/`.
@@ -2111,9 +2393,10 @@ type NetworkRules = apigen.NetworkRules
 //
 // An error in OpenAI's envelope, `{"error": {"message", "type", "param", "code"}}`.
 // The OpenAI SDKs pick the error class from the HTTP status and expose these four
-// fields. `attempts` and `request_id` are Meadow's additions.
+// fields. `attempts`, `details`, `hint`, `docs_url` and `request_id` are Meadow's
+// additions, which the SDKs keep in the error's `body`.
 //
-// Examples: {"error":{"code":"parameter_missing","message":"model is required","param":"model","type":"invalid_request_error"},"request_id":"req_000000000000000000005fda"}
+// Examples: {"error":{"code":"parameter_missing","docs_url":"https://docs.usemeadow.ai/reference/errors#parameter_missing","hint":"Add the field that param names, then send the request again.","message":"model is required","param":"model","type":"invalid_request_error"},"request_id":"req_000000000000000000005fda"}
 type OpenAIError = apigen.OpenAIError
 
 // OpenAIErrorErrorType is a Meadow API enum.
@@ -2185,6 +2468,9 @@ const (
 	OpenRouterRoutingSortThroughput OpenRouterRoutingSort = apigen.OpenRouterRoutingSortThroughput
 )
 
+// PlaygroundKeyCreate is a Meadow API schema.
+type PlaygroundKeyCreate = apigen.PlaygroundKeyCreate
+
 // PortAccess is a Meadow API schema.
 //
 // How to reach one port of a sandbox. Treat it as a credential.
@@ -2207,22 +2493,22 @@ type PricingCacheStorage = apigen.PricingCacheStorage
 
 // PricingGpu is a Meadow API schema.
 //
-// One GPU type's price per hour. A price the vendor does not sell is left out.
+// One GPU type's price per hour. A price the provider does not sell is left out.
 type PricingGpu = apigen.PricingGpu
 
 // PricingImage is a Meadow API schema.
 //
-// The per-image prices of one image generation model. A call holds `n` images at the dearest price its quality and size allow.
+// The prices of one image generation model. A call holds `n` images at the dearest price per image its quality and size allow. A model its provider bills per token only has an empty `prices` and an `output` rate; it is charged the tokens its answer reports and cannot be held, so a call under a dollar limit is refused.
 type PricingImage = apigen.PricingImage
 
 // PricingModel is a Meadow API schema.
 //
-// The prices of one model at one vendor.
+// The prices of one model at one provider.
 type PricingModel = apigen.PricingModel
 
 // PricingModelEndpoint is a Meadow API enum.
 //
-// Set to `regional` on a Bedrock price for a model id with a geographic or regional inference profile (`us.`, `eu.` and the like). Left out on the price for a `global.` model id and on every other vendor.
+// Set to `regional` on a Bedrock price for a model id with a geographic or regional inference profile (`us.`, `eu.` and the like), and on a Vertex price for a call to a region other than `global`. Left out on the price for a `global.` Bedrock model id, on the Vertex price for the `global` region, and on every other provider.
 type PricingModelEndpoint = apigen.PricingModelEndpoint
 
 // The values of PricingModelEndpoint.
@@ -2242,7 +2528,7 @@ type PricingOperation = apigen.PricingOperation
 
 // PricingRates is a Meadow API schema.
 //
-// Token prices in US dollars per million tokens. A rate the vendor does not sell is left out.
+// Token prices in US dollars per million tokens. A rate the provider does not sell is left out.
 type PricingRates = apigen.PricingRates
 
 // PricingRealtime is a Meadow API schema.
@@ -2267,7 +2553,7 @@ type PricingReservedMachine = apigen.PricingReservedMachine
 
 // PricingSandbox is a Meadow API schema.
 //
-// A sandbox vendor's prices, in US dollars per hour.
+// A sandbox provider's prices, in US dollars per hour.
 type PricingSandbox = apigen.PricingSandbox
 
 // PricingSandboxClass is a Meadow API schema.
@@ -2292,7 +2578,7 @@ type PricingSandboxSize = apigen.PricingSandboxSize
 
 // PricingServiceTier is a Meadow API schema.
 //
-// Prices for the vendor's service tiers named in `names`, used when the vendor says one of them served the call.
+// Prices for the provider's service tiers named in `names`, used when the provider says one of them served the call.
 type PricingServiceTier = apigen.PricingServiceTier
 
 // PricingSpeech is a Meadow API schema.
@@ -2302,7 +2588,7 @@ type PricingSpeech = apigen.PricingSpeech
 
 // PricingTable is a Meadow API schema.
 //
-// The price table in `internal/pricing/prices.json`, with the staleness of each vendor's prices. Only the fields named here are returned; the file's internal notes are not.
+// The price table in `internal/pricing/prices.json`, with the staleness of each provider's prices. Only the fields named here are returned; the file's internal notes are not.
 type PricingTable = apigen.PricingTable
 
 // PricingTableCurrency is a Meadow API enum.
@@ -2320,8 +2606,21 @@ type PricingTier = apigen.PricingTier
 
 // PricingTool is a Meadow API schema.
 //
-// The price of one request to a provider's server tool, in US dollars. `web_search` is one search, for every model of the provider. `google_search` is one Google Search grounding query, for the models in `models` only; it is charged in full, with no free allowance taken off.
+// The price of one unit of a provider's server tool, in US dollars. `web_search` is
+// one search, for every model of the provider. `google_search` is one Google Search
+// grounding query, for the models in `models` only; it is charged in full, with no
+// free allowance taken off. The xAI rows price one unit of xAI's tools:
+// `web_search` and `code_execution` one call, `x_search_post` one X post fetched,
+// `x_search_profile` one X profile fetched, and `collections_search` one
+// collections search call. Meadow uses the xAI rows only for an xAI call that
+// reports no cost of its own, and only while settling xAI calls from xAI's
+// reported cost is on for the account. It is off for a new account.
 type PricingTool = apigen.PricingTool
+
+// PricingToolResult is a Meadow API schema.
+//
+// The largest result Meadow has measured for one use of one server tool.
+type PricingToolResult = apigen.PricingToolResult
 
 // PricingToolTool is a Meadow API enum.
 //
@@ -2330,9 +2629,18 @@ type PricingToolTool = apigen.PricingToolTool
 
 // The values of PricingToolTool.
 const (
-	PricingToolToolGoogleSearch PricingToolTool = apigen.PricingToolToolGoogleSearch
-	PricingToolToolWebSearch    PricingToolTool = apigen.PricingToolToolWebSearch
+	PricingToolToolCodeExecution     PricingToolTool = apigen.PricingToolToolCodeExecution
+	PricingToolToolCollectionsSearch PricingToolTool = apigen.PricingToolToolCollectionsSearch
+	PricingToolToolGoogleSearch      PricingToolTool = apigen.PricingToolToolGoogleSearch
+	PricingToolToolWebSearch         PricingToolTool = apigen.PricingToolToolWebSearch
+	PricingToolToolXSearchPost       PricingToolTool = apigen.PricingToolToolXSearchPost
+	PricingToolToolXSearchProfile    PricingToolTool = apigen.PricingToolToolXSearchProfile
 )
+
+// PricingTranscription is a Meadow API schema.
+//
+// The per-minute price of one speech to text model. A call under a dollar limit holds the duration its file's headers give, at this price, before the call.
+type PricingTranscription = apigen.PricingTranscription
 
 // PricingUnpricedProvider is a Meadow API schema.
 type PricingUnpricedProvider = apigen.PricingUnpricedProvider
@@ -2535,7 +2843,7 @@ const (
 
 // ProviderKey is a Meadow API schema.
 //
-// A stored vendor credential, without its secret. A key belongs to one project. A
+// A stored provider credential, without its secret. A key belongs to one project. A
 // project holds up to 10 keys of each provider, each with a fixed `id` and a
 // `name`. A project's keys of one provider are tried in `position` order on a model
 // call.
@@ -2557,7 +2865,7 @@ type ProviderKeyZDR = apigen.ProviderKeyZDR
 
 // ProviderKeyZDRAttestationWrite is a Meadow API schema.
 //
-// A zero data retention attestation for one provider key (ADR 0093).
+// A zero data retention attestation for one provider key.
 type ProviderKeyZDRAttestationWrite = apigen.ProviderKeyZDRAttestationWrite
 
 // ProviderKeyZDRAttestationWriteBasis is a Meadow API enum.
@@ -2637,7 +2945,7 @@ type ProviderRegionCapabilities = apigen.ProviderRegionCapabilities
 
 // ProviderSlug is a Meadow API enum.
 //
-// The name of a vendor. Model providers and sandbox providers share one list.
+// The name of a provider. Model providers and sandbox providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
 // `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
 type ProviderSlug = apigen.ProviderSlug
@@ -2955,27 +3263,27 @@ const (
 
 // SandboxCost is a Meadow API schema.
 //
-// What the vendor billed for this sandbox, as the vendor reports it. Returned by
+// What the provider billed for this sandbox, as the provider reports it. Returned by
 // `GET /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of the
-// other sandbox responses. It covers every vendor sandbox the create started, a
+// other sandbox responses. It covers every provider sandbox the create started, a
 // provider that Meadow moved on from included. `cost` is never Meadow's own
 // figure: no list price times time, and nothing while the sandbox runs. The one
 // figure of Meadow's own is `egress_cost`, kept apart.
 //
-//   - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-//     the vendor after the sandbox ended. Daytona, Modal and Blaxel report dollars per
-//     sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
+//   - `provider_reported`: `cost` is the sum of what the provider billed, read from
+//     the provider after the sandbox ended. Daytona, Modal and Blaxel report dollars per
+//     sandbox. `cost_reason` is `vendor_never_started` when the provider billed nothing
 //     because no sandbox started there.
 //   - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
 //     says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
-//     ended and Meadow has not yet read the vendor's figure: Daytona's and
+//     ended and Meadow has not yet read the provider's figure: Daytona's and
 //     Modal's are usually readable within minutes, Blaxel's 30 minutes after the end), `vendor_window_unavailable` (it has ended and
-//     Meadow can no longer read the vendor's figure: the account stores no key for
-//     the vendor, or the sandbox ended more than 4 days ago),
+//     Meadow can no longer read the provider's figure: the account stores no key for
+//     the provider, or the sandbox ended more than 4 days ago),
 //     `vendor_reports_no_sandbox_cost` (this provider does not report a cost per
 //     sandbox to Meadow: every provider but Daytona, Modal and Blaxel, and a Daytona
 //     macOS sandbox), or `not_recorded` (no usage
-//     record exists yet, or the create never reached a vendor). When one vendor
+//     record exists yet, or the create never reached a provider). When one provider
 //     sandbox of the create has no cost, `cost` is null for the whole sandbox.
 type SandboxCost = apigen.SandboxCost
 
@@ -3397,7 +3705,7 @@ const (
 // create with another provider in its route tries the other one first, until
 // `retry_at`. `half_open`: one create is trying it again, and that create's result
 // closes it or opens it again. A provider opens after 3 failed creates in a row
-// within 10 minutes (timeout or vendor error), for 60 seconds, or after one quota,
+// within 10 minutes (timeout or provider error), for 60 seconds, or after one quota,
 // capacity or rate limit answer, for 30 seconds. A rejected key (401 or 403) does
 // not count. An order the caller or the project set moves an open provider only
 // on a hard signal: a quota or capacity answer, or the 3 failures in a row. A
@@ -3659,16 +3967,16 @@ type SandboxSidecars = apigen.SandboxSidecars
 
 // SandboxStatus is a Meadow API enum.
 //
-//   - `creating`: accepted. Meadow is trying vendors.
+//   - `creating`: accepted. Meadow is trying providers.
 //   - `running`: ready for exec, file, port, and SSH calls.
 //   - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
 //     kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
 //     port, SSH and desktop calls return 409 while it is paused. Treat a status you
 //     do not know as a new value, not an error.
-//   - `terminating`: delete was asked for and the vendor has not confirmed yet.
+//   - `terminating`: delete was asked for and the provider has not confirmed yet.
 //   - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
-//     the vendor at its own lifetime limit.
-//   - `failed`: no vendor could create it, or the vendor lost it while it ran. See
+//     the provider at its own lifetime limit.
+//   - `failed`: no provider could create it, or the provider lost it while it ran. See
 //     `failure_reason`.
 type SandboxStatus = apigen.SandboxStatus
 
@@ -3688,6 +3996,7 @@ const (
 // resume.
 //
 // - `idle`: an always-on sandbox passed its `idle_timeout_seconds` and was paused.
+// - `spend_limit`: a key with `limit_action` `pause_sandboxes` spent its dollar `limit` and Meadow paused the sandbox with a bounded auto-delete deadline (`paused_delete_at`).
 // - `always_on_spend_limit`: the next 24 hour window does not fit the dollar `limit` of the key that created the sandbox, or of a key above it.
 // - `always_on_budget`: the next window does not fit a hard budget.
 // - `always_on_key_revoked`: the key that created the sandbox is revoked, was minted from a key that is, or no longer exists.
@@ -3710,6 +4019,7 @@ const (
 	SandboxStatusReasonAlwaysOnKeyRevoked      SandboxStatusReason = apigen.SandboxStatusReasonAlwaysOnKeyRevoked
 	SandboxStatusReasonAlwaysOnSpendLimit      SandboxStatusReason = apigen.SandboxStatusReasonAlwaysOnSpendLimit
 	SandboxStatusReasonIdle                    SandboxStatusReason = apigen.SandboxStatusReasonIdle
+	SandboxStatusReasonSpendLimit              SandboxStatusReason = apigen.SandboxStatusReasonSpendLimit
 )
 
 // SandboxUpdate is a Meadow API schema.
@@ -3901,7 +4211,7 @@ const (
 
 // UsageRequestUsageStatus is a Meadow API enum.
 //
-// `measured`: the vendor reported the tokens. `estimated`: Meadow estimated them from sizes. `unmeasured`: the provider may have billed and nothing is known. `none`: no provider billed.
+// `measured`: the provider reported the tokens. `estimated`: Meadow estimated them from sizes. `unmeasured`: the provider may have billed and nothing is known. `none`: no provider billed.
 //
 // Example: measured
 type UsageRequestUsageStatus = apigen.UsageRequestUsageStatus
@@ -3979,9 +4289,6 @@ const (
 // UserPreferencesWrite is a Meadow API schema.
 type UserPreferencesWrite = apigen.UserPreferencesWrite
 
-// VendorNotFound is a Meadow API schema.
-type VendorNotFound = apigen.VendorNotFound
-
 // Volume is a Meadow API schema.
 //
 // Named storage that outlives a sandbox. It mounts on one provider and key, chosen by the first create that mounts it.
@@ -4042,3 +4349,16 @@ type WorkloadIdentityRequest = apigen.WorkloadIdentityRequest
 
 // WorkloadIdentityToken is a Meadow API schema.
 type WorkloadIdentityToken = apigen.WorkloadIdentityToken
+
+// ZDRStoredObjects is a Meadow API schema.
+//
+// How many objects stored at providers Meadow records for a project, by type.
+// Turning zero data retention on deletes none of them, and they stay at the
+// provider until you delete them. Under ZDR you can still list them (files,
+// batches, message batches, cached contents), read their records, cancel them and
+// delete them, each with the provider key that made it. Each type counts only the
+// objects a route can still reach. Objects Meadow never recorded are not counted;
+// remove them in the provider's console.
+//
+// Example: {"batches":1,"cached_contents":1,"files":2,"interactions":0,"message_batches":0,"responses":4,"unreachable":0}
+type ZDRStoredObjects = apigen.ZDRStoredObjects

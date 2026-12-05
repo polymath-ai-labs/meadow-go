@@ -348,7 +348,7 @@ type ClientInterface interface {
 	// change whose entry cannot be written is not made and returns 500. Reads and
 	// model or sandbox calls are not recorded here.
 	//
-	// An entry never holds a key secret, a vendor credential, a webhook secret or a
+	// An entry never holds a key secret, a provider credential, a webhook secret or a
 	// webhook address. `details.fields` names what the request set, and
 	// `details.values` holds the new values of the fields that are safe to show.
 	//
@@ -382,7 +382,10 @@ type ClientInterface interface {
 	// PutAccountBudgetWithBody Set the budget of the account
 	//
 	// Sets or replaces the budget of the account. A budget is an amount
-	// to watch. It never refuses a call: use `limit` on a key for that. When spend
+	// to watch. By default it only alerts and never refuses a call. With
+	// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+	// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+	// `limit` on the key. When spend
 	// in the window first reaches each of `alert_thresholds`, Meadow sends one
 	// `budget.threshold_crossed` webhook event and one email, once per threshold
 	// per window. See the `budgetEvent` webhook.
@@ -400,7 +403,10 @@ type ClientInterface interface {
 	// PutAccountBudget Set the budget of the account
 	//
 	// Sets or replaces the budget of the account. A budget is an amount
-	// to watch. It never refuses a call: use `limit` on a key for that. When spend
+	// to watch. By default it only alerts and never refuses a call. With
+	// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+	// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+	// `limit` on the key. When spend
 	// in the window first reaches each of `alert_thresholds`, Meadow sends one
 	// `budget.threshold_crossed` webhook event and one email, once per threshold
 	// per window. See the `budgetEvent` webhook.
@@ -420,7 +426,7 @@ type ClientInterface interface {
 	// Uploads the directory that a Dockerfile's `COPY` and `ADD` lines read from. The
 	// body is a gzipped tar of that directory, sent with
 	// `Content-Type: application/gzip`. Pass the returned `id` as `build_context_id`
-	// on `POST /v1/images`. Meadow hands the same files to every vendor that builds
+	// on `POST /v1/images`. Meadow hands the same files to every provider that builds
 	// the image.
 	//
 	// Limits:
@@ -592,7 +598,7 @@ type ClientInterface interface {
 	// ListImages List images
 	//
 	// Returns the images of the key's project, newest first, each with its build
-	// status on every vendor.
+	// status on every provider.
 	//
 	// Scope: `sandboxes`.
 	//
@@ -601,9 +607,9 @@ type ClientInterface interface {
 
 	// CreateImageWithBody Register or build an image
 	//
-	// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+	// Builds an image on each sandbox provider from Dockerfile text, or registers an
 	// image that already exists at a provider, so that sandboxes can start from it
-	// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+	// with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
 	// has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 	// `?wait=true` to hold the request until every build is `ready` or `failed`.
 	//
@@ -633,17 +639,25 @@ type ClientInterface interface {
 	// - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
 	//   512 KiB. `builds` cannot be combined with `build_context_id`,
 	//   `registry_auth`, `rebuild` or `build_on`.
-	// - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-	//   vendor in the project's sandbox order that the account has a key for. A vendor
+	// - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+	//   provider in the project's sandbox order that the account has a key for. A provider
 	//   that is not built here builds on first use by a sandbox, which counts toward
 	//   that sandbox's create timeout.
 	// - On a project with `routing.lock`, sending `build_on` returns 403.
+	// - A Dockerfile build on E2B is off for a new account. While it is off, a
+	//   `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+	//   `build_on` builds on the other providers and skips E2B.
 	// - `rebuild: true` builds again and keeps the same `id`. The previous build's
-	//   vendor image is removed, unless a sandbox created from this image is still
+	//   provider image is removed, unless a sandbox created from this image is still
 	//   `creating`, `running`, or `terminating`.
+	// - `registry_auth` for an image that already exists needs `rebuild: true`: its
+	//   builds would not use the new login. Without it the call returns 400 with
+	//   `param` `registry_auth` and the stored login is not changed.
+	// - A project runs at most 4 E2B builds at once. A call that would start a
+	//   fifth returns 429 `image_builds_busy` and records nothing.
 	// - Daytona does not support `registry_auth` on a build. A build that sends it
 	//   fails on Daytona.
-	// - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+	// - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
 	//   fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
 	//   and size, and the first sandbox of a new size waits for that snapshot to be
 	//   made. See `image_id` on `POST /v1/sandboxes`.
@@ -674,9 +688,9 @@ type ClientInterface interface {
 
 	// CreateImage Register or build an image
 	//
-	// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+	// Builds an image on each sandbox provider from Dockerfile text, or registers an
 	// image that already exists at a provider, so that sandboxes can start from it
-	// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+	// with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
 	// has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 	// `?wait=true` to hold the request until every build is `ready` or `failed`.
 	//
@@ -706,17 +720,25 @@ type ClientInterface interface {
 	// - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
 	//   512 KiB. `builds` cannot be combined with `build_context_id`,
 	//   `registry_auth`, `rebuild` or `build_on`.
-	// - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-	//   vendor in the project's sandbox order that the account has a key for. A vendor
+	// - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+	//   provider in the project's sandbox order that the account has a key for. A provider
 	//   that is not built here builds on first use by a sandbox, which counts toward
 	//   that sandbox's create timeout.
 	// - On a project with `routing.lock`, sending `build_on` returns 403.
+	// - A Dockerfile build on E2B is off for a new account. While it is off, a
+	//   `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+	//   `build_on` builds on the other providers and skips E2B.
 	// - `rebuild: true` builds again and keeps the same `id`. The previous build's
-	//   vendor image is removed, unless a sandbox created from this image is still
+	//   provider image is removed, unless a sandbox created from this image is still
 	//   `creating`, `running`, or `terminating`.
+	// - `registry_auth` for an image that already exists needs `rebuild: true`: its
+	//   builds would not use the new login. Without it the call returns 400 with
+	//   `param` `registry_auth` and the stored login is not changed.
+	// - A project runs at most 4 E2B builds at once. A call that would start a
+	//   fifth returns 429 `image_builds_busy` and records nothing.
 	// - Daytona does not support `registry_auth` on a build. A build that sends it
 	//   fails on Daytona.
-	// - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+	// - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
 	//   fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
 	//   and size, and the first sandbox of a new size waits for that snapshot to be
 	//   made. See `image_id` on `POST /v1/sandboxes`.
@@ -747,39 +769,39 @@ type ClientInterface interface {
 
 	// DeleteImage Delete an image
 	//
-	// Deletes the image and its built image on every vendor. Running sandboxes that
+	// Deletes the image and its built image on every provider. Running sandboxes that
 	// were created from it are not affected. A registered build (`registered: true`)
 	// is never deleted at the provider: Meadow removes only its own record, and the
 	// provider's image stays in your account. Neither are the per-size Daytona
 	// snapshots Meadow made from a registered snapshot, named
 	// `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as for
-	// `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
+	// `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each provider.
 	//
-	// - 204: every vendor image is gone.
-	// - 202: a vendor delete is still under way. The body is the image with `status`
+	// - 204: every provider image is gone.
+	// - 202: a provider delete is still under way. The body is the image with `status`
 	//   `deleting`. Meadow finishes the delete in the background. Poll
 	//   `GET /v1/images/{image_id}` until it returns 404, or call delete again. A
 	//   `deleting` image cannot start a sandbox.
-	// - 200: the image is deleted in Meadow and a copy may remain at a vendor. See
+	// - 200: the image is deleted in Meadow and a copy may remain at a provider. See
 	//   below.
 	//
-	// A slow or failing vendor never makes this call return 502. Before 2026-11-24 it
+	// A slow or failing provider never makes this call return 502. Before 2026-11-24 it
 	// returned 502 `image deletion is still in progress; retry delete`. Calling delete
 	// again while the image is `deleting` is safe. Once the image is gone the call
 	// returns 404.
 	//
-	// Meadow deletes the vendor image with your current provider key for that vendor,
-	// whatever key built the image. If that key is gone, or the vendor keeps refusing,
+	// Meadow deletes the provider image with your current provider key for that provider,
+	// whatever key built the image. If that key is gone, or the provider keeps refusing,
 	// Meadow tries at most 10 times over at most 24 hours. Then it finishes the delete
 	// on its side and stops. The image then reads `deleted` with
-	// `vendor_copies_may_remain` naming the vendor, and this call and
+	// `vendor_copies_may_remain` naming the provider, and this call and
 	// `GET /v1/images/{image_id}` return it with 200 from then on, so that you can
-	// remove the copy at the vendor by hand. The same happens at once when you changed
-	// the provider key and the vendor reports no such image under the new key: the
-	// image may still sit in the old vendor account.
+	// remove the copy at the provider by hand. The same happens at once when you changed
+	// the provider key and the provider reports no such image under the new key: the
+	// image may still sit in the old provider account.
 	//
-	// The files of a build context that were copied to a vendor's storage stay there.
-	// Neither vendor offers a way to remove them, so keep secrets out of build
+	// The files of a build context that were copied to a provider's storage stay there.
+	// Neither provider offers a way to remove them, so keep secrets out of build
 	// contexts.
 	//
 	// Scope: `sandboxes`.
@@ -789,7 +811,7 @@ type ClientInterface interface {
 
 	// GetImage Get an image and its builds
 	//
-	// Returns the image and the status of its build on each vendor. Poll it after
+	// Returns the image and the status of its build on each provider. Poll it after
 	// `POST /v1/images` until every build is `ready` or `failed`. A `failed` build
 	// carries the reason in `error`.
 	//
@@ -806,8 +828,8 @@ type ClientInterface interface {
 	// logs can contain anything a Dockerfile printed, secrets included, so the answer says
 	// `Cache-Control: no-store`.
 	//
-	// Meadow reads build logs from Daytona, Modal and E2B. Other providers return 400
-	// `unsupported`. Images whose builds carried `registry_auth` return 400
+	// Meadow reads build logs from Daytona, Modal and E2B. An image with no build on
+	// `provider` returns 404. A build on another provider returns 400 `unsupported`. Images whose builds carried `registry_auth` return 400
 	// `invalid_request` and no provider text, because build logs can repeat registry
 	// credentials.
 	//
@@ -1173,6 +1195,8 @@ type ClientInterface interface {
 	// Returns 409 when the revoke would leave the account with no admin key that is
 	// neither revoked nor expired. That counts the admin keys below this one, which
 	// would be revoked with it. Mint another admin key from a key that stays first.
+	// An account owner signed in to the dashboard may revoke the last admin key
+	// while at least one active owner remains on the account.
 	//
 	// Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
 	// itself, the keys minted from it at any depth, and another key only when the
@@ -1336,14 +1360,20 @@ type ClientInterface interface {
 	// admin key.
 	//
 	// Scope: `admin`. The new secret carries the key's authority, so a key can
-	// rotate itself and the keys minted from it at any depth. It can rotate another
-	// key only when it has no limit of its own (`max_requests`, `max_tokens`,
-	// `max_sandboxes`, `limit`), because those count only its own tree, and when the
-	// other key holds no scope, model or provider the calling key lacks, expires no
-	// later, and is below every key with a limit above the calling key. Otherwise
-	// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-	// signed-in person rotates by role: `owner` and `admin` any key, `member` the
-	// keys they minted.
+	// rotate itself and the keys minted from it at any depth, except when the
+	// calling key is under zero data retention (on the key or on its project)
+	// and the target key is not. A key with `zdr` set can rotate another key
+	// only when that key also has `zdr` on (directly or inherited). A key in a
+	// `zdr` project can rotate another key only when that key is in the same
+	// `zdr` project or has `zdr` on (directly or inherited). Outside its own
+	// descendants, a key can rotate another key only when it has no limit of
+	// its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+	// because those count only its own tree, and when the other key holds no
+	// scope, model or provider the calling key lacks, expires no later, and is
+	// below every key with a limit above the calling key. Otherwise the call
+	// returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+	// person rotates by role: `owner` and `admin` any key, `member` the keys
+	// they minted.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -1379,14 +1409,20 @@ type ClientInterface interface {
 	// admin key.
 	//
 	// Scope: `admin`. The new secret carries the key's authority, so a key can
-	// rotate itself and the keys minted from it at any depth. It can rotate another
-	// key only when it has no limit of its own (`max_requests`, `max_tokens`,
-	// `max_sandboxes`, `limit`), because those count only its own tree, and when the
-	// other key holds no scope, model or provider the calling key lacks, expires no
-	// later, and is below every key with a limit above the calling key. Otherwise
-	// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-	// signed-in person rotates by role: `owner` and `admin` any key, `member` the
-	// keys they minted.
+	// rotate itself and the keys minted from it at any depth, except when the
+	// calling key is under zero data retention (on the key or on its project)
+	// and the target key is not. A key with `zdr` set can rotate another key
+	// only when that key also has `zdr` on (directly or inherited). A key in a
+	// `zdr` project can rotate another key only when that key is in the same
+	// `zdr` project or has `zdr` on (directly or inherited). Outside its own
+	// descendants, a key can rotate another key only when it has no limit of
+	// its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+	// because those count only its own tree, and when the other key holds no
+	// scope, model or provider the calling key lacks, expires no later, and is
+	// below every key with a limit above the calling key. Otherwise the call
+	// returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+	// person rotates by role: `owner` and `admin` any key, `member` the keys
+	// they minted.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -1618,29 +1654,32 @@ type ClientInterface interface {
 	// ListModels List the models this key can reach
 	//
 	// Returns every model the calling key can use right now, and for each one the
-	// vendors that can serve it and the formats each vendor accepts. Call it after you
+	// providers that can serve it and the formats each provider accepts. Call it after you
 	// store a provider key to check that routing sees it, and to pick a model id.
 	//
 	// A model is listed only when the account has a stored key for at least one of its
-	// vendors, that key is enabled for the calling key's project, and the
-	// `allowed_models` of the calling key and of every key above it permit it. A vendor
+	// providers, that key is enabled for the calling key's project, and the
+	// `allowed_models` of the calling key and of every key above it permit it. A provider
 	// the project's routing excludes, or one outside the `allowed_providers` of the
 	// calling key or a key above it, is left out.
 	// `azure` is listed for a model only when the stored `deployments` map names it.
+	// While `model-specialized-ga` is on, the default model of each specialized
+	// route, such as `deepseek-ocr` for `POST /v1/tools/ocr`, is listed with that
+	// `route` and no formats.
 	// With no usable provider key the list is empty.
 	//
 	// The list is not paginated. It is Meadow's own catalog. A model that is missing
-	// from it can still be called with a prefixed id such as `openrouter/<vendor id>`.
+	// from it can still be called with a prefixed id such as `openrouter/<provider id>`.
 	//
 	// A plain id that is not in the catalog resolves in this order:
 	//
-	// 1. A vendor's documented alias for a listed model routes like that model.
+	// 1. A provider's documented alias for a listed model routes like that model.
 	//    `claude-haiku-4-5` is Anthropic's alias for `claude-haiku-4-5-20251001`.
 	// 2. An id of the `claude-`, `gpt-` (also `chatgpt-`, `o1`, `o3`, `o4`), `gemini-`
-	//    or `grok-` family goes to that family's own vendor (`anthropic`, `openai`,
+	//    or `grok-` family goes to that family's own provider (`anthropic`, `openai`,
 	//    `google`, `xai`) as written, when the project has a provider key for it. No
-	//    other provider is tried for such an id, and the vendor's own 404 comes back
-	//    if the vendor does not know it. Project routing still applies.
+	//    other provider is tried for such an id, and the provider's own 404 comes back
+	//    if the provider does not know it. Project routing still applies.
 	// 3. While the `provider-model-lists` feature is on: an id that the model list of
 	//    exactly one provider's stored keys in the project names goes to that provider,
 	//    on a key whose list names it. An id that more than one provider's keys list
@@ -1651,7 +1690,7 @@ type ClientInterface interface {
 	//    serve. The message names the id and shows how to pin it.
 	//
 	// `allowed_models` stays exact: an unlisted id is served only when the list names
-	// that plain id or pins it to that same vendor. An alias and the id it names
+	// that plain id or pins it to that same provider. An alias and the id it names
 	// count as the same model.
 	//
 	// The envelope and each item also carry OpenAI's list fields (`object`, `created`,
@@ -1691,16 +1730,19 @@ type ClientInterface interface {
 
 	// GetModel Read one model this key can reach
 	//
-	// Returns one model from `GET /v1/models`, with what Meadow's catalog knows
-	// about it: `max_output_tokens`, and for a Claude model its `thinking` types and
-	// `efforts`. A field the catalog does not hold is left out. The model must be one
+	// Returns one model from `GET /v1/models`: its `id`, `object`, `created`,
+	// `owned_by` and `providers`, with what Meadow's catalog knows about it:
+	// `max_output_tokens`, and for a Claude model its `thinking` types and
+	// `efforts`. A field the catalog does not hold is left out. It never carries the
+	// list fields `source`, `context_length`, `price_source`, `pricing` and
+	// `spend_limit_callable`: read them on `GET /v1/models`. The model must be one
 	// `GET /v1/models` lists for the calling key: a model outside the key's
 	// `allowed_models`, or with no provider the key and project may use, answers 404
 	// `model_not_found`, the same as an unknown id. Send an id with a `/` with the
 	// slash escaped as `%2F`.
 	//
-	// Behind the `model-catalog-v2` flag, off by default; while it is off this path
-	// answers 404 as before.
+	// This route is off for a new account. While it is off, the path answers 404
+	// `route_not_found`, as a path Meadow does not serve.
 	//
 	// Scope: `models`.
 	//
@@ -1855,25 +1897,62 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/oauth/boat/start (the `StartBoatOAuth` operationId).
 	StartBoatOAuth(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CreatePlaygroundKeyWithBody Mint an ephemeral playground API key
+	//
+	// Dashboard session only (`member` or higher). An API key gets 403.
+	//
+	// Mints a single-request, 10-minute `models`-only key scoped to one model
+	// (and optional model provider) with server-enforced `source: "playground"`.
+	// The playground calls this route so ephemeral one-call keys can be filtered
+	// separately from regular keys without relying on user-editable names.
+	// Playground keys cannot be updated or rotated; revoke them with
+	// `DELETE /v1/keys/{key_id}`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/playground/keys (the `CreatePlaygroundKey` operationId).
+	CreatePlaygroundKeyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePlaygroundKey Mint an ephemeral playground API key
+	//
+	// Dashboard session only (`member` or higher). An API key gets 403.
+	//
+	// Mints a single-request, 10-minute `models`-only key scoped to one model
+	// (and optional model provider) with server-enforced `source: "playground"`.
+	// The playground calls this route so ephemeral one-call keys can be filtered
+	// separately from regular keys without relying on user-editable names.
+	// Playground keys cannot be updated or rotated; revoke them with
+	// `DELETE /v1/keys/{key_id}`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/playground/keys (the `CreatePlaygroundKey` operationId).
+	CreatePlaygroundKey(ctx context.Context, body CreatePlaygroundKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetPricing Read the list prices Meadow holds
 	//
 	// Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
 	// uses the model prices to put a cost at list price on a model call: the same
 	// table, at the same `version`, that `price_version` on `GET /v1/usage` names.
 	// The sandbox prices are shown here and nowhere else: a sandbox's cost in
-	// `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key. OpenRouter's model list is public in the same way and
+	// `GET /v1/usage` and on the sandbox is only what the provider reports billing.
+	// It needs no key. When called with a valid API key or dashboard session whose
+	// account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
+	// from `unpriced_providers` on that caller's response; unauthenticated requests
+	// and accounts with the flag off still see `deepseek` in `unpriced_providers`.
+	// OpenRouter's model list is public in the same way and
 	// carries each model's prices as decimal strings
 	// (https://openrouter.ai/docs/api-reference/models/get-models).
 	//
-	// Prices are decimal strings in US dollars, written as the vendor's page shows
+	// Prices are decimal strings in US dollars, written as the provider's page shows
 	// them: per million tokens for a model, per hour for a sandbox. Each entry names
 	// the page it was read from (`source`) and the day (`checked`). `confirmed` is
-	// false when no call has been compared with the vendor's bill.
+	// false when no call has been compared with the provider's bill.
 	//
-	// `prices_as_of` gives, for each vendor, the day every one of its entries was last
-	// compared with the vendor's page. A vendor whose date is more than
+	// `prices_as_of` gives, for each provider, the day every one of its entries was last
+	// compared with the provider's page. A provider whose date is more than
 	// `stale_after_days` days old, or that has entries and no date, is listed in
-	// `stale_vendors`. Its prices may be out of date: check them on the vendor's page
+	// `stale_vendors`. Its prices may be out of date: check them on the provider's page
 	// before you rely on them. The same 30-day rule fails Meadow's own price check.
 	//
 	// Corresponds with GET /v1/pricing (the `GetPricing` operationId).
@@ -1968,11 +2047,11 @@ type ClientInterface interface {
 	// - The project is the account's last one: `error.code` is `last_project`. An
 	//   account keeps at least one project. Create another project first.
 	// - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
-	//   Meadow is still removing at the vendor. A sandbox whose create failed without
-	//   a clear answer from the vendor can block the delete until that sandbox's own
+	//   Meadow is still removing at the provider. A sandbox whose create failed without
+	//   a clear answer from the provider can block the delete until that sandbox's own
 	//   lifetime would have ended.
 	// - The project has images, or image builds Meadow is still removing at the
-	//   vendor. Delete the images first.
+	//   provider. Delete the images first.
 	// - The project has build contexts that have not expired. They expire 24 hours
 	//   after their last use and cannot be deleted by hand.
 	// - The project's keys and the keys minted from them hold every admin key of the
@@ -1980,7 +2059,8 @@ type ClientInterface interface {
 	//   `last_admin_key`. An admin key that an API key mints is minted from that
 	//   key, so create the new admin key in another project from the dashboard.
 	// - A key in the project has a limit, and a live key in another project counts
-	//   against it. Revoke those keys first.
+	//   against it: `error.code` is `project_has_dependent_keys`. Revoke those keys
+	//   first.
 	//
 	// Scope: `admin`.
 	//
@@ -1999,8 +2079,12 @@ type ClientInterface interface {
 
 	// UpdateProjectWithBody Update a project
 	//
-	// Changes the name, the webhook address, or the routing defaults, and can rotate
-	// the webhook secret. Fields you leave out stay as they are.
+	// Changes the name, the webhook address, the routing defaults, the caps
+	// (`max_sandboxes`, `max_always_on_sandboxes`, `default_output_cap`,
+	// `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+	// `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+	// rotate the webhook secret. Each field's description below says who may set it
+	// and when it is refused. Fields you leave out stay as they are.
 	//
 	// Rules:
 	//
@@ -2014,6 +2098,14 @@ type ClientInterface interface {
 	//   The rotation and the other fields of the same request are applied together
 	//   or not at all.
 	// - Unknown fields return 400, also inside `routing`.
+	// - `only` and `ignore` lists that contradict each other return 400
+	//   `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+	//   bare provider in `ignore` with a `provider:key` entry of that provider in
+	//   `only`.
+	// - A `provider:key` entry that names a key by its name needs a key of that
+	//   provider with that name that serves this project. Otherwise the call returns
+	//   400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+	//   its current name.
 	// - `restricted: true` hides the project from every `member` and `viewer` who
 	//   was not added to it with `addProjectMember`, from the next request on.
 	//   `false` shows it to everyone in the account again. Owners and admins always
@@ -2032,8 +2124,12 @@ type ClientInterface interface {
 
 	// UpdateProject Update a project
 	//
-	// Changes the name, the webhook address, or the routing defaults, and can rotate
-	// the webhook secret. Fields you leave out stay as they are.
+	// Changes the name, the webhook address, the routing defaults, the caps
+	// (`max_sandboxes`, `max_always_on_sandboxes`, `default_output_cap`,
+	// `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+	// `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+	// rotate the webhook secret. Each field's description below says who may set it
+	// and when it is refused. Fields you leave out stay as they are.
 	//
 	// Rules:
 	//
@@ -2047,6 +2143,14 @@ type ClientInterface interface {
 	//   The rotation and the other fields of the same request are applied together
 	//   or not at all.
 	// - Unknown fields return 400, also inside `routing`.
+	// - `only` and `ignore` lists that contradict each other return 400
+	//   `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+	//   bare provider in `ignore` with a `provider:key` entry of that provider in
+	//   `only`.
+	// - A `provider:key` entry that names a key by its name needs a key of that
+	//   provider with that name that serves this project. Otherwise the call returns
+	//   400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+	//   its current name.
 	// - `restricted: true` hides the project from every `member` and `viewer` who
 	//   was not added to it with `addProjectMember`, from the next request on.
 	//   `false` shows it to everyone in the account again. Owners and admins always
@@ -2086,7 +2190,10 @@ type ClientInterface interface {
 	// PutProjectBudgetWithBody Set the budget of one project
 	//
 	// Sets or replaces the budget of one project. A budget is an amount
-	// to watch. It never refuses a call: use `limit` on a key for that. When spend
+	// to watch. By default it only alerts and never refuses a call. With
+	// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+	// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+	// `limit` on the key. When spend
 	// in the window first reaches each of `alert_thresholds`, Meadow sends one
 	// `budget.threshold_crossed` webhook event and one email, once per threshold
 	// per window. See the `budgetEvent` webhook.
@@ -2104,7 +2211,10 @@ type ClientInterface interface {
 	// PutProjectBudget Set the budget of one project
 	//
 	// Sets or replaces the budget of one project. A budget is an amount
-	// to watch. It never refuses a call: use `limit` on a key for that. When spend
+	// to watch. By default it only alerts and never refuses a call. With
+	// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+	// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+	// `limit` on the key. When spend
 	// in the window first reaches each of `alert_thresholds`, Meadow sends one
 	// `budget.threshold_crossed` webhook event and one email, once per threshold
 	// per window. See the `budgetEvent` webhook.
@@ -2162,7 +2272,7 @@ type ClientInterface interface {
 	// Corresponds with PUT /v1/projects/{project_id}/members/{user_id} (the `AddProjectMember` operationId).
 	AddProjectMember(ctx context.Context, projectID string, userID string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListProviderKeys List stored vendor credentials
+	// ListProviderKeys List stored provider credentials
 	//
 	// Returns one entry per stored key, sorted by provider name and then by
 	// `position`, in one response. Secrets are never returned. `last4` shows the last four
@@ -2254,7 +2364,7 @@ type ClientInterface interface {
 	// Corresponds with POST /v1/provider-keys/modal/environments (the `ListModalEnvironments` operationId).
 	ListModalEnvironments(ctx context.Context, body ListModalEnvironmentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// DeleteProviderKey Delete a vendor credential
+	// DeleteProviderKey Delete a provider credential
 	//
 	// Removes the provider's first key (the key at position 1). The provider's other
 	// keys stay and move up. Model calls and new sandboxes stop using that key at
@@ -2276,14 +2386,14 @@ type ClientInterface interface {
 	// Corresponds with DELETE /v1/provider-keys/{provider} (the `DeleteProviderKey` operationId).
 	DeleteProviderKey(ctx context.Context, provider ProviderSlug, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PutProviderKeyWithBody Store or replace a vendor credential
+	// PutProviderKeyWithBody Store or replace a provider credential
 	//
 	// Stores the credential of the provider's first key in the project in context (the
 	// key at position 1), replacing the credential stored for it before. A provider with
 	// no key there gets one named `default`. A provider with several keys keeps the others: use
-	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
-	// credential. A credential the vendor rejects is not saved and the call returns
-	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
+	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the provider to check the
+	// credential. A credential the provider rejects is not saved and the call returns
+	// 400. If the provider cannot be reached the call returns 502, and you can retry.
 	//
 	// `credentials` depends on the provider:
 	//
@@ -2409,14 +2519,14 @@ type ClientInterface interface {
 	// Corresponds with PUT /v1/provider-keys/{provider} (the `PutProviderKey` operationId).
 	PutProviderKeyWithBody(ctx context.Context, provider ProviderSlug, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PutProviderKey Store or replace a vendor credential
+	// PutProviderKey Store or replace a provider credential
 	//
 	// Stores the credential of the provider's first key in the project in context (the
 	// key at position 1), replacing the credential stored for it before. A provider with
 	// no key there gets one named `default`. A provider with several keys keeps the others: use
-	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
-	// credential. A credential the vendor rejects is not saved and the call returns
-	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
+	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the provider to check the
+	// credential. A credential the provider rejects is not saved and the call returns
+	// 400. If the provider cannot be reached the call returns 502, and you can retry.
 	//
 	// `credentials` depends on the provider:
 	//
@@ -2612,7 +2722,7 @@ type ClientInterface interface {
 	// that project has no key of the provider by that name, it is a new key, last in the
 	// order unless `position` says otherwise. Otherwise it replaces that key's
 	// credential and the settings the body sends. Meadow checks the credential with the
-	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
+	// provider first, as `PUT /v1/provider-keys/{provider}` does.
 	//
 	// A project holds up to 10 keys of each provider, sandbox providers included:
 	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
@@ -2644,7 +2754,7 @@ type ClientInterface interface {
 	// that project has no key of the provider by that name, it is a new key, last in the
 	// order unless `position` says otherwise. Otherwise it replaces that key's
 	// credential and the settings the body sends. Meadow checks the credential with the
-	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
+	// provider first, as `PUT /v1/provider-keys/{provider}` does.
 	//
 	// A project holds up to 10 keys of each provider, sandbox providers included:
 	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
@@ -2672,7 +2782,9 @@ type ClientInterface interface {
 	// VerifyNamedProviderKey Check a named key again
 	//
 	// Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
-	// key. It does not try the models in `allowed_models`.
+	// key. It does not try the models in `allowed_models`. A Bedrock key stored as
+	// `api_key` is not checked with AWS: the call checks only its `region`, sets
+	// `verified_at` and returns 200.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -2696,7 +2808,7 @@ type ClientInterface interface {
 	// PutProviderKeyZDRWithBody Attest a key's zero data retention
 	//
 	// Stores your statement that the provider account this key belongs to keeps
-	// no request or response content for the calls in `covers` (ADR 0093). It
+	// no request or response content for the calls in `covers`. It
 	// replaces any earlier attestation of the key. Meadow keeps no request or
 	// response content either way; the provider's retention is set by your own
 	// account with that provider. A key with an attestation may serve a zero data
@@ -2752,7 +2864,7 @@ type ClientInterface interface {
 	// PutProviderKeyZDR Attest a key's zero data retention
 	//
 	// Stores your statement that the provider account this key belongs to keeps
-	// no request or response content for the calls in `covers` (ADR 0093). It
+	// no request or response content for the calls in `covers`. It
 	// replaces any earlier attestation of the key. Meadow keeps no request or
 	// response content either way; the provider's retention is set by your own
 	// account with that provider. A key with an attestation may serve a zero data
@@ -2855,15 +2967,19 @@ type ClientInterface interface {
 	// Corresponds with PUT /v1/provider-keys/{provider}/order (the `ReorderProviderKeys` operationId).
 	ReorderProviderKeys(ctx context.Context, provider ProviderSlug, body ReorderProviderKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// VerifyProviderKey Check a stored vendor credential again
+	// VerifyProviderKey Check a stored provider credential again
 	//
 	// Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
-	// provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
-	// is set to now and the provider key is returned. When the vendor refuses it, the
+	// provider's first key, so you need not paste it again. When the provider accepts it, `verified_at`
+	// is set to now and the provider key is returned. When the provider refuses it, the
 	// call returns 400 `provider_credentials_rejected` and the stored credential and its
-	// `verified_at` are left as they were. If the vendor cannot be reached the call
+	// `verified_at` are left as they were. If the provider cannot be reached the call
 	// returns 502, and you can retry. A credential replaced while the check ran returns
 	// 409: check again.
+	//
+	// A Bedrock key stored as `api_key` is not checked with AWS: Meadow checks only its
+	// `region`, sets `verified_at` and returns 200. A 200 for it does not show that
+	// AWS accepts the key.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -2887,6 +3003,9 @@ type ClientInterface interface {
 	// `allowed_sandbox_providers` of the calling key or of a key above it is
 	// `not_allowed`, with no configurations, whether or not the project stores a key
 	// for it.
+	//
+	// A provider or capability that is off for the account is left out. A new account
+	// sees Daytona and Modal.
 	//
 	// Scope: `sandboxes`.
 	//
@@ -2981,7 +3100,7 @@ type ClientInterface interface {
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -3002,7 +3121,7 @@ type ClientInterface interface {
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -3014,13 +3133,15 @@ type ClientInterface interface {
 	// Removes one or more tags from `template` without deleting the underlying builds
 	// (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
 	// built for this project with the project's provider key; any other returns 404.
+	// A `team/` namespace and a `:tag` suffix are removed before the check, and the
+	// provider gets the name without them. Each tag must match Docker's tag form.
 	//
 	// Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 	// key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -3032,13 +3153,15 @@ type ClientInterface interface {
 	// Removes one or more tags from `template` without deleting the underlying builds
 	// (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
 	// built for this project with the project's provider key; any other returns 404.
+	// A `team/` namespace and a `:tag` suffix are removed before the check, and the
+	// provider gets the name without them. Each tag must match Docker's tag form.
 	//
 	// Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 	// key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -3065,14 +3188,18 @@ type ClientInterface interface {
 	//
 	// Assigns one or more tags to `target` (`name:tag` or `name:build_id`; for E2B,
 	// `POST /templates/tags`). `target` must name a template Meadow built for this
-	// project with the project's provider key; any other returns 404.
+	// project with the project's provider key; any other returns 404. A `team/`
+	// namespace is removed before the check, and the provider gets the reference
+	// without it. Each tag, and the part of `target` after the colon, must match
+	// Docker's tag form: a letter, digit or underscore, then at most 127 letters,
+	// digits, underscores, dots and hyphens.
 	//
 	// Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 	// key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -3083,14 +3210,18 @@ type ClientInterface interface {
 	//
 	// Assigns one or more tags to `target` (`name:tag` or `name:build_id`; for E2B,
 	// `POST /templates/tags`). `target` must name a template Meadow built for this
-	// project with the project's provider key; any other returns 404.
+	// project with the project's provider key; any other returns 404. A `team/`
+	// namespace is removed before the check, and the provider gets the reference
+	// without it. Each tag, and the part of `target` after the colon, must match
+	// Docker's tag form: a letter, digit or underscore, then at most 127 letters,
+	// digits, underscores, dots and hyphens.
 	//
 	// Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 	// key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -3139,28 +3270,30 @@ type ClientInterface interface {
 	// The status code is 202 in every case, also when `wait=true` returns a sandbox
 	// that is `running` or `failed`. Read `status` in the body.
 	//
-	// **Vendor choice and fallback.** Meadow tries vendors in the order given by
+	// **Provider choice and fallback.** Meadow tries providers in the order given by
 	// `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-	// then `modal`. It skips vendors the account has no key for. If a vendor cannot
+	// then `modal`. It skips providers the account has no key for. If a provider cannot
 	// meet the request, refuses, has no capacity, or misses
 	// `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-	// recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+	// recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
 	// a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-	// A vendor that failed lately on this account can be moved to the end of the
+	// A provider that failed lately on this account can be moved to the end of the
 	// route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
 	// order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-	// tried as written unless its first vendor answered quota exceeded or no capacity
+	// tried as written unless its first provider answered quota exceeded or no capacity
 	// for this account, or failed 3 creates in a row within 10 minutes, and its
-	// cooldown has not ended. A route with no order moves any vendor that is cooling
-	// down. A route with one vendor is never changed. Every move is listed in
-	// `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-	// its attempt at once, the next vendor is tried, and the rejection does not count
-	// against the vendor's health.
+	// cooldown has not ended. A route with no order moves any provider that is cooling
+	// down. A route with one provider is never changed. Every move is listed in
+	// `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+	// its attempt at once, the next provider is tried, and the rejection does not count
+	// against the provider's health.
 	// On a project with `routing.lock`, a request that sends `provider.order`,
 	// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
 	// or `provider.options` returns 403.
 	//
 	// **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+	// A retry with the same key and body returns 202 with the first sandbox and the
+	// header `Idempotent-Replayed: true`.
 	//
 	// **Rules.**
 	//
@@ -3170,14 +3303,14 @@ type ClientInterface interface {
 	//   fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
 	//   let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
 	//   and pass it in `env`.
-	// - `provider.options` is checked for every vendor in the route before any is
-	//   tried, so a bad option fails the request even when another vendor could serve
+	// - `provider.options` is checked for every provider in the route before any is
+	//   tried, so a bad option fails the request even when another provider could serve
 	//   it.
-	// - `resources` are honoured on both vendors, but the units differ and Meadow
+	// - `resources` are honoured on both providers, but the units differ and Meadow
 	//   does not convert them: `cpu` counts virtual CPUs on Daytona and physical
 	//   cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-	//   `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-	//   serve skips that vendor with an `unsupported` attempt that carries the
+	//   `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+	//   serve skips that provider with an `unsupported` attempt that carries the
 	//   reason. See `resources`.
 	// - The response does not echo `env` or `webhook_url`. Keep them on your side if
 	//   you need them later. `image` (also for `image_id`), `timeout_seconds`,
@@ -3213,28 +3346,30 @@ type ClientInterface interface {
 	// The status code is 202 in every case, also when `wait=true` returns a sandbox
 	// that is `running` or `failed`. Read `status` in the body.
 	//
-	// **Vendor choice and fallback.** Meadow tries vendors in the order given by
+	// **Provider choice and fallback.** Meadow tries providers in the order given by
 	// `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-	// then `modal`. It skips vendors the account has no key for. If a vendor cannot
+	// then `modal`. It skips providers the account has no key for. If a provider cannot
 	// meet the request, refuses, has no capacity, or misses
 	// `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-	// recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+	// recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
 	// a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-	// A vendor that failed lately on this account can be moved to the end of the
+	// A provider that failed lately on this account can be moved to the end of the
 	// route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
 	// order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-	// tried as written unless its first vendor answered quota exceeded or no capacity
+	// tried as written unless its first provider answered quota exceeded or no capacity
 	// for this account, or failed 3 creates in a row within 10 minutes, and its
-	// cooldown has not ended. A route with no order moves any vendor that is cooling
-	// down. A route with one vendor is never changed. Every move is listed in
-	// `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-	// its attempt at once, the next vendor is tried, and the rejection does not count
-	// against the vendor's health.
+	// cooldown has not ended. A route with no order moves any provider that is cooling
+	// down. A route with one provider is never changed. Every move is listed in
+	// `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+	// its attempt at once, the next provider is tried, and the rejection does not count
+	// against the provider's health.
 	// On a project with `routing.lock`, a request that sends `provider.order`,
 	// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
 	// or `provider.options` returns 403.
 	//
 	// **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+	// A retry with the same key and body returns 202 with the first sandbox and the
+	// header `Idempotent-Replayed: true`.
 	//
 	// **Rules.**
 	//
@@ -3244,14 +3379,14 @@ type ClientInterface interface {
 	//   fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
 	//   let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
 	//   and pass it in `env`.
-	// - `provider.options` is checked for every vendor in the route before any is
-	//   tried, so a bad option fails the request even when another vendor could serve
+	// - `provider.options` is checked for every provider in the route before any is
+	//   tried, so a bad option fails the request even when another provider could serve
 	//   it.
-	// - `resources` are honoured on both vendors, but the units differ and Meadow
+	// - `resources` are honoured on both providers, but the units differ and Meadow
 	//   does not convert them: `cpu` counts virtual CPUs on Daytona and physical
 	//   cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-	//   `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-	//   serve skips that vendor with an `unsupported` attempt that carries the
+	//   `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+	//   serve skips that provider with an `unsupported` attempt that carries the
 	//   reason. See `resources`.
 	// - The response does not echo `env` or `webhook_url`. Keep them on your side if
 	//   you need them later. `image` (also for `image_id`), `timeout_seconds`,
@@ -3274,22 +3409,24 @@ type ClientInterface interface {
 
 	// RouteSandboxWithBody Show where a create would go
 	//
-	// Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+	// Takes the body of `POST /v1/sandboxes` and returns the providers a create with
 	// that body would try, in order, and why, without creating or reserving
-	// anything. No vendor is called. Two answers can differ if a vendor's health
+	// anything. No provider is called. Two answers can differ if a provider's health
 	// changes between this call and the create.
 	//
-	// `candidates` lists the vendors the create would try, in the order it would try
-	// them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+	// `candidates` lists the providers the create would try, in the order it would try
+	// them. A provider the circuit breaker moved to the end has `skipped: true` and the
 	// reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-	// vendors of the route that a create would not try at all: no usable stored key
-	// (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+	// providers of the route that a create would not try at all: no usable stored key
+	// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 	// `detail`).
 	//
 	// A body the create would refuse with 400, 403 or 404 gets the same answer here.
-	// `cost_per_hour` is the list price of the size asked for, before the vendor
+	// `cost_per_hour` is the list price of the size asked for, before the provider
 	// rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-	// the price includes the disk.
+	// the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+	// is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+	// template at whatever the create asks for.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -3298,22 +3435,24 @@ type ClientInterface interface {
 
 	// RouteSandbox Show where a create would go
 	//
-	// Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+	// Takes the body of `POST /v1/sandboxes` and returns the providers a create with
 	// that body would try, in order, and why, without creating or reserving
-	// anything. No vendor is called. Two answers can differ if a vendor's health
+	// anything. No provider is called. Two answers can differ if a provider's health
 	// changes between this call and the create.
 	//
-	// `candidates` lists the vendors the create would try, in the order it would try
-	// them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+	// `candidates` lists the providers the create would try, in the order it would try
+	// them. A provider the circuit breaker moved to the end has `skipped: true` and the
 	// reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-	// vendors of the route that a create would not try at all: no usable stored key
-	// (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+	// providers of the route that a create would not try at all: no usable stored key
+	// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 	// `detail`).
 	//
 	// A body the create would refuse with 400, 403 or 404 gets the same answer here.
-	// `cost_per_hour` is the list price of the size asked for, before the vendor
+	// `cost_per_hour` is the list price of the size asked for, before the provider
 	// rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-	// the price includes the disk.
+	// the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+	// is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+	// template at whatever the create asks for.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -3322,11 +3461,11 @@ type ClientInterface interface {
 
 	// DeleteSandbox Terminate a sandbox
 	//
-	// Ends the sandbox at the vendor. Everything in it is lost. The sandbox record
+	// Ends the sandbox at the provider. Everything in it is lost. The sandbox record
 	// stays and reads `terminated`, so `GET` and the list still return it.
 	//
-	// Meadow waits up to 15 seconds for the vendor. It returns 204 when the vendor
-	// confirms. When the vendor is slower it returns 202 with the sandbox in
+	// Meadow waits up to 15 seconds for the provider. It returns 204 when the provider
+	// confirms. When the provider is slower it returns 202 with the sandbox in
 	// `terminating`, and finishes the teardown in the background. Treat both as
 	// success. Poll `GET /v1/sandboxes/{sandbox_id}` if you need to see `terminated`.
 	//
@@ -3339,8 +3478,8 @@ type ClientInterface interface {
 
 	// GetSandbox Get a sandbox
 	//
-	// Returns one sandbox with its status, the vendor hosting it, the attempts made
-	// to create it, and `cost`: its hourly rate and what it has cost so far. Use it
+	// Returns one sandbox with its status, the provider hosting it, the attempts made
+	// to create it, and `cost`: what the provider billed for it, read after it ends. Use it
 	// to poll after create or delete. A sandbox stays readable after it has ended.
 	// `cost` comes from the usage records, which are written about once a minute, so
 	// a new sandbox reads `price_unknown` with `not_recorded` for up to a minute.
@@ -3491,8 +3630,8 @@ type ClientInterface interface {
 	// ### Network rules
 	//
 	// Replaces the outbound network rules of a running sandbox. A 200 means the
-	// vendor accepted the rules. A change that removes access was in force when
-	// the call returned in every run on both vendors. On Modal, access that a
+	// provider accepted the rules. A change that removes access was in force when
+	// the call returned in every run on both providers. On Modal, access that a
 	// change adds can stay blocked for some seconds after the 200 (seen: still
 	// blocked right after the call in 3 of 5 runs, open 15 seconds later in the
 	// one run checked again). Modal's call reports no moment at which the rules
@@ -3513,7 +3652,7 @@ type ClientInterface interface {
 	// - Connections that are already open may be cut when the new rules no longer
 	//   allow them.
 	// - No webhook event is sent for this change.
-	// - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+	// - A rule set the provider hosting the sandbox cannot apply returns 400 and
 	//   changes nothing. The message names the cause:
 	//   - Daytona cannot combine `allow_domains` with `allow_cidrs`.
 	//   - Modal changes rules only on a sandbox that was created with
@@ -3686,8 +3825,8 @@ type ClientInterface interface {
 	// ### Network rules
 	//
 	// Replaces the outbound network rules of a running sandbox. A 200 means the
-	// vendor accepted the rules. A change that removes access was in force when
-	// the call returned in every run on both vendors. On Modal, access that a
+	// provider accepted the rules. A change that removes access was in force when
+	// the call returned in every run on both providers. On Modal, access that a
 	// change adds can stay blocked for some seconds after the 200 (seen: still
 	// blocked right after the call in 3 of 5 runs, open 15 seconds later in the
 	// one run checked again). Modal's call reports no moment at which the rules
@@ -3708,7 +3847,7 @@ type ClientInterface interface {
 	// - Connections that are already open may be cut when the new rules no longer
 	//   allow them.
 	// - No webhook event is sent for this change.
-	// - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+	// - A rule set the provider hosting the sandbox cannot apply returns 400 and
 	//   changes nothing. The message names the cause:
 	//   - Daytona cannot combine `allow_domains` with `allow_cidrs`.
 	//   - Modal changes rules only on a sandbox that was created with
@@ -3756,7 +3895,10 @@ type ClientInterface interface {
 	// A context lives until the sandbox ends.
 	//
 	// The sandbox must have been created with `capabilities: ["code_interpreter"]`
-	// (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+	// (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+	// interpreter on Blaxel is off for a new account: while it is off, a create
+	// that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+	// 403 `feature_disabled` when no other provider is left. Code that raises
 	// still answers 200, with `error` set. A `context_id` the sandbox does not have
 	// returns 404.
 	//
@@ -3788,7 +3930,10 @@ type ClientInterface interface {
 	// A context lives until the sandbox ends.
 	//
 	// The sandbox must have been created with `capabilities: ["code_interpreter"]`
-	// (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+	// (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+	// interpreter on Blaxel is off for a new account: while it is off, a create
+	// that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+	// 403 `feature_disabled` when no other provider is left. Code that raises
 	// still answers 200, with `error` set. A `context_id` the sandbox does not have
 	// returns 404.
 	//
@@ -4063,7 +4208,10 @@ type ClientInterface interface {
 	// DownloadDesktopRecording Download a screen recording
 	//
 	// Streams the recording's video from the provider to you. Meadow passes the bytes
-	// through and stores none of them, on disk or in a log. Stop the recording first:
+	// through and stores none of them, on disk or in a log. The answer is
+	// `Content-Type: video/mp4` whatever the provider sent, with
+	// `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, so a
+	// browser saves the file and never renders it. Stop the recording first:
 	// a running recording's file is incomplete. The download counts as activity for
 	// `idle_timeout_seconds` until it ends.
 	//
@@ -4241,13 +4389,28 @@ type ClientInterface interface {
 	// that tells a quiet command from a dead connection. Skip lines that start
 	// with `:`.
 	//
-	// A foreground or streamed command keeps running when the client disconnects,
-	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+	// A foreground command keeps running when the client disconnects, until it exits
+	// or reaches `timeout_seconds`. A streamed command on a provider whose stream
+	// Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+	// Prime Intellect) is killed when its stream ends early: the client disconnects,
+	// or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
 	// killed, and sending the call again runs the command a second time. Run a
 	// command you may need to stop with `background: true`.
 	//
+	// With the `exec-detach-on-disconnect` flag on for the project, a streamed
+	// command runs as a background command and the stream follows it. The response
+	// has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+	// output. When the stream ends early the command keeps running: read the rest
+	// with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+	// output you already have, and stop it with `DELETE`. A running command keeps
+	// the sandbox from going idle until it ends. A disconnect no longer cancels the
+	// command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+	// an `error` event whose `error.exec_id` names the exec. A command with
+	// `provider_secrets` streams as before.
+	//
 	// | Event | `data` | When |
 	// | --- | --- | --- |
+	// | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
 	// | `stdout` | A JSON string with a chunk of output | Zero or more times. |
 	// | `stderr` | A JSON string with a chunk of output | Zero or more times. |
 	// | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout | Once, last. |
@@ -4290,10 +4453,10 @@ type ClientInterface interface {
 	//
 	// - A string `command` runs through `sh -c`. An array runs as given, with no shell.
 	// - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-	//   exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+	//   exit code. The code differs by provider: 143 was seen on Daytona and 124 on
 	//   Modal.
 	// - A command that exits by itself leaves the processes it started in the
-	//   background running, in every mode and on both vendors. They run until they
+	//   background running, in every mode and on both providers. They run until they
 	//   exit, the sandbox ends, or you `DELETE` that background command. A timeout
 	//   ends the command's whole process group. A `DELETE` also ends what the command
 	//   left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
@@ -4361,13 +4524,28 @@ type ClientInterface interface {
 	// that tells a quiet command from a dead connection. Skip lines that start
 	// with `:`.
 	//
-	// A foreground or streamed command keeps running when the client disconnects,
-	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+	// A foreground command keeps running when the client disconnects, until it exits
+	// or reaches `timeout_seconds`. A streamed command on a provider whose stream
+	// Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+	// Prime Intellect) is killed when its stream ends early: the client disconnects,
+	// or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
 	// killed, and sending the call again runs the command a second time. Run a
 	// command you may need to stop with `background: true`.
 	//
+	// With the `exec-detach-on-disconnect` flag on for the project, a streamed
+	// command runs as a background command and the stream follows it. The response
+	// has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+	// output. When the stream ends early the command keeps running: read the rest
+	// with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+	// output you already have, and stop it with `DELETE`. A running command keeps
+	// the sandbox from going idle until it ends. A disconnect no longer cancels the
+	// command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+	// an `error` event whose `error.exec_id` names the exec. A command with
+	// `provider_secrets` streams as before.
+	//
 	// | Event | `data` | When |
 	// | --- | --- | --- |
+	// | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
 	// | `stdout` | A JSON string with a chunk of output | Zero or more times. |
 	// | `stderr` | A JSON string with a chunk of output | Zero or more times. |
 	// | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout | Once, last. |
@@ -4410,10 +4588,10 @@ type ClientInterface interface {
 	//
 	// - A string `command` runs through `sh -c`. An array runs as given, with no shell.
 	// - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-	//   exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+	//   exit code. The code differs by provider: 143 was seen on Daytona and 124 on
 	//   Modal.
 	// - A command that exits by itself leaves the processes it started in the
-	//   background running, in every mode and on both vendors. They run until they
+	//   background running, in every mode and on both providers. They run until they
 	//   exit, the sandbox ends, or you `DELETE` that background command. A timeout
 	//   ends the command's whole process group. A `DELETE` also ends what the command
 	//   left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
@@ -4506,7 +4684,7 @@ type ClientInterface interface {
 	//   command that is still running when the sandbox is deleted or times out.
 	//   After the hour above, and after the sandbox has ended, this call returns
 	//   the status, the exit code and that kept part. It does the same for a
-	//   command that has ended when the vendor cannot find the sandbox for the
+	//   command that has ended when the provider cannot find the sandbox for the
 	//   moment. A command that ended on its own before the sandbox was deleted
 	//   keeps its real status and exit code, also when it was never read, for
 	//   up to 8 commands of the sandbox, newest first. Offsets stay byte positions
@@ -4514,7 +4692,7 @@ type ClientInterface interface {
 	//   part and sets `stdout_truncated` or `stderr_truncated`, and
 	//   `stdout_offset` and `stderr_offset` are the full length of each stream.
 	//   After the 24 hours the output is empty. The copy is encrypted at rest.
-	// - Nothing is kept when the vendor lost the sandbox before Meadow could read
+	// - Nothing is kept when the provider lost the sandbox before Meadow could read
 	//   it, or when a command's files inside the sandbox were removed. Write
 	//   results you need to your own storage.
 	// - If the command's state inside the sandbox is lost, this call returns 502 for 2
@@ -4522,14 +4700,14 @@ type ClientInterface interface {
 	//   null `exit_code`. Treat that as an unknown outcome: the command itself may
 	//   have finished. `failed` is a new status (2026-11-24). Treat any status other
 	//   than `running` as final.
-	// - If the vendor loses the sandbox while the command runs, the command reads
+	// - If the provider loses the sandbox while the command runs, the command reads
 	//   `failed` with `failure_reason` `sandbox_lost` and a null `exit_code`, and the
 	//   sandbox reads `failed` with `failure_reason` `provider_lost`. Meadow asks the
-	//   vendor three times over about 6 seconds before it decides that, so one wrong
-	//   "not found" from a vendor does not end a command. While the vendor's answers
+	//   provider three times over about 6 seconds before it decides that, so one wrong
+	//   "not found" from a provider does not end a command. While the provider's answers
 	//   disagree, this call returns 502 with the code `sandbox_unreachable` and
 	//   `Retry-After`, and the command stays `running`: call again.
-	// - If that goes on for 10 minutes for one command, with the vendor still
+	// - If that goes on for 10 minutes for one command, with the provider still
 	//   reporting the sandbox as running, the command reads `failed` with
 	//   `failure_reason` `provider_unreachable`. Its siblings and the sandbox are
 	//   left alone.
@@ -5409,8 +5587,12 @@ type ClientInterface interface {
 	// keeps running. Each fork is a new sandbox of its own, created by your key, and
 	// the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 	//
-	// Only providers that list the `fork` capability in `GET /v1/providers` fork.
-	// Others return 400 with code `unsupported` and `details.capability: fork`.
+	// Modal and E2B fork a sandbox on a configuration that lists the `fork`
+	// capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+	// returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+	// Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+	// `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+	// sandbox there returns 403 `feature_disabled`.
 	//
 	// - Modal: Meadow takes a snapshot of the source's files and starts each fork from
 	//   it. A fork has the source's files, and its processes start fresh. Environment
@@ -5419,6 +5601,12 @@ type ClientInterface interface {
 	// - E2B: E2B's own fork call. A fork also has the source's memory and running
 	//   processes. E2B pauses the source briefly for each fork, which drops its open
 	//   connections, such as a streamed command.
+	// - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+	//   from the source's last completed snapshot, so a fork has the source's files
+	//   as they were at that snapshot, not at the fork call. Boat takes the first
+	//   snapshot some time after create (seen from 13 seconds to over 50 seconds).
+	//   Before it completes, the fork returns 409 with code `fork_source_not_ready`
+	//   and `retry-after`, and no fork is made.
 	//
 	// What a fork gets:
 	//
@@ -5440,7 +5628,8 @@ type ClientInterface interface {
 	// memory too.
 	//
 	// A source that is not `running` returns 409. So does a source whose network
-	// `max_egress_gb` blocked. An always-on source, and a source created with
+	// `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+	// (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
 	// `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 	//
 	// Off by default, behind the `sandbox-fork` feature flag. While it is off this
@@ -5459,8 +5648,12 @@ type ClientInterface interface {
 	// keeps running. Each fork is a new sandbox of its own, created by your key, and
 	// the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 	//
-	// Only providers that list the `fork` capability in `GET /v1/providers` fork.
-	// Others return 400 with code `unsupported` and `details.capability: fork`.
+	// Modal and E2B fork a sandbox on a configuration that lists the `fork`
+	// capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+	// returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+	// Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+	// `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+	// sandbox there returns 403 `feature_disabled`.
 	//
 	// - Modal: Meadow takes a snapshot of the source's files and starts each fork from
 	//   it. A fork has the source's files, and its processes start fresh. Environment
@@ -5469,6 +5662,12 @@ type ClientInterface interface {
 	// - E2B: E2B's own fork call. A fork also has the source's memory and running
 	//   processes. E2B pauses the source briefly for each fork, which drops its open
 	//   connections, such as a streamed command.
+	// - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+	//   from the source's last completed snapshot, so a fork has the source's files
+	//   as they were at that snapshot, not at the fork call. Boat takes the first
+	//   snapshot some time after create (seen from 13 seconds to over 50 seconds).
+	//   Before it completes, the fork returns 409 with code `fork_source_not_ready`
+	//   and `retry-after`, and no fork is made.
 	//
 	// What a fork gets:
 	//
@@ -5490,7 +5689,8 @@ type ClientInterface interface {
 	// memory too.
 	//
 	// A source that is not `running` returns 409. So does a source whose network
-	// `max_egress_gb` blocked. An always-on source, and a source created with
+	// `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+	// (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
 	// `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 	//
 	// Off by default, behind the `sandbox-fork` feature flag. While it is off this
@@ -5520,10 +5720,11 @@ type ClientInterface interface {
 	// to read the lines written since. A page holds at most `limit` lines and about
 	// 1 MiB of text; a line longer than 16 KiB is cut and marked `truncated`.
 	//
-	// Meadow reads the log on E2B and Modal, on Daytona Linux behind
-	// `sandbox-logs-daytona` (entrypoint stdout and stderr), and on Blaxel behind
-	// `sandbox-logs-blaxel` (per-process stdout and stderr kept in memory by the
-	// sandbox API). On other providers this returns 400 `unsupported` with
+	// Meadow reads the log on E2B and Modal. Reading it on Daytona Linux (entrypoint
+	// stdout and stderr), on Blaxel (per-process stdout and stderr kept in memory by
+	// the sandbox API) and on Prime Intellect (the sandbox's log, split into lines) is
+	// off for a new account: while it is off for the sandbox's provider, this returns
+	// 403 `feature_disabled`. On other providers this returns 400 `unsupported` with
 	// `details.capability: logs`: Vercel keeps no sandbox log, and a macOS sandbox
 	// returns the same 400. A paused sandbox returns 409. An ended sandbox returns
 	// 409 unless `sandbox-logs-extended` is on and the provider retains logs after
@@ -5759,19 +5960,19 @@ type ClientInterface interface {
 
 	// GetPort Get the address of an exposed port
 	//
-	// Returns a URL on the vendor's network for a port inside the sandbox, and the
+	// Returns a URL on the provider's network for a port inside the sandbox, and the
 	// headers you must send with every request to it. The port must have been listed
 	// in `ports` at create. Start your server in the sandbox first, for example with a
 	// background exec.
 	//
-	// Traffic goes straight from you to the vendor. Meadow is not in the path, so the
+	// Traffic goes straight from you to the provider. Meadow is not in the path, so the
 	// port stays reachable while Meadow is down. HTTP only. WebSocket has not been
-	// checked on either vendor.
+	// checked on either provider.
 	//
 	// The URL and headers together are a credential: anyone holding them can reach
 	// the port until `expires_at`. Do not log them. Call this again for a fresh one.
 	//
-	// The URL and headers open this one port only. The vendors differ. Daytona
+	// The URL and headers open this one port only. The providers differ. Daytona
 	// returns a signed link with the token in the URL, no headers, and an
 	// `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
 	// an `expires_at` about 24 hours ahead.
@@ -6444,10 +6645,12 @@ type ClientInterface interface {
 	//
 	// Returns one record per model call, newest first: the provider and model that
 	// answered, why Meadow routed it there, tokens by class, the cost, how long it took
-	// and the ids you need to find the same call at the vendor.
+	// and the ids you need to find the same call at the provider.
 	//
 	// `id` is the `x-request-id` Meadow returned for the call. `provider_request_id`
-	// is the vendor's own request id. A record of `kind` `abandoned_attempt` is an
+	// is the provider's own request id. `outcome` says whether the call worked; `status`
+	// is only the status Meadow answered, and a stream committed early answers 200
+	// before it knows. A record of `kind` `abandoned_attempt` is an
 	// attempt at a provider that may have billed you although another provider, or
 	// nobody, answered: its tokens and cost are unknown. It shares its `id` with the
 	// call it belongs to.
@@ -6649,6 +6852,9 @@ type ClientInterface interface {
 	// Meadow keeps the event's id, type, times and E2B's execution time, never its
 	// metadata. The body is at most 64 KiB.
 	//
+	// One source address may send 1200 requests a minute to one Meadow server
+	// instance; past that it gets 429 with `Retry-After`, and nothing is read.
+	//
 	// Corresponds with POST /v1/webhooks/providers/e2b/{webhook_id} (the `ReceiveE2BWebhook` operationId).
 	ReceiveE2BWebhook(ctx context.Context, webhookID string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -6662,8 +6868,8 @@ type ClientInterface interface {
 	// `nextPageToken` back as `pageToken` for the next. An invalid `pageToken`
 	// answers 400 `INVALID_ARGUMENT`. Errors use Google's envelope.
 	//
-	// Behind the `model-catalog-v2` flag, off by default; while it is off this path
-	// answers 404 as before.
+	// This route is off for a new account. While it is off, the path answers 404
+	// `route_not_found`, as a path Meadow does not serve.
 	//
 	// Scope: `models`.
 	//
@@ -6675,7 +6881,8 @@ type ClientInterface interface {
 	// The Gemini API's `models.get`. Returns one model of `GET /v1beta/models`, or
 	// 404 `NOT_FOUND` in Google's envelope for any model that list would leave out,
 	// whether unknown, outside the key's `allowed_models`, or with no provider the key
-	// may use in the Gemini format. Flag and scope as on `GET /v1beta/models`.
+	// may use in the Gemini format. Off for a new account, and the same scope, as
+	// `GET /v1beta/models`.
 	//
 	// Corresponds with GET /v1beta/models/{model} (the `GetGeminiModel` operationId).
 	GetGeminiModel(ctx context.Context, model string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -7061,7 +7268,7 @@ func (c *Client) PutNamedAgentCredential(ctx context.Context, agent Agent, name 
 // change whose entry cannot be written is not made and returns 500. Reads and
 // model or sandbox calls are not recorded here.
 //
-// An entry never holds a key secret, a vendor credential, a webhook secret or a
+// An entry never holds a key secret, a provider credential, a webhook secret or a
 // webhook address. `details.fields` names what the request set, and
 // `details.values` holds the new values of the fields that are safe to show.
 //
@@ -7125,7 +7332,10 @@ func (c *Client) GetAccountBudget(ctx context.Context, reqEditors ...RequestEdit
 // PutAccountBudgetWithBody Set the budget of the account
 //
 // Sets or replaces the budget of the account. A budget is an amount
-// to watch. It never refuses a call: use `limit` on a key for that. When spend
+// to watch. By default it only alerts and never refuses a call. With
+// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+// `limit` on the key. When spend
 // in the window first reaches each of `alert_thresholds`, Meadow sends one
 // `budget.threshold_crossed` webhook event and one email, once per threshold
 // per window. See the `budgetEvent` webhook.
@@ -7153,7 +7363,10 @@ func (c *Client) PutAccountBudgetWithBody(ctx context.Context, contentType strin
 // PutAccountBudget Set the budget of the account
 //
 // Sets or replaces the budget of the account. A budget is an amount
-// to watch. It never refuses a call: use `limit` on a key for that. When spend
+// to watch. By default it only alerts and never refuses a call. With
+// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+// `limit` on the key. When spend
 // in the window first reaches each of `alert_thresholds`, Meadow sends one
 // `budget.threshold_crossed` webhook event and one email, once per threshold
 // per window. See the `budgetEvent` webhook.
@@ -7183,7 +7396,7 @@ func (c *Client) PutAccountBudget(ctx context.Context, body PutAccountBudgetJSON
 // Uploads the directory that a Dockerfile's `COPY` and `ADD` lines read from. The
 // body is a gzipped tar of that directory, sent with
 // `Content-Type: application/gzip`. Pass the returned `id` as `build_context_id`
-// on `POST /v1/images`. Meadow hands the same files to every vendor that builds
+// on `POST /v1/images`. Meadow hands the same files to every provider that builds
 // the image.
 //
 // Limits:
@@ -7417,7 +7630,7 @@ func (c *Client) GetGeneration(ctx context.Context, params *GetGenerationParams,
 // ListImages List images
 //
 // Returns the images of the key's project, newest first, each with its build
-// status on every vendor.
+// status on every provider.
 //
 // Scope: `sandboxes`.
 //
@@ -7436,9 +7649,9 @@ func (c *Client) ListImages(ctx context.Context, params *ListImagesParams, reqEd
 
 // CreateImageWithBody Register or build an image
 //
-// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+// Builds an image on each sandbox provider from Dockerfile text, or registers an
 // image that already exists at a provider, so that sandboxes can start from it
-// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+// with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
 // has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 // `?wait=true` to hold the request until every build is `ready` or `failed`.
 //
@@ -7468,17 +7681,25 @@ func (c *Client) ListImages(ctx context.Context, params *ListImagesParams, reqEd
 //   - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
 //     512 KiB. `builds` cannot be combined with `build_context_id`,
 //     `registry_auth`, `rebuild` or `build_on`.
-//   - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-//     vendor in the project's sandbox order that the account has a key for. A vendor
+//   - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+//     provider in the project's sandbox order that the account has a key for. A provider
 //     that is not built here builds on first use by a sandbox, which counts toward
 //     that sandbox's create timeout.
 //   - On a project with `routing.lock`, sending `build_on` returns 403.
+//   - A Dockerfile build on E2B is off for a new account. While it is off, a
+//     `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+//     `build_on` builds on the other providers and skips E2B.
 //   - `rebuild: true` builds again and keeps the same `id`. The previous build's
-//     vendor image is removed, unless a sandbox created from this image is still
+//     provider image is removed, unless a sandbox created from this image is still
 //     `creating`, `running`, or `terminating`.
+//   - `registry_auth` for an image that already exists needs `rebuild: true`: its
+//     builds would not use the new login. Without it the call returns 400 with
+//     `param` `registry_auth` and the stored login is not changed.
+//   - A project runs at most 4 E2B builds at once. A call that would start a
+//     fifth returns 429 `image_builds_busy` and records nothing.
 //   - Daytona does not support `registry_auth` on a build. A build that sends it
 //     fails on Daytona.
-//   - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+//   - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
 //     fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
 //     and size, and the first sandbox of a new size waits for that snapshot to be
 //     made. See `image_id` on `POST /v1/sandboxes`.
@@ -7523,9 +7744,9 @@ func (c *Client) CreateImageWithBody(ctx context.Context, params *CreateImagePar
 
 // CreateImage Register or build an image
 //
-// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+// Builds an image on each sandbox provider from Dockerfile text, or registers an
 // image that already exists at a provider, so that sandboxes can start from it
-// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+// with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
 // has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 // `?wait=true` to hold the request until every build is `ready` or `failed`.
 //
@@ -7555,17 +7776,25 @@ func (c *Client) CreateImageWithBody(ctx context.Context, params *CreateImagePar
 //   - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
 //     512 KiB. `builds` cannot be combined with `build_context_id`,
 //     `registry_auth`, `rebuild` or `build_on`.
-//   - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-//     vendor in the project's sandbox order that the account has a key for. A vendor
+//   - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+//     provider in the project's sandbox order that the account has a key for. A provider
 //     that is not built here builds on first use by a sandbox, which counts toward
 //     that sandbox's create timeout.
 //   - On a project with `routing.lock`, sending `build_on` returns 403.
+//   - A Dockerfile build on E2B is off for a new account. While it is off, a
+//     `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+//     `build_on` builds on the other providers and skips E2B.
 //   - `rebuild: true` builds again and keeps the same `id`. The previous build's
-//     vendor image is removed, unless a sandbox created from this image is still
+//     provider image is removed, unless a sandbox created from this image is still
 //     `creating`, `running`, or `terminating`.
+//   - `registry_auth` for an image that already exists needs `rebuild: true`: its
+//     builds would not use the new login. Without it the call returns 400 with
+//     `param` `registry_auth` and the stored login is not changed.
+//   - A project runs at most 4 E2B builds at once. A call that would start a
+//     fifth returns 429 `image_builds_busy` and records nothing.
 //   - Daytona does not support `registry_auth` on a build. A build that sends it
 //     fails on Daytona.
-//   - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+//   - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
 //     fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
 //     and size, and the first sandbox of a new size waits for that snapshot to be
 //     made. See `image_id` on `POST /v1/sandboxes`.
@@ -7610,39 +7839,39 @@ func (c *Client) CreateImage(ctx context.Context, params *CreateImageParams, bod
 
 // DeleteImage Delete an image
 //
-// Deletes the image and its built image on every vendor. Running sandboxes that
+// Deletes the image and its built image on every provider. Running sandboxes that
 // were created from it are not affected. A registered build (`registered: true`)
 // is never deleted at the provider: Meadow removes only its own record, and the
 // provider's image stays in your account. Neither are the per-size Daytona
 // snapshots Meadow made from a registered snapshot, named
 // `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as for
-// `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
+// `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each provider.
 //
-//   - 204: every vendor image is gone.
-//   - 202: a vendor delete is still under way. The body is the image with `status`
+//   - 204: every provider image is gone.
+//   - 202: a provider delete is still under way. The body is the image with `status`
 //     `deleting`. Meadow finishes the delete in the background. Poll
 //     `GET /v1/images/{image_id}` until it returns 404, or call delete again. A
 //     `deleting` image cannot start a sandbox.
-//   - 200: the image is deleted in Meadow and a copy may remain at a vendor. See
+//   - 200: the image is deleted in Meadow and a copy may remain at a provider. See
 //     below.
 //
-// A slow or failing vendor never makes this call return 502. Before 2026-11-24 it
+// A slow or failing provider never makes this call return 502. Before 2026-11-24 it
 // returned 502 `image deletion is still in progress; retry delete`. Calling delete
 // again while the image is `deleting` is safe. Once the image is gone the call
 // returns 404.
 //
-// Meadow deletes the vendor image with your current provider key for that vendor,
-// whatever key built the image. If that key is gone, or the vendor keeps refusing,
+// Meadow deletes the provider image with your current provider key for that provider,
+// whatever key built the image. If that key is gone, or the provider keeps refusing,
 // Meadow tries at most 10 times over at most 24 hours. Then it finishes the delete
 // on its side and stops. The image then reads `deleted` with
-// `vendor_copies_may_remain` naming the vendor, and this call and
+// `vendor_copies_may_remain` naming the provider, and this call and
 // `GET /v1/images/{image_id}` return it with 200 from then on, so that you can
-// remove the copy at the vendor by hand. The same happens at once when you changed
-// the provider key and the vendor reports no such image under the new key: the
-// image may still sit in the old vendor account.
+// remove the copy at the provider by hand. The same happens at once when you changed
+// the provider key and the provider reports no such image under the new key: the
+// image may still sit in the old provider account.
 //
-// The files of a build context that were copied to a vendor's storage stay there.
-// Neither vendor offers a way to remove them, so keep secrets out of build
+// The files of a build context that were copied to a provider's storage stay there.
+// Neither provider offers a way to remove them, so keep secrets out of build
 // contexts.
 //
 // Scope: `sandboxes`.
@@ -7662,7 +7891,7 @@ func (c *Client) DeleteImage(ctx context.Context, imageID string, reqEditors ...
 
 // GetImage Get an image and its builds
 //
-// Returns the image and the status of its build on each vendor. Poll it after
+// Returns the image and the status of its build on each provider. Poll it after
 // `POST /v1/images` until every build is `ready` or `failed`. A `failed` build
 // carries the reason in `error`.
 //
@@ -7689,8 +7918,8 @@ func (c *Client) GetImage(ctx context.Context, imageID string, reqEditors ...Req
 // logs can contain anything a Dockerfile printed, secrets included, so the answer says
 // `Cache-Control: no-store`.
 //
-// Meadow reads build logs from Daytona, Modal and E2B. Other providers return 400
-// `unsupported`. Images whose builds carried `registry_auth` return 400
+// Meadow reads build logs from Daytona, Modal and E2B. An image with no build on
+// `provider` returns 404. A build on another provider returns 400 `unsupported`. Images whose builds carried `registry_auth` return 400
 // `invalid_request` and no provider text, because build logs can repeat registry
 // credentials.
 //
@@ -8184,6 +8413,8 @@ func (c *Client) CreateKey(ctx context.Context, params *CreateKeyParams, body Cr
 // Returns 409 when the revoke would leave the account with no admin key that is
 // neither revoked nor expired. That counts the admin keys below this one, which
 // would be revoked with it. Mint another admin key from a key that stays first.
+// An account owner signed in to the dashboard may revoke the last admin key
+// while at least one active owner remains on the account.
 //
 // Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
 // itself, the keys minted from it at any depth, and another key only when the
@@ -8391,14 +8622,20 @@ func (c *Client) UpdateKey(ctx context.Context, keyID string, body UpdateKeyJSON
 // admin key.
 //
 // Scope: `admin`. The new secret carries the key's authority, so a key can
-// rotate itself and the keys minted from it at any depth. It can rotate another
-// key only when it has no limit of its own (`max_requests`, `max_tokens`,
-// `max_sandboxes`, `limit`), because those count only its own tree, and when the
-// other key holds no scope, model or provider the calling key lacks, expires no
-// later, and is below every key with a limit above the calling key. Otherwise
-// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-// signed-in person rotates by role: `owner` and `admin` any key, `member` the
-// keys they minted.
+// rotate itself and the keys minted from it at any depth, except when the
+// calling key is under zero data retention (on the key or on its project)
+// and the target key is not. A key with `zdr` set can rotate another key
+// only when that key also has `zdr` on (directly or inherited). A key in a
+// `zdr` project can rotate another key only when that key is in the same
+// `zdr` project or has `zdr` on (directly or inherited). Outside its own
+// descendants, a key can rotate another key only when it has no limit of
+// its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+// because those count only its own tree, and when the other key holds no
+// scope, model or provider the calling key lacks, expires no later, and is
+// below every key with a limit above the calling key. Otherwise the call
+// returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+// person rotates by role: `owner` and `admin` any key, `member` the keys
+// they minted.
 //
 // Takes any type of body and a specified content type.
 //
@@ -8444,14 +8681,20 @@ func (c *Client) RotateKeyWithBody(ctx context.Context, keyID string, params *Ro
 // admin key.
 //
 // Scope: `admin`. The new secret carries the key's authority, so a key can
-// rotate itself and the keys minted from it at any depth. It can rotate another
-// key only when it has no limit of its own (`max_requests`, `max_tokens`,
-// `max_sandboxes`, `limit`), because those count only its own tree, and when the
-// other key holds no scope, model or provider the calling key lacks, expires no
-// later, and is below every key with a limit above the calling key. Otherwise
-// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-// signed-in person rotates by role: `owner` and `admin` any key, `member` the
-// keys they minted.
+// rotate itself and the keys minted from it at any depth, except when the
+// calling key is under zero data retention (on the key or on its project)
+// and the target key is not. A key with `zdr` set can rotate another key
+// only when that key also has `zdr` on (directly or inherited). A key in a
+// `zdr` project can rotate another key only when that key is in the same
+// `zdr` project or has `zdr` on (directly or inherited). Outside its own
+// descendants, a key can rotate another key only when it has no limit of
+// its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+// because those count only its own tree, and when the other key holds no
+// scope, model or provider the calling key lacks, expires no later, and is
+// below every key with a limit above the calling key. Otherwise the call
+// returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+// person rotates by role: `owner` and `admin` any key, `member` the keys
+// they minted.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -8821,29 +9064,32 @@ func (c *Client) UpdateMember(ctx context.Context, userID string, body UpdateMem
 // ListModels List the models this key can reach
 //
 // Returns every model the calling key can use right now, and for each one the
-// vendors that can serve it and the formats each vendor accepts. Call it after you
+// providers that can serve it and the formats each provider accepts. Call it after you
 // store a provider key to check that routing sees it, and to pick a model id.
 //
 // A model is listed only when the account has a stored key for at least one of its
-// vendors, that key is enabled for the calling key's project, and the
-// `allowed_models` of the calling key and of every key above it permit it. A vendor
+// providers, that key is enabled for the calling key's project, and the
+// `allowed_models` of the calling key and of every key above it permit it. A provider
 // the project's routing excludes, or one outside the `allowed_providers` of the
 // calling key or a key above it, is left out.
 // `azure` is listed for a model only when the stored `deployments` map names it.
+// While `model-specialized-ga` is on, the default model of each specialized
+// route, such as `deepseek-ocr` for `POST /v1/tools/ocr`, is listed with that
+// `route` and no formats.
 // With no usable provider key the list is empty.
 //
 // The list is not paginated. It is Meadow's own catalog. A model that is missing
-// from it can still be called with a prefixed id such as `openrouter/<vendor id>`.
+// from it can still be called with a prefixed id such as `openrouter/<provider id>`.
 //
 // A plain id that is not in the catalog resolves in this order:
 //
-//  1. A vendor's documented alias for a listed model routes like that model.
+//  1. A provider's documented alias for a listed model routes like that model.
 //     `claude-haiku-4-5` is Anthropic's alias for `claude-haiku-4-5-20251001`.
 //  2. An id of the `claude-`, `gpt-` (also `chatgpt-`, `o1`, `o3`, `o4`), `gemini-`
-//     or `grok-` family goes to that family's own vendor (`anthropic`, `openai`,
+//     or `grok-` family goes to that family's own provider (`anthropic`, `openai`,
 //     `google`, `xai`) as written, when the project has a provider key for it. No
-//     other provider is tried for such an id, and the vendor's own 404 comes back
-//     if the vendor does not know it. Project routing still applies.
+//     other provider is tried for such an id, and the provider's own 404 comes back
+//     if the provider does not know it. Project routing still applies.
 //  3. While the `provider-model-lists` feature is on: an id that the model list of
 //     exactly one provider's stored keys in the project names goes to that provider,
 //     on a key whose list names it. An id that more than one provider's keys list
@@ -8854,7 +9100,7 @@ func (c *Client) UpdateMember(ctx context.Context, userID string, body UpdateMem
 //     serve. The message names the id and shows how to pin it.
 //
 // `allowed_models` stays exact: an unlisted id is served only when the list names
-// that plain id or pins it to that same vendor. An alias and the id it names
+// that plain id or pins it to that same provider. An alias and the id it names
 // count as the same model.
 //
 // The envelope and each item also carry OpenAI's list fields (`object`, `created`,
@@ -8904,16 +9150,19 @@ func (c *Client) ListModels(ctx context.Context, reqEditors ...RequestEditorFn) 
 
 // GetModel Read one model this key can reach
 //
-// Returns one model from `GET /v1/models`, with what Meadow's catalog knows
-// about it: `max_output_tokens`, and for a Claude model its `thinking` types and
-// `efforts`. A field the catalog does not hold is left out. The model must be one
+// Returns one model from `GET /v1/models`: its `id`, `object`, `created`,
+// `owned_by` and `providers`, with what Meadow's catalog knows about it:
+// `max_output_tokens`, and for a Claude model its `thinking` types and
+// `efforts`. A field the catalog does not hold is left out. It never carries the
+// list fields `source`, `context_length`, `price_source`, `pricing` and
+// `spend_limit_callable`: read them on `GET /v1/models`. The model must be one
 // `GET /v1/models` lists for the calling key: a model outside the key's
 // `allowed_models`, or with no provider the key and project may use, answers 404
 // `model_not_found`, the same as an unknown id. Send an id with a `/` with the
 // slash escaped as `%2F`.
 //
-// Behind the `model-catalog-v2` flag, off by default; while it is off this path
-// answers 404 as before.
+// This route is off for a new account. While it is off, the path answers 404
+// `route_not_found`, as a path Meadow does not serve.
 //
 // Scope: `models`.
 //
@@ -9150,25 +9399,82 @@ func (c *Client) StartBoatOAuth(ctx context.Context, reqEditors ...RequestEditor
 	return c.Client.Do(req)
 }
 
+// CreatePlaygroundKeyWithBody Mint an ephemeral playground API key
+//
+// Dashboard session only (`member` or higher). An API key gets 403.
+//
+// Mints a single-request, 10-minute `models`-only key scoped to one model
+// (and optional model provider) with server-enforced `source: "playground"`.
+// The playground calls this route so ephemeral one-call keys can be filtered
+// separately from regular keys without relying on user-editable names.
+// Playground keys cannot be updated or rotated; revoke them with
+// `DELETE /v1/keys/{key_id}`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/playground/keys (the `CreatePlaygroundKey` operationId).
+func (c *Client) CreatePlaygroundKeyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePlaygroundKeyRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePlaygroundKey Mint an ephemeral playground API key
+//
+// Dashboard session only (`member` or higher). An API key gets 403.
+//
+// Mints a single-request, 10-minute `models`-only key scoped to one model
+// (and optional model provider) with server-enforced `source: "playground"`.
+// The playground calls this route so ephemeral one-call keys can be filtered
+// separately from regular keys without relying on user-editable names.
+// Playground keys cannot be updated or rotated; revoke them with
+// `DELETE /v1/keys/{key_id}`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/playground/keys (the `CreatePlaygroundKey` operationId).
+func (c *Client) CreatePlaygroundKey(ctx context.Context, body CreatePlaygroundKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePlaygroundKeyRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetPricing Read the list prices Meadow holds
 //
 // Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
 // uses the model prices to put a cost at list price on a model call: the same
 // table, at the same `version`, that `price_version` on `GET /v1/usage` names.
 // The sandbox prices are shown here and nowhere else: a sandbox's cost in
-// `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key. OpenRouter's model list is public in the same way and
+// `GET /v1/usage` and on the sandbox is only what the provider reports billing.
+// It needs no key. When called with a valid API key or dashboard session whose
+// account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
+// from `unpriced_providers` on that caller's response; unauthenticated requests
+// and accounts with the flag off still see `deepseek` in `unpriced_providers`.
+// OpenRouter's model list is public in the same way and
 // carries each model's prices as decimal strings
 // (https://openrouter.ai/docs/api-reference/models/get-models).
 //
-// Prices are decimal strings in US dollars, written as the vendor's page shows
+// Prices are decimal strings in US dollars, written as the provider's page shows
 // them: per million tokens for a model, per hour for a sandbox. Each entry names
 // the page it was read from (`source`) and the day (`checked`). `confirmed` is
-// false when no call has been compared with the vendor's bill.
+// false when no call has been compared with the provider's bill.
 //
-// `prices_as_of` gives, for each vendor, the day every one of its entries was last
-// compared with the vendor's page. A vendor whose date is more than
+// `prices_as_of` gives, for each provider, the day every one of its entries was last
+// compared with the provider's page. A provider whose date is more than
 // `stale_after_days` days old, or that has entries and no date, is listed in
-// `stale_vendors`. Its prices may be out of date: check them on the vendor's page
+// `stale_vendors`. Its prices may be out of date: check them on the provider's page
 // before you rely on them. The same 30-day rule fails Meadow's own price check.
 //
 // Corresponds with GET /v1/pricing (the `GetPricing` operationId).
@@ -9303,11 +9609,11 @@ func (c *Client) CreateProject(ctx context.Context, params *CreateProjectParams,
 //   - The project is the account's last one: `error.code` is `last_project`. An
 //     account keeps at least one project. Create another project first.
 //   - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
-//     Meadow is still removing at the vendor. A sandbox whose create failed without
-//     a clear answer from the vendor can block the delete until that sandbox's own
+//     Meadow is still removing at the provider. A sandbox whose create failed without
+//     a clear answer from the provider can block the delete until that sandbox's own
 //     lifetime would have ended.
 //   - The project has images, or image builds Meadow is still removing at the
-//     vendor. Delete the images first.
+//     provider. Delete the images first.
 //   - The project has build contexts that have not expired. They expire 24 hours
 //     after their last use and cannot be deleted by hand.
 //   - The project's keys and the keys minted from them hold every admin key of the
@@ -9315,7 +9621,8 @@ func (c *Client) CreateProject(ctx context.Context, params *CreateProjectParams,
 //     `last_admin_key`. An admin key that an API key mints is minted from that
 //     key, so create the new admin key in another project from the dashboard.
 //   - A key in the project has a limit, and a live key in another project counts
-//     against it. Revoke those keys first.
+//     against it: `error.code` is `project_has_dependent_keys`. Revoke those keys
+//     first.
 //
 // Scope: `admin`.
 //
@@ -9354,8 +9661,12 @@ func (c *Client) GetProject(ctx context.Context, projectID string, reqEditors ..
 
 // UpdateProjectWithBody Update a project
 //
-// Changes the name, the webhook address, or the routing defaults, and can rotate
-// the webhook secret. Fields you leave out stay as they are.
+// Changes the name, the webhook address, the routing defaults, the caps
+// (`max_sandboxes`, `max_always_on_sandboxes`, `default_output_cap`,
+// `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+// `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+// rotate the webhook secret. Each field's description below says who may set it
+// and when it is refused. Fields you leave out stay as they are.
 //
 // Rules:
 //
@@ -9369,6 +9680,14 @@ func (c *Client) GetProject(ctx context.Context, projectID string, reqEditors ..
 //     The rotation and the other fields of the same request are applied together
 //     or not at all.
 //   - Unknown fields return 400, also inside `routing`.
+//   - `only` and `ignore` lists that contradict each other return 400
+//     `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+//     bare provider in `ignore` with a `provider:key` entry of that provider in
+//     `only`.
+//   - A `provider:key` entry that names a key by its name needs a key of that
+//     provider with that name that serves this project. Otherwise the call returns
+//     400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+//     its current name.
 //   - `restricted: true` hides the project from every `member` and `viewer` who
 //     was not added to it with `addProjectMember`, from the next request on.
 //     `false` shows it to everyone in the account again. Owners and admins always
@@ -9397,8 +9716,12 @@ func (c *Client) UpdateProjectWithBody(ctx context.Context, projectID string, co
 
 // UpdateProject Update a project
 //
-// Changes the name, the webhook address, or the routing defaults, and can rotate
-// the webhook secret. Fields you leave out stay as they are.
+// Changes the name, the webhook address, the routing defaults, the caps
+// (`max_sandboxes`, `max_always_on_sandboxes`, `default_output_cap`,
+// `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+// `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+// rotate the webhook secret. Each field's description below says who may set it
+// and when it is refused. Fields you leave out stay as they are.
 //
 // Rules:
 //
@@ -9412,6 +9735,14 @@ func (c *Client) UpdateProjectWithBody(ctx context.Context, projectID string, co
 //     The rotation and the other fields of the same request are applied together
 //     or not at all.
 //   - Unknown fields return 400, also inside `routing`.
+//   - `only` and `ignore` lists that contradict each other return 400
+//     `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+//     bare provider in `ignore` with a `provider:key` entry of that provider in
+//     `only`.
+//   - A `provider:key` entry that names a key by its name needs a key of that
+//     provider with that name that serves this project. Otherwise the call returns
+//     400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+//     its current name.
 //   - `restricted: true` hides the project from every `member` and `viewer` who
 //     was not added to it with `addProjectMember`, from the next request on.
 //     `false` shows it to everyone in the account again. Owners and admins always
@@ -9481,7 +9812,10 @@ func (c *Client) GetProjectBudget(ctx context.Context, projectID string, reqEdit
 // PutProjectBudgetWithBody Set the budget of one project
 //
 // Sets or replaces the budget of one project. A budget is an amount
-// to watch. It never refuses a call: use `limit` on a key for that. When spend
+// to watch. By default it only alerts and never refuses a call. With
+// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+// `limit` on the key. When spend
 // in the window first reaches each of `alert_thresholds`, Meadow sends one
 // `budget.threshold_crossed` webhook event and one email, once per threshold
 // per window. See the `budgetEvent` webhook.
@@ -9509,7 +9843,10 @@ func (c *Client) PutProjectBudgetWithBody(ctx context.Context, projectID string,
 // PutProjectBudget Set the budget of one project
 //
 // Sets or replaces the budget of one project. A budget is an amount
-// to watch. It never refuses a call: use `limit` on a key for that. When spend
+// to watch. By default it only alerts and never refuses a call. With
+// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+// `limit` on the key. When spend
 // in the window first reaches each of `alert_thresholds`, Meadow sends one
 // `budget.threshold_crossed` webhook event and one email, once per threshold
 // per window. See the `budgetEvent` webhook.
@@ -9609,7 +9946,7 @@ func (c *Client) AddProjectMember(ctx context.Context, projectID string, userID 
 	return c.Client.Do(req)
 }
 
-// ListProviderKeys List stored vendor credentials
+// ListProviderKeys List stored provider credentials
 //
 // Returns one entry per stored key, sorted by provider name and then by
 // `position`, in one response. Secrets are never returned. `last4` shows the last four
@@ -9735,7 +10072,7 @@ func (c *Client) ListModalEnvironments(ctx context.Context, body ListModalEnviro
 	return c.Client.Do(req)
 }
 
-// DeleteProviderKey Delete a vendor credential
+// DeleteProviderKey Delete a provider credential
 //
 // Removes the provider's first key (the key at position 1). The provider's other
 // keys stay and move up. Model calls and new sandboxes stop using that key at
@@ -9767,14 +10104,14 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 	return c.Client.Do(req)
 }
 
-// PutProviderKeyWithBody Store or replace a vendor credential
+// PutProviderKeyWithBody Store or replace a provider credential
 //
 // Stores the credential of the provider's first key in the project in context (the
 // key at position 1), replacing the credential stored for it before. A provider with
 // no key there gets one named `default`. A provider with several keys keeps the others: use
-// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
-// credential. A credential the vendor rejects is not saved and the call returns
-// 400. If the vendor cannot be reached the call returns 502, and you can retry.
+// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the provider to check the
+// credential. A credential the provider rejects is not saved and the call returns
+// 400. If the provider cannot be reached the call returns 502, and you can retry.
 //
 // `credentials` depends on the provider:
 //
@@ -9912,14 +10249,14 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 	return c.Client.Do(req)
 }
 
-// PutProviderKey Store or replace a vendor credential
+// PutProviderKey Store or replace a provider credential
 //
 // Stores the credential of the provider's first key in the project in context (the
 // key at position 1), replacing the credential stored for it before. A provider with
 // no key there gets one named `default`. A provider with several keys keeps the others: use
-// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
-// credential. A credential the vendor rejects is not saved and the call returns
-// 400. If the vendor cannot be reached the call returns 502, and you can retry.
+// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the provider to check the
+// credential. A credential the provider rejects is not saved and the call returns
+// 400. If the provider cannot be reached the call returns 502, and you can retry.
 //
 // `credentials` depends on the provider:
 //
@@ -10161,7 +10498,7 @@ func (c *Client) UpdateNamedProviderKey(ctx context.Context, provider ProviderSl
 // that project has no key of the provider by that name, it is a new key, last in the
 // order unless `position` says otherwise. Otherwise it replaces that key's
 // credential and the settings the body sends. Meadow checks the credential with the
-// vendor first, as `PUT /v1/provider-keys/{provider}` does.
+// provider first, as `PUT /v1/provider-keys/{provider}` does.
 //
 // A project holds up to 10 keys of each provider, sandbox providers included:
 // an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
@@ -10205,7 +10542,7 @@ func (c *Client) PutNamedProviderKeyWithBody(ctx context.Context, provider Provi
 // that project has no key of the provider by that name, it is a new key, last in the
 // order unless `position` says otherwise. Otherwise it replaces that key's
 // credential and the settings the body sends. Meadow checks the credential with the
-// vendor first, as `PUT /v1/provider-keys/{provider}` does.
+// provider first, as `PUT /v1/provider-keys/{provider}` does.
 //
 // A project holds up to 10 keys of each provider, sandbox providers included:
 // an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
@@ -10245,7 +10582,9 @@ func (c *Client) PutNamedProviderKey(ctx context.Context, provider ProviderSlug,
 // VerifyNamedProviderKey Check a named key again
 //
 // Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
-// key. It does not try the models in `allowed_models`.
+// key. It does not try the models in `allowed_models`. A Bedrock key stored as
+// `api_key` is not checked with AWS: the call checks only its `region`, sets
+// `verified_at` and returns 200.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -10289,7 +10628,7 @@ func (c *Client) DeleteProviderKeyZDR(ctx context.Context, provider ProviderSlug
 // PutProviderKeyZDRWithBody Attest a key's zero data retention
 //
 // Stores your statement that the provider account this key belongs to keeps
-// no request or response content for the calls in `covers` (ADR 0093). It
+// no request or response content for the calls in `covers`. It
 // replaces any earlier attestation of the key. Meadow keeps no request or
 // response content either way; the provider's retention is set by your own
 // account with that provider. A key with an attestation may serve a zero data
@@ -10355,7 +10694,7 @@ func (c *Client) PutProviderKeyZDRWithBody(ctx context.Context, provider Provide
 // PutProviderKeyZDR Attest a key's zero data retention
 //
 // Stores your statement that the provider account this key belongs to keeps
-// no request or response content for the calls in `covers` (ADR 0093). It
+// no request or response content for the calls in `covers`. It
 // replaces any earlier attestation of the key. Meadow keeps no request or
 // response content either way; the provider's retention is set by your own
 // account with that provider. A key with an attestation may serve a zero data
@@ -10492,15 +10831,19 @@ func (c *Client) ReorderProviderKeys(ctx context.Context, provider ProviderSlug,
 	return c.Client.Do(req)
 }
 
-// VerifyProviderKey Check a stored vendor credential again
+// VerifyProviderKey Check a stored provider credential again
 //
 // Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
-// provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
-// is set to now and the provider key is returned. When the vendor refuses it, the
+// provider's first key, so you need not paste it again. When the provider accepts it, `verified_at`
+// is set to now and the provider key is returned. When the provider refuses it, the
 // call returns 400 `provider_credentials_rejected` and the stored credential and its
-// `verified_at` are left as they were. If the vendor cannot be reached the call
+// `verified_at` are left as they were. If the provider cannot be reached the call
 // returns 502, and you can retry. A credential replaced while the check ran returns
 // 409: check again.
+//
+// A Bedrock key stored as `api_key` is not checked with AWS: Meadow checks only its
+// `region`, sets `verified_at` and returns 200. A 200 for it does not show that
+// AWS accepts the key.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -10534,6 +10877,9 @@ func (c *Client) VerifyProviderKey(ctx context.Context, provider ProviderSlug, r
 // `allowed_sandbox_providers` of the calling key or of a key above it is
 // `not_allowed`, with no configurations, whether or not the project stores a key
 // for it.
+//
+// A provider or capability that is off for the account is left out. A new account
+// sees Daytona and Modal.
 //
 // Scope: `sandboxes`.
 //
@@ -10668,7 +11014,7 @@ func (c *Client) ListProviderTemplates(ctx context.Context, provider string, par
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes any type of body and a specified content type.
 //
@@ -10699,7 +11045,7 @@ func (c *Client) CleanupProviderTemplatesWithBody(ctx context.Context, provider 
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -10721,13 +11067,15 @@ func (c *Client) CleanupProviderTemplates(ctx context.Context, provider string, 
 // Removes one or more tags from `template` without deleting the underlying builds
 // (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
 // built for this project with the project's provider key; any other returns 404.
+// A `team/` namespace and a `:tag` suffix are removed before the check, and the
+// provider gets the name without them. Each tag must match Docker's tag form.
 //
 // Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 // key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes any type of body and a specified content type.
 //
@@ -10749,13 +11097,15 @@ func (c *Client) DeleteProviderTemplateTagsWithBody(ctx context.Context, provide
 // Removes one or more tags from `template` without deleting the underlying builds
 // (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
 // built for this project with the project's provider key; any other returns 404.
+// A `team/` namespace and a `:tag` suffix are removed before the check, and the
+// provider gets the name without them. Each tag must match Docker's tag form.
 //
 // Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 // key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -10802,14 +11152,18 @@ func (c *Client) ListProviderTemplateTags(ctx context.Context, provider string, 
 //
 // Assigns one or more tags to `target` (`name:tag` or `name:build_id`; for E2B,
 // `POST /templates/tags`). `target` must name a template Meadow built for this
-// project with the project's provider key; any other returns 404.
+// project with the project's provider key; any other returns 404. A `team/`
+// namespace is removed before the check, and the provider gets the reference
+// without it. Each tag, and the part of `target` after the colon, must match
+// Docker's tag form: a letter, digit or underscore, then at most 127 letters,
+// digits, underscores, dots and hyphens.
 //
 // Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 // key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes any type of body and a specified content type.
 //
@@ -10830,14 +11184,18 @@ func (c *Client) AssignProviderTemplateTagsWithBody(ctx context.Context, provide
 //
 // Assigns one or more tags to `target` (`name:tag` or `name:build_id`; for E2B,
 // `POST /templates/tags`). `target` must name a template Meadow built for this
-// project with the project's provider key; any other returns 404.
+// project with the project's provider key; any other returns 404. A `team/`
+// namespace is removed before the check, and the provider gets the reference
+// without it. Each tag, and the part of `target` after the colon, must match
+// Docker's tag form: a letter, digit or underscore, then at most 127 letters,
+// digits, underscores, dots and hyphens.
 //
 // Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 // key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -10916,28 +11274,30 @@ func (c *Client) ListSandboxes(ctx context.Context, params *ListSandboxesParams,
 // The status code is 202 in every case, also when `wait=true` returns a sandbox
 // that is `running` or `failed`. Read `status` in the body.
 //
-// **Vendor choice and fallback.** Meadow tries vendors in the order given by
+// **Provider choice and fallback.** Meadow tries providers in the order given by
 // `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-// then `modal`. It skips vendors the account has no key for. If a vendor cannot
+// then `modal`. It skips providers the account has no key for. If a provider cannot
 // meet the request, refuses, has no capacity, or misses
 // `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-// recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+// recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
 // a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-// A vendor that failed lately on this account can be moved to the end of the
+// A provider that failed lately on this account can be moved to the end of the
 // route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
 // order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-// tried as written unless its first vendor answered quota exceeded or no capacity
+// tried as written unless its first provider answered quota exceeded or no capacity
 // for this account, or failed 3 creates in a row within 10 minutes, and its
-// cooldown has not ended. A route with no order moves any vendor that is cooling
-// down. A route with one vendor is never changed. Every move is listed in
-// `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-// its attempt at once, the next vendor is tried, and the rejection does not count
-// against the vendor's health.
+// cooldown has not ended. A route with no order moves any provider that is cooling
+// down. A route with one provider is never changed. Every move is listed in
+// `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+// its attempt at once, the next provider is tried, and the rejection does not count
+// against the provider's health.
 // On a project with `routing.lock`, a request that sends `provider.order`,
 // `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
 // or `provider.options` returns 403.
 //
 // **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+// A retry with the same key and body returns 202 with the first sandbox and the
+// header `Idempotent-Replayed: true`.
 //
 // **Rules.**
 //
@@ -10947,14 +11307,14 @@ func (c *Client) ListSandboxes(ctx context.Context, params *ListSandboxesParams,
 //     fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
 //     let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
 //     and pass it in `env`.
-//   - `provider.options` is checked for every vendor in the route before any is
-//     tried, so a bad option fails the request even when another vendor could serve
+//   - `provider.options` is checked for every provider in the route before any is
+//     tried, so a bad option fails the request even when another provider could serve
 //     it.
-//   - `resources` are honoured on both vendors, but the units differ and Meadow
+//   - `resources` are honoured on both providers, but the units differ and Meadow
 //     does not convert them: `cpu` counts virtual CPUs on Daytona and physical
 //     cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-//     `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-//     serve skips that vendor with an `unsupported` attempt that carries the
+//     `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+//     serve skips that provider with an `unsupported` attempt that carries the
 //     reason. See `resources`.
 //   - The response does not echo `env` or `webhook_url`. Keep them on your side if
 //     you need them later. `image` (also for `image_id`), `timeout_seconds`,
@@ -11002,28 +11362,30 @@ func (c *Client) CreateSandboxWithBody(ctx context.Context, params *CreateSandbo
 // The status code is 202 in every case, also when `wait=true` returns a sandbox
 // that is `running` or `failed`. Read `status` in the body.
 //
-// **Vendor choice and fallback.** Meadow tries vendors in the order given by
+// **Provider choice and fallback.** Meadow tries providers in the order given by
 // `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-// then `modal`. It skips vendors the account has no key for. If a vendor cannot
+// then `modal`. It skips providers the account has no key for. If a provider cannot
 // meet the request, refuses, has no capacity, or misses
 // `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-// recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+// recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
 // a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-// A vendor that failed lately on this account can be moved to the end of the
+// A provider that failed lately on this account can be moved to the end of the
 // route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
 // order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-// tried as written unless its first vendor answered quota exceeded or no capacity
+// tried as written unless its first provider answered quota exceeded or no capacity
 // for this account, or failed 3 creates in a row within 10 minutes, and its
-// cooldown has not ended. A route with no order moves any vendor that is cooling
-// down. A route with one vendor is never changed. Every move is listed in
-// `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-// its attempt at once, the next vendor is tried, and the rejection does not count
-// against the vendor's health.
+// cooldown has not ended. A route with no order moves any provider that is cooling
+// down. A route with one provider is never changed. Every move is listed in
+// `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+// its attempt at once, the next provider is tried, and the rejection does not count
+// against the provider's health.
 // On a project with `routing.lock`, a request that sends `provider.order`,
 // `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
 // or `provider.options` returns 403.
 //
 // **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+// A retry with the same key and body returns 202 with the first sandbox and the
+// header `Idempotent-Replayed: true`.
 //
 // **Rules.**
 //
@@ -11033,14 +11395,14 @@ func (c *Client) CreateSandboxWithBody(ctx context.Context, params *CreateSandbo
 //     fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
 //     let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
 //     and pass it in `env`.
-//   - `provider.options` is checked for every vendor in the route before any is
-//     tried, so a bad option fails the request even when another vendor could serve
+//   - `provider.options` is checked for every provider in the route before any is
+//     tried, so a bad option fails the request even when another provider could serve
 //     it.
-//   - `resources` are honoured on both vendors, but the units differ and Meadow
+//   - `resources` are honoured on both providers, but the units differ and Meadow
 //     does not convert them: `cpu` counts virtual CPUs on Daytona and physical
 //     cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-//     `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-//     serve skips that vendor with an `unsupported` attempt that carries the
+//     `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+//     serve skips that provider with an `unsupported` attempt that carries the
 //     reason. See `resources`.
 //   - The response does not echo `env` or `webhook_url`. Keep them on your side if
 //     you need them later. `image` (also for `image_id`), `timeout_seconds`,
@@ -11075,22 +11437,24 @@ func (c *Client) CreateSandbox(ctx context.Context, params *CreateSandboxParams,
 
 // RouteSandboxWithBody Show where a create would go
 //
-// Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+// Takes the body of `POST /v1/sandboxes` and returns the providers a create with
 // that body would try, in order, and why, without creating or reserving
-// anything. No vendor is called. Two answers can differ if a vendor's health
+// anything. No provider is called. Two answers can differ if a provider's health
 // changes between this call and the create.
 //
-// `candidates` lists the vendors the create would try, in the order it would try
-// them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+// `candidates` lists the providers the create would try, in the order it would try
+// them. A provider the circuit breaker moved to the end has `skipped: true` and the
 // reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-// vendors of the route that a create would not try at all: no usable stored key
-// (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+// providers of the route that a create would not try at all: no usable stored key
+// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 // `detail`).
 //
 // A body the create would refuse with 400, 403 or 404 gets the same answer here.
-// `cost_per_hour` is the list price of the size asked for, before the vendor
+// `cost_per_hour` is the list price of the size asked for, before the provider
 // rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-// the price includes the disk.
+// the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+// is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+// template at whatever the create asks for.
 //
 // Takes any type of body and a specified content type.
 //
@@ -11109,22 +11473,24 @@ func (c *Client) RouteSandboxWithBody(ctx context.Context, contentType string, b
 
 // RouteSandbox Show where a create would go
 //
-// Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+// Takes the body of `POST /v1/sandboxes` and returns the providers a create with
 // that body would try, in order, and why, without creating or reserving
-// anything. No vendor is called. Two answers can differ if a vendor's health
+// anything. No provider is called. Two answers can differ if a provider's health
 // changes between this call and the create.
 //
-// `candidates` lists the vendors the create would try, in the order it would try
-// them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+// `candidates` lists the providers the create would try, in the order it would try
+// them. A provider the circuit breaker moved to the end has `skipped: true` and the
 // reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-// vendors of the route that a create would not try at all: no usable stored key
-// (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+// providers of the route that a create would not try at all: no usable stored key
+// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 // `detail`).
 //
 // A body the create would refuse with 400, 403 or 404 gets the same answer here.
-// `cost_per_hour` is the list price of the size asked for, before the vendor
+// `cost_per_hour` is the list price of the size asked for, before the provider
 // rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-// the price includes the disk.
+// the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+// is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+// template at whatever the create asks for.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -11143,11 +11509,11 @@ func (c *Client) RouteSandbox(ctx context.Context, body RouteSandboxJSONRequestB
 
 // DeleteSandbox Terminate a sandbox
 //
-// Ends the sandbox at the vendor. Everything in it is lost. The sandbox record
+// Ends the sandbox at the provider. Everything in it is lost. The sandbox record
 // stays and reads `terminated`, so `GET` and the list still return it.
 //
-// Meadow waits up to 15 seconds for the vendor. It returns 204 when the vendor
-// confirms. When the vendor is slower it returns 202 with the sandbox in
+// Meadow waits up to 15 seconds for the provider. It returns 204 when the provider
+// confirms. When the provider is slower it returns 202 with the sandbox in
 // `terminating`, and finishes the teardown in the background. Treat both as
 // success. Poll `GET /v1/sandboxes/{sandbox_id}` if you need to see `terminated`.
 //
@@ -11170,8 +11536,8 @@ func (c *Client) DeleteSandbox(ctx context.Context, sandboxID SandboxID, reqEdit
 
 // GetSandbox Get a sandbox
 //
-// Returns one sandbox with its status, the vendor hosting it, the attempts made
-// to create it, and `cost`: its hourly rate and what it has cost so far. Use it
+// Returns one sandbox with its status, the provider hosting it, the attempts made
+// to create it, and `cost`: what the provider billed for it, read after it ends. Use it
 // to poll after create or delete. A sandbox stays readable after it has ended.
 // `cost` comes from the usage records, which are written about once a minute, so
 // a new sandbox reads `price_unknown` with `not_recorded` for up to a minute.
@@ -11336,8 +11702,8 @@ func (c *Client) GetSandbox(ctx context.Context, sandboxID SandboxID, reqEditors
 // ### Network rules
 //
 // Replaces the outbound network rules of a running sandbox. A 200 means the
-// vendor accepted the rules. A change that removes access was in force when
-// the call returned in every run on both vendors. On Modal, access that a
+// provider accepted the rules. A change that removes access was in force when
+// the call returned in every run on both providers. On Modal, access that a
 // change adds can stay blocked for some seconds after the 200 (seen: still
 // blocked right after the call in 3 of 5 runs, open 15 seconds later in the
 // one run checked again). Modal's call reports no moment at which the rules
@@ -11358,7 +11724,7 @@ func (c *Client) GetSandbox(ctx context.Context, sandboxID SandboxID, reqEditors
 //   - Connections that are already open may be cut when the new rules no longer
 //     allow them.
 //   - No webhook event is sent for this change.
-//   - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+//   - A rule set the provider hosting the sandbox cannot apply returns 400 and
 //     changes nothing. The message names the cause:
 //   - Daytona cannot combine `allow_domains` with `allow_cidrs`.
 //   - Modal changes rules only on a sandbox that was created with
@@ -11547,8 +11913,8 @@ func (c *Client) UpdateSandboxWithBody(ctx context.Context, sandboxID SandboxID,
 // ### Network rules
 //
 // Replaces the outbound network rules of a running sandbox. A 200 means the
-// vendor accepted the rules. A change that removes access was in force when
-// the call returned in every run on both vendors. On Modal, access that a
+// provider accepted the rules. A change that removes access was in force when
+// the call returned in every run on both providers. On Modal, access that a
 // change adds can stay blocked for some seconds after the 200 (seen: still
 // blocked right after the call in 3 of 5 runs, open 15 seconds later in the
 // one run checked again). Modal's call reports no moment at which the rules
@@ -11569,7 +11935,7 @@ func (c *Client) UpdateSandboxWithBody(ctx context.Context, sandboxID SandboxID,
 //   - Connections that are already open may be cut when the new rules no longer
 //     allow them.
 //   - No webhook event is sent for this change.
-//   - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+//   - A rule set the provider hosting the sandbox cannot apply returns 400 and
 //     changes nothing. The message names the cause:
 //   - Daytona cannot combine `allow_domains` with `allow_cidrs`.
 //   - Modal changes rules only on a sandbox that was created with
@@ -11629,7 +11995,10 @@ func (c *Client) UpdateSandbox(ctx context.Context, sandboxID SandboxID, body Up
 // A context lives until the sandbox ends.
 //
 // The sandbox must have been created with `capabilities: ["code_interpreter"]`
-// (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+// (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+// interpreter on Blaxel is off for a new account: while it is off, a create
+// that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+// 403 `feature_disabled` when no other provider is left. Code that raises
 // still answers 200, with `error` set. A `context_id` the sandbox does not have
 // returns 404.
 //
@@ -11671,7 +12040,10 @@ func (c *Client) RunSandboxCodeWithBody(ctx context.Context, sandboxID SandboxID
 // A context lives until the sandbox ends.
 //
 // The sandbox must have been created with `capabilities: ["code_interpreter"]`
-// (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+// (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+// interpreter on Blaxel is off for a new account: while it is off, a create
+// that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+// 403 `feature_disabled` when no other provider is left. Code that raises
 // still answers 200, with `error` set. A `context_id` the sandbox does not have
 // returns 404.
 //
@@ -12106,7 +12478,10 @@ func (c *Client) DeleteDesktopRecording(ctx context.Context, sandboxID SandboxID
 // DownloadDesktopRecording Download a screen recording
 //
 // Streams the recording's video from the provider to you. Meadow passes the bytes
-// through and stores none of them, on disk or in a log. Stop the recording first:
+// through and stores none of them, on disk or in a log. The answer is
+// `Content-Type: video/mp4` whatever the provider sent, with
+// `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, so a
+// browser saves the file and never renders it. Stop the recording first:
 // a running recording's file is incomplete. The download counts as activity for
 // `idle_timeout_seconds` until it ends.
 //
@@ -12334,13 +12709,28 @@ func (c *Client) ListDesktopWindows(ctx context.Context, sandboxID SandboxID, pa
 // that tells a quiet command from a dead connection. Skip lines that start
 // with `:`.
 //
-// A foreground or streamed command keeps running when the client disconnects,
-// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+// A foreground command keeps running when the client disconnects, until it exits
+// or reaches `timeout_seconds`. A streamed command on a provider whose stream
+// Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+// Prime Intellect) is killed when its stream ends early: the client disconnects,
+// or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
 // killed, and sending the call again runs the command a second time. Run a
 // command you may need to stop with `background: true`.
 //
+// With the `exec-detach-on-disconnect` flag on for the project, a streamed
+// command runs as a background command and the stream follows it. The response
+// has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+// output. When the stream ends early the command keeps running: read the rest
+// with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+// output you already have, and stop it with `DELETE`. A running command keeps
+// the sandbox from going idle until it ends. A disconnect no longer cancels the
+// command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+// an `error` event whose `error.exec_id` names the exec. A command with
+// `provider_secrets` streams as before.
+//
 // | Event | `data` | When |
 // | --- | --- | --- |
+// | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
 // | `stdout` | A JSON string with a chunk of output | Zero or more times. |
 // | `stderr` | A JSON string with a chunk of output | Zero or more times. |
 // | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout | Once, last. |
@@ -12383,10 +12773,10 @@ func (c *Client) ListDesktopWindows(ctx context.Context, sandboxID SandboxID, pa
 //
 //   - A string `command` runs through `sh -c`. An array runs as given, with no shell.
 //   - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-//     exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+//     exit code. The code differs by provider: 143 was seen on Daytona and 124 on
 //     Modal.
 //   - A command that exits by itself leaves the processes it started in the
-//     background running, in every mode and on both vendors. They run until they
+//     background running, in every mode and on both providers. They run until they
 //     exit, the sandbox ends, or you `DELETE` that background command. A timeout
 //     ends the command's whole process group. A `DELETE` also ends what the command
 //     left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
@@ -12466,13 +12856,28 @@ func (c *Client) ExecInSandboxWithBody(ctx context.Context, sandboxID SandboxID,
 // that tells a quiet command from a dead connection. Skip lines that start
 // with `:`.
 //
-// A foreground or streamed command keeps running when the client disconnects,
-// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+// A foreground command keeps running when the client disconnects, until it exits
+// or reaches `timeout_seconds`. A streamed command on a provider whose stream
+// Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+// Prime Intellect) is killed when its stream ends early: the client disconnects,
+// or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
 // killed, and sending the call again runs the command a second time. Run a
 // command you may need to stop with `background: true`.
 //
+// With the `exec-detach-on-disconnect` flag on for the project, a streamed
+// command runs as a background command and the stream follows it. The response
+// has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+// output. When the stream ends early the command keeps running: read the rest
+// with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+// output you already have, and stop it with `DELETE`. A running command keeps
+// the sandbox from going idle until it ends. A disconnect no longer cancels the
+// command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+// an `error` event whose `error.exec_id` names the exec. A command with
+// `provider_secrets` streams as before.
+//
 // | Event | `data` | When |
 // | --- | --- | --- |
+// | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
 // | `stdout` | A JSON string with a chunk of output | Zero or more times. |
 // | `stderr` | A JSON string with a chunk of output | Zero or more times. |
 // | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout | Once, last. |
@@ -12515,10 +12920,10 @@ func (c *Client) ExecInSandboxWithBody(ctx context.Context, sandboxID SandboxID,
 //
 //   - A string `command` runs through `sh -c`. An array runs as given, with no shell.
 //   - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-//     exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+//     exit code. The code differs by provider: 143 was seen on Daytona and 124 on
 //     Modal.
 //   - A command that exits by itself leaves the processes it started in the
-//     background running, in every mode and on both vendors. They run until they
+//     background running, in every mode and on both providers. They run until they
 //     exit, the sandbox ends, or you `DELETE` that background command. A timeout
 //     ends the command's whole process group. A `DELETE` also ends what the command
 //     left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
@@ -12633,7 +13038,7 @@ func (c *Client) KillExec(ctx context.Context, sandboxID SandboxID, execID strin
 //     command that is still running when the sandbox is deleted or times out.
 //     After the hour above, and after the sandbox has ended, this call returns
 //     the status, the exit code and that kept part. It does the same for a
-//     command that has ended when the vendor cannot find the sandbox for the
+//     command that has ended when the provider cannot find the sandbox for the
 //     moment. A command that ended on its own before the sandbox was deleted
 //     keeps its real status and exit code, also when it was never read, for
 //     up to 8 commands of the sandbox, newest first. Offsets stay byte positions
@@ -12641,7 +13046,7 @@ func (c *Client) KillExec(ctx context.Context, sandboxID SandboxID, execID strin
 //     part and sets `stdout_truncated` or `stderr_truncated`, and
 //     `stdout_offset` and `stderr_offset` are the full length of each stream.
 //     After the 24 hours the output is empty. The copy is encrypted at rest.
-//   - Nothing is kept when the vendor lost the sandbox before Meadow could read
+//   - Nothing is kept when the provider lost the sandbox before Meadow could read
 //     it, or when a command's files inside the sandbox were removed. Write
 //     results you need to your own storage.
 //   - If the command's state inside the sandbox is lost, this call returns 502 for 2
@@ -12649,14 +13054,14 @@ func (c *Client) KillExec(ctx context.Context, sandboxID SandboxID, execID strin
 //     null `exit_code`. Treat that as an unknown outcome: the command itself may
 //     have finished. `failed` is a new status (2026-11-24). Treat any status other
 //     than `running` as final.
-//   - If the vendor loses the sandbox while the command runs, the command reads
+//   - If the provider loses the sandbox while the command runs, the command reads
 //     `failed` with `failure_reason` `sandbox_lost` and a null `exit_code`, and the
 //     sandbox reads `failed` with `failure_reason` `provider_lost`. Meadow asks the
-//     vendor three times over about 6 seconds before it decides that, so one wrong
-//     "not found" from a vendor does not end a command. While the vendor's answers
+//     provider three times over about 6 seconds before it decides that, so one wrong
+//     "not found" from a provider does not end a command. While the provider's answers
 //     disagree, this call returns 502 with the code `sandbox_unreachable` and
 //     `Retry-After`, and the command stays `running`: call again.
-//   - If that goes on for 10 minutes for one command, with the vendor still
+//   - If that goes on for 10 minutes for one command, with the provider still
 //     reporting the sandbox as running, the command reads `failed` with
 //     `failure_reason` `provider_unreachable`. Its siblings and the sandbox are
 //     left alone.
@@ -13900,8 +14305,12 @@ func (c *Client) WatchFiles(ctx context.Context, sandboxID SandboxID, params *Wa
 // keeps running. Each fork is a new sandbox of its own, created by your key, and
 // the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 //
-// Only providers that list the `fork` capability in `GET /v1/providers` fork.
-// Others return 400 with code `unsupported` and `details.capability: fork`.
+// Modal and E2B fork a sandbox on a configuration that lists the `fork`
+// capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+// returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+// Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+// `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+// sandbox there returns 403 `feature_disabled`.
 //
 //   - Modal: Meadow takes a snapshot of the source's files and starts each fork from
 //     it. A fork has the source's files, and its processes start fresh. Environment
@@ -13910,6 +14319,12 @@ func (c *Client) WatchFiles(ctx context.Context, sandboxID SandboxID, params *Wa
 //   - E2B: E2B's own fork call. A fork also has the source's memory and running
 //     processes. E2B pauses the source briefly for each fork, which drops its open
 //     connections, such as a streamed command.
+//   - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+//     from the source's last completed snapshot, so a fork has the source's files
+//     as they were at that snapshot, not at the fork call. Boat takes the first
+//     snapshot some time after create (seen from 13 seconds to over 50 seconds).
+//     Before it completes, the fork returns 409 with code `fork_source_not_ready`
+//     and `retry-after`, and no fork is made.
 //
 // What a fork gets:
 //
@@ -13931,7 +14346,8 @@ func (c *Client) WatchFiles(ctx context.Context, sandboxID SandboxID, params *Wa
 // memory too.
 //
 // A source that is not `running` returns 409. So does a source whose network
-// `max_egress_gb` blocked. An always-on source, and a source created with
+// `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+// (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
 // `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 //
 // Off by default, behind the `sandbox-fork` feature flag. While it is off this
@@ -13960,8 +14376,12 @@ func (c *Client) ForkSandboxWithBody(ctx context.Context, sandboxID SandboxID, p
 // keeps running. Each fork is a new sandbox of its own, created by your key, and
 // the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 //
-// Only providers that list the `fork` capability in `GET /v1/providers` fork.
-// Others return 400 with code `unsupported` and `details.capability: fork`.
+// Modal and E2B fork a sandbox on a configuration that lists the `fork`
+// capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+// returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+// Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+// `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+// sandbox there returns 403 `feature_disabled`.
 //
 //   - Modal: Meadow takes a snapshot of the source's files and starts each fork from
 //     it. A fork has the source's files, and its processes start fresh. Environment
@@ -13970,6 +14390,12 @@ func (c *Client) ForkSandboxWithBody(ctx context.Context, sandboxID SandboxID, p
 //   - E2B: E2B's own fork call. A fork also has the source's memory and running
 //     processes. E2B pauses the source briefly for each fork, which drops its open
 //     connections, such as a streamed command.
+//   - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+//     from the source's last completed snapshot, so a fork has the source's files
+//     as they were at that snapshot, not at the fork call. Boat takes the first
+//     snapshot some time after create (seen from 13 seconds to over 50 seconds).
+//     Before it completes, the fork returns 409 with code `fork_source_not_ready`
+//     and `retry-after`, and no fork is made.
 //
 // What a fork gets:
 //
@@ -13991,7 +14417,8 @@ func (c *Client) ForkSandboxWithBody(ctx context.Context, sandboxID SandboxID, p
 // memory too.
 //
 // A source that is not `running` returns 409. So does a source whose network
-// `max_egress_gb` blocked. An always-on source, and a source created with
+// `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+// (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
 // `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 //
 // Off by default, behind the `sandbox-fork` feature flag. While it is off this
@@ -14031,10 +14458,11 @@ func (c *Client) ForkSandbox(ctx context.Context, sandboxID SandboxID, params *F
 // to read the lines written since. A page holds at most `limit` lines and about
 // 1 MiB of text; a line longer than 16 KiB is cut and marked `truncated`.
 //
-// Meadow reads the log on E2B and Modal, on Daytona Linux behind
-// `sandbox-logs-daytona` (entrypoint stdout and stderr), and on Blaxel behind
-// `sandbox-logs-blaxel` (per-process stdout and stderr kept in memory by the
-// sandbox API). On other providers this returns 400 `unsupported` with
+// Meadow reads the log on E2B and Modal. Reading it on Daytona Linux (entrypoint
+// stdout and stderr), on Blaxel (per-process stdout and stderr kept in memory by
+// the sandbox API) and on Prime Intellect (the sandbox's log, split into lines) is
+// off for a new account: while it is off for the sandbox's provider, this returns
+// 403 `feature_disabled`. On other providers this returns 400 `unsupported` with
 // `details.capability: logs`: Vercel keeps no sandbox log, and a macOS sandbox
 // returns the same 400. A paused sandbox returns 409. An ended sandbox returns
 // 409 unless `sandbox-logs-extended` is on and the provider retains logs after
@@ -14364,19 +14792,19 @@ func (c *Client) UnpublishPort(ctx context.Context, sandboxID SandboxID, port in
 
 // GetPort Get the address of an exposed port
 //
-// Returns a URL on the vendor's network for a port inside the sandbox, and the
+// Returns a URL on the provider's network for a port inside the sandbox, and the
 // headers you must send with every request to it. The port must have been listed
 // in `ports` at create. Start your server in the sandbox first, for example with a
 // background exec.
 //
-// Traffic goes straight from you to the vendor. Meadow is not in the path, so the
+// Traffic goes straight from you to the provider. Meadow is not in the path, so the
 // port stays reachable while Meadow is down. HTTP only. WebSocket has not been
-// checked on either vendor.
+// checked on either provider.
 //
 // The URL and headers together are a credential: anyone holding them can reach
 // the port until `expires_at`. Do not log them. Call this again for a fresh one.
 //
-// The URL and headers open this one port only. The vendors differ. Daytona
+// The URL and headers open this one port only. The providers differ. Daytona
 // returns a signed link with the token in the URL, no headers, and an
 // `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
 // an `expires_at` about 24 hours ahead.
@@ -15311,10 +15739,12 @@ func (c *Client) GetUsage(ctx context.Context, params *GetUsageParams, reqEditor
 //
 // Returns one record per model call, newest first: the provider and model that
 // answered, why Meadow routed it there, tokens by class, the cost, how long it took
-// and the ids you need to find the same call at the vendor.
+// and the ids you need to find the same call at the provider.
 //
 // `id` is the `x-request-id` Meadow returned for the call. `provider_request_id`
-// is the vendor's own request id. A record of `kind` `abandoned_attempt` is an
+// is the provider's own request id. `outcome` says whether the call worked; `status`
+// is only the status Meadow answered, and a stream committed early answers 200
+// before it knows. A record of `kind` `abandoned_attempt` is an
 // attempt at a provider that may have billed you although another provider, or
 // nobody, answered: its tokens and cost are unknown. It shares its `id` with the
 // call it belongs to.
@@ -15626,6 +16056,9 @@ func (c *Client) DeleteE2BWebhook(ctx context.Context, webhookID string, reqEdit
 // Meadow keeps the event's id, type, times and E2B's execution time, never its
 // metadata. The body is at most 64 KiB.
 //
+// One source address may send 1200 requests a minute to one Meadow server
+// instance; past that it gets 429 with `Retry-After`, and nothing is read.
+//
 // Corresponds with POST /v1/webhooks/providers/e2b/{webhook_id} (the `ReceiveE2BWebhook` operationId).
 func (c *Client) ReceiveE2BWebhook(ctx context.Context, webhookID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReceiveE2BWebhookRequest(c.Server, webhookID)
@@ -15649,8 +16082,8 @@ func (c *Client) ReceiveE2BWebhook(ctx context.Context, webhookID string, reqEdi
 // `nextPageToken` back as `pageToken` for the next. An invalid `pageToken`
 // answers 400 `INVALID_ARGUMENT`. Errors use Google's envelope.
 //
-// Behind the `model-catalog-v2` flag, off by default; while it is off this path
-// answers 404 as before.
+// This route is off for a new account. While it is off, the path answers 404
+// `route_not_found`, as a path Meadow does not serve.
 //
 // Scope: `models`.
 //
@@ -15672,7 +16105,8 @@ func (c *Client) ListGeminiModels(ctx context.Context, params *ListGeminiModelsP
 // The Gemini API's `models.get`. Returns one model of `GET /v1beta/models`, or
 // 404 `NOT_FOUND` in Google's envelope for any model that list would leave out,
 // whether unknown, outside the key's `allowed_models`, or with no provider the key
-// may use in the Gemini format. Flag and scope as on `GET /v1beta/models`.
+// may use in the Gemini format. Off for a new account, and the same scope, as
+// `GET /v1beta/models`.
 //
 // Corresponds with GET /v1beta/models/{model} (the `GetGeminiModel` operationId).
 func (c *Client) GetGeminiModel(ctx context.Context, model string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -17011,6 +17445,18 @@ func NewListKeysRequest(server string, params *ListKeysParams) (*http.Request, e
 
 		}
 
+		if params.Source != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "source", *params.Source, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -17844,6 +18290,46 @@ func NewStartBoatOAuthRequest(server string) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewCreatePlaygroundKeyRequest calls the generic CreatePlaygroundKey builder with application/json body
+func NewCreatePlaygroundKeyRequest(server string, body CreatePlaygroundKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreatePlaygroundKeyRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreatePlaygroundKeyRequestWithBody constructs an http.Request for the CreatePlaygroundKey method, with any body, and a specified content type
+func NewCreatePlaygroundKeyRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/playground/keys"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -23681,6 +24167,18 @@ func NewListUsageRequestsRequest(server string, params *ListUsageRequestsParams)
 
 		}
 
+		if params.Outcome != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "outcome", *params.Outcome, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Status != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -24516,7 +25014,7 @@ type ClientWithResponsesInterface interface {
 	// change whose entry cannot be written is not made and returns 500. Reads and
 	// model or sandbox calls are not recorded here.
 	//
-	// An entry never holds a key secret, a vendor credential, a webhook secret or a
+	// An entry never holds a key secret, a provider credential, a webhook secret or a
 	// webhook address. `details.fields` names what the request set, and
 	// `details.values` holds the new values of the fields that are safe to show.
 	//
@@ -24556,7 +25054,10 @@ type ClientWithResponsesInterface interface {
 	// PutAccountBudgetWithBodyWithResponse Set the budget of the account
 	//
 	// Sets or replaces the budget of the account. A budget is an amount
-	// to watch. It never refuses a call: use `limit` on a key for that. When spend
+	// to watch. By default it only alerts and never refuses a call. With
+	// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+	// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+	// `limit` on the key. When spend
 	// in the window first reaches each of `alert_thresholds`, Meadow sends one
 	// `budget.threshold_crossed` webhook event and one email, once per threshold
 	// per window. See the `budgetEvent` webhook.
@@ -24574,7 +25075,10 @@ type ClientWithResponsesInterface interface {
 	// PutAccountBudgetWithResponse Set the budget of the account
 	//
 	// Sets or replaces the budget of the account. A budget is an amount
-	// to watch. It never refuses a call: use `limit` on a key for that. When spend
+	// to watch. By default it only alerts and never refuses a call. With
+	// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+	// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+	// `limit` on the key. When spend
 	// in the window first reaches each of `alert_thresholds`, Meadow sends one
 	// `budget.threshold_crossed` webhook event and one email, once per threshold
 	// per window. See the `budgetEvent` webhook.
@@ -24594,7 +25098,7 @@ type ClientWithResponsesInterface interface {
 	// Uploads the directory that a Dockerfile's `COPY` and `ADD` lines read from. The
 	// body is a gzipped tar of that directory, sent with
 	// `Content-Type: application/gzip`. Pass the returned `id` as `build_context_id`
-	// on `POST /v1/images`. Meadow hands the same files to every vendor that builds
+	// on `POST /v1/images`. Meadow hands the same files to every provider that builds
 	// the image.
 	//
 	// Limits:
@@ -24772,7 +25276,7 @@ type ClientWithResponsesInterface interface {
 	// ListImagesWithResponse List images
 	//
 	// Returns the images of the key's project, newest first, each with its build
-	// status on every vendor.
+	// status on every provider.
 	//
 	// Scope: `sandboxes`.
 	//
@@ -24783,9 +25287,9 @@ type ClientWithResponsesInterface interface {
 
 	// CreateImageWithBodyWithResponse Register or build an image
 	//
-	// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+	// Builds an image on each sandbox provider from Dockerfile text, or registers an
 	// image that already exists at a provider, so that sandboxes can start from it
-	// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+	// with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
 	// has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 	// `?wait=true` to hold the request until every build is `ready` or `failed`.
 	//
@@ -24815,17 +25319,25 @@ type ClientWithResponsesInterface interface {
 	// - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
 	//   512 KiB. `builds` cannot be combined with `build_context_id`,
 	//   `registry_auth`, `rebuild` or `build_on`.
-	// - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-	//   vendor in the project's sandbox order that the account has a key for. A vendor
+	// - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+	//   provider in the project's sandbox order that the account has a key for. A provider
 	//   that is not built here builds on first use by a sandbox, which counts toward
 	//   that sandbox's create timeout.
 	// - On a project with `routing.lock`, sending `build_on` returns 403.
+	// - A Dockerfile build on E2B is off for a new account. While it is off, a
+	//   `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+	//   `build_on` builds on the other providers and skips E2B.
 	// - `rebuild: true` builds again and keeps the same `id`. The previous build's
-	//   vendor image is removed, unless a sandbox created from this image is still
+	//   provider image is removed, unless a sandbox created from this image is still
 	//   `creating`, `running`, or `terminating`.
+	// - `registry_auth` for an image that already exists needs `rebuild: true`: its
+	//   builds would not use the new login. Without it the call returns 400 with
+	//   `param` `registry_auth` and the stored login is not changed.
+	// - A project runs at most 4 E2B builds at once. A call that would start a
+	//   fifth returns 429 `image_builds_busy` and records nothing.
 	// - Daytona does not support `registry_auth` on a build. A build that sends it
 	//   fails on Daytona.
-	// - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+	// - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
 	//   fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
 	//   and size, and the first sandbox of a new size waits for that snapshot to be
 	//   made. See `image_id` on `POST /v1/sandboxes`.
@@ -24856,9 +25368,9 @@ type ClientWithResponsesInterface interface {
 
 	// CreateImageWithResponse Register or build an image
 	//
-	// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+	// Builds an image on each sandbox provider from Dockerfile text, or registers an
 	// image that already exists at a provider, so that sandboxes can start from it
-	// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+	// with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
 	// has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 	// `?wait=true` to hold the request until every build is `ready` or `failed`.
 	//
@@ -24888,17 +25400,25 @@ type ClientWithResponsesInterface interface {
 	// - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
 	//   512 KiB. `builds` cannot be combined with `build_context_id`,
 	//   `registry_auth`, `rebuild` or `build_on`.
-	// - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-	//   vendor in the project's sandbox order that the account has a key for. A vendor
+	// - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+	//   provider in the project's sandbox order that the account has a key for. A provider
 	//   that is not built here builds on first use by a sandbox, which counts toward
 	//   that sandbox's create timeout.
 	// - On a project with `routing.lock`, sending `build_on` returns 403.
+	// - A Dockerfile build on E2B is off for a new account. While it is off, a
+	//   `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+	//   `build_on` builds on the other providers and skips E2B.
 	// - `rebuild: true` builds again and keeps the same `id`. The previous build's
-	//   vendor image is removed, unless a sandbox created from this image is still
+	//   provider image is removed, unless a sandbox created from this image is still
 	//   `creating`, `running`, or `terminating`.
+	// - `registry_auth` for an image that already exists needs `rebuild: true`: its
+	//   builds would not use the new login. Without it the call returns 400 with
+	//   `param` `registry_auth` and the stored login is not changed.
+	// - A project runs at most 4 E2B builds at once. A call that would start a
+	//   fifth returns 429 `image_builds_busy` and records nothing.
 	// - Daytona does not support `registry_auth` on a build. A build that sends it
 	//   fails on Daytona.
-	// - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+	// - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
 	//   fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
 	//   and size, and the first sandbox of a new size waits for that snapshot to be
 	//   made. See `image_id` on `POST /v1/sandboxes`.
@@ -24929,39 +25449,39 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteImageWithResponse Delete an image
 	//
-	// Deletes the image and its built image on every vendor. Running sandboxes that
+	// Deletes the image and its built image on every provider. Running sandboxes that
 	// were created from it are not affected. A registered build (`registered: true`)
 	// is never deleted at the provider: Meadow removes only its own record, and the
 	// provider's image stays in your account. Neither are the per-size Daytona
 	// snapshots Meadow made from a registered snapshot, named
 	// `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as for
-	// `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
+	// `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each provider.
 	//
-	// - 204: every vendor image is gone.
-	// - 202: a vendor delete is still under way. The body is the image with `status`
+	// - 204: every provider image is gone.
+	// - 202: a provider delete is still under way. The body is the image with `status`
 	//   `deleting`. Meadow finishes the delete in the background. Poll
 	//   `GET /v1/images/{image_id}` until it returns 404, or call delete again. A
 	//   `deleting` image cannot start a sandbox.
-	// - 200: the image is deleted in Meadow and a copy may remain at a vendor. See
+	// - 200: the image is deleted in Meadow and a copy may remain at a provider. See
 	//   below.
 	//
-	// A slow or failing vendor never makes this call return 502. Before 2026-11-24 it
+	// A slow or failing provider never makes this call return 502. Before 2026-11-24 it
 	// returned 502 `image deletion is still in progress; retry delete`. Calling delete
 	// again while the image is `deleting` is safe. Once the image is gone the call
 	// returns 404.
 	//
-	// Meadow deletes the vendor image with your current provider key for that vendor,
-	// whatever key built the image. If that key is gone, or the vendor keeps refusing,
+	// Meadow deletes the provider image with your current provider key for that provider,
+	// whatever key built the image. If that key is gone, or the provider keeps refusing,
 	// Meadow tries at most 10 times over at most 24 hours. Then it finishes the delete
 	// on its side and stops. The image then reads `deleted` with
-	// `vendor_copies_may_remain` naming the vendor, and this call and
+	// `vendor_copies_may_remain` naming the provider, and this call and
 	// `GET /v1/images/{image_id}` return it with 200 from then on, so that you can
-	// remove the copy at the vendor by hand. The same happens at once when you changed
-	// the provider key and the vendor reports no such image under the new key: the
-	// image may still sit in the old vendor account.
+	// remove the copy at the provider by hand. The same happens at once when you changed
+	// the provider key and the provider reports no such image under the new key: the
+	// image may still sit in the old provider account.
 	//
-	// The files of a build context that were copied to a vendor's storage stay there.
-	// Neither vendor offers a way to remove them, so keep secrets out of build
+	// The files of a build context that were copied to a provider's storage stay there.
+	// Neither provider offers a way to remove them, so keep secrets out of build
 	// contexts.
 	//
 	// Scope: `sandboxes`.
@@ -24973,7 +25493,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetImageWithResponse Get an image and its builds
 	//
-	// Returns the image and the status of its build on each vendor. Poll it after
+	// Returns the image and the status of its build on each provider. Poll it after
 	// `POST /v1/images` until every build is `ready` or `failed`. A `failed` build
 	// carries the reason in `error`.
 	//
@@ -24992,8 +25512,8 @@ type ClientWithResponsesInterface interface {
 	// logs can contain anything a Dockerfile printed, secrets included, so the answer says
 	// `Cache-Control: no-store`.
 	//
-	// Meadow reads build logs from Daytona, Modal and E2B. Other providers return 400
-	// `unsupported`. Images whose builds carried `registry_auth` return 400
+	// Meadow reads build logs from Daytona, Modal and E2B. An image with no build on
+	// `provider` returns 404. A build on another provider returns 400 `unsupported`. Images whose builds carried `registry_auth` return 400
 	// `invalid_request` and no provider text, because build logs can repeat registry
 	// credentials.
 	//
@@ -25375,6 +25895,8 @@ type ClientWithResponsesInterface interface {
 	// Returns 409 when the revoke would leave the account with no admin key that is
 	// neither revoked nor expired. That counts the admin keys below this one, which
 	// would be revoked with it. Mint another admin key from a key that stays first.
+	// An account owner signed in to the dashboard may revoke the last admin key
+	// while at least one active owner remains on the account.
 	//
 	// Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
 	// itself, the keys minted from it at any depth, and another key only when the
@@ -25542,14 +26064,20 @@ type ClientWithResponsesInterface interface {
 	// admin key.
 	//
 	// Scope: `admin`. The new secret carries the key's authority, so a key can
-	// rotate itself and the keys minted from it at any depth. It can rotate another
-	// key only when it has no limit of its own (`max_requests`, `max_tokens`,
-	// `max_sandboxes`, `limit`), because those count only its own tree, and when the
-	// other key holds no scope, model or provider the calling key lacks, expires no
-	// later, and is below every key with a limit above the calling key. Otherwise
-	// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-	// signed-in person rotates by role: `owner` and `admin` any key, `member` the
-	// keys they minted.
+	// rotate itself and the keys minted from it at any depth, except when the
+	// calling key is under zero data retention (on the key or on its project)
+	// and the target key is not. A key with `zdr` set can rotate another key
+	// only when that key also has `zdr` on (directly or inherited). A key in a
+	// `zdr` project can rotate another key only when that key is in the same
+	// `zdr` project or has `zdr` on (directly or inherited). Outside its own
+	// descendants, a key can rotate another key only when it has no limit of
+	// its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+	// because those count only its own tree, and when the other key holds no
+	// scope, model or provider the calling key lacks, expires no later, and is
+	// below every key with a limit above the calling key. Otherwise the call
+	// returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+	// person rotates by role: `owner` and `admin` any key, `member` the keys
+	// they minted.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -25585,14 +26113,20 @@ type ClientWithResponsesInterface interface {
 	// admin key.
 	//
 	// Scope: `admin`. The new secret carries the key's authority, so a key can
-	// rotate itself and the keys minted from it at any depth. It can rotate another
-	// key only when it has no limit of its own (`max_requests`, `max_tokens`,
-	// `max_sandboxes`, `limit`), because those count only its own tree, and when the
-	// other key holds no scope, model or provider the calling key lacks, expires no
-	// later, and is below every key with a limit above the calling key. Otherwise
-	// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-	// signed-in person rotates by role: `owner` and `admin` any key, `member` the
-	// keys they minted.
+	// rotate itself and the keys minted from it at any depth, except when the
+	// calling key is under zero data retention (on the key or on its project)
+	// and the target key is not. A key with `zdr` set can rotate another key
+	// only when that key also has `zdr` on (directly or inherited). A key in a
+	// `zdr` project can rotate another key only when that key is in the same
+	// `zdr` project or has `zdr` on (directly or inherited). Outside its own
+	// descendants, a key can rotate another key only when it has no limit of
+	// its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+	// because those count only its own tree, and when the other key holds no
+	// scope, model or provider the calling key lacks, expires no later, and is
+	// below every key with a limit above the calling key. Otherwise the call
+	// returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+	// person rotates by role: `owner` and `admin` any key, `member` the keys
+	// they minted.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -25836,29 +26370,32 @@ type ClientWithResponsesInterface interface {
 	// ListModelsWithResponse List the models this key can reach
 	//
 	// Returns every model the calling key can use right now, and for each one the
-	// vendors that can serve it and the formats each vendor accepts. Call it after you
+	// providers that can serve it and the formats each provider accepts. Call it after you
 	// store a provider key to check that routing sees it, and to pick a model id.
 	//
 	// A model is listed only when the account has a stored key for at least one of its
-	// vendors, that key is enabled for the calling key's project, and the
-	// `allowed_models` of the calling key and of every key above it permit it. A vendor
+	// providers, that key is enabled for the calling key's project, and the
+	// `allowed_models` of the calling key and of every key above it permit it. A provider
 	// the project's routing excludes, or one outside the `allowed_providers` of the
 	// calling key or a key above it, is left out.
 	// `azure` is listed for a model only when the stored `deployments` map names it.
+	// While `model-specialized-ga` is on, the default model of each specialized
+	// route, such as `deepseek-ocr` for `POST /v1/tools/ocr`, is listed with that
+	// `route` and no formats.
 	// With no usable provider key the list is empty.
 	//
 	// The list is not paginated. It is Meadow's own catalog. A model that is missing
-	// from it can still be called with a prefixed id such as `openrouter/<vendor id>`.
+	// from it can still be called with a prefixed id such as `openrouter/<provider id>`.
 	//
 	// A plain id that is not in the catalog resolves in this order:
 	//
-	// 1. A vendor's documented alias for a listed model routes like that model.
+	// 1. A provider's documented alias for a listed model routes like that model.
 	//    `claude-haiku-4-5` is Anthropic's alias for `claude-haiku-4-5-20251001`.
 	// 2. An id of the `claude-`, `gpt-` (also `chatgpt-`, `o1`, `o3`, `o4`), `gemini-`
-	//    or `grok-` family goes to that family's own vendor (`anthropic`, `openai`,
+	//    or `grok-` family goes to that family's own provider (`anthropic`, `openai`,
 	//    `google`, `xai`) as written, when the project has a provider key for it. No
-	//    other provider is tried for such an id, and the vendor's own 404 comes back
-	//    if the vendor does not know it. Project routing still applies.
+	//    other provider is tried for such an id, and the provider's own 404 comes back
+	//    if the provider does not know it. Project routing still applies.
 	// 3. While the `provider-model-lists` feature is on: an id that the model list of
 	//    exactly one provider's stored keys in the project names goes to that provider,
 	//    on a key whose list names it. An id that more than one provider's keys list
@@ -25869,7 +26406,7 @@ type ClientWithResponsesInterface interface {
 	//    serve. The message names the id and shows how to pin it.
 	//
 	// `allowed_models` stays exact: an unlisted id is served only when the list names
-	// that plain id or pins it to that same vendor. An alias and the id it names
+	// that plain id or pins it to that same provider. An alias and the id it names
 	// count as the same model.
 	//
 	// The envelope and each item also carry OpenAI's list fields (`object`, `created`,
@@ -25911,16 +26448,19 @@ type ClientWithResponsesInterface interface {
 
 	// GetModelWithResponse Read one model this key can reach
 	//
-	// Returns one model from `GET /v1/models`, with what Meadow's catalog knows
-	// about it: `max_output_tokens`, and for a Claude model its `thinking` types and
-	// `efforts`. A field the catalog does not hold is left out. The model must be one
+	// Returns one model from `GET /v1/models`: its `id`, `object`, `created`,
+	// `owned_by` and `providers`, with what Meadow's catalog knows about it:
+	// `max_output_tokens`, and for a Claude model its `thinking` types and
+	// `efforts`. A field the catalog does not hold is left out. It never carries the
+	// list fields `source`, `context_length`, `price_source`, `pricing` and
+	// `spend_limit_callable`: read them on `GET /v1/models`. The model must be one
 	// `GET /v1/models` lists for the calling key: a model outside the key's
 	// `allowed_models`, or with no provider the key and project may use, answers 404
 	// `model_not_found`, the same as an unknown id. Send an id with a `/` with the
 	// slash escaped as `%2F`.
 	//
-	// Behind the `model-catalog-v2` flag, off by default; while it is off this path
-	// answers 404 as before.
+	// This route is off for a new account. While it is off, the path answers 404
+	// `route_not_found`, as a path Meadow does not serve.
 	//
 	// Scope: `models`.
 	//
@@ -26087,25 +26627,62 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/oauth/boat/start (the `StartBoatOAuth` operationId).
 	StartBoatOAuthWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*StartBoatOAuthResponse, error)
 
+	// CreatePlaygroundKeyWithBodyWithResponse Mint an ephemeral playground API key
+	//
+	// Dashboard session only (`member` or higher). An API key gets 403.
+	//
+	// Mints a single-request, 10-minute `models`-only key scoped to one model
+	// (and optional model provider) with server-enforced `source: "playground"`.
+	// The playground calls this route so ephemeral one-call keys can be filtered
+	// separately from regular keys without relying on user-editable names.
+	// Playground keys cannot be updated or rotated; revoke them with
+	// `DELETE /v1/keys/{key_id}`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/playground/keys (the `CreatePlaygroundKey` operationId).
+	CreatePlaygroundKeyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePlaygroundKeyResponse, error)
+
+	// CreatePlaygroundKeyWithResponse Mint an ephemeral playground API key
+	//
+	// Dashboard session only (`member` or higher). An API key gets 403.
+	//
+	// Mints a single-request, 10-minute `models`-only key scoped to one model
+	// (and optional model provider) with server-enforced `source: "playground"`.
+	// The playground calls this route so ephemeral one-call keys can be filtered
+	// separately from regular keys without relying on user-editable names.
+	// Playground keys cannot be updated or rotated; revoke them with
+	// `DELETE /v1/keys/{key_id}`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/playground/keys (the `CreatePlaygroundKey` operationId).
+	CreatePlaygroundKeyWithResponse(ctx context.Context, body CreatePlaygroundKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePlaygroundKeyResponse, error)
+
 	// GetPricingWithResponse Read the list prices Meadow holds
 	//
 	// Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
 	// uses the model prices to put a cost at list price on a model call: the same
 	// table, at the same `version`, that `price_version` on `GET /v1/usage` names.
 	// The sandbox prices are shown here and nowhere else: a sandbox's cost in
-	// `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key. OpenRouter's model list is public in the same way and
+	// `GET /v1/usage` and on the sandbox is only what the provider reports billing.
+	// It needs no key. When called with a valid API key or dashboard session whose
+	// account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
+	// from `unpriced_providers` on that caller's response; unauthenticated requests
+	// and accounts with the flag off still see `deepseek` in `unpriced_providers`.
+	// OpenRouter's model list is public in the same way and
 	// carries each model's prices as decimal strings
 	// (https://openrouter.ai/docs/api-reference/models/get-models).
 	//
-	// Prices are decimal strings in US dollars, written as the vendor's page shows
+	// Prices are decimal strings in US dollars, written as the provider's page shows
 	// them: per million tokens for a model, per hour for a sandbox. Each entry names
 	// the page it was read from (`source`) and the day (`checked`). `confirmed` is
-	// false when no call has been compared with the vendor's bill.
+	// false when no call has been compared with the provider's bill.
 	//
-	// `prices_as_of` gives, for each vendor, the day every one of its entries was last
-	// compared with the vendor's page. A vendor whose date is more than
+	// `prices_as_of` gives, for each provider, the day every one of its entries was last
+	// compared with the provider's page. A provider whose date is more than
 	// `stale_after_days` days old, or that has entries and no date, is listed in
-	// `stale_vendors`. Its prices may be out of date: check them on the vendor's page
+	// `stale_vendors`. Its prices may be out of date: check them on the provider's page
 	// before you rely on them. The same 30-day rule fails Meadow's own price check.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -26204,11 +26781,11 @@ type ClientWithResponsesInterface interface {
 	// - The project is the account's last one: `error.code` is `last_project`. An
 	//   account keeps at least one project. Create another project first.
 	// - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
-	//   Meadow is still removing at the vendor. A sandbox whose create failed without
-	//   a clear answer from the vendor can block the delete until that sandbox's own
+	//   Meadow is still removing at the provider. A sandbox whose create failed without
+	//   a clear answer from the provider can block the delete until that sandbox's own
 	//   lifetime would have ended.
 	// - The project has images, or image builds Meadow is still removing at the
-	//   vendor. Delete the images first.
+	//   provider. Delete the images first.
 	// - The project has build contexts that have not expired. They expire 24 hours
 	//   after their last use and cannot be deleted by hand.
 	// - The project's keys and the keys minted from them hold every admin key of the
@@ -26216,7 +26793,8 @@ type ClientWithResponsesInterface interface {
 	//   `last_admin_key`. An admin key that an API key mints is minted from that
 	//   key, so create the new admin key in another project from the dashboard.
 	// - A key in the project has a limit, and a live key in another project counts
-	//   against it. Revoke those keys first.
+	//   against it: `error.code` is `project_has_dependent_keys`. Revoke those keys
+	//   first.
 	//
 	// Scope: `admin`.
 	//
@@ -26239,8 +26817,12 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateProjectWithBodyWithResponse Update a project
 	//
-	// Changes the name, the webhook address, or the routing defaults, and can rotate
-	// the webhook secret. Fields you leave out stay as they are.
+	// Changes the name, the webhook address, the routing defaults, the caps
+	// (`max_sandboxes`, `max_always_on_sandboxes`, `default_output_cap`,
+	// `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+	// `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+	// rotate the webhook secret. Each field's description below says who may set it
+	// and when it is refused. Fields you leave out stay as they are.
 	//
 	// Rules:
 	//
@@ -26254,6 +26836,14 @@ type ClientWithResponsesInterface interface {
 	//   The rotation and the other fields of the same request are applied together
 	//   or not at all.
 	// - Unknown fields return 400, also inside `routing`.
+	// - `only` and `ignore` lists that contradict each other return 400
+	//   `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+	//   bare provider in `ignore` with a `provider:key` entry of that provider in
+	//   `only`.
+	// - A `provider:key` entry that names a key by its name needs a key of that
+	//   provider with that name that serves this project. Otherwise the call returns
+	//   400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+	//   its current name.
 	// - `restricted: true` hides the project from every `member` and `viewer` who
 	//   was not added to it with `addProjectMember`, from the next request on.
 	//   `false` shows it to everyone in the account again. Owners and admins always
@@ -26272,8 +26862,12 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateProjectWithResponse Update a project
 	//
-	// Changes the name, the webhook address, or the routing defaults, and can rotate
-	// the webhook secret. Fields you leave out stay as they are.
+	// Changes the name, the webhook address, the routing defaults, the caps
+	// (`max_sandboxes`, `max_always_on_sandboxes`, `default_output_cap`,
+	// `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+	// `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+	// rotate the webhook secret. Each field's description below says who may set it
+	// and when it is refused. Fields you leave out stay as they are.
 	//
 	// Rules:
 	//
@@ -26287,6 +26881,14 @@ type ClientWithResponsesInterface interface {
 	//   The rotation and the other fields of the same request are applied together
 	//   or not at all.
 	// - Unknown fields return 400, also inside `routing`.
+	// - `only` and `ignore` lists that contradict each other return 400
+	//   `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+	//   bare provider in `ignore` with a `provider:key` entry of that provider in
+	//   `only`.
+	// - A `provider:key` entry that names a key by its name needs a key of that
+	//   provider with that name that serves this project. Otherwise the call returns
+	//   400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+	//   its current name.
 	// - `restricted: true` hides the project from every `member` and `viewer` who
 	//   was not added to it with `addProjectMember`, from the next request on.
 	//   `false` shows it to everyone in the account again. Owners and admins always
@@ -26330,7 +26932,10 @@ type ClientWithResponsesInterface interface {
 	// PutProjectBudgetWithBodyWithResponse Set the budget of one project
 	//
 	// Sets or replaces the budget of one project. A budget is an amount
-	// to watch. It never refuses a call: use `limit` on a key for that. When spend
+	// to watch. By default it only alerts and never refuses a call. With
+	// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+	// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+	// `limit` on the key. When spend
 	// in the window first reaches each of `alert_thresholds`, Meadow sends one
 	// `budget.threshold_crossed` webhook event and one email, once per threshold
 	// per window. See the `budgetEvent` webhook.
@@ -26348,7 +26953,10 @@ type ClientWithResponsesInterface interface {
 	// PutProjectBudgetWithResponse Set the budget of one project
 	//
 	// Sets or replaces the budget of one project. A budget is an amount
-	// to watch. It never refuses a call: use `limit` on a key for that. When spend
+	// to watch. By default it only alerts and never refuses a call. With
+	// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+	// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+	// `limit` on the key. When spend
 	// in the window first reaches each of `alert_thresholds`, Meadow sends one
 	// `budget.threshold_crossed` webhook event and one email, once per threshold
 	// per window. See the `budgetEvent` webhook.
@@ -26412,7 +27020,7 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /v1/projects/{project_id}/members/{user_id} (the `AddProjectMember` operationId).
 	AddProjectMemberWithResponse(ctx context.Context, projectID string, userID string, reqEditors ...RequestEditorFn) (*AddProjectMemberResponse, error)
 
-	// ListProviderKeysWithResponse List stored vendor credentials
+	// ListProviderKeysWithResponse List stored provider credentials
 	//
 	// Returns one entry per stored key, sorted by provider name and then by
 	// `position`, in one response. Secrets are never returned. `last4` shows the last four
@@ -26506,7 +27114,7 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/provider-keys/modal/environments (the `ListModalEnvironments` operationId).
 	ListModalEnvironmentsWithResponse(ctx context.Context, body ListModalEnvironmentsJSONRequestBody, reqEditors ...RequestEditorFn) (*ListModalEnvironmentsResponse, error)
 
-	// DeleteProviderKeyWithResponse Delete a vendor credential
+	// DeleteProviderKeyWithResponse Delete a provider credential
 	//
 	// Removes the provider's first key (the key at position 1). The provider's other
 	// keys stay and move up. Model calls and new sandboxes stop using that key at
@@ -26530,14 +27138,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with DELETE /v1/provider-keys/{provider} (the `DeleteProviderKey` operationId).
 	DeleteProviderKeyWithResponse(ctx context.Context, provider ProviderSlug, reqEditors ...RequestEditorFn) (*DeleteProviderKeyResponse, error)
 
-	// PutProviderKeyWithBodyWithResponse Store or replace a vendor credential
+	// PutProviderKeyWithBodyWithResponse Store or replace a provider credential
 	//
 	// Stores the credential of the provider's first key in the project in context (the
 	// key at position 1), replacing the credential stored for it before. A provider with
 	// no key there gets one named `default`. A provider with several keys keeps the others: use
-	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
-	// credential. A credential the vendor rejects is not saved and the call returns
-	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
+	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the provider to check the
+	// credential. A credential the provider rejects is not saved and the call returns
+	// 400. If the provider cannot be reached the call returns 502, and you can retry.
 	//
 	// `credentials` depends on the provider:
 	//
@@ -26663,14 +27271,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /v1/provider-keys/{provider} (the `PutProviderKey` operationId).
 	PutProviderKeyWithBodyWithResponse(ctx context.Context, provider ProviderSlug, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutProviderKeyResponse, error)
 
-	// PutProviderKeyWithResponse Store or replace a vendor credential
+	// PutProviderKeyWithResponse Store or replace a provider credential
 	//
 	// Stores the credential of the provider's first key in the project in context (the
 	// key at position 1), replacing the credential stored for it before. A provider with
 	// no key there gets one named `default`. A provider with several keys keeps the others: use
-	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
-	// credential. A credential the vendor rejects is not saved and the call returns
-	// 400. If the vendor cannot be reached the call returns 502, and you can retry.
+	// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the provider to check the
+	// credential. A credential the provider rejects is not saved and the call returns
+	// 400. If the provider cannot be reached the call returns 502, and you can retry.
 	//
 	// `credentials` depends on the provider:
 	//
@@ -26868,7 +27476,7 @@ type ClientWithResponsesInterface interface {
 	// that project has no key of the provider by that name, it is a new key, last in the
 	// order unless `position` says otherwise. Otherwise it replaces that key's
 	// credential and the settings the body sends. Meadow checks the credential with the
-	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
+	// provider first, as `PUT /v1/provider-keys/{provider}` does.
 	//
 	// A project holds up to 10 keys of each provider, sandbox providers included:
 	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
@@ -26900,7 +27508,7 @@ type ClientWithResponsesInterface interface {
 	// that project has no key of the provider by that name, it is a new key, last in the
 	// order unless `position` says otherwise. Otherwise it replaces that key's
 	// credential and the settings the body sends. Meadow checks the credential with the
-	// vendor first, as `PUT /v1/provider-keys/{provider}` does.
+	// provider first, as `PUT /v1/provider-keys/{provider}` does.
 	//
 	// A project holds up to 10 keys of each provider, sandbox providers included:
 	// an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
@@ -26928,7 +27536,9 @@ type ClientWithResponsesInterface interface {
 	// VerifyNamedProviderKeyWithResponse Check a named key again
 	//
 	// Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
-	// key. It does not try the models in `allowed_models`.
+	// key. It does not try the models in `allowed_models`. A Bedrock key stored as
+	// `api_key` is not checked with AWS: the call checks only its `region`, sets
+	// `verified_at` and returns 200.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -26956,7 +27566,7 @@ type ClientWithResponsesInterface interface {
 	// PutProviderKeyZDRWithBodyWithResponse Attest a key's zero data retention
 	//
 	// Stores your statement that the provider account this key belongs to keeps
-	// no request or response content for the calls in `covers` (ADR 0093). It
+	// no request or response content for the calls in `covers`. It
 	// replaces any earlier attestation of the key. Meadow keeps no request or
 	// response content either way; the provider's retention is set by your own
 	// account with that provider. A key with an attestation may serve a zero data
@@ -27012,7 +27622,7 @@ type ClientWithResponsesInterface interface {
 	// PutProviderKeyZDRWithResponse Attest a key's zero data retention
 	//
 	// Stores your statement that the provider account this key belongs to keeps
-	// no request or response content for the calls in `covers` (ADR 0093). It
+	// no request or response content for the calls in `covers`. It
 	// replaces any earlier attestation of the key. Meadow keeps no request or
 	// response content either way; the provider's retention is set by your own
 	// account with that provider. A key with an attestation may serve a zero data
@@ -27115,15 +27725,19 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /v1/provider-keys/{provider}/order (the `ReorderProviderKeys` operationId).
 	ReorderProviderKeysWithResponse(ctx context.Context, provider ProviderSlug, body ReorderProviderKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*ReorderProviderKeysResponse, error)
 
-	// VerifyProviderKeyWithResponse Check a stored vendor credential again
+	// VerifyProviderKeyWithResponse Check a stored provider credential again
 	//
 	// Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
-	// provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
-	// is set to now and the provider key is returned. When the vendor refuses it, the
+	// provider's first key, so you need not paste it again. When the provider accepts it, `verified_at`
+	// is set to now and the provider key is returned. When the provider refuses it, the
 	// call returns 400 `provider_credentials_rejected` and the stored credential and its
-	// `verified_at` are left as they were. If the vendor cannot be reached the call
+	// `verified_at` are left as they were. If the provider cannot be reached the call
 	// returns 502, and you can retry. A credential replaced while the check ran returns
 	// 409: check again.
+	//
+	// A Bedrock key stored as `api_key` is not checked with AWS: Meadow checks only its
+	// `region`, sets `verified_at` and returns 200. A 200 for it does not show that
+	// AWS accepts the key.
 	//
 	// Scope: `admin`. People: `owner` and `admin`.
 	//
@@ -27149,6 +27763,9 @@ type ClientWithResponsesInterface interface {
 	// `allowed_sandbox_providers` of the calling key or of a key above it is
 	// `not_allowed`, with no configurations, whether or not the project stores a key
 	// for it.
+	//
+	// A provider or capability that is off for the account is left out. A new account
+	// sees Daytona and Modal.
 	//
 	// Scope: `sandboxes`.
 	//
@@ -27251,7 +27868,7 @@ type ClientWithResponsesInterface interface {
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -27272,7 +27889,7 @@ type ClientWithResponsesInterface interface {
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -27284,13 +27901,15 @@ type ClientWithResponsesInterface interface {
 	// Removes one or more tags from `template` without deleting the underlying builds
 	// (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
 	// built for this project with the project's provider key; any other returns 404.
+	// A `team/` namespace and a `:tag` suffix are removed before the check, and the
+	// provider gets the name without them. Each tag must match Docker's tag form.
 	//
 	// Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 	// key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -27302,13 +27921,15 @@ type ClientWithResponsesInterface interface {
 	// Removes one or more tags from `template` without deleting the underlying builds
 	// (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
 	// built for this project with the project's provider key; any other returns 404.
+	// A `team/` namespace and a `:tag` suffix are removed before the check, and the
+	// provider gets the name without them. Each tag must match Docker's tag form.
 	//
 	// Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 	// key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -27337,14 +27958,18 @@ type ClientWithResponsesInterface interface {
 	//
 	// Assigns one or more tags to `target` (`name:tag` or `name:build_id`; for E2B,
 	// `POST /templates/tags`). `target` must name a template Meadow built for this
-	// project with the project's provider key; any other returns 404.
+	// project with the project's provider key; any other returns 404. A `team/`
+	// namespace is removed before the check, and the provider gets the reference
+	// without it. Each tag, and the part of `target` after the colon, must match
+	// Docker's tag form: a letter, digit or underscore, then at most 127 letters,
+	// digits, underscores, dots and hyphens.
 	//
 	// Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 	// key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -27355,14 +27980,18 @@ type ClientWithResponsesInterface interface {
 	//
 	// Assigns one or more tags to `target` (`name:tag` or `name:build_id`; for E2B,
 	// `POST /templates/tags`). `target` must name a template Meadow built for this
-	// project with the project's provider key; any other returns 404.
+	// project with the project's provider key; any other returns 404. A `team/`
+	// namespace is removed before the check, and the provider gets the reference
+	// without it. Each tag, and the part of `target` after the colon, must match
+	// Docker's tag form: a letter, digit or underscore, then at most 127 letters,
+	// digits, underscores, dots and hyphens.
 	//
 	// Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 	// key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 	// `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 	// out the provider.
 	//
-	// Scope: `sandboxes`. People: `member` and above.
+	// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -27415,28 +28044,30 @@ type ClientWithResponsesInterface interface {
 	// The status code is 202 in every case, also when `wait=true` returns a sandbox
 	// that is `running` or `failed`. Read `status` in the body.
 	//
-	// **Vendor choice and fallback.** Meadow tries vendors in the order given by
+	// **Provider choice and fallback.** Meadow tries providers in the order given by
 	// `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-	// then `modal`. It skips vendors the account has no key for. If a vendor cannot
+	// then `modal`. It skips providers the account has no key for. If a provider cannot
 	// meet the request, refuses, has no capacity, or misses
 	// `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-	// recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+	// recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
 	// a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-	// A vendor that failed lately on this account can be moved to the end of the
+	// A provider that failed lately on this account can be moved to the end of the
 	// route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
 	// order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-	// tried as written unless its first vendor answered quota exceeded or no capacity
+	// tried as written unless its first provider answered quota exceeded or no capacity
 	// for this account, or failed 3 creates in a row within 10 minutes, and its
-	// cooldown has not ended. A route with no order moves any vendor that is cooling
-	// down. A route with one vendor is never changed. Every move is listed in
-	// `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-	// its attempt at once, the next vendor is tried, and the rejection does not count
-	// against the vendor's health.
+	// cooldown has not ended. A route with no order moves any provider that is cooling
+	// down. A route with one provider is never changed. Every move is listed in
+	// `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+	// its attempt at once, the next provider is tried, and the rejection does not count
+	// against the provider's health.
 	// On a project with `routing.lock`, a request that sends `provider.order`,
 	// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
 	// or `provider.options` returns 403.
 	//
 	// **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+	// A retry with the same key and body returns 202 with the first sandbox and the
+	// header `Idempotent-Replayed: true`.
 	//
 	// **Rules.**
 	//
@@ -27446,14 +28077,14 @@ type ClientWithResponsesInterface interface {
 	//   fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
 	//   let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
 	//   and pass it in `env`.
-	// - `provider.options` is checked for every vendor in the route before any is
-	//   tried, so a bad option fails the request even when another vendor could serve
+	// - `provider.options` is checked for every provider in the route before any is
+	//   tried, so a bad option fails the request even when another provider could serve
 	//   it.
-	// - `resources` are honoured on both vendors, but the units differ and Meadow
+	// - `resources` are honoured on both providers, but the units differ and Meadow
 	//   does not convert them: `cpu` counts virtual CPUs on Daytona and physical
 	//   cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-	//   `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-	//   serve skips that vendor with an `unsupported` attempt that carries the
+	//   `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+	//   serve skips that provider with an `unsupported` attempt that carries the
 	//   reason. See `resources`.
 	// - The response does not echo `env` or `webhook_url`. Keep them on your side if
 	//   you need them later. `image` (also for `image_id`), `timeout_seconds`,
@@ -27489,28 +28120,30 @@ type ClientWithResponsesInterface interface {
 	// The status code is 202 in every case, also when `wait=true` returns a sandbox
 	// that is `running` or `failed`. Read `status` in the body.
 	//
-	// **Vendor choice and fallback.** Meadow tries vendors in the order given by
+	// **Provider choice and fallback.** Meadow tries providers in the order given by
 	// `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-	// then `modal`. It skips vendors the account has no key for. If a vendor cannot
+	// then `modal`. It skips providers the account has no key for. If a provider cannot
 	// meet the request, refuses, has no capacity, or misses
 	// `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-	// recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+	// recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
 	// a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-	// A vendor that failed lately on this account can be moved to the end of the
+	// A provider that failed lately on this account can be moved to the end of the
 	// route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
 	// order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-	// tried as written unless its first vendor answered quota exceeded or no capacity
+	// tried as written unless its first provider answered quota exceeded or no capacity
 	// for this account, or failed 3 creates in a row within 10 minutes, and its
-	// cooldown has not ended. A route with no order moves any vendor that is cooling
-	// down. A route with one vendor is never changed. Every move is listed in
-	// `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-	// its attempt at once, the next vendor is tried, and the rejection does not count
-	// against the vendor's health.
+	// cooldown has not ended. A route with no order moves any provider that is cooling
+	// down. A route with one provider is never changed. Every move is listed in
+	// `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+	// its attempt at once, the next provider is tried, and the rejection does not count
+	// against the provider's health.
 	// On a project with `routing.lock`, a request that sends `provider.order`,
 	// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
 	// or `provider.options` returns 403.
 	//
 	// **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+	// A retry with the same key and body returns 202 with the first sandbox and the
+	// header `Idempotent-Replayed: true`.
 	//
 	// **Rules.**
 	//
@@ -27520,14 +28153,14 @@ type ClientWithResponsesInterface interface {
 	//   fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
 	//   let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
 	//   and pass it in `env`.
-	// - `provider.options` is checked for every vendor in the route before any is
-	//   tried, so a bad option fails the request even when another vendor could serve
+	// - `provider.options` is checked for every provider in the route before any is
+	//   tried, so a bad option fails the request even when another provider could serve
 	//   it.
-	// - `resources` are honoured on both vendors, but the units differ and Meadow
+	// - `resources` are honoured on both providers, but the units differ and Meadow
 	//   does not convert them: `cpu` counts virtual CPUs on Daytona and physical
 	//   cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-	//   `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-	//   serve skips that vendor with an `unsupported` attempt that carries the
+	//   `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+	//   serve skips that provider with an `unsupported` attempt that carries the
 	//   reason. See `resources`.
 	// - The response does not echo `env` or `webhook_url`. Keep them on your side if
 	//   you need them later. `image` (also for `image_id`), `timeout_seconds`,
@@ -27550,22 +28183,24 @@ type ClientWithResponsesInterface interface {
 
 	// RouteSandboxWithBodyWithResponse Show where a create would go
 	//
-	// Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+	// Takes the body of `POST /v1/sandboxes` and returns the providers a create with
 	// that body would try, in order, and why, without creating or reserving
-	// anything. No vendor is called. Two answers can differ if a vendor's health
+	// anything. No provider is called. Two answers can differ if a provider's health
 	// changes between this call and the create.
 	//
-	// `candidates` lists the vendors the create would try, in the order it would try
-	// them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+	// `candidates` lists the providers the create would try, in the order it would try
+	// them. A provider the circuit breaker moved to the end has `skipped: true` and the
 	// reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-	// vendors of the route that a create would not try at all: no usable stored key
-	// (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+	// providers of the route that a create would not try at all: no usable stored key
+	// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 	// `detail`).
 	//
 	// A body the create would refuse with 400, 403 or 404 gets the same answer here.
-	// `cost_per_hour` is the list price of the size asked for, before the vendor
+	// `cost_per_hour` is the list price of the size asked for, before the provider
 	// rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-	// the price includes the disk.
+	// the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+	// is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+	// template at whatever the create asks for.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -27574,22 +28209,24 @@ type ClientWithResponsesInterface interface {
 
 	// RouteSandboxWithResponse Show where a create would go
 	//
-	// Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+	// Takes the body of `POST /v1/sandboxes` and returns the providers a create with
 	// that body would try, in order, and why, without creating or reserving
-	// anything. No vendor is called. Two answers can differ if a vendor's health
+	// anything. No provider is called. Two answers can differ if a provider's health
 	// changes between this call and the create.
 	//
-	// `candidates` lists the vendors the create would try, in the order it would try
-	// them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+	// `candidates` lists the providers the create would try, in the order it would try
+	// them. A provider the circuit breaker moved to the end has `skipped: true` and the
 	// reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-	// vendors of the route that a create would not try at all: no usable stored key
-	// (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+	// providers of the route that a create would not try at all: no usable stored key
+	// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 	// `detail`).
 	//
 	// A body the create would refuse with 400, 403 or 404 gets the same answer here.
-	// `cost_per_hour` is the list price of the size asked for, before the vendor
+	// `cost_per_hour` is the list price of the size asked for, before the provider
 	// rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-	// the price includes the disk.
+	// the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+	// is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+	// template at whatever the create asks for.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -27598,11 +28235,11 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteSandboxWithResponse Terminate a sandbox
 	//
-	// Ends the sandbox at the vendor. Everything in it is lost. The sandbox record
+	// Ends the sandbox at the provider. Everything in it is lost. The sandbox record
 	// stays and reads `terminated`, so `GET` and the list still return it.
 	//
-	// Meadow waits up to 15 seconds for the vendor. It returns 204 when the vendor
-	// confirms. When the vendor is slower it returns 202 with the sandbox in
+	// Meadow waits up to 15 seconds for the provider. It returns 204 when the provider
+	// confirms. When the provider is slower it returns 202 with the sandbox in
 	// `terminating`, and finishes the teardown in the background. Treat both as
 	// success. Poll `GET /v1/sandboxes/{sandbox_id}` if you need to see `terminated`.
 	//
@@ -27617,8 +28254,8 @@ type ClientWithResponsesInterface interface {
 
 	// GetSandboxWithResponse Get a sandbox
 	//
-	// Returns one sandbox with its status, the vendor hosting it, the attempts made
-	// to create it, and `cost`: its hourly rate and what it has cost so far. Use it
+	// Returns one sandbox with its status, the provider hosting it, the attempts made
+	// to create it, and `cost`: what the provider billed for it, read after it ends. Use it
 	// to poll after create or delete. A sandbox stays readable after it has ended.
 	// `cost` comes from the usage records, which are written about once a minute, so
 	// a new sandbox reads `price_unknown` with `not_recorded` for up to a minute.
@@ -27771,8 +28408,8 @@ type ClientWithResponsesInterface interface {
 	// ### Network rules
 	//
 	// Replaces the outbound network rules of a running sandbox. A 200 means the
-	// vendor accepted the rules. A change that removes access was in force when
-	// the call returned in every run on both vendors. On Modal, access that a
+	// provider accepted the rules. A change that removes access was in force when
+	// the call returned in every run on both providers. On Modal, access that a
 	// change adds can stay blocked for some seconds after the 200 (seen: still
 	// blocked right after the call in 3 of 5 runs, open 15 seconds later in the
 	// one run checked again). Modal's call reports no moment at which the rules
@@ -27793,7 +28430,7 @@ type ClientWithResponsesInterface interface {
 	// - Connections that are already open may be cut when the new rules no longer
 	//   allow them.
 	// - No webhook event is sent for this change.
-	// - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+	// - A rule set the provider hosting the sandbox cannot apply returns 400 and
 	//   changes nothing. The message names the cause:
 	//   - Daytona cannot combine `allow_domains` with `allow_cidrs`.
 	//   - Modal changes rules only on a sandbox that was created with
@@ -27966,8 +28603,8 @@ type ClientWithResponsesInterface interface {
 	// ### Network rules
 	//
 	// Replaces the outbound network rules of a running sandbox. A 200 means the
-	// vendor accepted the rules. A change that removes access was in force when
-	// the call returned in every run on both vendors. On Modal, access that a
+	// provider accepted the rules. A change that removes access was in force when
+	// the call returned in every run on both providers. On Modal, access that a
 	// change adds can stay blocked for some seconds after the 200 (seen: still
 	// blocked right after the call in 3 of 5 runs, open 15 seconds later in the
 	// one run checked again). Modal's call reports no moment at which the rules
@@ -27988,7 +28625,7 @@ type ClientWithResponsesInterface interface {
 	// - Connections that are already open may be cut when the new rules no longer
 	//   allow them.
 	// - No webhook event is sent for this change.
-	// - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+	// - A rule set the provider hosting the sandbox cannot apply returns 400 and
 	//   changes nothing. The message names the cause:
 	//   - Daytona cannot combine `allow_domains` with `allow_cidrs`.
 	//   - Modal changes rules only on a sandbox that was created with
@@ -28036,7 +28673,10 @@ type ClientWithResponsesInterface interface {
 	// A context lives until the sandbox ends.
 	//
 	// The sandbox must have been created with `capabilities: ["code_interpreter"]`
-	// (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+	// (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+	// interpreter on Blaxel is off for a new account: while it is off, a create
+	// that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+	// 403 `feature_disabled` when no other provider is left. Code that raises
 	// still answers 200, with `error` set. A `context_id` the sandbox does not have
 	// returns 404.
 	//
@@ -28068,7 +28708,10 @@ type ClientWithResponsesInterface interface {
 	// A context lives until the sandbox ends.
 	//
 	// The sandbox must have been created with `capabilities: ["code_interpreter"]`
-	// (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+	// (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+	// interpreter on Blaxel is off for a new account: while it is off, a create
+	// that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+	// 403 `feature_disabled` when no other provider is left. Code that raises
 	// still answers 200, with `error` set. A `context_id` the sandbox does not have
 	// returns 404.
 	//
@@ -28357,7 +29000,10 @@ type ClientWithResponsesInterface interface {
 	// DownloadDesktopRecordingWithResponse Download a screen recording
 	//
 	// Streams the recording's video from the provider to you. Meadow passes the bytes
-	// through and stores none of them, on disk or in a log. Stop the recording first:
+	// through and stores none of them, on disk or in a log. The answer is
+	// `Content-Type: video/mp4` whatever the provider sent, with
+	// `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, so a
+	// browser saves the file and never renders it. Stop the recording first:
 	// a running recording's file is incomplete. The download counts as activity for
 	// `idle_timeout_seconds` until it ends.
 	//
@@ -28545,13 +29191,28 @@ type ClientWithResponsesInterface interface {
 	// that tells a quiet command from a dead connection. Skip lines that start
 	// with `:`.
 	//
-	// A foreground or streamed command keeps running when the client disconnects,
-	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+	// A foreground command keeps running when the client disconnects, until it exits
+	// or reaches `timeout_seconds`. A streamed command on a provider whose stream
+	// Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+	// Prime Intellect) is killed when its stream ends early: the client disconnects,
+	// or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
 	// killed, and sending the call again runs the command a second time. Run a
 	// command you may need to stop with `background: true`.
 	//
+	// With the `exec-detach-on-disconnect` flag on for the project, a streamed
+	// command runs as a background command and the stream follows it. The response
+	// has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+	// output. When the stream ends early the command keeps running: read the rest
+	// with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+	// output you already have, and stop it with `DELETE`. A running command keeps
+	// the sandbox from going idle until it ends. A disconnect no longer cancels the
+	// command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+	// an `error` event whose `error.exec_id` names the exec. A command with
+	// `provider_secrets` streams as before.
+	//
 	// | Event | `data` | When |
 	// | --- | --- | --- |
+	// | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
 	// | `stdout` | A JSON string with a chunk of output | Zero or more times. |
 	// | `stderr` | A JSON string with a chunk of output | Zero or more times. |
 	// | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout | Once, last. |
@@ -28594,10 +29255,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// - A string `command` runs through `sh -c`. An array runs as given, with no shell.
 	// - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-	//   exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+	//   exit code. The code differs by provider: 143 was seen on Daytona and 124 on
 	//   Modal.
 	// - A command that exits by itself leaves the processes it started in the
-	//   background running, in every mode and on both vendors. They run until they
+	//   background running, in every mode and on both providers. They run until they
 	//   exit, the sandbox ends, or you `DELETE` that background command. A timeout
 	//   ends the command's whole process group. A `DELETE` also ends what the command
 	//   left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
@@ -28665,13 +29326,28 @@ type ClientWithResponsesInterface interface {
 	// that tells a quiet command from a dead connection. Skip lines that start
 	// with `:`.
 	//
-	// A foreground or streamed command keeps running when the client disconnects,
-	// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+	// A foreground command keeps running when the client disconnects, until it exits
+	// or reaches `timeout_seconds`. A streamed command on a provider whose stream
+	// Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+	// Prime Intellect) is killed when its stream ends early: the client disconnects,
+	// or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
 	// killed, and sending the call again runs the command a second time. Run a
 	// command you may need to stop with `background: true`.
 	//
+	// With the `exec-detach-on-disconnect` flag on for the project, a streamed
+	// command runs as a background command and the stream follows it. The response
+	// has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+	// output. When the stream ends early the command keeps running: read the rest
+	// with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+	// output you already have, and stop it with `DELETE`. A running command keeps
+	// the sandbox from going idle until it ends. A disconnect no longer cancels the
+	// command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+	// an `error` event whose `error.exec_id` names the exec. A command with
+	// `provider_secrets` streams as before.
+	//
 	// | Event | `data` | When |
 	// | --- | --- | --- |
+	// | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
 	// | `stdout` | A JSON string with a chunk of output | Zero or more times. |
 	// | `stderr` | A JSON string with a chunk of output | Zero or more times. |
 	// | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout | Once, last. |
@@ -28714,10 +29390,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// - A string `command` runs through `sh -c`. An array runs as given, with no shell.
 	// - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-	//   exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+	//   exit code. The code differs by provider: 143 was seen on Daytona and 124 on
 	//   Modal.
 	// - A command that exits by itself leaves the processes it started in the
-	//   background running, in every mode and on both vendors. They run until they
+	//   background running, in every mode and on both providers. They run until they
 	//   exit, the sandbox ends, or you `DELETE` that background command. A timeout
 	//   ends the command's whole process group. A `DELETE` also ends what the command
 	//   left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
@@ -28812,7 +29488,7 @@ type ClientWithResponsesInterface interface {
 	//   command that is still running when the sandbox is deleted or times out.
 	//   After the hour above, and after the sandbox has ended, this call returns
 	//   the status, the exit code and that kept part. It does the same for a
-	//   command that has ended when the vendor cannot find the sandbox for the
+	//   command that has ended when the provider cannot find the sandbox for the
 	//   moment. A command that ended on its own before the sandbox was deleted
 	//   keeps its real status and exit code, also when it was never read, for
 	//   up to 8 commands of the sandbox, newest first. Offsets stay byte positions
@@ -28820,7 +29496,7 @@ type ClientWithResponsesInterface interface {
 	//   part and sets `stdout_truncated` or `stderr_truncated`, and
 	//   `stdout_offset` and `stderr_offset` are the full length of each stream.
 	//   After the 24 hours the output is empty. The copy is encrypted at rest.
-	// - Nothing is kept when the vendor lost the sandbox before Meadow could read
+	// - Nothing is kept when the provider lost the sandbox before Meadow could read
 	//   it, or when a command's files inside the sandbox were removed. Write
 	//   results you need to your own storage.
 	// - If the command's state inside the sandbox is lost, this call returns 502 for 2
@@ -28828,14 +29504,14 @@ type ClientWithResponsesInterface interface {
 	//   null `exit_code`. Treat that as an unknown outcome: the command itself may
 	//   have finished. `failed` is a new status (2026-11-24). Treat any status other
 	//   than `running` as final.
-	// - If the vendor loses the sandbox while the command runs, the command reads
+	// - If the provider loses the sandbox while the command runs, the command reads
 	//   `failed` with `failure_reason` `sandbox_lost` and a null `exit_code`, and the
 	//   sandbox reads `failed` with `failure_reason` `provider_lost`. Meadow asks the
-	//   vendor three times over about 6 seconds before it decides that, so one wrong
-	//   "not found" from a vendor does not end a command. While the vendor's answers
+	//   provider three times over about 6 seconds before it decides that, so one wrong
+	//   "not found" from a provider does not end a command. While the provider's answers
 	//   disagree, this call returns 502 with the code `sandbox_unreachable` and
 	//   `Retry-After`, and the command stays `running`: call again.
-	// - If that goes on for 10 minutes for one command, with the vendor still
+	// - If that goes on for 10 minutes for one command, with the provider still
 	//   reporting the sandbox as running, the command reads `failed` with
 	//   `failure_reason` `provider_unreachable`. Its siblings and the sandbox are
 	//   left alone.
@@ -29741,8 +30417,12 @@ type ClientWithResponsesInterface interface {
 	// keeps running. Each fork is a new sandbox of its own, created by your key, and
 	// the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 	//
-	// Only providers that list the `fork` capability in `GET /v1/providers` fork.
-	// Others return 400 with code `unsupported` and `details.capability: fork`.
+	// Modal and E2B fork a sandbox on a configuration that lists the `fork`
+	// capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+	// returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+	// Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+	// `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+	// sandbox there returns 403 `feature_disabled`.
 	//
 	// - Modal: Meadow takes a snapshot of the source's files and starts each fork from
 	//   it. A fork has the source's files, and its processes start fresh. Environment
@@ -29751,6 +30431,12 @@ type ClientWithResponsesInterface interface {
 	// - E2B: E2B's own fork call. A fork also has the source's memory and running
 	//   processes. E2B pauses the source briefly for each fork, which drops its open
 	//   connections, such as a streamed command.
+	// - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+	//   from the source's last completed snapshot, so a fork has the source's files
+	//   as they were at that snapshot, not at the fork call. Boat takes the first
+	//   snapshot some time after create (seen from 13 seconds to over 50 seconds).
+	//   Before it completes, the fork returns 409 with code `fork_source_not_ready`
+	//   and `retry-after`, and no fork is made.
 	//
 	// What a fork gets:
 	//
@@ -29772,7 +30458,8 @@ type ClientWithResponsesInterface interface {
 	// memory too.
 	//
 	// A source that is not `running` returns 409. So does a source whose network
-	// `max_egress_gb` blocked. An always-on source, and a source created with
+	// `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+	// (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
 	// `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 	//
 	// Off by default, behind the `sandbox-fork` feature flag. While it is off this
@@ -29791,8 +30478,12 @@ type ClientWithResponsesInterface interface {
 	// keeps running. Each fork is a new sandbox of its own, created by your key, and
 	// the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 	//
-	// Only providers that list the `fork` capability in `GET /v1/providers` fork.
-	// Others return 400 with code `unsupported` and `details.capability: fork`.
+	// Modal and E2B fork a sandbox on a configuration that lists the `fork`
+	// capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+	// returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+	// Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+	// `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+	// sandbox there returns 403 `feature_disabled`.
 	//
 	// - Modal: Meadow takes a snapshot of the source's files and starts each fork from
 	//   it. A fork has the source's files, and its processes start fresh. Environment
@@ -29801,6 +30492,12 @@ type ClientWithResponsesInterface interface {
 	// - E2B: E2B's own fork call. A fork also has the source's memory and running
 	//   processes. E2B pauses the source briefly for each fork, which drops its open
 	//   connections, such as a streamed command.
+	// - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+	//   from the source's last completed snapshot, so a fork has the source's files
+	//   as they were at that snapshot, not at the fork call. Boat takes the first
+	//   snapshot some time after create (seen from 13 seconds to over 50 seconds).
+	//   Before it completes, the fork returns 409 with code `fork_source_not_ready`
+	//   and `retry-after`, and no fork is made.
 	//
 	// What a fork gets:
 	//
@@ -29822,7 +30519,8 @@ type ClientWithResponsesInterface interface {
 	// memory too.
 	//
 	// A source that is not `running` returns 409. So does a source whose network
-	// `max_egress_gb` blocked. An always-on source, and a source created with
+	// `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+	// (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
 	// `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 	//
 	// Off by default, behind the `sandbox-fork` feature flag. While it is off this
@@ -29852,10 +30550,11 @@ type ClientWithResponsesInterface interface {
 	// to read the lines written since. A page holds at most `limit` lines and about
 	// 1 MiB of text; a line longer than 16 KiB is cut and marked `truncated`.
 	//
-	// Meadow reads the log on E2B and Modal, on Daytona Linux behind
-	// `sandbox-logs-daytona` (entrypoint stdout and stderr), and on Blaxel behind
-	// `sandbox-logs-blaxel` (per-process stdout and stderr kept in memory by the
-	// sandbox API). On other providers this returns 400 `unsupported` with
+	// Meadow reads the log on E2B and Modal. Reading it on Daytona Linux (entrypoint
+	// stdout and stderr), on Blaxel (per-process stdout and stderr kept in memory by
+	// the sandbox API) and on Prime Intellect (the sandbox's log, split into lines) is
+	// off for a new account: while it is off for the sandbox's provider, this returns
+	// 403 `feature_disabled`. On other providers this returns 400 `unsupported` with
 	// `details.capability: logs`: Vercel keeps no sandbox log, and a macOS sandbox
 	// returns the same 400. A paused sandbox returns 409. An ended sandbox returns
 	// 409 unless `sandbox-logs-extended` is on and the provider retains logs after
@@ -30101,19 +30800,19 @@ type ClientWithResponsesInterface interface {
 
 	// GetPortWithResponse Get the address of an exposed port
 	//
-	// Returns a URL on the vendor's network for a port inside the sandbox, and the
+	// Returns a URL on the provider's network for a port inside the sandbox, and the
 	// headers you must send with every request to it. The port must have been listed
 	// in `ports` at create. Start your server in the sandbox first, for example with a
 	// background exec.
 	//
-	// Traffic goes straight from you to the vendor. Meadow is not in the path, so the
+	// Traffic goes straight from you to the provider. Meadow is not in the path, so the
 	// port stays reachable while Meadow is down. HTTP only. WebSocket has not been
-	// checked on either vendor.
+	// checked on either provider.
 	//
 	// The URL and headers together are a credential: anyone holding them can reach
 	// the port until `expires_at`. Do not log them. Call this again for a fresh one.
 	//
-	// The URL and headers open this one port only. The vendors differ. Daytona
+	// The URL and headers open this one port only. The providers differ. Daytona
 	// returns a signed link with the token in the URL, no headers, and an
 	// `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
 	// an `expires_at` about 24 hours ahead.
@@ -30810,10 +31509,12 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns one record per model call, newest first: the provider and model that
 	// answered, why Meadow routed it there, tokens by class, the cost, how long it took
-	// and the ids you need to find the same call at the vendor.
+	// and the ids you need to find the same call at the provider.
 	//
 	// `id` is the `x-request-id` Meadow returned for the call. `provider_request_id`
-	// is the vendor's own request id. A record of `kind` `abandoned_attempt` is an
+	// is the provider's own request id. `outcome` says whether the call worked; `status`
+	// is only the status Meadow answered, and a stream committed early answers 200
+	// before it knows. A record of `kind` `abandoned_attempt` is an
 	// attempt at a provider that may have billed you although another provider, or
 	// nobody, answered: its tokens and cost are unknown. It shares its `id` with the
 	// call it belongs to.
@@ -31029,6 +31730,9 @@ type ClientWithResponsesInterface interface {
 	// Meadow keeps the event's id, type, times and E2B's execution time, never its
 	// metadata. The body is at most 64 KiB.
 	//
+	// One source address may send 1200 requests a minute to one Meadow server
+	// instance; past that it gets 429 with `Retry-After`, and nothing is read.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /v1/webhooks/providers/e2b/{webhook_id} (the `ReceiveE2BWebhook` operationId).
@@ -31044,8 +31748,8 @@ type ClientWithResponsesInterface interface {
 	// `nextPageToken` back as `pageToken` for the next. An invalid `pageToken`
 	// answers 400 `INVALID_ARGUMENT`. Errors use Google's envelope.
 	//
-	// Behind the `model-catalog-v2` flag, off by default; while it is off this path
-	// answers 404 as before.
+	// This route is off for a new account. While it is off, the path answers 404
+	// `route_not_found`, as a path Meadow does not serve.
 	//
 	// Scope: `models`.
 	//
@@ -31059,7 +31763,8 @@ type ClientWithResponsesInterface interface {
 	// The Gemini API's `models.get`. Returns one model of `GET /v1beta/models`, or
 	// 404 `NOT_FOUND` in Google's envelope for any model that list would leave out,
 	// whether unknown, outside the key's `allowed_models`, or with no provider the key
-	// may use in the Gemini format. Flag and scope as on `GET /v1beta/models`.
+	// may use in the Gemini format. Off for a new account, and the same scope, as
+	// `GET /v1beta/models`.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -31277,9 +31982,9 @@ type CreateAccessRequestResponse struct {
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
-	JSON413 *PayloadTooLarge
+	JSON413 *AccessRequestTooLarge
 	// JSON429 the response for an HTTP 429 `application/json` response
-	JSON429 *RateLimited
+	JSON429 *AccessRequestRateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalError
 	// JSONDefault the response for an HTTP default `application/json` response
@@ -31309,12 +32014,12 @@ func (r CreateAccessRequestResponse) GetJSON400() *Error {
 }
 
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
-func (r CreateAccessRequestResponse) GetJSON413() *PayloadTooLarge {
+func (r CreateAccessRequestResponse) GetJSON413() *AccessRequestTooLarge {
 	return r.JSON413
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
-func (r CreateAccessRequestResponse) GetJSON429() *RateLimited {
+func (r CreateAccessRequestResponse) GetJSON429() *AccessRequestRateLimited {
 	return r.JSON429
 }
 
@@ -33582,7 +34287,6 @@ type CreateImageResponse422Headers struct {
 
 // CreateImageResponse429Headers the declared response headers of an HTTP 429 response for CreateImage
 type CreateImageResponse429Headers struct {
-	RetryAfter *int
 	XRequestID *string
 }
 
@@ -33619,7 +34323,7 @@ type CreateImageResponse struct {
 	// JSON422 the response for an HTTP 422 `application/json` response
 	JSON422 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
-	JSON429 *RateLimited
+	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalError
 	// JSONDefault the response for an HTTP default `application/json` response
@@ -33696,7 +34400,7 @@ func (r CreateImageResponse) GetJSON422() *Error {
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
-func (r CreateImageResponse) GetJSON429() *RateLimited {
+func (r CreateImageResponse) GetJSON429() *Error {
 	return r.JSON429
 }
 
@@ -34243,7 +34947,7 @@ type GetInviteLinkResponse struct {
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
-	JSON429 *RateLimited
+	JSON429 *InviteLinkRateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalError
 	// JSONDefault the response for an HTTP default `application/json` response
@@ -34271,7 +34975,7 @@ func (r GetInviteLinkResponse) GetJSON404() *Error {
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
-func (r GetInviteLinkResponse) GetJSON429() *RateLimited {
+func (r GetInviteLinkResponse) GetJSON429() *InviteLinkRateLimited {
 	return r.JSON429
 }
 
@@ -34351,7 +35055,7 @@ type ListInvitesResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ForbiddenPerson
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalError
 	// JSONDefault the response for an HTTP default `application/json` response
@@ -34382,7 +35086,7 @@ func (r ListInvitesResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r ListInvitesResponse) GetJSON403() *ForbiddenAdmin {
+func (r ListInvitesResponse) GetJSON403() *ForbiddenPerson {
 	return r.JSON403
 }
 
@@ -34454,7 +35158,6 @@ type CreateInviteResponse409Headers struct {
 
 // CreateInviteResponse429Headers the declared response headers of an HTTP 429 response for CreateInvite
 type CreateInviteResponse429Headers struct {
-	RetryAfter *int
 	XRequestID *string
 }
 
@@ -34479,11 +35182,11 @@ type CreateInviteResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ForbiddenPerson
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
-	JSON429 *RateLimited
+	JSON429 *InviteRateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalError
 	// JSONDefault the response for an HTTP default `application/json` response
@@ -34522,7 +35225,7 @@ func (r CreateInviteResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r CreateInviteResponse) GetJSON403() *ForbiddenAdmin {
+func (r CreateInviteResponse) GetJSON403() *ForbiddenPerson {
 	return r.JSON403
 }
 
@@ -34532,7 +35235,7 @@ func (r CreateInviteResponse) GetJSON409() *Error {
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
-func (r CreateInviteResponse) GetJSON429() *RateLimited {
+func (r CreateInviteResponse) GetJSON429() *InviteRateLimited {
 	return r.JSON429
 }
 
@@ -34613,7 +35316,7 @@ type RevokeInviteResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ForbiddenPerson
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -34640,7 +35343,7 @@ func (r RevokeInviteResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r RevokeInviteResponse) GetJSON403() *ForbiddenAdmin {
+func (r RevokeInviteResponse) GetJSON403() *ForbiddenPerson {
 	return r.JSON403
 }
 
@@ -34734,7 +35437,7 @@ type AcceptInviteResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ForbiddenPerson
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
@@ -34770,7 +35473,7 @@ func (r AcceptInviteResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r AcceptInviteResponse) GetJSON403() *ForbiddenAdmin {
+func (r AcceptInviteResponse) GetJSON403() *ForbiddenPerson {
 	return r.JSON403
 }
 
@@ -34852,7 +35555,6 @@ type ResendInviteResponse409Headers struct {
 
 // ResendInviteResponse429Headers the declared response headers of an HTTP 429 response for ResendInvite
 type ResendInviteResponse429Headers struct {
-	RetryAfter *int
 	XRequestID *string
 }
 
@@ -34875,13 +35577,13 @@ type ResendInviteResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ForbiddenPerson
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
-	JSON429 *RateLimited
+	JSON429 *InviteRateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalError
 	// JSONDefault the response for an HTTP default `application/json` response
@@ -34915,7 +35617,7 @@ func (r ResendInviteResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r ResendInviteResponse) GetJSON403() *ForbiddenAdmin {
+func (r ResendInviteResponse) GetJSON403() *ForbiddenPerson {
 	return r.JSON403
 }
 
@@ -34930,7 +35632,7 @@ func (r ResendInviteResponse) GetJSON409() *Error {
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
-func (r ResendInviteResponse) GetJSON429() *RateLimited {
+func (r ResendInviteResponse) GetJSON429() *InviteRateLimited {
 	return r.JSON429
 }
 
@@ -35305,14 +36007,14 @@ type CreateKeyResponse struct {
 		//
 		// Matching is exact and case-sensitive, after Meadow reads the id the way a
 		// request's `model` is read. A plain id such as `claude-haiku-5-5` allows that
-		// model on every provider that serves it. A vendor alias counts as the model it
+		// model on every provider that serves it. A provider alias counts as the model it
 		// names (`claude-haiku-4-5` and `claude-haiku-4-5-20251001` are one model), and
 		// a leading `meadow/` is dropped. A prefixed id such as
 		// `anthropic/claude-haiku-5-5` allows the model on that provider only. A
 		// prefix Meadow does not know returns 400.
 		//
-		// The list is checked against the model the request names, before any vendor
-		// is called. When the vendor answers with another snapshot or reroutes the
+		// The list is checked against the model the request names, before any provider
+		// is called. When the provider answers with another snapshot or reroutes the
 		// model, the call is served and the usage record's `served_model` shows what
 		// answered.
 		//
@@ -35328,7 +36030,7 @@ type CreateKeyResponse struct {
 		// It applies to every attempt of a call: the default route, `provider.order`,
 		// `provider.only`, a prefixed model id, the fallback models in `models` and
 		// each fallback to the next provider. A call whose route keeps no provider on
-		// the list returns 403 `key_provider_access_denied` before any vendor is
+		// the list returns 403 `key_provider_access_denied` before any provider is
 		// called. `GET /v1/models` lists only these providers. The name is the
 		// Meadow provider whose stored key pays for the call: with `openrouter` on the
 		// list, OpenRouter still picks its own upstream.
@@ -35345,8 +36047,10 @@ type CreateKeyResponse struct {
 		// Left out, any. An empty list returns 400. Absent from responses when not
 		// set. It applies to the create, its failover to the next provider, and
 		// `build_on`. A create whose route keeps no provider on the list returns 403
-		// `key_provider_access_denied`. A sandbox already running stays reachable
-		// after its provider leaves the list.
+		// `key_provider_access_denied`. The key cannot act on an existing sandbox at
+		// a provider off the list either: exec, files, ports, SSH and the other calls
+		// that reach the provider return 403 `key_provider_access_denied`. Reading,
+		// listing and deleting the sandbox stay allowed.
 		//
 		// A key minted by a key with `allowed_sandbox_providers` must name providers
 		// from the minting key's list. A key is also held by the list of every key
@@ -35470,23 +36174,40 @@ type CreateKeyResponse struct {
 		// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
 		// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 		// or left out, the default, leaves them running: only new sandboxes and
-		// model calls are refused. `stop_sandboxes` also deletes every running
-		// sandbox made with this key or with a key minted from it, within about a
-		// minute of the `limit` being spent or of the first model call this key's
-		// `limit` refuses with 402, also
-		// while `usage` is below `limit`. One such refusal is enough, also one for a
-		// single request with a large output cap. Stopped sandboxes are not
-		// restarted when the limit resets or is raised. It is the same delete as
-		// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
+		// model calls are refused. `stop_sandboxes` deletes every live sandbox
+		// made with this key or with a key minted from it, within about a minute
+		// of the `limit` being spent or of the first model call this key's `limit`
+		// refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+		// pauses running sandboxes whose provider supports native pause and has a
+		// known paused storage rate in the price table, sets a 72 hour auto-delete
+		// deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+		// falls back to deleting sandboxes that cannot be paused (emitting
+		// `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+		// refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+		// the period resets, and places a fresh running spend hold first.
+		//
+		// One 402 refusal is enough, also one for a single request with a large
+		// output cap. Stopped sandboxes are not restarted when the limit resets or
+		// is raised. `stop_sandboxes` uses the normal delete (`DELETE
+		// /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
 		// `sandbox.terminated` webhook event is sent, and work in it is lost.
 		//
 		// It acts only on the `limit` of the key it is set on. No reference product
-		// stops running compute at a budget, so the name is Meadow's, in the
-		// `limit_` family.
+		// stops or pauses running compute at a budget, so the name is Meadow's, in
+		// the `limit_` family.
 		//
 		//
-		// Examples: stop_sandboxes
+		// Examples: stop_sandboxes, pause_sandboxes
 		LimitAction nullable.Nullable[CreateKey201JSONResponseBodyLimitAction] `json:"limit_action,omitempty"`
+
+		// LimitAvailable Room available for a new hold on this key's own `limit`, in US dollars:
+		// `limit` minus this key's own settled `usage` minus `limit_reserved`,
+		// clamped at 0. Null when this key itself has no `limit`. Never reflects
+		// an ancestor key's limit or open holds.
+		//
+		//
+		// Examples: 20
+		LimitAvailable nullable.Nullable[float64] `json:"limit_available,omitempty"`
 
 		// LimitRemaining What the key can still spend: the least of `limit` minus `usage` over
 		// this key and every key above it, never below 0. The name is OpenRouter's
@@ -35497,6 +36218,14 @@ type CreateKeyResponse struct {
 		//
 		// Examples: 20
 		LimitRemaining nullable.Nullable[float64] `json:"limit_remaining,omitempty"`
+
+		// LimitReserved US dollars currently held by open model reservations and open sandbox
+		// holds against this key's own `limit` (including open holds from keys
+		// minted under it). Null when this key itself has no `limit`.
+		//
+		//
+		// Examples: 0.05
+		LimitReserved nullable.Nullable[float64] `json:"limit_reserved,omitempty"`
 
 		// LimitReset When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
 		// name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
@@ -35551,7 +36280,7 @@ type CreateKeyResponse struct {
 		// MaxSandboxes The most sandboxes that may be alive at once among those made by this key
 		// and by every key minted from it. Null or left out means no cap. A sandbox
 		// counts while it is `creating`, `running` or `terminating`, and while it is
-		// `failed` with a vendor sandbox Meadow has not yet confirmed deleted. The
+		// `failed` with a provider sandbox Meadow has not yet confirmed deleted. The
 		// count and the create are one database transaction, so two creates sent
 		// together cannot both take the last place. A create past the cap returns
 		// 403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
@@ -35571,7 +36300,7 @@ type CreateKeyResponse struct {
 		// revokes every key below it.
 		ParentKeyID nullable.Nullable[string] `json:"parent_key_id,omitempty"`
 
-		// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
+		// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over. The answer to `POST /v1/keys` leaves the field out: a new key has one secret.
 		PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
 		// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
@@ -35631,6 +36360,23 @@ type CreateKeyResponse struct {
 		// Secret The key itself, starting with `mdw_`. Shown once.
 		Secret *string `json:"secret,omitempty"`
 
+		// Source How the key was minted: `api` for keys created through `POST /v1/keys` or
+		// bootstrap, and `playground` for ephemeral one-call keys minted by
+		// `POST /v1/playground/keys`. Set by the server and never changed by callers.
+		Source *CreateKey201JSONResponseBodySource `json:"source,omitempty"`
+
+		// SpendHeaders When true, served model responses made with this key (including specialized
+		// and token-count routes) include its own spend-visibility headers whenever
+		// spend tracking is active (this key or an ancestor key has a `limit`, or a
+		// hard budget covers the project or account): `x-meadow-key-usage-usd`, and
+		// when this key itself has a `limit`, `x-meadow-key-limit-usd` and
+		// `x-meadow-key-limit-remaining-usd` (room left after subtracting open holds),
+		// listed in `Access-Control-Expose-Headers`. Omitted on unlimited keys with no
+		// hard budget rather than reporting `0`. A child key never receives a parent
+		// key's limit or usage or a project or account budget. Off by default and not
+		// inherited by minted keys.
+		SpendHeaders *bool `json:"spend_headers,omitempty"`
+
 		// TokensRemaining `max_tokens` minus `tokens_used`, never below 0. Null when the key has no
 		// `max_tokens`. Tokens held by calls in flight are not subtracted, so a call
 		// can be refused while this is above 0.
@@ -35640,6 +36386,44 @@ type CreateKeyResponse struct {
 		// `requests_used`. For a key with no limit in its chain it is the input
 		// plus output tokens of the usage records, estimates included.
 		TokensUsed *int `json:"tokens_used,omitempty"`
+
+		// ToolHold How a dollar limit holds for server tools (web search, web fetch, code
+		// execution, grounding) on this key's model calls. It matters only while a
+		// `limit` applies to the key, on it or on a key above it.
+		//
+		// `strict`, the default: each tool use holds one context window of the model
+		// that serves, and a tool Meadow cannot bound is refused with 403
+		// `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+		// server tools.
+		//
+		// `estimated`: each tool use holds an estimate, and those tools are admitted.
+		// The limit is hard for model tokens and advisory for server tools. A call can
+		// cost more than it held, and it is charged in full. Calls in flight together
+		// can pass what is left of the limit. There is no promised maximum overage.
+		// Once the limit is spent, the next call is refused.
+		//
+		// Only an owner or admin, or a key with the `admin` scope other than this key,
+		// may set `estimated`, on the key that carries the `limit`. It returns 409
+		// `tool_hold_strict_above` when a key above this one has a `limit` and
+		// `strict`, or a budget with `hard_limit` covers the key (its project's budget
+		// or the account's budget). A key minted from this one takes its value and
+		// can set `strict`; it can set `estimated` only under the same rules. A request
+		// cannot change it. Left out, the new key takes the minting key's value, or
+		// `strict`. A key minted with `estimated`, sent or taken from the minting key,
+		// writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+		// guide, Server tools.
+		//
+		//
+		// Examples: strict
+		ToolHold *CreateKey201JSONResponseBodyToolHold `json:"tool_hold,omitempty"`
+
+		// ToolHoldEffect One plain sentence that says how a dollar limit holds for server tools on
+		// this key's calls now. With `estimated` in effect it says that the limit is
+		// hard for model tokens and advisory for server tools, that calls in flight
+		// together can pass what is left, and that there is no promised maximum
+		// overage. With `estimated` set but a key above with a `limit` and `strict`,
+		// or a budget with `hard_limit`, it says that tools are held strictly.
+		ToolHoldEffect *string `json:"tool_hold_effect,omitempty"`
 
 		// Usage US dollars charged to this key in its current period, the keys minted
 		// from it included. The name is OpenRouter's `usage`. Null when neither
@@ -35670,11 +36454,22 @@ type CreateKeyResponse struct {
 		// anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
 		// in a ZDR project cannot be given `zdr` false. Off by
 		// default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
-		// sending it while the feature is off answers 403 `feature_disabled`.
+		// sending it while the feature is off answers 403 `feature_disabled`. Turning it
+		// on deletes nothing: the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`
+		// holds `zdr_stored_objects`, the objects stored at providers that Meadow records
+		// for the key's project.
 		Zdr *bool `json:"zdr,omitempty"`
 
 		// ZdrInherited True when a key above this one has `zdr` on, so this key's model calls are ZDR whatever its own `zdr` says.
 		ZdrInherited *bool `json:"zdr_inherited,omitempty"`
+
+		// ZdrStoredObjects Only on the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`: the objects
+		// stored at providers that Meadow records for the key's project. Absent when
+		// Meadow could not count them: the change is stored all the same.
+		//
+		//
+		// Example: {"batches":1,"cached_contents":1,"files":2,"interactions":0,"message_batches":0,"responses":4,"unreachable":0}
+		ZdrStoredObjects *ZDRStoredObjects `json:"zdr_stored_objects,omitempty"`
 	}
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
@@ -35728,14 +36523,14 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	//
 	// Matching is exact and case-sensitive, after Meadow reads the id the way a
 	// request's `model` is read. A plain id such as `claude-haiku-5-5` allows that
-	// model on every provider that serves it. A vendor alias counts as the model it
+	// model on every provider that serves it. A provider alias counts as the model it
 	// names (`claude-haiku-4-5` and `claude-haiku-4-5-20251001` are one model), and
 	// a leading `meadow/` is dropped. A prefixed id such as
 	// `anthropic/claude-haiku-5-5` allows the model on that provider only. A
 	// prefix Meadow does not know returns 400.
 	//
-	// The list is checked against the model the request names, before any vendor
-	// is called. When the vendor answers with another snapshot or reroutes the
+	// The list is checked against the model the request names, before any provider
+	// is called. When the provider answers with another snapshot or reroutes the
 	// model, the call is served and the usage record's `served_model` shows what
 	// answered.
 	//
@@ -35751,7 +36546,7 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// It applies to every attempt of a call: the default route, `provider.order`,
 	// `provider.only`, a prefixed model id, the fallback models in `models` and
 	// each fallback to the next provider. A call whose route keeps no provider on
-	// the list returns 403 `key_provider_access_denied` before any vendor is
+	// the list returns 403 `key_provider_access_denied` before any provider is
 	// called. `GET /v1/models` lists only these providers. The name is the
 	// Meadow provider whose stored key pays for the call: with `openrouter` on the
 	// list, OpenRouter still picks its own upstream.
@@ -35768,8 +36563,10 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// Left out, any. An empty list returns 400. Absent from responses when not
 	// set. It applies to the create, its failover to the next provider, and
 	// `build_on`. A create whose route keeps no provider on the list returns 403
-	// `key_provider_access_denied`. A sandbox already running stays reachable
-	// after its provider leaves the list.
+	// `key_provider_access_denied`. The key cannot act on an existing sandbox at
+	// a provider off the list either: exec, files, ports, SSH and the other calls
+	// that reach the provider return 403 `key_provider_access_denied`. Reading,
+	// listing and deleting the sandbox stay allowed.
 	//
 	// A key minted by a key with `allowed_sandbox_providers` must name providers
 	// from the minting key's list. A key is also held by the list of every key
@@ -35893,23 +36690,40 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
 	// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 	// or left out, the default, leaves them running: only new sandboxes and
-	// model calls are refused. `stop_sandboxes` also deletes every running
-	// sandbox made with this key or with a key minted from it, within about a
-	// minute of the `limit` being spent or of the first model call this key's
-	// `limit` refuses with 402, also
-	// while `usage` is below `limit`. One such refusal is enough, also one for a
-	// single request with a large output cap. Stopped sandboxes are not
-	// restarted when the limit resets or is raised. It is the same delete as
-	// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
+	// model calls are refused. `stop_sandboxes` deletes every live sandbox
+	// made with this key or with a key minted from it, within about a minute
+	// of the `limit` being spent or of the first model call this key's `limit`
+	// refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+	// pauses running sandboxes whose provider supports native pause and has a
+	// known paused storage rate in the price table, sets a 72 hour auto-delete
+	// deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+	// falls back to deleting sandboxes that cannot be paused (emitting
+	// `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+	// refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+	// the period resets, and places a fresh running spend hold first.
+	//
+	// One 402 refusal is enough, also one for a single request with a large
+	// output cap. Stopped sandboxes are not restarted when the limit resets or
+	// is raised. `stop_sandboxes` uses the normal delete (`DELETE
+	// /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
 	// `sandbox.terminated` webhook event is sent, and work in it is lost.
 	//
 	// It acts only on the `limit` of the key it is set on. No reference product
-	// stops running compute at a budget, so the name is Meadow's, in the
-	// `limit_` family.
+	// stops or pauses running compute at a budget, so the name is Meadow's, in
+	// the `limit_` family.
 	//
 	//
-	// Examples: stop_sandboxes
+	// Examples: stop_sandboxes, pause_sandboxes
 	LimitAction nullable.Nullable[CreateKey201JSONResponseBodyLimitAction] `json:"limit_action,omitempty"`
+
+	// LimitAvailable Room available for a new hold on this key's own `limit`, in US dollars:
+	// `limit` minus this key's own settled `usage` minus `limit_reserved`,
+	// clamped at 0. Null when this key itself has no `limit`. Never reflects
+	// an ancestor key's limit or open holds.
+	//
+	//
+	// Examples: 20
+	LimitAvailable nullable.Nullable[float64] `json:"limit_available,omitempty"`
 
 	// LimitRemaining What the key can still spend: the least of `limit` minus `usage` over
 	// this key and every key above it, never below 0. The name is OpenRouter's
@@ -35920,6 +36734,14 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	//
 	// Examples: 20
 	LimitRemaining nullable.Nullable[float64] `json:"limit_remaining,omitempty"`
+
+	// LimitReserved US dollars currently held by open model reservations and open sandbox
+	// holds against this key's own `limit` (including open holds from keys
+	// minted under it). Null when this key itself has no `limit`.
+	//
+	//
+	// Examples: 0.05
+	LimitReserved nullable.Nullable[float64] `json:"limit_reserved,omitempty"`
 
 	// LimitReset When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
 	// name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
@@ -35974,7 +36796,7 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// MaxSandboxes The most sandboxes that may be alive at once among those made by this key
 	// and by every key minted from it. Null or left out means no cap. A sandbox
 	// counts while it is `creating`, `running` or `terminating`, and while it is
-	// `failed` with a vendor sandbox Meadow has not yet confirmed deleted. The
+	// `failed` with a provider sandbox Meadow has not yet confirmed deleted. The
 	// count and the create are one database transaction, so two creates sent
 	// together cannot both take the last place. A create past the cap returns
 	// 403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
@@ -35994,7 +36816,7 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// revokes every key below it.
 	ParentKeyID nullable.Nullable[string] `json:"parent_key_id,omitempty"`
 
-	// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
+	// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over. The answer to `POST /v1/keys` leaves the field out: a new key has one secret.
 	PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
 	// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
@@ -36054,6 +36876,23 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// Secret The key itself, starting with `mdw_`. Shown once.
 	Secret *string `json:"secret,omitempty"`
 
+	// Source How the key was minted: `api` for keys created through `POST /v1/keys` or
+	// bootstrap, and `playground` for ephemeral one-call keys minted by
+	// `POST /v1/playground/keys`. Set by the server and never changed by callers.
+	Source *CreateKey201JSONResponseBodySource `json:"source,omitempty"`
+
+	// SpendHeaders When true, served model responses made with this key (including specialized
+	// and token-count routes) include its own spend-visibility headers whenever
+	// spend tracking is active (this key or an ancestor key has a `limit`, or a
+	// hard budget covers the project or account): `x-meadow-key-usage-usd`, and
+	// when this key itself has a `limit`, `x-meadow-key-limit-usd` and
+	// `x-meadow-key-limit-remaining-usd` (room left after subtracting open holds),
+	// listed in `Access-Control-Expose-Headers`. Omitted on unlimited keys with no
+	// hard budget rather than reporting `0`. A child key never receives a parent
+	// key's limit or usage or a project or account budget. Off by default and not
+	// inherited by minted keys.
+	SpendHeaders *bool `json:"spend_headers,omitempty"`
+
 	// TokensRemaining `max_tokens` minus `tokens_used`, never below 0. Null when the key has no
 	// `max_tokens`. Tokens held by calls in flight are not subtracted, so a call
 	// can be refused while this is above 0.
@@ -36063,6 +36902,44 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// `requests_used`. For a key with no limit in its chain it is the input
 	// plus output tokens of the usage records, estimates included.
 	TokensUsed *int `json:"tokens_used,omitempty"`
+
+	// ToolHold How a dollar limit holds for server tools (web search, web fetch, code
+	// execution, grounding) on this key's model calls. It matters only while a
+	// `limit` applies to the key, on it or on a key above it.
+	//
+	// `strict`, the default: each tool use holds one context window of the model
+	// that serves, and a tool Meadow cannot bound is refused with 403
+	// `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+	// server tools.
+	//
+	// `estimated`: each tool use holds an estimate, and those tools are admitted.
+	// The limit is hard for model tokens and advisory for server tools. A call can
+	// cost more than it held, and it is charged in full. Calls in flight together
+	// can pass what is left of the limit. There is no promised maximum overage.
+	// Once the limit is spent, the next call is refused.
+	//
+	// Only an owner or admin, or a key with the `admin` scope other than this key,
+	// may set `estimated`, on the key that carries the `limit`. It returns 409
+	// `tool_hold_strict_above` when a key above this one has a `limit` and
+	// `strict`, or a budget with `hard_limit` covers the key (its project's budget
+	// or the account's budget). A key minted from this one takes its value and
+	// can set `strict`; it can set `estimated` only under the same rules. A request
+	// cannot change it. Left out, the new key takes the minting key's value, or
+	// `strict`. A key minted with `estimated`, sent or taken from the minting key,
+	// writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+	// guide, Server tools.
+	//
+	//
+	// Examples: strict
+	ToolHold *CreateKey201JSONResponseBodyToolHold `json:"tool_hold,omitempty"`
+
+	// ToolHoldEffect One plain sentence that says how a dollar limit holds for server tools on
+	// this key's calls now. With `estimated` in effect it says that the limit is
+	// hard for model tokens and advisory for server tools, that calls in flight
+	// together can pass what is left, and that there is no promised maximum
+	// overage. With `estimated` set but a key above with a `limit` and `strict`,
+	// or a budget with `hard_limit`, it says that tools are held strictly.
+	ToolHoldEffect *string `json:"tool_hold_effect,omitempty"`
 
 	// Usage US dollars charged to this key in its current period, the keys minted
 	// from it included. The name is OpenRouter's `usage`. Null when neither
@@ -36093,11 +36970,22 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
 	// in a ZDR project cannot be given `zdr` false. Off by
 	// default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
-	// sending it while the feature is off answers 403 `feature_disabled`.
+	// sending it while the feature is off answers 403 `feature_disabled`. Turning it
+	// on deletes nothing: the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`
+	// holds `zdr_stored_objects`, the objects stored at providers that Meadow records
+	// for the key's project.
 	Zdr *bool `json:"zdr,omitempty"`
 
 	// ZdrInherited True when a key above this one has `zdr` on, so this key's model calls are ZDR whatever its own `zdr` says.
 	ZdrInherited *bool `json:"zdr_inherited,omitempty"`
+
+	// ZdrStoredObjects Only on the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`: the objects
+	// stored at providers that Meadow records for the key's project. Absent when
+	// Meadow could not count them: the change is stored all the same.
+	//
+	//
+	// Example: {"batches":1,"cached_contents":1,"files":2,"interactions":0,"message_batches":0,"responses":4,"unreachable":0}
+	ZdrStoredObjects *ZDRStoredObjects `json:"zdr_stored_objects,omitempty"`
 } {
 	return r.JSON201
 }
@@ -36690,14 +37578,14 @@ type RotateKeyResponse struct {
 		//
 		// Matching is exact and case-sensitive, after Meadow reads the id the way a
 		// request's `model` is read. A plain id such as `claude-haiku-5-5` allows that
-		// model on every provider that serves it. A vendor alias counts as the model it
+		// model on every provider that serves it. A provider alias counts as the model it
 		// names (`claude-haiku-4-5` and `claude-haiku-4-5-20251001` are one model), and
 		// a leading `meadow/` is dropped. A prefixed id such as
 		// `anthropic/claude-haiku-5-5` allows the model on that provider only. A
 		// prefix Meadow does not know returns 400.
 		//
-		// The list is checked against the model the request names, before any vendor
-		// is called. When the vendor answers with another snapshot or reroutes the
+		// The list is checked against the model the request names, before any provider
+		// is called. When the provider answers with another snapshot or reroutes the
 		// model, the call is served and the usage record's `served_model` shows what
 		// answered.
 		//
@@ -36713,7 +37601,7 @@ type RotateKeyResponse struct {
 		// It applies to every attempt of a call: the default route, `provider.order`,
 		// `provider.only`, a prefixed model id, the fallback models in `models` and
 		// each fallback to the next provider. A call whose route keeps no provider on
-		// the list returns 403 `key_provider_access_denied` before any vendor is
+		// the list returns 403 `key_provider_access_denied` before any provider is
 		// called. `GET /v1/models` lists only these providers. The name is the
 		// Meadow provider whose stored key pays for the call: with `openrouter` on the
 		// list, OpenRouter still picks its own upstream.
@@ -36730,8 +37618,10 @@ type RotateKeyResponse struct {
 		// Left out, any. An empty list returns 400. Absent from responses when not
 		// set. It applies to the create, its failover to the next provider, and
 		// `build_on`. A create whose route keeps no provider on the list returns 403
-		// `key_provider_access_denied`. A sandbox already running stays reachable
-		// after its provider leaves the list.
+		// `key_provider_access_denied`. The key cannot act on an existing sandbox at
+		// a provider off the list either: exec, files, ports, SSH and the other calls
+		// that reach the provider return 403 `key_provider_access_denied`. Reading,
+		// listing and deleting the sandbox stay allowed.
 		//
 		// A key minted by a key with `allowed_sandbox_providers` must name providers
 		// from the minting key's list. A key is also held by the list of every key
@@ -36855,23 +37745,40 @@ type RotateKeyResponse struct {
 		// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
 		// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 		// or left out, the default, leaves them running: only new sandboxes and
-		// model calls are refused. `stop_sandboxes` also deletes every running
-		// sandbox made with this key or with a key minted from it, within about a
-		// minute of the `limit` being spent or of the first model call this key's
-		// `limit` refuses with 402, also
-		// while `usage` is below `limit`. One such refusal is enough, also one for a
-		// single request with a large output cap. Stopped sandboxes are not
-		// restarted when the limit resets or is raised. It is the same delete as
-		// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
+		// model calls are refused. `stop_sandboxes` deletes every live sandbox
+		// made with this key or with a key minted from it, within about a minute
+		// of the `limit` being spent or of the first model call this key's `limit`
+		// refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+		// pauses running sandboxes whose provider supports native pause and has a
+		// known paused storage rate in the price table, sets a 72 hour auto-delete
+		// deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+		// falls back to deleting sandboxes that cannot be paused (emitting
+		// `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+		// refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+		// the period resets, and places a fresh running spend hold first.
+		//
+		// One 402 refusal is enough, also one for a single request with a large
+		// output cap. Stopped sandboxes are not restarted when the limit resets or
+		// is raised. `stop_sandboxes` uses the normal delete (`DELETE
+		// /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
 		// `sandbox.terminated` webhook event is sent, and work in it is lost.
 		//
 		// It acts only on the `limit` of the key it is set on. No reference product
-		// stops running compute at a budget, so the name is Meadow's, in the
-		// `limit_` family.
+		// stops or pauses running compute at a budget, so the name is Meadow's, in
+		// the `limit_` family.
 		//
 		//
-		// Examples: stop_sandboxes
+		// Examples: stop_sandboxes, pause_sandboxes
 		LimitAction nullable.Nullable[RotateKey200JSONResponseBodyLimitAction] `json:"limit_action,omitempty"`
+
+		// LimitAvailable Room available for a new hold on this key's own `limit`, in US dollars:
+		// `limit` minus this key's own settled `usage` minus `limit_reserved`,
+		// clamped at 0. Null when this key itself has no `limit`. Never reflects
+		// an ancestor key's limit or open holds.
+		//
+		//
+		// Examples: 20
+		LimitAvailable nullable.Nullable[float64] `json:"limit_available,omitempty"`
 
 		// LimitRemaining What the key can still spend: the least of `limit` minus `usage` over
 		// this key and every key above it, never below 0. The name is OpenRouter's
@@ -36882,6 +37789,14 @@ type RotateKeyResponse struct {
 		//
 		// Examples: 20
 		LimitRemaining nullable.Nullable[float64] `json:"limit_remaining,omitempty"`
+
+		// LimitReserved US dollars currently held by open model reservations and open sandbox
+		// holds against this key's own `limit` (including open holds from keys
+		// minted under it). Null when this key itself has no `limit`.
+		//
+		//
+		// Examples: 0.05
+		LimitReserved nullable.Nullable[float64] `json:"limit_reserved,omitempty"`
 
 		// LimitReset When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
 		// name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
@@ -36936,7 +37851,7 @@ type RotateKeyResponse struct {
 		// MaxSandboxes The most sandboxes that may be alive at once among those made by this key
 		// and by every key minted from it. Null or left out means no cap. A sandbox
 		// counts while it is `creating`, `running` or `terminating`, and while it is
-		// `failed` with a vendor sandbox Meadow has not yet confirmed deleted. The
+		// `failed` with a provider sandbox Meadow has not yet confirmed deleted. The
 		// count and the create are one database transaction, so two creates sent
 		// together cannot both take the last place. A create past the cap returns
 		// 403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
@@ -36956,7 +37871,7 @@ type RotateKeyResponse struct {
 		// revokes every key below it.
 		ParentKeyID nullable.Nullable[string] `json:"parent_key_id,omitempty"`
 
-		// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
+		// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over. The answer to `POST /v1/keys` leaves the field out: a new key has one secret.
 		PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
 		// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
@@ -37016,6 +37931,23 @@ type RotateKeyResponse struct {
 		// Secret The new secret, starting with `mdw_`. Shown once.
 		Secret string `json:"secret"`
 
+		// Source How the key was minted: `api` for keys created through `POST /v1/keys` or
+		// bootstrap, and `playground` for ephemeral one-call keys minted by
+		// `POST /v1/playground/keys`. Set by the server and never changed by callers.
+		Source *RotateKey200JSONResponseBodySource `json:"source,omitempty"`
+
+		// SpendHeaders When true, served model responses made with this key (including specialized
+		// and token-count routes) include its own spend-visibility headers whenever
+		// spend tracking is active (this key or an ancestor key has a `limit`, or a
+		// hard budget covers the project or account): `x-meadow-key-usage-usd`, and
+		// when this key itself has a `limit`, `x-meadow-key-limit-usd` and
+		// `x-meadow-key-limit-remaining-usd` (room left after subtracting open holds),
+		// listed in `Access-Control-Expose-Headers`. Omitted on unlimited keys with no
+		// hard budget rather than reporting `0`. A child key never receives a parent
+		// key's limit or usage or a project or account budget. Off by default and not
+		// inherited by minted keys.
+		SpendHeaders *bool `json:"spend_headers,omitempty"`
+
 		// TokensRemaining `max_tokens` minus `tokens_used`, never below 0. Null when the key has no
 		// `max_tokens`. Tokens held by calls in flight are not subtracted, so a call
 		// can be refused while this is above 0.
@@ -37025,6 +37957,44 @@ type RotateKeyResponse struct {
 		// `requests_used`. For a key with no limit in its chain it is the input
 		// plus output tokens of the usage records, estimates included.
 		TokensUsed *int `json:"tokens_used,omitempty"`
+
+		// ToolHold How a dollar limit holds for server tools (web search, web fetch, code
+		// execution, grounding) on this key's model calls. It matters only while a
+		// `limit` applies to the key, on it or on a key above it.
+		//
+		// `strict`, the default: each tool use holds one context window of the model
+		// that serves, and a tool Meadow cannot bound is refused with 403
+		// `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+		// server tools.
+		//
+		// `estimated`: each tool use holds an estimate, and those tools are admitted.
+		// The limit is hard for model tokens and advisory for server tools. A call can
+		// cost more than it held, and it is charged in full. Calls in flight together
+		// can pass what is left of the limit. There is no promised maximum overage.
+		// Once the limit is spent, the next call is refused.
+		//
+		// Only an owner or admin, or a key with the `admin` scope other than this key,
+		// may set `estimated`, on the key that carries the `limit`. It returns 409
+		// `tool_hold_strict_above` when a key above this one has a `limit` and
+		// `strict`, or a budget with `hard_limit` covers the key (its project's budget
+		// or the account's budget). A key minted from this one takes its value and
+		// can set `strict`; it can set `estimated` only under the same rules. A request
+		// cannot change it. Left out, the new key takes the minting key's value, or
+		// `strict`. A key minted with `estimated`, sent or taken from the minting key,
+		// writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+		// guide, Server tools.
+		//
+		//
+		// Examples: strict
+		ToolHold *RotateKey200JSONResponseBodyToolHold `json:"tool_hold,omitempty"`
+
+		// ToolHoldEffect One plain sentence that says how a dollar limit holds for server tools on
+		// this key's calls now. With `estimated` in effect it says that the limit is
+		// hard for model tokens and advisory for server tools, that calls in flight
+		// together can pass what is left, and that there is no promised maximum
+		// overage. With `estimated` set but a key above with a `limit` and `strict`,
+		// or a budget with `hard_limit`, it says that tools are held strictly.
+		ToolHoldEffect *string `json:"tool_hold_effect,omitempty"`
 
 		// Usage US dollars charged to this key in its current period, the keys minted
 		// from it included. The name is OpenRouter's `usage`. Null when neither
@@ -37055,11 +38025,22 @@ type RotateKeyResponse struct {
 		// anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
 		// in a ZDR project cannot be given `zdr` false. Off by
 		// default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
-		// sending it while the feature is off answers 403 `feature_disabled`.
+		// sending it while the feature is off answers 403 `feature_disabled`. Turning it
+		// on deletes nothing: the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`
+		// holds `zdr_stored_objects`, the objects stored at providers that Meadow records
+		// for the key's project.
 		Zdr *bool `json:"zdr,omitempty"`
 
 		// ZdrInherited True when a key above this one has `zdr` on, so this key's model calls are ZDR whatever its own `zdr` says.
 		ZdrInherited *bool `json:"zdr_inherited,omitempty"`
+
+		// ZdrStoredObjects Only on the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`: the objects
+		// stored at providers that Meadow records for the key's project. Absent when
+		// Meadow could not count them: the change is stored all the same.
+		//
+		//
+		// Example: {"batches":1,"cached_contents":1,"files":2,"interactions":0,"message_batches":0,"responses":4,"unreachable":0}
+		ZdrStoredObjects *ZDRStoredObjects `json:"zdr_stored_objects,omitempty"`
 	}
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
@@ -37109,14 +38090,14 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	//
 	// Matching is exact and case-sensitive, after Meadow reads the id the way a
 	// request's `model` is read. A plain id such as `claude-haiku-5-5` allows that
-	// model on every provider that serves it. A vendor alias counts as the model it
+	// model on every provider that serves it. A provider alias counts as the model it
 	// names (`claude-haiku-4-5` and `claude-haiku-4-5-20251001` are one model), and
 	// a leading `meadow/` is dropped. A prefixed id such as
 	// `anthropic/claude-haiku-5-5` allows the model on that provider only. A
 	// prefix Meadow does not know returns 400.
 	//
-	// The list is checked against the model the request names, before any vendor
-	// is called. When the vendor answers with another snapshot or reroutes the
+	// The list is checked against the model the request names, before any provider
+	// is called. When the provider answers with another snapshot or reroutes the
 	// model, the call is served and the usage record's `served_model` shows what
 	// answered.
 	//
@@ -37132,7 +38113,7 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// It applies to every attempt of a call: the default route, `provider.order`,
 	// `provider.only`, a prefixed model id, the fallback models in `models` and
 	// each fallback to the next provider. A call whose route keeps no provider on
-	// the list returns 403 `key_provider_access_denied` before any vendor is
+	// the list returns 403 `key_provider_access_denied` before any provider is
 	// called. `GET /v1/models` lists only these providers. The name is the
 	// Meadow provider whose stored key pays for the call: with `openrouter` on the
 	// list, OpenRouter still picks its own upstream.
@@ -37149,8 +38130,10 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// Left out, any. An empty list returns 400. Absent from responses when not
 	// set. It applies to the create, its failover to the next provider, and
 	// `build_on`. A create whose route keeps no provider on the list returns 403
-	// `key_provider_access_denied`. A sandbox already running stays reachable
-	// after its provider leaves the list.
+	// `key_provider_access_denied`. The key cannot act on an existing sandbox at
+	// a provider off the list either: exec, files, ports, SSH and the other calls
+	// that reach the provider return 403 `key_provider_access_denied`. Reading,
+	// listing and deleting the sandbox stay allowed.
 	//
 	// A key minted by a key with `allowed_sandbox_providers` must name providers
 	// from the minting key's list. A key is also held by the list of every key
@@ -37274,23 +38257,40 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
 	// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 	// or left out, the default, leaves them running: only new sandboxes and
-	// model calls are refused. `stop_sandboxes` also deletes every running
-	// sandbox made with this key or with a key minted from it, within about a
-	// minute of the `limit` being spent or of the first model call this key's
-	// `limit` refuses with 402, also
-	// while `usage` is below `limit`. One such refusal is enough, also one for a
-	// single request with a large output cap. Stopped sandboxes are not
-	// restarted when the limit resets or is raised. It is the same delete as
-	// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
+	// model calls are refused. `stop_sandboxes` deletes every live sandbox
+	// made with this key or with a key minted from it, within about a minute
+	// of the `limit` being spent or of the first model call this key's `limit`
+	// refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+	// pauses running sandboxes whose provider supports native pause and has a
+	// known paused storage rate in the price table, sets a 72 hour auto-delete
+	// deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+	// falls back to deleting sandboxes that cannot be paused (emitting
+	// `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+	// refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+	// the period resets, and places a fresh running spend hold first.
+	//
+	// One 402 refusal is enough, also one for a single request with a large
+	// output cap. Stopped sandboxes are not restarted when the limit resets or
+	// is raised. `stop_sandboxes` uses the normal delete (`DELETE
+	// /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
 	// `sandbox.terminated` webhook event is sent, and work in it is lost.
 	//
 	// It acts only on the `limit` of the key it is set on. No reference product
-	// stops running compute at a budget, so the name is Meadow's, in the
-	// `limit_` family.
+	// stops or pauses running compute at a budget, so the name is Meadow's, in
+	// the `limit_` family.
 	//
 	//
-	// Examples: stop_sandboxes
+	// Examples: stop_sandboxes, pause_sandboxes
 	LimitAction nullable.Nullable[RotateKey200JSONResponseBodyLimitAction] `json:"limit_action,omitempty"`
+
+	// LimitAvailable Room available for a new hold on this key's own `limit`, in US dollars:
+	// `limit` minus this key's own settled `usage` minus `limit_reserved`,
+	// clamped at 0. Null when this key itself has no `limit`. Never reflects
+	// an ancestor key's limit or open holds.
+	//
+	//
+	// Examples: 20
+	LimitAvailable nullable.Nullable[float64] `json:"limit_available,omitempty"`
 
 	// LimitRemaining What the key can still spend: the least of `limit` minus `usage` over
 	// this key and every key above it, never below 0. The name is OpenRouter's
@@ -37301,6 +38301,14 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	//
 	// Examples: 20
 	LimitRemaining nullable.Nullable[float64] `json:"limit_remaining,omitempty"`
+
+	// LimitReserved US dollars currently held by open model reservations and open sandbox
+	// holds against this key's own `limit` (including open holds from keys
+	// minted under it). Null when this key itself has no `limit`.
+	//
+	//
+	// Examples: 0.05
+	LimitReserved nullable.Nullable[float64] `json:"limit_reserved,omitempty"`
 
 	// LimitReset When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
 	// name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
@@ -37355,7 +38363,7 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// MaxSandboxes The most sandboxes that may be alive at once among those made by this key
 	// and by every key minted from it. Null or left out means no cap. A sandbox
 	// counts while it is `creating`, `running` or `terminating`, and while it is
-	// `failed` with a vendor sandbox Meadow has not yet confirmed deleted. The
+	// `failed` with a provider sandbox Meadow has not yet confirmed deleted. The
 	// count and the create are one database transaction, so two creates sent
 	// together cannot both take the last place. A create past the cap returns
 	// 403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
@@ -37375,7 +38383,7 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// revokes every key below it.
 	ParentKeyID nullable.Nullable[string] `json:"parent_key_id,omitempty"`
 
-	// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
+	// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over. The answer to `POST /v1/keys` leaves the field out: a new key has one secret.
 	PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
 	// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
@@ -37435,6 +38443,23 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// Secret The new secret, starting with `mdw_`. Shown once.
 	Secret string `json:"secret"`
 
+	// Source How the key was minted: `api` for keys created through `POST /v1/keys` or
+	// bootstrap, and `playground` for ephemeral one-call keys minted by
+	// `POST /v1/playground/keys`. Set by the server and never changed by callers.
+	Source *RotateKey200JSONResponseBodySource `json:"source,omitempty"`
+
+	// SpendHeaders When true, served model responses made with this key (including specialized
+	// and token-count routes) include its own spend-visibility headers whenever
+	// spend tracking is active (this key or an ancestor key has a `limit`, or a
+	// hard budget covers the project or account): `x-meadow-key-usage-usd`, and
+	// when this key itself has a `limit`, `x-meadow-key-limit-usd` and
+	// `x-meadow-key-limit-remaining-usd` (room left after subtracting open holds),
+	// listed in `Access-Control-Expose-Headers`. Omitted on unlimited keys with no
+	// hard budget rather than reporting `0`. A child key never receives a parent
+	// key's limit or usage or a project or account budget. Off by default and not
+	// inherited by minted keys.
+	SpendHeaders *bool `json:"spend_headers,omitempty"`
+
 	// TokensRemaining `max_tokens` minus `tokens_used`, never below 0. Null when the key has no
 	// `max_tokens`. Tokens held by calls in flight are not subtracted, so a call
 	// can be refused while this is above 0.
@@ -37444,6 +38469,44 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// `requests_used`. For a key with no limit in its chain it is the input
 	// plus output tokens of the usage records, estimates included.
 	TokensUsed *int `json:"tokens_used,omitempty"`
+
+	// ToolHold How a dollar limit holds for server tools (web search, web fetch, code
+	// execution, grounding) on this key's model calls. It matters only while a
+	// `limit` applies to the key, on it or on a key above it.
+	//
+	// `strict`, the default: each tool use holds one context window of the model
+	// that serves, and a tool Meadow cannot bound is refused with 403
+	// `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+	// server tools.
+	//
+	// `estimated`: each tool use holds an estimate, and those tools are admitted.
+	// The limit is hard for model tokens and advisory for server tools. A call can
+	// cost more than it held, and it is charged in full. Calls in flight together
+	// can pass what is left of the limit. There is no promised maximum overage.
+	// Once the limit is spent, the next call is refused.
+	//
+	// Only an owner or admin, or a key with the `admin` scope other than this key,
+	// may set `estimated`, on the key that carries the `limit`. It returns 409
+	// `tool_hold_strict_above` when a key above this one has a `limit` and
+	// `strict`, or a budget with `hard_limit` covers the key (its project's budget
+	// or the account's budget). A key minted from this one takes its value and
+	// can set `strict`; it can set `estimated` only under the same rules. A request
+	// cannot change it. Left out, the new key takes the minting key's value, or
+	// `strict`. A key minted with `estimated`, sent or taken from the minting key,
+	// writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+	// guide, Server tools.
+	//
+	//
+	// Examples: strict
+	ToolHold *RotateKey200JSONResponseBodyToolHold `json:"tool_hold,omitempty"`
+
+	// ToolHoldEffect One plain sentence that says how a dollar limit holds for server tools on
+	// this key's calls now. With `estimated` in effect it says that the limit is
+	// hard for model tokens and advisory for server tools, that calls in flight
+	// together can pass what is left, and that there is no promised maximum
+	// overage. With `estimated` set but a key above with a `limit` and `strict`,
+	// or a budget with `hard_limit`, it says that tools are held strictly.
+	ToolHoldEffect *string `json:"tool_hold_effect,omitempty"`
 
 	// Usage US dollars charged to this key in its current period, the keys minted
 	// from it included. The name is OpenRouter's `usage`. Null when neither
@@ -37474,11 +38537,22 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
 	// in a ZDR project cannot be given `zdr` false. Off by
 	// default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
-	// sending it while the feature is off answers 403 `feature_disabled`.
+	// sending it while the feature is off answers 403 `feature_disabled`. Turning it
+	// on deletes nothing: the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`
+	// holds `zdr_stored_objects`, the objects stored at providers that Meadow records
+	// for the key's project.
 	Zdr *bool `json:"zdr,omitempty"`
 
 	// ZdrInherited True when a key above this one has `zdr` on, so this key's model calls are ZDR whatever its own `zdr` says.
 	ZdrInherited *bool `json:"zdr_inherited,omitempty"`
+
+	// ZdrStoredObjects Only on the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`: the objects
+	// stored at providers that Meadow records for the key's project. Absent when
+	// Meadow could not count them: the change is stored all the same.
+	//
+	//
+	// Example: {"batches":1,"cached_contents":1,"files":2,"interactions":0,"message_batches":0,"responses":4,"unreachable":0}
+	ZdrStoredObjects *ZDRStoredObjects `json:"zdr_stored_objects,omitempty"`
 } {
 	return r.JSON200
 }
@@ -38027,7 +39101,7 @@ type GetMeResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ForbiddenPerson
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalError
 	// JSONDefault the response for an HTTP default `application/json` response
@@ -38055,7 +39129,7 @@ func (r GetMeResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r GetMeResponse) GetJSON403() *ForbiddenAdmin {
+func (r GetMeResponse) GetJSON403() *ForbiddenPerson {
 	return r.JSON403
 }
 
@@ -38132,7 +39206,7 @@ type GetMyPreferencesResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ForbiddenPerson
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalError
 	// JSONDefault the response for an HTTP default `application/json` response
@@ -38160,7 +39234,7 @@ func (r GetMyPreferencesResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r GetMyPreferencesResponse) GetJSON403() *ForbiddenAdmin {
+func (r GetMyPreferencesResponse) GetJSON403() *ForbiddenPerson {
 	return r.JSON403
 }
 
@@ -38250,7 +39324,7 @@ type PutMyPreferencesResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ForbiddenPerson
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *PayloadTooLarge
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -38289,7 +39363,7 @@ func (r PutMyPreferencesResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r PutMyPreferencesResponse) GetJSON403() *ForbiddenAdmin {
+func (r PutMyPreferencesResponse) GetJSON403() *ForbiddenPerson {
 	return r.JSON403
 }
 
@@ -38374,7 +39448,7 @@ type ListMembersResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ForbiddenPerson
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalError
 	// JSONDefault the response for an HTTP default `application/json` response
@@ -38405,7 +39479,7 @@ func (r ListMembersResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r ListMembersResponse) GetJSON403() *ForbiddenAdmin {
+func (r ListMembersResponse) GetJSON403() *ForbiddenPerson {
 	return r.JSON403
 }
 
@@ -38492,7 +39566,7 @@ type RemoveMemberResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ForbiddenPerson
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
@@ -38523,7 +39597,7 @@ func (r RemoveMemberResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r RemoveMemberResponse) GetJSON403() *ForbiddenAdmin {
+func (r RemoveMemberResponse) GetJSON403() *ForbiddenPerson {
 	return r.JSON403
 }
 
@@ -38630,7 +39704,7 @@ type UpdateMemberResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ForbiddenPerson
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
@@ -38673,7 +39747,7 @@ func (r UpdateMemberResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r UpdateMemberResponse) GetJSON403() *ForbiddenAdmin {
+func (r UpdateMemberResponse) GetJSON403() *ForbiddenPerson {
 	return r.JSON403
 }
 
@@ -38867,11 +39941,7 @@ type GetModelResponse403Headers struct {
 
 // GetModelResponse404Headers the declared response headers of an HTTP 404 response for GetModel
 type GetModelResponse404Headers struct {
-	XMeadowAttempts *int
-	XMeadowModel    *string
-	XMeadowProvider *string
-	XMeadowRoute    *string
-	XRequestID      *string
+	XRequestID *string
 }
 
 // GetModelResponseDefaultHeaders the declared response headers of an HTTP default response for GetModel
@@ -38891,7 +39961,7 @@ type GetModelResponse struct {
 	// JSON403 the response for an HTTP 403 `application/json` response
 	JSON403 *ModelScopeForbidden
 	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *VendorNotFound
+	JSON404 *ModelRouteError
 	// JSONDefault the response for an HTTP default `application/json` response
 	JSONDefault *ModelListError
 	// Headers200 the parsed response headers for an HTTP 200 response
@@ -38922,7 +39992,7 @@ func (r GetModelResponse) GetJSON403() *ModelScopeForbidden {
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r GetModelResponse) GetJSON404() *VendorNotFound {
+func (r GetModelResponse) GetJSON404() *ModelRouteError {
 	return r.JSON404
 }
 
@@ -39887,6 +40957,1117 @@ func (r StartBoatOAuthResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r StartBoatOAuthResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreatePlaygroundKeyResponse201Headers the declared response headers of an HTTP 201 response for CreatePlaygroundKey
+type CreatePlaygroundKeyResponse201Headers struct {
+	XRequestID *string
+}
+
+// CreatePlaygroundKeyResponse400Headers the declared response headers of an HTTP 400 response for CreatePlaygroundKey
+type CreatePlaygroundKeyResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CreatePlaygroundKeyResponse401Headers the declared response headers of an HTTP 401 response for CreatePlaygroundKey
+type CreatePlaygroundKeyResponse401Headers struct {
+	XRequestID *string
+}
+
+// CreatePlaygroundKeyResponse403Headers the declared response headers of an HTTP 403 response for CreatePlaygroundKey
+type CreatePlaygroundKeyResponse403Headers struct {
+	XRequestID *string
+}
+
+// CreatePlaygroundKeyResponse404Headers the declared response headers of an HTTP 404 response for CreatePlaygroundKey
+type CreatePlaygroundKeyResponse404Headers struct {
+	XRequestID *string
+}
+
+// CreatePlaygroundKeyResponse413Headers the declared response headers of an HTTP 413 response for CreatePlaygroundKey
+type CreatePlaygroundKeyResponse413Headers struct {
+	XRequestID *string
+}
+
+// CreatePlaygroundKeyResponse429Headers the declared response headers of an HTTP 429 response for CreatePlaygroundKey
+type CreatePlaygroundKeyResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CreatePlaygroundKeyResponse500Headers the declared response headers of an HTTP 500 response for CreatePlaygroundKey
+type CreatePlaygroundKeyResponse500Headers struct {
+	XRequestID *string
+}
+
+// CreatePlaygroundKeyResponseDefaultHeaders the declared response headers of an HTTP default response for CreatePlaygroundKey
+type CreatePlaygroundKeyResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type CreatePlaygroundKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		// AccountID Only on `GET /v1/key`: the id of the key's account (`acc_...`). Feature flags
+		// target it as `account_id`, and the key's `project_id` as `project_id`.
+		AccountID *string `json:"account_id,omitempty"`
+
+		// AllowedModels Model ids the key may call. Left out, the key may call any model. An empty
+		// list returns 400: leave the field out instead. Absent from responses when
+		// not set.
+		//
+		// Matching is exact and case-sensitive, after Meadow reads the id the way a
+		// request's `model` is read. A plain id such as `claude-haiku-5-5` allows that
+		// model on every provider that serves it. A provider alias counts as the model it
+		// names (`claude-haiku-4-5` and `claude-haiku-4-5-20251001` are one model), and
+		// a leading `meadow/` is dropped. A prefixed id such as
+		// `anthropic/claude-haiku-5-5` allows the model on that provider only. A
+		// prefix Meadow does not know returns 400.
+		//
+		// The list is checked against the model the request names, before any provider
+		// is called. When the provider answers with another snapshot or reroutes the
+		// model, the call is served and the usage record's `served_model` shows what
+		// answered.
+		//
+		// A key minted by a key with `allowed_models` must name models from that list.
+		// A key is also held by the `allowed_models` of every key above it, at the
+		// moment of each call.
+		AllowedModels *[]string `json:"allowed_models,omitempty"`
+
+		// AllowedProviders The model providers the key's calls may be routed to. Left out, any. An
+		// empty list returns 400. Absent from responses when not set. OpenRouter
+		// guardrails use the same name.
+		//
+		// It applies to every attempt of a call: the default route, `provider.order`,
+		// `provider.only`, a prefixed model id, the fallback models in `models` and
+		// each fallback to the next provider. A call whose route keeps no provider on
+		// the list returns 403 `key_provider_access_denied` before any provider is
+		// called. `GET /v1/models` lists only these providers. The name is the
+		// Meadow provider whose stored key pays for the call: with `openrouter` on the
+		// list, OpenRouter still picks its own upstream.
+		//
+		// A key minted by a key with `allowed_providers` must name providers from the
+		// minting key's list. A key is also held by the `allowed_providers` of every
+		// key above it, at the moment of each call.
+		//
+		//
+		// Examples: ["anthropic","bedrock"]
+		AllowedProviders *[]CreatePlaygroundKey201JSONResponseBodyAllowedProviders `json:"allowed_providers,omitempty"`
+
+		// AllowedSandboxProviders The sandbox providers the key may create sandboxes and build images on.
+		// Left out, any. An empty list returns 400. Absent from responses when not
+		// set. It applies to the create, its failover to the next provider, and
+		// `build_on`. A create whose route keeps no provider on the list returns 403
+		// `key_provider_access_denied`. The key cannot act on an existing sandbox at
+		// a provider off the list either: exec, files, ports, SSH and the other calls
+		// that reach the provider return 403 `key_provider_access_denied`. Reading,
+		// listing and deleting the sandbox stay allowed.
+		//
+		// A key minted by a key with `allowed_sandbox_providers` must name providers
+		// from the minting key's list. A key is also held by the list of every key
+		// above it. A key made for a sandbox with `model_access` or `sandbox_access`
+		// gets the creating key's three lists.
+		//
+		//
+		// Examples: ["modal"]
+		AllowedSandboxProviders *[]CreatePlaygroundKey201JSONResponseBodyAllowedSandboxProviders `json:"allowed_sandbox_providers,omitempty"`
+
+		// CreatedAt When the key was minted.
+		CreatedAt time.Time `json:"created_at"`
+
+		// CreatedByUserID The signed-in person who minted this key in the dashboard. Null for a key
+		// another key minted. A person with the `member` role changes, rotates and
+		// revokes only the keys they minted, and reads every key.
+		CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
+
+		// DefaultOutputCap The output token cap Meadow sends on a model call made with this key when
+		// the call sets none: `max_output_tokens` on Responses, and
+		// `max_completion_tokens` on Chat Completions (`max_tokens` to `deepseek`,
+		// which documents only that field). A Chat Completions call converted to
+		// Messages gets it as `max_tokens`. A call that sets its own cap is sent
+		// unchanged, also when its cap is larger. Messages calls already require
+		// `max_tokens`, and Gemini route calls get no default cap. A model stops
+		// writing at the cap, so a cap set too low cuts long answers short.
+		//
+		// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
+		// the price of the cap instead of the model's largest output when every
+		// provider in its route documents that the cap counts every output token it
+		// bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
+		// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
+		// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
+		// the largest-output hold, and the cap is still sent. A call that is
+		// cancelled after it is sent is charged its hold, so the cap also bounds
+		// that charge.
+		//
+		// It wins over the project's `default_output_cap`. It is not passed down: a
+		// key minted from this one gets the value sent when it is minted, or none.
+		// Null or left out, the default, sends the call unchanged, or with the
+		// project's cap.
+		//
+		//
+		// Examples: 20000
+		DefaultOutputCap nullable.Nullable[int] `json:"default_output_cap,omitempty"`
+
+		// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
+		// disabled key and the keys minted from it are refused with 401.
+		Disabled *bool `json:"disabled,omitempty"`
+
+		// ExpiresAt When the key stops working. Must be in the future. Null or left out means it does not expire.
+		ExpiresAt nullable.Nullable[time.Time] `json:"expires_at,omitempty"`
+
+		// Features Only on `GET /v1/key`: every feature flag and whether it is on for this
+		// key's account and project, keyed by flag key, such as `sandboxes-create`
+		// or `provider-e2b`. A route whose flag is off answers 403
+		// `feature_disabled`. The same map a signed-in person gets from
+		// `GET /v1/me`.
+		Features *map[string]bool `json:"features,omitempty"`
+
+		// ID The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
+		ID string `json:"id"`
+
+		// Last4 The last four characters of the secret.
+		Last4 *string `json:"last4,omitempty"`
+
+		// LastUsedAt When this key last authenticated a call of any kind (a model call, a
+		// sandbox call, a key or project call), or when a model call was last
+		// counted against it or a key below it, whichever is later. It is written
+		// at most once a minute for each key, so it can be up to a minute behind.
+		// The write runs beside the call and lands up to 2 seconds after it.
+		// Null for a key that was never used. Reading a key with itself
+		// (`GET /v1/key`) is a use of that key, and that same call can still
+		// show the earlier value.
+		LastUsedAt nullable.Nullable[time.Time] `json:"last_used_at,omitempty"`
+
+		// Limit The most US dollars the key may spend in one period: its whole life, or
+		// each day, week or month when `limit_reset` is set. The name and the unit
+		// are OpenRouter's `limit`. Null or left out means no dollar limit.
+		//
+		// Send a plain JSON number, at least 0 and below 10^12, with at most 12
+		// decimal places. Meadow reads the digits as written and never through a
+		// binary float, so `0.1` is one tenth exactly. A value with more decimal
+		// places returns 400.
+		//
+		// It counts the spend of this key and of every key minted from it, at list
+		// price: model calls and sandboxes. A sandbox create holds the most the
+		// sandbox can cost, its list rate for `timeout_seconds` plus the create
+		// allowance, and is refused with 402 `key_spend_limit_exceeded` before any
+		// provider is called when that does not fit. When the sandbox ends the hold is
+		// released and the key is charged what it cost: the provider's own figure, or
+		// the list rate times the seconds it ran until the provider reports one. Once
+		// it is spent, new
+		// model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
+		// cost (its estimated tokens at the model's highest price) and refuses the
+		// call with 402 `key_spend_limit_exceeded` when that does not fit. After the
+		// call it charges what the call cost. One call can end above the limit, and
+		// every later call is refused until the limit resets or is raised. For
+		// sandboxes the limit counts as spent from the first model call it refuses
+		// with 402, also while `usage` is below `limit`: sandbox creates are then
+		// refused until the limit resets or is raised above what it was at that
+		// refusal.
+		//
+		// A model request with no output cap under this limit holds the model's
+		// largest output. A key with this limit can only call models Meadow holds a price for at
+		// the provider that serves them: a route that includes any other provider
+		// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
+		// price for the size asked is left out of the route, and a create with no
+		// priced provider left returns the same 403. A macOS create returns it too
+		// while no Daytona bill has confirmed what a sandbox on a reserved Mac
+		// costs while it runs. See the Spend limits guide.
+		//
+		// A minted key does not need a `limit` of its own. It spends from what the
+		// keys above it have left. When it has one, it cannot be higher than the
+		// minting key's.
+		//
+		//
+		// Examples: 20
+		Limit nullable.Nullable[float64] `json:"limit,omitempty"`
+
+		// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
+		// `limit` counts model calls and ended sandboxes, so both can spend it. Null
+		// or left out, the default, leaves them running: only new sandboxes and
+		// model calls are refused. `stop_sandboxes` deletes every live sandbox
+		// made with this key or with a key minted from it, within about a minute
+		// of the `limit` being spent or of the first model call this key's `limit`
+		// refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+		// pauses running sandboxes whose provider supports native pause and has a
+		// known paused storage rate in the price table, sets a 72 hour auto-delete
+		// deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+		// falls back to deleting sandboxes that cannot be paused (emitting
+		// `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+		// refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+		// the period resets, and places a fresh running spend hold first.
+		//
+		// One 402 refusal is enough, also one for a single request with a large
+		// output cap. Stopped sandboxes are not restarted when the limit resets or
+		// is raised. `stop_sandboxes` uses the normal delete (`DELETE
+		// /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
+		// `sandbox.terminated` webhook event is sent, and work in it is lost.
+		//
+		// It acts only on the `limit` of the key it is set on. No reference product
+		// stops or pauses running compute at a budget, so the name is Meadow's, in
+		// the `limit_` family.
+		//
+		//
+		// Examples: stop_sandboxes, pause_sandboxes
+		LimitAction nullable.Nullable[CreatePlaygroundKey201JSONResponseBodyLimitAction] `json:"limit_action,omitempty"`
+
+		// LimitAvailable Room available for a new hold on this key's own `limit`, in US dollars:
+		// `limit` minus this key's own settled `usage` minus `limit_reserved`,
+		// clamped at 0. Null when this key itself has no `limit`. Never reflects
+		// an ancestor key's limit or open holds.
+		//
+		//
+		// Examples: 20
+		LimitAvailable nullable.Nullable[float64] `json:"limit_available,omitempty"`
+
+		// LimitRemaining What the key can still spend: the least of `limit` minus `usage` over
+		// this key and every key above it, never below 0. The name is OpenRouter's
+		// `limit_remaining`. Null when none of them has a `limit`. Dollars held by
+		// calls in flight are not subtracted, so a call can be refused while this
+		// is above 0.
+		//
+		//
+		// Examples: 20
+		LimitRemaining nullable.Nullable[float64] `json:"limit_remaining,omitempty"`
+
+		// LimitReserved US dollars currently held by open model reservations and open sandbox
+		// holds against this key's own `limit` (including open holds from keys
+		// minted under it). Null when this key itself has no `limit`.
+		//
+		//
+		// Examples: 0.05
+		LimitReserved nullable.Nullable[float64] `json:"limit_reserved,omitempty"`
+
+		// LimitReset When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
+		// name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
+		// at midnight UTC, `weekly` on Monday at midnight UTC (weeks run Monday to
+		// Sunday), `monthly` on the first of the month at midnight UTC. Null or left
+		// out means no reset: the limits cover the key's whole life. One value covers
+		// every limit of the key.
+		//
+		// A minted key does not inherit `limit_reset`. It gets the value sent when it
+		// is minted, or none. Its `max_requests` and `max_tokens` still cannot be
+		// larger numbers than the minting key's, whatever the two reset periods are.
+		// Its usage counts against the minting key and every key above it, each in
+		// that key's own period, so a child's reset never lifts a limit above it.
+		//
+		// A call reserved before a boundary and finished after it is charged to the
+		// new period.
+		//
+		//
+		// Examples: daily
+		LimitReset nullable.Nullable[CreatePlaygroundKey201JSONResponseBodyLimitReset] `json:"limit_reset,omitempty"`
+
+		// LimitResetAt The next time the counters reset, in UTC. Null when `limit_reset` is null.
+		// OpenRouter returns no such field. It is here so that you need not compute
+		// the boundary.
+		LimitResetAt nullable.Nullable[time.Time] `json:"limit_reset_at,omitempty"`
+
+		// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox made with this key may send
+		// out. Meadow checks it at each reading of the sandbox's network counters,
+		// about once a minute. When a sandbox reaches it, Meadow blocks the
+		// sandbox's outbound network, or ends the sandbox where the provider cannot
+		// block it, and sends the `sandbox.egress_cap_reached` event.
+		// `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+		// sends between two readings, so it can end above the cap.
+		//
+		// It wins over the project's `max_egress_gb`, higher or lower. A key minted
+		// from this one is held to it too: the lowest `max_egress_gb` on the key and
+		// the keys above it applies, so a minted key's own value can only lower it.
+		// Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+		// It acts only on a sandbox whose provider configuration
+		// measures network use (`network_usage` in `GET /v1/providers`), and only
+		// while the feature `sandbox-egress-cap` is on for the account (`features`
+		// on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+		// uses the project's.
+		//
+		//
+		// Examples: 10
+		MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
+
+		// MaxRequests The most model requests the key may make in one period: its whole life, or each day, week or month when `limit_reset` is set. Null or left out means no limit.
+		MaxRequests nullable.Nullable[int] `json:"max_requests,omitempty"`
+
+		// MaxSandboxes The most sandboxes that may be alive at once among those made by this key
+		// and by every key minted from it. Null or left out means no cap. A sandbox
+		// counts while it is `creating`, `running` or `terminating`, and while it is
+		// `failed` with a provider sandbox Meadow has not yet confirmed deleted. The
+		// count and the create are one database transaction, so two creates sent
+		// together cannot both take the last place. A create past the cap returns
+		// 403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
+		//
+		//
+		// Examples: 20
+		MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
+
+		// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A request on a key with this limit that sends no output cap reserves the model's largest output. The check uses an estimate, so one call can pass the limit before later calls are refused.
+		MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
+
+		// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
+		Name *string `json:"name,omitempty"`
+
+		// ParentKeyID The key that minted this one. Null for a key no other key minted, such as
+		// the first admin key. Follow it upward to see the tree: revoking a key
+		// revokes every key below it.
+		ParentKeyID nullable.Nullable[string] `json:"parent_key_id,omitempty"`
+
+		// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over. The answer to `POST /v1/keys` leaves the field out: a new key has one secret.
+		PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
+
+		// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
+		ProjectID string `json:"project_id"`
+
+		// RequestsRemaining `max_requests` minus `requests_used`, never below 0. Null when the key has
+		// no `max_requests`. It does not look at the keys above this one, whose own
+		// limits can stop a call first.
+		RequestsRemaining nullable.Nullable[int] `json:"requests_remaining,omitempty"`
+
+		// RequestsUsed Model requests counted against this key in its current period (its whole
+		// life when `limit_reset` is null). It includes the requests of every key
+		// minted from this one, at any depth.
+		//
+		// A key with a `max_requests` or `max_tokens`, on itself or on a key above
+		// it, is counted as each call is admitted. A key with no limit anywhere in
+		// its chain is counted from the usage records instead (`GET /v1/usage`):
+		// calls that were served. Today and yesterday (UTC) are read from the
+		// single records, a few seconds behind. Earlier days are read from the
+		// daily totals Meadow keeps.
+		RequestsUsed *int `json:"requests_used,omitempty"`
+
+		// RevokedAt When the key was revoked, by a revoke or by the delete of its project. Null while it is live.
+		RevokedAt nullable.Nullable[time.Time] `json:"revoked_at,omitempty"`
+
+		// SandboxScope `own` limits the key to the sandboxes it creates and the sandboxes the
+		// keys minted from it create, with their snapshots, and to the volumes those
+		// keys create. Every other sandbox, snapshot and volume of the project
+		// answers 404 to the key, as if it did not exist, and lists leave it out.
+		// A fork or a restore from a snapshot belongs to the key that makes it.
+		//
+		// A key minted from an `own` key is `own` too, whatever the request says,
+		// and sees only its own sandboxes, not those of the key above it. A key
+		// Meadow puts in a sandbox for `sandbox_access` is `own` while the feature
+		// `sandbox-scoped-keys` is on for the account. Null or left out, the
+		// default, keeps today's access: every sandbox of the project. It cannot
+		// be changed after the key is minted.
+		//
+		// Off by default behind the feature `sandbox-scoped-keys` (`features` on
+		// `GET /v1/key`): sending `own` while it is off answers 403
+		// `feature_disabled`.
+		//
+		//
+		// Examples: own
+		SandboxScope nullable.Nullable[CreatePlaygroundKey201JSONResponseBodySandboxScope] `json:"sandbox_scope,omitempty"`
+
+		// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
+		// sandboxes, images, and build contexts. `admin` covers projects, keys, and
+		// provider keys. `egress_secrets` lets the key name the project's egress
+		// secrets in a sandbox create. `workload_identity` lets the key ask for a
+		// workload identity token in a sandbox create. When left out, the new key gets
+		// the minting key's scopes among `models` and `sandboxes`. It gets `admin`,
+		// `egress_secrets` or `workload_identity` only when this names it. Must not be
+		// empty.
+		Scopes *[]CreatePlaygroundKey201JSONResponseBodyScopes `json:"scopes,omitempty"`
+
+		// Secret The key itself, starting with `mdw_`. Shown once.
+		Secret string `json:"secret"`
+
+		// Source How the key was minted: `api` for keys created through `POST /v1/keys` or
+		// bootstrap, and `playground` for ephemeral one-call keys minted by
+		// `POST /v1/playground/keys`. Set by the server and never changed by callers.
+		Source *CreatePlaygroundKey201JSONResponseBodySource `json:"source,omitempty"`
+
+		// SpendHeaders When true, served model responses made with this key (including specialized
+		// and token-count routes) include its own spend-visibility headers whenever
+		// spend tracking is active (this key or an ancestor key has a `limit`, or a
+		// hard budget covers the project or account): `x-meadow-key-usage-usd`, and
+		// when this key itself has a `limit`, `x-meadow-key-limit-usd` and
+		// `x-meadow-key-limit-remaining-usd` (room left after subtracting open holds),
+		// listed in `Access-Control-Expose-Headers`. Omitted on unlimited keys with no
+		// hard budget rather than reporting `0`. A child key never receives a parent
+		// key's limit or usage or a project or account budget. Off by default and not
+		// inherited by minted keys.
+		SpendHeaders *bool `json:"spend_headers,omitempty"`
+
+		// TokensRemaining `max_tokens` minus `tokens_used`, never below 0. Null when the key has no
+		// `max_tokens`. Tokens held by calls in flight are not subtracted, so a call
+		// can be refused while this is above 0.
+		TokensRemaining nullable.Nullable[int] `json:"tokens_remaining,omitempty"`
+
+		// TokensUsed Tokens charged to this key in its current period, counted like
+		// `requests_used`. For a key with no limit in its chain it is the input
+		// plus output tokens of the usage records, estimates included.
+		TokensUsed *int `json:"tokens_used,omitempty"`
+
+		// ToolHold How a dollar limit holds for server tools (web search, web fetch, code
+		// execution, grounding) on this key's model calls. It matters only while a
+		// `limit` applies to the key, on it or on a key above it.
+		//
+		// `strict`, the default: each tool use holds one context window of the model
+		// that serves, and a tool Meadow cannot bound is refused with 403
+		// `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+		// server tools.
+		//
+		// `estimated`: each tool use holds an estimate, and those tools are admitted.
+		// The limit is hard for model tokens and advisory for server tools. A call can
+		// cost more than it held, and it is charged in full. Calls in flight together
+		// can pass what is left of the limit. There is no promised maximum overage.
+		// Once the limit is spent, the next call is refused.
+		//
+		// Only an owner or admin, or a key with the `admin` scope other than this key,
+		// may set `estimated`, on the key that carries the `limit`. It returns 409
+		// `tool_hold_strict_above` when a key above this one has a `limit` and
+		// `strict`, or a budget with `hard_limit` covers the key (its project's budget
+		// or the account's budget). A key minted from this one takes its value and
+		// can set `strict`; it can set `estimated` only under the same rules. A request
+		// cannot change it. Left out, the new key takes the minting key's value, or
+		// `strict`. A key minted with `estimated`, sent or taken from the minting key,
+		// writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+		// guide, Server tools.
+		//
+		//
+		// Examples: strict
+		ToolHold *CreatePlaygroundKey201JSONResponseBodyToolHold `json:"tool_hold,omitempty"`
+
+		// ToolHoldEffect One plain sentence that says how a dollar limit holds for server tools on
+		// this key's calls now. With `estimated` in effect it says that the limit is
+		// hard for model tokens and advisory for server tools, that calls in flight
+		// together can pass what is left, and that there is no promised maximum
+		// overage. With `estimated` set but a key above with a `limit` and `strict`,
+		// or a budget with `hard_limit`, it says that tools are held strictly.
+		ToolHoldEffect *string `json:"tool_hold_effect,omitempty"`
+
+		// Usage US dollars charged to this key in its current period, the keys minted
+		// from it included. The name is OpenRouter's `usage`. Null when neither
+		// this key nor a key above it has a `limit`: Meadow counts dollars against
+		// a key only while a `limit` applies to it, and `GET /v1/usage` has the
+		// spend of any key.
+		//
+		// It is the number the limit is checked against. A call whose cost could
+		// not be computed is charged its reserved estimate here and has no cost in
+		// `GET /v1/usage`, so this can be higher than the sum of the usage records.
+		//
+		//
+		// Examples: 3
+		Usage nullable.Nullable[float64] `json:"usage,omitempty"`
+
+		// Zdr Zero data retention (ZDR) for every model call made with this key and with
+		// every key minted from it, including a key Meadow puts in a sandbox for
+		// `model_access`. Meadow keeps no request or response content; it keeps the
+		// metadata listed in the data retention guide. Your provider's retention is set
+		// by your account with that provider. A ZDR call goes only to a provider key
+		// that is eligible under ZDR, and answers 422 `no_provider_meets_zdr` when none
+		// is.
+		//
+		// A key minted from a ZDR key is ZDR whatever the request says, and a key under a
+		// key that turns ZDR on later becomes ZDR too (`zdr_inherited`). Only an owner, or
+		// a key with the `admin` scope, may set it (403 `role_not_allowed`). ZDR narrows
+		// downward only (403 `zdr_change_refused`): a key under ZDR cannot set `zdr` false
+		// anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
+		// in a ZDR project cannot be given `zdr` false. Off by
+		// default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
+		// sending it while the feature is off answers 403 `feature_disabled`. Turning it
+		// on deletes nothing: the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`
+		// holds `zdr_stored_objects`, the objects stored at providers that Meadow records
+		// for the key's project.
+		Zdr *bool `json:"zdr,omitempty"`
+
+		// ZdrInherited True when a key above this one has `zdr` on, so this key's model calls are ZDR whatever its own `zdr` says.
+		ZdrInherited *bool `json:"zdr_inherited,omitempty"`
+
+		// ZdrStoredObjects Only on the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`: the objects
+		// stored at providers that Meadow records for the key's project. Absent when
+		// Meadow could not count them: the change is stored all the same.
+		//
+		//
+		// Example: {"batches":1,"cached_contents":1,"files":2,"interactions":0,"message_batches":0,"responses":4,"unreachable":0}
+		ZdrStoredObjects *ZDRStoredObjects `json:"zdr_stored_objects,omitempty"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenPerson
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ProjectNotFound
+	// JSON413 the response for an HTTP 413 `application/json` response
+	JSON413 *PayloadTooLarge
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *CreatePlaygroundKeyResponse201Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *CreatePlaygroundKeyResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CreatePlaygroundKeyResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *CreatePlaygroundKeyResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *CreatePlaygroundKeyResponse404Headers
+	// Headers413 the parsed response headers for an HTTP 413 response
+	Headers413 *CreatePlaygroundKeyResponse413Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CreatePlaygroundKeyResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *CreatePlaygroundKeyResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *CreatePlaygroundKeyResponseDefaultHeaders
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreatePlaygroundKeyResponse) GetJSON201() *struct {
+	// AccountID Only on `GET /v1/key`: the id of the key's account (`acc_...`). Feature flags
+	// target it as `account_id`, and the key's `project_id` as `project_id`.
+	AccountID *string `json:"account_id,omitempty"`
+
+	// AllowedModels Model ids the key may call. Left out, the key may call any model. An empty
+	// list returns 400: leave the field out instead. Absent from responses when
+	// not set.
+	//
+	// Matching is exact and case-sensitive, after Meadow reads the id the way a
+	// request's `model` is read. A plain id such as `claude-haiku-5-5` allows that
+	// model on every provider that serves it. A provider alias counts as the model it
+	// names (`claude-haiku-4-5` and `claude-haiku-4-5-20251001` are one model), and
+	// a leading `meadow/` is dropped. A prefixed id such as
+	// `anthropic/claude-haiku-5-5` allows the model on that provider only. A
+	// prefix Meadow does not know returns 400.
+	//
+	// The list is checked against the model the request names, before any provider
+	// is called. When the provider answers with another snapshot or reroutes the
+	// model, the call is served and the usage record's `served_model` shows what
+	// answered.
+	//
+	// A key minted by a key with `allowed_models` must name models from that list.
+	// A key is also held by the `allowed_models` of every key above it, at the
+	// moment of each call.
+	AllowedModels *[]string `json:"allowed_models,omitempty"`
+
+	// AllowedProviders The model providers the key's calls may be routed to. Left out, any. An
+	// empty list returns 400. Absent from responses when not set. OpenRouter
+	// guardrails use the same name.
+	//
+	// It applies to every attempt of a call: the default route, `provider.order`,
+	// `provider.only`, a prefixed model id, the fallback models in `models` and
+	// each fallback to the next provider. A call whose route keeps no provider on
+	// the list returns 403 `key_provider_access_denied` before any provider is
+	// called. `GET /v1/models` lists only these providers. The name is the
+	// Meadow provider whose stored key pays for the call: with `openrouter` on the
+	// list, OpenRouter still picks its own upstream.
+	//
+	// A key minted by a key with `allowed_providers` must name providers from the
+	// minting key's list. A key is also held by the `allowed_providers` of every
+	// key above it, at the moment of each call.
+	//
+	//
+	// Examples: ["anthropic","bedrock"]
+	AllowedProviders *[]CreatePlaygroundKey201JSONResponseBodyAllowedProviders `json:"allowed_providers,omitempty"`
+
+	// AllowedSandboxProviders The sandbox providers the key may create sandboxes and build images on.
+	// Left out, any. An empty list returns 400. Absent from responses when not
+	// set. It applies to the create, its failover to the next provider, and
+	// `build_on`. A create whose route keeps no provider on the list returns 403
+	// `key_provider_access_denied`. The key cannot act on an existing sandbox at
+	// a provider off the list either: exec, files, ports, SSH and the other calls
+	// that reach the provider return 403 `key_provider_access_denied`. Reading,
+	// listing and deleting the sandbox stay allowed.
+	//
+	// A key minted by a key with `allowed_sandbox_providers` must name providers
+	// from the minting key's list. A key is also held by the list of every key
+	// above it. A key made for a sandbox with `model_access` or `sandbox_access`
+	// gets the creating key's three lists.
+	//
+	//
+	// Examples: ["modal"]
+	AllowedSandboxProviders *[]CreatePlaygroundKey201JSONResponseBodyAllowedSandboxProviders `json:"allowed_sandbox_providers,omitempty"`
+
+	// CreatedAt When the key was minted.
+	CreatedAt time.Time `json:"created_at"`
+
+	// CreatedByUserID The signed-in person who minted this key in the dashboard. Null for a key
+	// another key minted. A person with the `member` role changes, rotates and
+	// revokes only the keys they minted, and reads every key.
+	CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
+
+	// DefaultOutputCap The output token cap Meadow sends on a model call made with this key when
+	// the call sets none: `max_output_tokens` on Responses, and
+	// `max_completion_tokens` on Chat Completions (`max_tokens` to `deepseek`,
+	// which documents only that field). A Chat Completions call converted to
+	// Messages gets it as `max_tokens`. A call that sets its own cap is sent
+	// unchanged, also when its cap is larger. Messages calls already require
+	// `max_tokens`, and Gemini route calls get no default cap. A model stops
+	// writing at the cap, so a cap set too low cuts long answers short.
+	//
+	// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
+	// the price of the cap instead of the model's largest output when every
+	// provider in its route documents that the cap counts every output token it
+	// bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
+	// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
+	// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
+	// the largest-output hold, and the cap is still sent. A call that is
+	// cancelled after it is sent is charged its hold, so the cap also bounds
+	// that charge.
+	//
+	// It wins over the project's `default_output_cap`. It is not passed down: a
+	// key minted from this one gets the value sent when it is minted, or none.
+	// Null or left out, the default, sends the call unchanged, or with the
+	// project's cap.
+	//
+	//
+	// Examples: 20000
+	DefaultOutputCap nullable.Nullable[int] `json:"default_output_cap,omitempty"`
+
+	// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
+	// disabled key and the keys minted from it are refused with 401.
+	Disabled *bool `json:"disabled,omitempty"`
+
+	// ExpiresAt When the key stops working. Must be in the future. Null or left out means it does not expire.
+	ExpiresAt nullable.Nullable[time.Time] `json:"expires_at,omitempty"`
+
+	// Features Only on `GET /v1/key`: every feature flag and whether it is on for this
+	// key's account and project, keyed by flag key, such as `sandboxes-create`
+	// or `provider-e2b`. A route whose flag is off answers 403
+	// `feature_disabled`. The same map a signed-in person gets from
+	// `GET /v1/me`.
+	Features *map[string]bool `json:"features,omitempty"`
+
+	// ID The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
+	ID string `json:"id"`
+
+	// Last4 The last four characters of the secret.
+	Last4 *string `json:"last4,omitempty"`
+
+	// LastUsedAt When this key last authenticated a call of any kind (a model call, a
+	// sandbox call, a key or project call), or when a model call was last
+	// counted against it or a key below it, whichever is later. It is written
+	// at most once a minute for each key, so it can be up to a minute behind.
+	// The write runs beside the call and lands up to 2 seconds after it.
+	// Null for a key that was never used. Reading a key with itself
+	// (`GET /v1/key`) is a use of that key, and that same call can still
+	// show the earlier value.
+	LastUsedAt nullable.Nullable[time.Time] `json:"last_used_at,omitempty"`
+
+	// Limit The most US dollars the key may spend in one period: its whole life, or
+	// each day, week or month when `limit_reset` is set. The name and the unit
+	// are OpenRouter's `limit`. Null or left out means no dollar limit.
+	//
+	// Send a plain JSON number, at least 0 and below 10^12, with at most 12
+	// decimal places. Meadow reads the digits as written and never through a
+	// binary float, so `0.1` is one tenth exactly. A value with more decimal
+	// places returns 400.
+	//
+	// It counts the spend of this key and of every key minted from it, at list
+	// price: model calls and sandboxes. A sandbox create holds the most the
+	// sandbox can cost, its list rate for `timeout_seconds` plus the create
+	// allowance, and is refused with 402 `key_spend_limit_exceeded` before any
+	// provider is called when that does not fit. When the sandbox ends the hold is
+	// released and the key is charged what it cost: the provider's own figure, or
+	// the list rate times the seconds it ran until the provider reports one. Once
+	// it is spent, new
+	// model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
+	// cost (its estimated tokens at the model's highest price) and refuses the
+	// call with 402 `key_spend_limit_exceeded` when that does not fit. After the
+	// call it charges what the call cost. One call can end above the limit, and
+	// every later call is refused until the limit resets or is raised. For
+	// sandboxes the limit counts as spent from the first model call it refuses
+	// with 402, also while `usage` is below `limit`: sandbox creates are then
+	// refused until the limit resets or is raised above what it was at that
+	// refusal.
+	//
+	// A model request with no output cap under this limit holds the model's
+	// largest output. A key with this limit can only call models Meadow holds a price for at
+	// the provider that serves them: a route that includes any other provider
+	// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
+	// price for the size asked is left out of the route, and a create with no
+	// priced provider left returns the same 403. A macOS create returns it too
+	// while no Daytona bill has confirmed what a sandbox on a reserved Mac
+	// costs while it runs. See the Spend limits guide.
+	//
+	// A minted key does not need a `limit` of its own. It spends from what the
+	// keys above it have left. When it has one, it cannot be higher than the
+	// minting key's.
+	//
+	//
+	// Examples: 20
+	Limit nullable.Nullable[float64] `json:"limit,omitempty"`
+
+	// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
+	// `limit` counts model calls and ended sandboxes, so both can spend it. Null
+	// or left out, the default, leaves them running: only new sandboxes and
+	// model calls are refused. `stop_sandboxes` deletes every live sandbox
+	// made with this key or with a key minted from it, within about a minute
+	// of the `limit` being spent or of the first model call this key's `limit`
+	// refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+	// pauses running sandboxes whose provider supports native pause and has a
+	// known paused storage rate in the price table, sets a 72 hour auto-delete
+	// deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+	// falls back to deleting sandboxes that cannot be paused (emitting
+	// `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+	// refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+	// the period resets, and places a fresh running spend hold first.
+	//
+	// One 402 refusal is enough, also one for a single request with a large
+	// output cap. Stopped sandboxes are not restarted when the limit resets or
+	// is raised. `stop_sandboxes` uses the normal delete (`DELETE
+	// /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
+	// `sandbox.terminated` webhook event is sent, and work in it is lost.
+	//
+	// It acts only on the `limit` of the key it is set on. No reference product
+	// stops or pauses running compute at a budget, so the name is Meadow's, in
+	// the `limit_` family.
+	//
+	//
+	// Examples: stop_sandboxes, pause_sandboxes
+	LimitAction nullable.Nullable[CreatePlaygroundKey201JSONResponseBodyLimitAction] `json:"limit_action,omitempty"`
+
+	// LimitAvailable Room available for a new hold on this key's own `limit`, in US dollars:
+	// `limit` minus this key's own settled `usage` minus `limit_reserved`,
+	// clamped at 0. Null when this key itself has no `limit`. Never reflects
+	// an ancestor key's limit or open holds.
+	//
+	//
+	// Examples: 20
+	LimitAvailable nullable.Nullable[float64] `json:"limit_available,omitempty"`
+
+	// LimitRemaining What the key can still spend: the least of `limit` minus `usage` over
+	// this key and every key above it, never below 0. The name is OpenRouter's
+	// `limit_remaining`. Null when none of them has a `limit`. Dollars held by
+	// calls in flight are not subtracted, so a call can be refused while this
+	// is above 0.
+	//
+	//
+	// Examples: 20
+	LimitRemaining nullable.Nullable[float64] `json:"limit_remaining,omitempty"`
+
+	// LimitReserved US dollars currently held by open model reservations and open sandbox
+	// holds against this key's own `limit` (including open holds from keys
+	// minted under it). Null when this key itself has no `limit`.
+	//
+	//
+	// Examples: 0.05
+	LimitReserved nullable.Nullable[float64] `json:"limit_reserved,omitempty"`
+
+	// LimitReset When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
+	// name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
+	// at midnight UTC, `weekly` on Monday at midnight UTC (weeks run Monday to
+	// Sunday), `monthly` on the first of the month at midnight UTC. Null or left
+	// out means no reset: the limits cover the key's whole life. One value covers
+	// every limit of the key.
+	//
+	// A minted key does not inherit `limit_reset`. It gets the value sent when it
+	// is minted, or none. Its `max_requests` and `max_tokens` still cannot be
+	// larger numbers than the minting key's, whatever the two reset periods are.
+	// Its usage counts against the minting key and every key above it, each in
+	// that key's own period, so a child's reset never lifts a limit above it.
+	//
+	// A call reserved before a boundary and finished after it is charged to the
+	// new period.
+	//
+	//
+	// Examples: daily
+	LimitReset nullable.Nullable[CreatePlaygroundKey201JSONResponseBodyLimitReset] `json:"limit_reset,omitempty"`
+
+	// LimitResetAt The next time the counters reset, in UTC. Null when `limit_reset` is null.
+	// OpenRouter returns no such field. It is here so that you need not compute
+	// the boundary.
+	LimitResetAt nullable.Nullable[time.Time] `json:"limit_reset_at,omitempty"`
+
+	// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox made with this key may send
+	// out. Meadow checks it at each reading of the sandbox's network counters,
+	// about once a minute. When a sandbox reaches it, Meadow blocks the
+	// sandbox's outbound network, or ends the sandbox where the provider cannot
+	// block it, and sends the `sandbox.egress_cap_reached` event.
+	// `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+	// sends between two readings, so it can end above the cap.
+	//
+	// It wins over the project's `max_egress_gb`, higher or lower. A key minted
+	// from this one is held to it too: the lowest `max_egress_gb` on the key and
+	// the keys above it applies, so a minted key's own value can only lower it.
+	// Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+	// It acts only on a sandbox whose provider configuration
+	// measures network use (`network_usage` in `GET /v1/providers`), and only
+	// while the feature `sandbox-egress-cap` is on for the account (`features`
+	// on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+	// uses the project's.
+	//
+	//
+	// Examples: 10
+	MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
+
+	// MaxRequests The most model requests the key may make in one period: its whole life, or each day, week or month when `limit_reset` is set. Null or left out means no limit.
+	MaxRequests nullable.Nullable[int] `json:"max_requests,omitempty"`
+
+	// MaxSandboxes The most sandboxes that may be alive at once among those made by this key
+	// and by every key minted from it. Null or left out means no cap. A sandbox
+	// counts while it is `creating`, `running` or `terminating`, and while it is
+	// `failed` with a provider sandbox Meadow has not yet confirmed deleted. The
+	// count and the create are one database transaction, so two creates sent
+	// together cannot both take the last place. A create past the cap returns
+	// 403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
+	//
+	//
+	// Examples: 20
+	MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
+
+	// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A request on a key with this limit that sends no output cap reserves the model's largest output. The check uses an estimate, so one call can pass the limit before later calls are refused.
+	MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
+
+	// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
+	Name *string `json:"name,omitempty"`
+
+	// ParentKeyID The key that minted this one. Null for a key no other key minted, such as
+	// the first admin key. Follow it upward to see the tree: revoking a key
+	// revokes every key below it.
+	ParentKeyID nullable.Nullable[string] `json:"parent_key_id,omitempty"`
+
+	// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over. The answer to `POST /v1/keys` leaves the field out: a new key has one secret.
+	PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
+
+	// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
+	ProjectID string `json:"project_id"`
+
+	// RequestsRemaining `max_requests` minus `requests_used`, never below 0. Null when the key has
+	// no `max_requests`. It does not look at the keys above this one, whose own
+	// limits can stop a call first.
+	RequestsRemaining nullable.Nullable[int] `json:"requests_remaining,omitempty"`
+
+	// RequestsUsed Model requests counted against this key in its current period (its whole
+	// life when `limit_reset` is null). It includes the requests of every key
+	// minted from this one, at any depth.
+	//
+	// A key with a `max_requests` or `max_tokens`, on itself or on a key above
+	// it, is counted as each call is admitted. A key with no limit anywhere in
+	// its chain is counted from the usage records instead (`GET /v1/usage`):
+	// calls that were served. Today and yesterday (UTC) are read from the
+	// single records, a few seconds behind. Earlier days are read from the
+	// daily totals Meadow keeps.
+	RequestsUsed *int `json:"requests_used,omitempty"`
+
+	// RevokedAt When the key was revoked, by a revoke or by the delete of its project. Null while it is live.
+	RevokedAt nullable.Nullable[time.Time] `json:"revoked_at,omitempty"`
+
+	// SandboxScope `own` limits the key to the sandboxes it creates and the sandboxes the
+	// keys minted from it create, with their snapshots, and to the volumes those
+	// keys create. Every other sandbox, snapshot and volume of the project
+	// answers 404 to the key, as if it did not exist, and lists leave it out.
+	// A fork or a restore from a snapshot belongs to the key that makes it.
+	//
+	// A key minted from an `own` key is `own` too, whatever the request says,
+	// and sees only its own sandboxes, not those of the key above it. A key
+	// Meadow puts in a sandbox for `sandbox_access` is `own` while the feature
+	// `sandbox-scoped-keys` is on for the account. Null or left out, the
+	// default, keeps today's access: every sandbox of the project. It cannot
+	// be changed after the key is minted.
+	//
+	// Off by default behind the feature `sandbox-scoped-keys` (`features` on
+	// `GET /v1/key`): sending `own` while it is off answers 403
+	// `feature_disabled`.
+	//
+	//
+	// Examples: own
+	SandboxScope nullable.Nullable[CreatePlaygroundKey201JSONResponseBodySandboxScope] `json:"sandbox_scope,omitempty"`
+
+	// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
+	// sandboxes, images, and build contexts. `admin` covers projects, keys, and
+	// provider keys. `egress_secrets` lets the key name the project's egress
+	// secrets in a sandbox create. `workload_identity` lets the key ask for a
+	// workload identity token in a sandbox create. When left out, the new key gets
+	// the minting key's scopes among `models` and `sandboxes`. It gets `admin`,
+	// `egress_secrets` or `workload_identity` only when this names it. Must not be
+	// empty.
+	Scopes *[]CreatePlaygroundKey201JSONResponseBodyScopes `json:"scopes,omitempty"`
+
+	// Secret The key itself, starting with `mdw_`. Shown once.
+	Secret string `json:"secret"`
+
+	// Source How the key was minted: `api` for keys created through `POST /v1/keys` or
+	// bootstrap, and `playground` for ephemeral one-call keys minted by
+	// `POST /v1/playground/keys`. Set by the server and never changed by callers.
+	Source *CreatePlaygroundKey201JSONResponseBodySource `json:"source,omitempty"`
+
+	// SpendHeaders When true, served model responses made with this key (including specialized
+	// and token-count routes) include its own spend-visibility headers whenever
+	// spend tracking is active (this key or an ancestor key has a `limit`, or a
+	// hard budget covers the project or account): `x-meadow-key-usage-usd`, and
+	// when this key itself has a `limit`, `x-meadow-key-limit-usd` and
+	// `x-meadow-key-limit-remaining-usd` (room left after subtracting open holds),
+	// listed in `Access-Control-Expose-Headers`. Omitted on unlimited keys with no
+	// hard budget rather than reporting `0`. A child key never receives a parent
+	// key's limit or usage or a project or account budget. Off by default and not
+	// inherited by minted keys.
+	SpendHeaders *bool `json:"spend_headers,omitempty"`
+
+	// TokensRemaining `max_tokens` minus `tokens_used`, never below 0. Null when the key has no
+	// `max_tokens`. Tokens held by calls in flight are not subtracted, so a call
+	// can be refused while this is above 0.
+	TokensRemaining nullable.Nullable[int] `json:"tokens_remaining,omitempty"`
+
+	// TokensUsed Tokens charged to this key in its current period, counted like
+	// `requests_used`. For a key with no limit in its chain it is the input
+	// plus output tokens of the usage records, estimates included.
+	TokensUsed *int `json:"tokens_used,omitempty"`
+
+	// ToolHold How a dollar limit holds for server tools (web search, web fetch, code
+	// execution, grounding) on this key's model calls. It matters only while a
+	// `limit` applies to the key, on it or on a key above it.
+	//
+	// `strict`, the default: each tool use holds one context window of the model
+	// that serves, and a tool Meadow cannot bound is refused with 403
+	// `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+	// server tools.
+	//
+	// `estimated`: each tool use holds an estimate, and those tools are admitted.
+	// The limit is hard for model tokens and advisory for server tools. A call can
+	// cost more than it held, and it is charged in full. Calls in flight together
+	// can pass what is left of the limit. There is no promised maximum overage.
+	// Once the limit is spent, the next call is refused.
+	//
+	// Only an owner or admin, or a key with the `admin` scope other than this key,
+	// may set `estimated`, on the key that carries the `limit`. It returns 409
+	// `tool_hold_strict_above` when a key above this one has a `limit` and
+	// `strict`, or a budget with `hard_limit` covers the key (its project's budget
+	// or the account's budget). A key minted from this one takes its value and
+	// can set `strict`; it can set `estimated` only under the same rules. A request
+	// cannot change it. Left out, the new key takes the minting key's value, or
+	// `strict`. A key minted with `estimated`, sent or taken from the minting key,
+	// writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+	// guide, Server tools.
+	//
+	//
+	// Examples: strict
+	ToolHold *CreatePlaygroundKey201JSONResponseBodyToolHold `json:"tool_hold,omitempty"`
+
+	// ToolHoldEffect One plain sentence that says how a dollar limit holds for server tools on
+	// this key's calls now. With `estimated` in effect it says that the limit is
+	// hard for model tokens and advisory for server tools, that calls in flight
+	// together can pass what is left, and that there is no promised maximum
+	// overage. With `estimated` set but a key above with a `limit` and `strict`,
+	// or a budget with `hard_limit`, it says that tools are held strictly.
+	ToolHoldEffect *string `json:"tool_hold_effect,omitempty"`
+
+	// Usage US dollars charged to this key in its current period, the keys minted
+	// from it included. The name is OpenRouter's `usage`. Null when neither
+	// this key nor a key above it has a `limit`: Meadow counts dollars against
+	// a key only while a `limit` applies to it, and `GET /v1/usage` has the
+	// spend of any key.
+	//
+	// It is the number the limit is checked against. A call whose cost could
+	// not be computed is charged its reserved estimate here and has no cost in
+	// `GET /v1/usage`, so this can be higher than the sum of the usage records.
+	//
+	//
+	// Examples: 3
+	Usage nullable.Nullable[float64] `json:"usage,omitempty"`
+
+	// Zdr Zero data retention (ZDR) for every model call made with this key and with
+	// every key minted from it, including a key Meadow puts in a sandbox for
+	// `model_access`. Meadow keeps no request or response content; it keeps the
+	// metadata listed in the data retention guide. Your provider's retention is set
+	// by your account with that provider. A ZDR call goes only to a provider key
+	// that is eligible under ZDR, and answers 422 `no_provider_meets_zdr` when none
+	// is.
+	//
+	// A key minted from a ZDR key is ZDR whatever the request says, and a key under a
+	// key that turns ZDR on later becomes ZDR too (`zdr_inherited`). Only an owner, or
+	// a key with the `admin` scope, may set it (403 `role_not_allowed`). ZDR narrows
+	// downward only (403 `zdr_change_refused`): a key under ZDR cannot set `zdr` false
+	// anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
+	// in a ZDR project cannot be given `zdr` false. Off by
+	// default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
+	// sending it while the feature is off answers 403 `feature_disabled`. Turning it
+	// on deletes nothing: the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`
+	// holds `zdr_stored_objects`, the objects stored at providers that Meadow records
+	// for the key's project.
+	Zdr *bool `json:"zdr,omitempty"`
+
+	// ZdrInherited True when a key above this one has `zdr` on, so this key's model calls are ZDR whatever its own `zdr` says.
+	ZdrInherited *bool `json:"zdr_inherited,omitempty"`
+
+	// ZdrStoredObjects Only on the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`: the objects
+	// stored at providers that Meadow records for the key's project. Absent when
+	// Meadow could not count them: the change is stored all the same.
+	//
+	//
+	// Example: {"batches":1,"cached_contents":1,"files":2,"interactions":0,"message_batches":0,"responses":4,"unreachable":0}
+	ZdrStoredObjects *ZDRStoredObjects `json:"zdr_stored_objects,omitempty"`
+} {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreatePlaygroundKeyResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreatePlaygroundKeyResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreatePlaygroundKeyResponse) GetJSON403() *ForbiddenPerson {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreatePlaygroundKeyResponse) GetJSON404() *ProjectNotFound {
+	return r.JSON404
+}
+
+// GetJSON413 returns the response for an HTTP 413 `application/json` response
+func (r CreatePlaygroundKeyResponse) GetJSON413() *PayloadTooLarge {
+	return r.JSON413
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r CreatePlaygroundKeyResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CreatePlaygroundKeyResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r CreatePlaygroundKeyResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CreatePlaygroundKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreatePlaygroundKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreatePlaygroundKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreatePlaygroundKeyResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -42041,7 +44222,7 @@ type PutProviderKeyResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ProviderKeyForbiddenWrite
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
@@ -42092,7 +44273,7 @@ func (r PutProviderKeyResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r PutProviderKeyResponse) GetJSON403() *ForbiddenAdmin {
+func (r PutProviderKeyResponse) GetJSON403() *ProviderKeyForbiddenWrite {
 	return r.JSON403
 }
 
@@ -42543,7 +44724,7 @@ type PutNamedProviderKeyResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *ProviderKeyForbiddenWrite
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
@@ -42594,7 +44775,7 @@ func (r PutNamedProviderKeyResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r PutNamedProviderKeyResponse) GetJSON403() *ForbiddenAdmin {
+func (r PutNamedProviderKeyResponse) GetJSON403() *ProviderKeyForbiddenWrite {
 	return r.JSON403
 }
 
@@ -44826,7 +47007,7 @@ type GetRetentionResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenAdmin
+	JSON403 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalError
 	// JSONDefault the response for an HTTP default `application/json` response
@@ -44854,7 +47035,7 @@ func (r GetRetentionResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r GetRetentionResponse) GetJSON403() *ForbiddenAdmin {
+func (r GetRetentionResponse) GetJSON403() *Error {
 	return r.JSON403
 }
 
@@ -48920,6 +51101,7 @@ func (r ListDesktopWindowsResponse) ContentType() string {
 
 // ExecInSandboxResponse200Headers the declared response headers of an HTTP 200 response for ExecInSandbox
 type ExecInSandboxResponse200Headers struct {
+	XMeadowExecID          *string
 	XMeadowStderrTruncated *string
 	XMeadowStdoutTruncated *string
 	XRequestID             *string
@@ -48978,6 +51160,12 @@ type ExecInSandboxResponse502Headers struct {
 	XRequestID *string
 }
 
+// ExecInSandboxResponse507Headers the declared response headers of an HTTP 507 response for ExecInSandbox
+type ExecInSandboxResponse507Headers struct {
+	XRequestID   *string
+	XShouldRetry *string
+}
+
 // ExecInSandboxResponseDefaultHeaders the declared response headers of an HTTP default response for ExecInSandbox
 type ExecInSandboxResponseDefaultHeaders struct {
 	RetryAfter *int
@@ -48996,7 +51184,7 @@ type ExecInSandboxResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenSandboxes
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *SandboxNotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
@@ -49009,6 +51197,8 @@ type ExecInSandboxResponse struct {
 	JSON500 *InternalError
 	// JSON502 the response for an HTTP 502 `application/json` response
 	JSON502 *SandboxProviderError
+	// JSON507 the response for an HTTP 507 `application/json` response
+	JSON507 *Error
 	// JSONDefault the response for an HTTP default `application/json` response
 	JSONDefault *Error
 	// Headers200 the parsed response headers for an HTTP 200 response
@@ -49033,6 +51223,8 @@ type ExecInSandboxResponse struct {
 	Headers500 *ExecInSandboxResponse500Headers
 	// Headers502 the parsed response headers for an HTTP 502 response
 	Headers502 *ExecInSandboxResponse502Headers
+	// Headers507 the parsed response headers for an HTTP 507 response
+	Headers507 *ExecInSandboxResponse507Headers
 	// HeadersDefault the parsed response headers for an HTTP default response
 	HeadersDefault *ExecInSandboxResponseDefaultHeaders
 }
@@ -49058,7 +51250,7 @@ func (r ExecInSandboxResponse) GetJSON401() *Unauthorized {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r ExecInSandboxResponse) GetJSON403() *ForbiddenSandboxes {
+func (r ExecInSandboxResponse) GetJSON403() *Error {
 	return r.JSON403
 }
 
@@ -49090,6 +51282,11 @@ func (r ExecInSandboxResponse) GetJSON500() *InternalError {
 // GetJSON502 returns the response for an HTTP 502 `application/json` response
 func (r ExecInSandboxResponse) GetJSON502() *SandboxProviderError {
 	return r.JSON502
+}
+
+// GetJSON507 returns the response for an HTTP 507 `application/json` response
+func (r ExecInSandboxResponse) GetJSON507() *Error {
+	return r.JSON507
 }
 
 // GetJSONDefault returns the response for an HTTP default `application/json` response
@@ -49338,6 +51535,12 @@ type GetExecResponse502Headers struct {
 	XRequestID *string
 }
 
+// GetExecResponse507Headers the declared response headers of an HTTP 507 response for GetExec
+type GetExecResponse507Headers struct {
+	XRequestID   *string
+	XShouldRetry *string
+}
+
 // GetExecResponseDefaultHeaders the declared response headers of an HTTP default response for GetExec
 type GetExecResponseDefaultHeaders struct {
 	RetryAfter *int
@@ -49365,6 +51568,8 @@ type GetExecResponse struct {
 	JSON500 *InternalError
 	// JSON502 the response for an HTTP 502 `application/json` response
 	JSON502 *SandboxProviderError
+	// JSON507 the response for an HTTP 507 `application/json` response
+	JSON507 *Error
 	// JSONDefault the response for an HTTP default `application/json` response
 	JSONDefault *Error
 	// Headers200 the parsed response headers for an HTTP 200 response
@@ -49385,6 +51590,8 @@ type GetExecResponse struct {
 	Headers500 *GetExecResponse500Headers
 	// Headers502 the parsed response headers for an HTTP 502 response
 	Headers502 *GetExecResponse502Headers
+	// Headers507 the parsed response headers for an HTTP 507 response
+	Headers507 *GetExecResponse507Headers
 	// HeadersDefault the parsed response headers for an HTTP default response
 	HeadersDefault *GetExecResponseDefaultHeaders
 }
@@ -49432,6 +51639,11 @@ func (r GetExecResponse) GetJSON500() *InternalError {
 // GetJSON502 returns the response for an HTTP 502 `application/json` response
 func (r GetExecResponse) GetJSON502() *SandboxProviderError {
 	return r.JSON502
+}
+
+// GetJSON507 returns the response for an HTTP 507 `application/json` response
+func (r GetExecResponse) GetJSON507() *Error {
+	return r.JSON507
 }
 
 // GetJSONDefault returns the response for an HTTP default `application/json` response
@@ -53469,6 +55681,7 @@ type ForkSandboxResponse404Headers struct {
 
 // ForkSandboxResponse409Headers the declared response headers of an HTTP 409 response for ForkSandbox
 type ForkSandboxResponse409Headers struct {
+	RetryAfter *int
 	XRequestID *string
 }
 
@@ -53507,11 +55720,11 @@ type ForkSandboxResponse struct {
 	// JSON402 the response for an HTTP 402 `application/json` response
 	JSON402 *SpendLimitReached
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ForbiddenSandboxes
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *SandboxNotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *SandboxNotRunning
+	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *RateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -53565,7 +55778,7 @@ func (r ForkSandboxResponse) GetJSON402() *SpendLimitReached {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r ForkSandboxResponse) GetJSON403() *ForbiddenSandboxes {
+func (r ForkSandboxResponse) GetJSON403() *Error {
 	return r.JSON403
 }
 
@@ -53575,7 +55788,7 @@ func (r ForkSandboxResponse) GetJSON404() *SandboxNotFound {
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r ForkSandboxResponse) GetJSON409() *SandboxNotRunning {
+func (r ForkSandboxResponse) GetJSON409() *Error {
 	return r.JSON409
 }
 
@@ -59402,6 +61615,12 @@ type ReceiveE2BWebhookResponse413Headers struct {
 	XRequestID *string
 }
 
+// ReceiveE2BWebhookResponse429Headers the declared response headers of an HTTP 429 response for ReceiveE2BWebhook
+type ReceiveE2BWebhookResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
 // ReceiveE2BWebhookResponse500Headers the declared response headers of an HTTP 500 response for ReceiveE2BWebhook
 type ReceiveE2BWebhookResponse500Headers struct {
 	XRequestID *string
@@ -59426,6 +61645,8 @@ type ReceiveE2BWebhookResponse struct {
 	JSON403 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *PayloadTooLarge
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalError
 	// JSONDefault the response for an HTTP default `application/json` response
@@ -59440,6 +61661,8 @@ type ReceiveE2BWebhookResponse struct {
 	Headers403 *ReceiveE2BWebhookResponse403Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *ReceiveE2BWebhookResponse413Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ReceiveE2BWebhookResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
 	Headers500 *ReceiveE2BWebhookResponse500Headers
 	// HeadersDefault the parsed response headers for an HTTP default response
@@ -59469,6 +61692,11 @@ func (r ReceiveE2BWebhookResponse) GetJSON403() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r ReceiveE2BWebhookResponse) GetJSON413() *PayloadTooLarge {
 	return r.JSON413
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ReceiveE2BWebhookResponse) GetJSON429() *RateLimited {
+	return r.JSON429
 }
 
 // GetJSON500 returns the response for an HTTP 500 `application/json` response
@@ -59982,7 +62210,7 @@ func (c *ClientWithResponses) PutNamedAgentCredentialWithResponse(ctx context.Co
 // change whose entry cannot be written is not made and returns 500. Reads and
 // model or sandbox calls are not recorded here.
 //
-// An entry never holds a key secret, a vendor credential, a webhook secret or a
+// An entry never holds a key secret, a provider credential, a webhook secret or a
 // webhook address. `details.fields` names what the request set, and
 // `details.values` holds the new values of the fields that are safe to show.
 //
@@ -60040,7 +62268,10 @@ func (c *ClientWithResponses) GetAccountBudgetWithResponse(ctx context.Context, 
 // PutAccountBudgetWithBodyWithResponse Set the budget of the account
 //
 // Sets or replaces the budget of the account. A budget is an amount
-// to watch. It never refuses a call: use `limit` on a key for that. When spend
+// to watch. By default it only alerts and never refuses a call. With
+// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+// `limit` on the key. When spend
 // in the window first reaches each of `alert_thresholds`, Meadow sends one
 // `budget.threshold_crossed` webhook event and one email, once per threshold
 // per window. See the `budgetEvent` webhook.
@@ -60064,7 +62295,10 @@ func (c *ClientWithResponses) PutAccountBudgetWithBodyWithResponse(ctx context.C
 // PutAccountBudgetWithResponse Set the budget of the account
 //
 // Sets or replaces the budget of the account. A budget is an amount
-// to watch. It never refuses a call: use `limit` on a key for that. When spend
+// to watch. By default it only alerts and never refuses a call. With
+// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+// `limit` on the key. When spend
 // in the window first reaches each of `alert_thresholds`, Meadow sends one
 // `budget.threshold_crossed` webhook event and one email, once per threshold
 // per window. See the `budgetEvent` webhook.
@@ -60090,7 +62324,7 @@ func (c *ClientWithResponses) PutAccountBudgetWithResponse(ctx context.Context, 
 // Uploads the directory that a Dockerfile's `COPY` and `ADD` lines read from. The
 // body is a gzipped tar of that directory, sent with
 // `Content-Type: application/gzip`. Pass the returned `id` as `build_context_id`
-// on `POST /v1/images`. Meadow hands the same files to every vendor that builds
+// on `POST /v1/images`. Meadow hands the same files to every provider that builds
 // the image.
 //
 // Limits:
@@ -60306,7 +62540,7 @@ func (c *ClientWithResponses) GetGenerationWithResponse(ctx context.Context, par
 // ListImagesWithResponse List images
 //
 // Returns the images of the key's project, newest first, each with its build
-// status on every vendor.
+// status on every provider.
 //
 // Scope: `sandboxes`.
 //
@@ -60323,9 +62557,9 @@ func (c *ClientWithResponses) ListImagesWithResponse(ctx context.Context, params
 
 // CreateImageWithBodyWithResponse Register or build an image
 //
-// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+// Builds an image on each sandbox provider from Dockerfile text, or registers an
 // image that already exists at a provider, so that sandboxes can start from it
-// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+// with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
 // has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 // `?wait=true` to hold the request until every build is `ready` or `failed`.
 //
@@ -60355,17 +62589,25 @@ func (c *ClientWithResponses) ListImagesWithResponse(ctx context.Context, params
 //   - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
 //     512 KiB. `builds` cannot be combined with `build_context_id`,
 //     `registry_auth`, `rebuild` or `build_on`.
-//   - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-//     vendor in the project's sandbox order that the account has a key for. A vendor
+//   - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+//     provider in the project's sandbox order that the account has a key for. A provider
 //     that is not built here builds on first use by a sandbox, which counts toward
 //     that sandbox's create timeout.
 //   - On a project with `routing.lock`, sending `build_on` returns 403.
+//   - A Dockerfile build on E2B is off for a new account. While it is off, a
+//     `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+//     `build_on` builds on the other providers and skips E2B.
 //   - `rebuild: true` builds again and keeps the same `id`. The previous build's
-//     vendor image is removed, unless a sandbox created from this image is still
+//     provider image is removed, unless a sandbox created from this image is still
 //     `creating`, `running`, or `terminating`.
+//   - `registry_auth` for an image that already exists needs `rebuild: true`: its
+//     builds would not use the new login. Without it the call returns 400 with
+//     `param` `registry_auth` and the stored login is not changed.
+//   - A project runs at most 4 E2B builds at once. A call that would start a
+//     fifth returns 429 `image_builds_busy` and records nothing.
 //   - Daytona does not support `registry_auth` on a build. A build that sends it
 //     fails on Daytona.
-//   - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+//   - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
 //     fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
 //     and size, and the first sandbox of a new size waits for that snapshot to be
 //     made. See `image_id` on `POST /v1/sandboxes`.
@@ -60406,9 +62648,9 @@ func (c *ClientWithResponses) CreateImageWithBodyWithResponse(ctx context.Contex
 
 // CreateImageWithResponse Register or build an image
 //
-// Builds an image on each sandbox vendor from Dockerfile text, or registers an
+// Builds an image on each sandbox provider from Dockerfile text, or registers an
 // image that already exists at a provider, so that sandboxes can start from it
-// with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+// with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
 // has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
 // `?wait=true` to hold the request until every build is `ready` or `failed`.
 //
@@ -60438,17 +62680,25 @@ func (c *ClientWithResponses) CreateImageWithBodyWithResponse(ctx context.Contex
 //   - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
 //     512 KiB. `builds` cannot be combined with `build_context_id`,
 //     `registry_auth`, `rebuild` or `build_on`.
-//   - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-//     vendor in the project's sandbox order that the account has a key for. A vendor
+//   - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+//     provider in the project's sandbox order that the account has a key for. A provider
 //     that is not built here builds on first use by a sandbox, which counts toward
 //     that sandbox's create timeout.
 //   - On a project with `routing.lock`, sending `build_on` returns 403.
+//   - A Dockerfile build on E2B is off for a new account. While it is off, a
+//     `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+//     `build_on` builds on the other providers and skips E2B.
 //   - `rebuild: true` builds again and keeps the same `id`. The previous build's
-//     vendor image is removed, unless a sandbox created from this image is still
+//     provider image is removed, unless a sandbox created from this image is still
 //     `creating`, `running`, or `terminating`.
+//   - `registry_auth` for an image that already exists needs `rebuild: true`: its
+//     builds would not use the new login. Without it the call returns 400 with
+//     `param` `registry_auth` and the stored login is not changed.
+//   - A project runs at most 4 E2B builds at once. A call that would start a
+//     fifth returns 429 `image_builds_busy` and records nothing.
 //   - Daytona does not support `registry_auth` on a build. A build that sends it
 //     fails on Daytona.
-//   - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+//   - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
 //     fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
 //     and size, and the first sandbox of a new size waits for that snapshot to be
 //     made. See `image_id` on `POST /v1/sandboxes`.
@@ -60489,39 +62739,39 @@ func (c *ClientWithResponses) CreateImageWithResponse(ctx context.Context, param
 
 // DeleteImageWithResponse Delete an image
 //
-// Deletes the image and its built image on every vendor. Running sandboxes that
+// Deletes the image and its built image on every provider. Running sandboxes that
 // were created from it are not affected. A registered build (`registered: true`)
 // is never deleted at the provider: Meadow removes only its own record, and the
 // provider's image stays in your account. Neither are the per-size Daytona
 // snapshots Meadow made from a registered snapshot, named
 // `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as for
-// `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
+// `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each provider.
 //
-//   - 204: every vendor image is gone.
-//   - 202: a vendor delete is still under way. The body is the image with `status`
+//   - 204: every provider image is gone.
+//   - 202: a provider delete is still under way. The body is the image with `status`
 //     `deleting`. Meadow finishes the delete in the background. Poll
 //     `GET /v1/images/{image_id}` until it returns 404, or call delete again. A
 //     `deleting` image cannot start a sandbox.
-//   - 200: the image is deleted in Meadow and a copy may remain at a vendor. See
+//   - 200: the image is deleted in Meadow and a copy may remain at a provider. See
 //     below.
 //
-// A slow or failing vendor never makes this call return 502. Before 2026-11-24 it
+// A slow or failing provider never makes this call return 502. Before 2026-11-24 it
 // returned 502 `image deletion is still in progress; retry delete`. Calling delete
 // again while the image is `deleting` is safe. Once the image is gone the call
 // returns 404.
 //
-// Meadow deletes the vendor image with your current provider key for that vendor,
-// whatever key built the image. If that key is gone, or the vendor keeps refusing,
+// Meadow deletes the provider image with your current provider key for that provider,
+// whatever key built the image. If that key is gone, or the provider keeps refusing,
 // Meadow tries at most 10 times over at most 24 hours. Then it finishes the delete
 // on its side and stops. The image then reads `deleted` with
-// `vendor_copies_may_remain` naming the vendor, and this call and
+// `vendor_copies_may_remain` naming the provider, and this call and
 // `GET /v1/images/{image_id}` return it with 200 from then on, so that you can
-// remove the copy at the vendor by hand. The same happens at once when you changed
-// the provider key and the vendor reports no such image under the new key: the
-// image may still sit in the old vendor account.
+// remove the copy at the provider by hand. The same happens at once when you changed
+// the provider key and the provider reports no such image under the new key: the
+// image may still sit in the old provider account.
 //
-// The files of a build context that were copied to a vendor's storage stay there.
-// Neither vendor offers a way to remove them, so keep secrets out of build
+// The files of a build context that were copied to a provider's storage stay there.
+// Neither provider offers a way to remove them, so keep secrets out of build
 // contexts.
 //
 // Scope: `sandboxes`.
@@ -60539,7 +62789,7 @@ func (c *ClientWithResponses) DeleteImageWithResponse(ctx context.Context, image
 
 // GetImageWithResponse Get an image and its builds
 //
-// Returns the image and the status of its build on each vendor. Poll it after
+// Returns the image and the status of its build on each provider. Poll it after
 // `POST /v1/images` until every build is `ready` or `failed`. A `failed` build
 // carries the reason in `error`.
 //
@@ -60564,8 +62814,8 @@ func (c *ClientWithResponses) GetImageWithResponse(ctx context.Context, imageID 
 // logs can contain anything a Dockerfile printed, secrets included, so the answer says
 // `Cache-Control: no-store`.
 //
-// Meadow reads build logs from Daytona, Modal and E2B. Other providers return 400
-// `unsupported`. Images whose builds carried `registry_auth` return 400
+// Meadow reads build logs from Daytona, Modal and E2B. An image with no build on
+// `provider` returns 404. A build on another provider returns 400 `unsupported`. Images whose builds carried `registry_auth` return 400
 // `invalid_request` and no provider text, because build logs can repeat registry
 // credentials.
 //
@@ -61027,6 +63277,8 @@ func (c *ClientWithResponses) CreateKeyWithResponse(ctx context.Context, params 
 // Returns 409 when the revoke would leave the account with no admin key that is
 // neither revoked nor expired. That counts the admin keys below this one, which
 // would be revoked with it. Mint another admin key from a key that stays first.
+// An account owner signed in to the dashboard may revoke the last admin key
+// while at least one active owner remains on the account.
 //
 // Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
 // itself, the keys minted from it at any depth, and another key only when the
@@ -61222,14 +63474,20 @@ func (c *ClientWithResponses) UpdateKeyWithResponse(ctx context.Context, keyID s
 // admin key.
 //
 // Scope: `admin`. The new secret carries the key's authority, so a key can
-// rotate itself and the keys minted from it at any depth. It can rotate another
-// key only when it has no limit of its own (`max_requests`, `max_tokens`,
-// `max_sandboxes`, `limit`), because those count only its own tree, and when the
-// other key holds no scope, model or provider the calling key lacks, expires no
-// later, and is below every key with a limit above the calling key. Otherwise
-// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-// signed-in person rotates by role: `owner` and `admin` any key, `member` the
-// keys they minted.
+// rotate itself and the keys minted from it at any depth, except when the
+// calling key is under zero data retention (on the key or on its project)
+// and the target key is not. A key with `zdr` set can rotate another key
+// only when that key also has `zdr` on (directly or inherited). A key in a
+// `zdr` project can rotate another key only when that key is in the same
+// `zdr` project or has `zdr` on (directly or inherited). Outside its own
+// descendants, a key can rotate another key only when it has no limit of
+// its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+// because those count only its own tree, and when the other key holds no
+// scope, model or provider the calling key lacks, expires no later, and is
+// below every key with a limit above the calling key. Otherwise the call
+// returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+// person rotates by role: `owner` and `admin` any key, `member` the keys
+// they minted.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -61271,14 +63529,20 @@ func (c *ClientWithResponses) RotateKeyWithBodyWithResponse(ctx context.Context,
 // admin key.
 //
 // Scope: `admin`. The new secret carries the key's authority, so a key can
-// rotate itself and the keys minted from it at any depth. It can rotate another
-// key only when it has no limit of its own (`max_requests`, `max_tokens`,
-// `max_sandboxes`, `limit`), because those count only its own tree, and when the
-// other key holds no scope, model or provider the calling key lacks, expires no
-// later, and is below every key with a limit above the calling key. Otherwise
-// the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-// signed-in person rotates by role: `owner` and `admin` any key, `member` the
-// keys they minted.
+// rotate itself and the keys minted from it at any depth, except when the
+// calling key is under zero data retention (on the key or on its project)
+// and the target key is not. A key with `zdr` set can rotate another key
+// only when that key also has `zdr` on (directly or inherited). A key in a
+// `zdr` project can rotate another key only when that key is in the same
+// `zdr` project or has `zdr` on (directly or inherited). Outside its own
+// descendants, a key can rotate another key only when it has no limit of
+// its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+// because those count only its own tree, and when the other key holds no
+// scope, model or provider the calling key lacks, expires no later, and is
+// below every key with a limit above the calling key. Otherwise the call
+// returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+// person rotates by role: `owner` and `admin` any key, `member` the keys
+// they minted.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -61608,29 +63872,32 @@ func (c *ClientWithResponses) UpdateMemberWithResponse(ctx context.Context, user
 // ListModelsWithResponse List the models this key can reach
 //
 // Returns every model the calling key can use right now, and for each one the
-// vendors that can serve it and the formats each vendor accepts. Call it after you
+// providers that can serve it and the formats each provider accepts. Call it after you
 // store a provider key to check that routing sees it, and to pick a model id.
 //
 // A model is listed only when the account has a stored key for at least one of its
-// vendors, that key is enabled for the calling key's project, and the
-// `allowed_models` of the calling key and of every key above it permit it. A vendor
+// providers, that key is enabled for the calling key's project, and the
+// `allowed_models` of the calling key and of every key above it permit it. A provider
 // the project's routing excludes, or one outside the `allowed_providers` of the
 // calling key or a key above it, is left out.
 // `azure` is listed for a model only when the stored `deployments` map names it.
+// While `model-specialized-ga` is on, the default model of each specialized
+// route, such as `deepseek-ocr` for `POST /v1/tools/ocr`, is listed with that
+// `route` and no formats.
 // With no usable provider key the list is empty.
 //
 // The list is not paginated. It is Meadow's own catalog. A model that is missing
-// from it can still be called with a prefixed id such as `openrouter/<vendor id>`.
+// from it can still be called with a prefixed id such as `openrouter/<provider id>`.
 //
 // A plain id that is not in the catalog resolves in this order:
 //
-//  1. A vendor's documented alias for a listed model routes like that model.
+//  1. A provider's documented alias for a listed model routes like that model.
 //     `claude-haiku-4-5` is Anthropic's alias for `claude-haiku-4-5-20251001`.
 //  2. An id of the `claude-`, `gpt-` (also `chatgpt-`, `o1`, `o3`, `o4`), `gemini-`
-//     or `grok-` family goes to that family's own vendor (`anthropic`, `openai`,
+//     or `grok-` family goes to that family's own provider (`anthropic`, `openai`,
 //     `google`, `xai`) as written, when the project has a provider key for it. No
-//     other provider is tried for such an id, and the vendor's own 404 comes back
-//     if the vendor does not know it. Project routing still applies.
+//     other provider is tried for such an id, and the provider's own 404 comes back
+//     if the provider does not know it. Project routing still applies.
 //  3. While the `provider-model-lists` feature is on: an id that the model list of
 //     exactly one provider's stored keys in the project names goes to that provider,
 //     on a key whose list names it. An id that more than one provider's keys list
@@ -61641,7 +63908,7 @@ func (c *ClientWithResponses) UpdateMemberWithResponse(ctx context.Context, user
 //     serve. The message names the id and shows how to pin it.
 //
 // `allowed_models` stays exact: an unlisted id is served only when the list names
-// that plain id or pins it to that same vendor. An alias and the id it names
+// that plain id or pins it to that same provider. An alias and the id it names
 // count as the same model.
 //
 // The envelope and each item also carry OpenAI's list fields (`object`, `created`,
@@ -61689,16 +63956,19 @@ func (c *ClientWithResponses) ListModelsWithResponse(ctx context.Context, reqEdi
 
 // GetModelWithResponse Read one model this key can reach
 //
-// Returns one model from `GET /v1/models`, with what Meadow's catalog knows
-// about it: `max_output_tokens`, and for a Claude model its `thinking` types and
-// `efforts`. A field the catalog does not hold is left out. The model must be one
+// Returns one model from `GET /v1/models`: its `id`, `object`, `created`,
+// `owned_by` and `providers`, with what Meadow's catalog knows about it:
+// `max_output_tokens`, and for a Claude model its `thinking` types and
+// `efforts`. A field the catalog does not hold is left out. It never carries the
+// list fields `source`, `context_length`, `price_source`, `pricing` and
+// `spend_limit_callable`: read them on `GET /v1/models`. The model must be one
 // `GET /v1/models` lists for the calling key: a model outside the key's
 // `allowed_models`, or with no provider the key and project may use, answers 404
 // `model_not_found`, the same as an unknown id. Send an id with a `/` with the
 // slash escaped as `%2F`.
 //
-// Behind the `model-catalog-v2` flag, off by default; while it is off this path
-// answers 404 as before.
+// This route is off for a new account. While it is off, the path answers 404
+// `route_not_found`, as a path Meadow does not serve.
 //
 // Scope: `models`.
 //
@@ -61915,25 +64185,74 @@ func (c *ClientWithResponses) StartBoatOAuthWithResponse(ctx context.Context, re
 	return ParseStartBoatOAuthResponse(rsp)
 }
 
+// CreatePlaygroundKeyWithBodyWithResponse Mint an ephemeral playground API key
+//
+// Dashboard session only (`member` or higher). An API key gets 403.
+//
+// Mints a single-request, 10-minute `models`-only key scoped to one model
+// (and optional model provider) with server-enforced `source: "playground"`.
+// The playground calls this route so ephemeral one-call keys can be filtered
+// separately from regular keys without relying on user-editable names.
+// Playground keys cannot be updated or rotated; revoke them with
+// `DELETE /v1/keys/{key_id}`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/playground/keys (the `CreatePlaygroundKey` operationId).
+func (c *ClientWithResponses) CreatePlaygroundKeyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePlaygroundKeyResponse, error) {
+	rsp, err := c.CreatePlaygroundKeyWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePlaygroundKeyResponse(rsp)
+}
+
+// CreatePlaygroundKeyWithResponse Mint an ephemeral playground API key
+//
+// Dashboard session only (`member` or higher). An API key gets 403.
+//
+// Mints a single-request, 10-minute `models`-only key scoped to one model
+// (and optional model provider) with server-enforced `source: "playground"`.
+// The playground calls this route so ephemeral one-call keys can be filtered
+// separately from regular keys without relying on user-editable names.
+// Playground keys cannot be updated or rotated; revoke them with
+// `DELETE /v1/keys/{key_id}`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/playground/keys (the `CreatePlaygroundKey` operationId).
+func (c *ClientWithResponses) CreatePlaygroundKeyWithResponse(ctx context.Context, body CreatePlaygroundKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePlaygroundKeyResponse, error) {
+	rsp, err := c.CreatePlaygroundKey(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePlaygroundKeyResponse(rsp)
+}
+
 // GetPricingWithResponse Read the list prices Meadow holds
 //
 // Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
 // uses the model prices to put a cost at list price on a model call: the same
 // table, at the same `version`, that `price_version` on `GET /v1/usage` names.
 // The sandbox prices are shown here and nowhere else: a sandbox's cost in
-// `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key. OpenRouter's model list is public in the same way and
+// `GET /v1/usage` and on the sandbox is only what the provider reports billing.
+// It needs no key. When called with a valid API key or dashboard session whose
+// account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
+// from `unpriced_providers` on that caller's response; unauthenticated requests
+// and accounts with the flag off still see `deepseek` in `unpriced_providers`.
+// OpenRouter's model list is public in the same way and
 // carries each model's prices as decimal strings
 // (https://openrouter.ai/docs/api-reference/models/get-models).
 //
-// Prices are decimal strings in US dollars, written as the vendor's page shows
+// Prices are decimal strings in US dollars, written as the provider's page shows
 // them: per million tokens for a model, per hour for a sandbox. Each entry names
 // the page it was read from (`source`) and the day (`checked`). `confirmed` is
-// false when no call has been compared with the vendor's bill.
+// false when no call has been compared with the provider's bill.
 //
-// `prices_as_of` gives, for each vendor, the day every one of its entries was last
-// compared with the vendor's page. A vendor whose date is more than
+// `prices_as_of` gives, for each provider, the day every one of its entries was last
+// compared with the provider's page. A provider whose date is more than
 // `stale_after_days` days old, or that has entries and no date, is listed in
-// `stale_vendors`. Its prices may be out of date: check them on the vendor's page
+// `stale_vendors`. Its prices may be out of date: check them on the provider's page
 // before you rely on them. The same 30-day rule fails Meadow's own price check.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -62056,11 +64375,11 @@ func (c *ClientWithResponses) CreateProjectWithResponse(ctx context.Context, par
 //   - The project is the account's last one: `error.code` is `last_project`. An
 //     account keeps at least one project. Create another project first.
 //   - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
-//     Meadow is still removing at the vendor. A sandbox whose create failed without
-//     a clear answer from the vendor can block the delete until that sandbox's own
+//     Meadow is still removing at the provider. A sandbox whose create failed without
+//     a clear answer from the provider can block the delete until that sandbox's own
 //     lifetime would have ended.
 //   - The project has images, or image builds Meadow is still removing at the
-//     vendor. Delete the images first.
+//     provider. Delete the images first.
 //   - The project has build contexts that have not expired. They expire 24 hours
 //     after their last use and cannot be deleted by hand.
 //   - The project's keys and the keys minted from them hold every admin key of the
@@ -62068,7 +64387,8 @@ func (c *ClientWithResponses) CreateProjectWithResponse(ctx context.Context, par
 //     `last_admin_key`. An admin key that an API key mints is minted from that
 //     key, so create the new admin key in another project from the dashboard.
 //   - A key in the project has a limit, and a live key in another project counts
-//     against it. Revoke those keys first.
+//     against it: `error.code` is `project_has_dependent_keys`. Revoke those keys
+//     first.
 //
 // Scope: `admin`.
 //
@@ -62103,8 +64423,12 @@ func (c *ClientWithResponses) GetProjectWithResponse(ctx context.Context, projec
 
 // UpdateProjectWithBodyWithResponse Update a project
 //
-// Changes the name, the webhook address, or the routing defaults, and can rotate
-// the webhook secret. Fields you leave out stay as they are.
+// Changes the name, the webhook address, the routing defaults, the caps
+// (`max_sandboxes`, `max_always_on_sandboxes`, `default_output_cap`,
+// `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+// `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+// rotate the webhook secret. Each field's description below says who may set it
+// and when it is refused. Fields you leave out stay as they are.
 //
 // Rules:
 //
@@ -62118,6 +64442,14 @@ func (c *ClientWithResponses) GetProjectWithResponse(ctx context.Context, projec
 //     The rotation and the other fields of the same request are applied together
 //     or not at all.
 //   - Unknown fields return 400, also inside `routing`.
+//   - `only` and `ignore` lists that contradict each other return 400
+//     `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+//     bare provider in `ignore` with a `provider:key` entry of that provider in
+//     `only`.
+//   - A `provider:key` entry that names a key by its name needs a key of that
+//     provider with that name that serves this project. Otherwise the call returns
+//     400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+//     its current name.
 //   - `restricted: true` hides the project from every `member` and `viewer` who
 //     was not added to it with `addProjectMember`, from the next request on.
 //     `false` shows it to everyone in the account again. Owners and admins always
@@ -62142,8 +64474,12 @@ func (c *ClientWithResponses) UpdateProjectWithBodyWithResponse(ctx context.Cont
 
 // UpdateProjectWithResponse Update a project
 //
-// Changes the name, the webhook address, or the routing defaults, and can rotate
-// the webhook secret. Fields you leave out stay as they are.
+// Changes the name, the webhook address, the routing defaults, the caps
+// (`max_sandboxes`, `max_always_on_sandboxes`, `default_output_cap`,
+// `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+// `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+// rotate the webhook secret. Each field's description below says who may set it
+// and when it is refused. Fields you leave out stay as they are.
 //
 // Rules:
 //
@@ -62157,6 +64493,14 @@ func (c *ClientWithResponses) UpdateProjectWithBodyWithResponse(ctx context.Cont
 //     The rotation and the other fields of the same request are applied together
 //     or not at all.
 //   - Unknown fields return 400, also inside `routing`.
+//   - `only` and `ignore` lists that contradict each other return 400
+//     `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+//     bare provider in `ignore` with a `provider:key` entry of that provider in
+//     `only`.
+//   - A `provider:key` entry that names a key by its name needs a key of that
+//     provider with that name that serves this project. Otherwise the call returns
+//     400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+//     its current name.
 //   - `restricted: true` hides the project from every `member` and `viewer` who
 //     was not added to it with `addProjectMember`, from the next request on.
 //     `false` shows it to everyone in the account again. Owners and admins always
@@ -62218,7 +64562,10 @@ func (c *ClientWithResponses) GetProjectBudgetWithResponse(ctx context.Context, 
 // PutProjectBudgetWithBodyWithResponse Set the budget of one project
 //
 // Sets or replaces the budget of one project. A budget is an amount
-// to watch. It never refuses a call: use `limit` on a key for that. When spend
+// to watch. By default it only alerts and never refuses a call. With
+// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+// `limit` on the key. When spend
 // in the window first reaches each of `alert_thresholds`, Meadow sends one
 // `budget.threshold_crossed` webhook event and one email, once per threshold
 // per window. See the `budgetEvent` webhook.
@@ -62242,7 +64589,10 @@ func (c *ClientWithResponses) PutProjectBudgetWithBodyWithResponse(ctx context.C
 // PutProjectBudgetWithResponse Set the budget of one project
 //
 // Sets or replaces the budget of one project. A budget is an amount
-// to watch. It never refuses a call: use `limit` on a key for that. When spend
+// to watch. By default it only alerts and never refuses a call. With
+// `hard_limit: true`, model calls and sandbox creates in its scope get 402
+// `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+// `limit` on the key. When spend
 // in the window first reaches each of `alert_thresholds`, Meadow sends one
 // `budget.threshold_crossed` webhook event and one email, once per threshold
 // per window. See the `budgetEvent` webhook.
@@ -62332,7 +64682,7 @@ func (c *ClientWithResponses) AddProjectMemberWithResponse(ctx context.Context, 
 	return ParseAddProjectMemberResponse(rsp)
 }
 
-// ListProviderKeysWithResponse List stored vendor credentials
+// ListProviderKeysWithResponse List stored provider credentials
 //
 // Returns one entry per stored key, sorted by provider name and then by
 // `position`, in one response. Secrets are never returned. `last4` shows the last four
@@ -62448,7 +64798,7 @@ func (c *ClientWithResponses) ListModalEnvironmentsWithResponse(ctx context.Cont
 	return ParseListModalEnvironmentsResponse(rsp)
 }
 
-// DeleteProviderKeyWithResponse Delete a vendor credential
+// DeleteProviderKeyWithResponse Delete a provider credential
 //
 // Removes the provider's first key (the key at position 1). The provider's other
 // keys stay and move up. Model calls and new sandboxes stop using that key at
@@ -62478,14 +64828,14 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 	return ParseDeleteProviderKeyResponse(rsp)
 }
 
-// PutProviderKeyWithBodyWithResponse Store or replace a vendor credential
+// PutProviderKeyWithBodyWithResponse Store or replace a provider credential
 //
 // Stores the credential of the provider's first key in the project in context (the
 // key at position 1), replacing the credential stored for it before. A provider with
 // no key there gets one named `default`. A provider with several keys keeps the others: use
-// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
-// credential. A credential the vendor rejects is not saved and the call returns
-// 400. If the vendor cannot be reached the call returns 502, and you can retry.
+// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the provider to check the
+// credential. A credential the provider rejects is not saved and the call returns
+// 400. If the provider cannot be reached the call returns 502, and you can retry.
 //
 // `credentials` depends on the provider:
 //
@@ -62619,14 +64969,14 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 	return ParsePutProviderKeyResponse(rsp)
 }
 
-// PutProviderKeyWithResponse Store or replace a vendor credential
+// PutProviderKeyWithResponse Store or replace a provider credential
 //
 // Stores the credential of the provider's first key in the project in context (the
 // key at position 1), replacing the credential stored for it before. A provider with
 // no key there gets one named `default`. A provider with several keys keeps the others: use
-// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the vendor to check the
-// credential. A credential the vendor rejects is not saved and the call returns
-// 400. If the vendor cannot be reached the call returns 502, and you can retry.
+// `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one cheap read call to the provider to check the
+// credential. A credential the provider rejects is not saved and the call returns
+// 400. If the provider cannot be reached the call returns 502, and you can retry.
 //
 // `credentials` depends on the provider:
 //
@@ -62854,7 +65204,7 @@ func (c *ClientWithResponses) UpdateNamedProviderKeyWithResponse(ctx context.Con
 // that project has no key of the provider by that name, it is a new key, last in the
 // order unless `position` says otherwise. Otherwise it replaces that key's
 // credential and the settings the body sends. Meadow checks the credential with the
-// vendor first, as `PUT /v1/provider-keys/{provider}` does.
+// provider first, as `PUT /v1/provider-keys/{provider}` does.
 //
 // A project holds up to 10 keys of each provider, sandbox providers included:
 // an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
@@ -62894,7 +65244,7 @@ func (c *ClientWithResponses) PutNamedProviderKeyWithBodyWithResponse(ctx contex
 // that project has no key of the provider by that name, it is a new key, last in the
 // order unless `position` says otherwise. Otherwise it replaces that key's
 // credential and the settings the body sends. Meadow checks the credential with the
-// vendor first, as `PUT /v1/provider-keys/{provider}` does.
+// provider first, as `PUT /v1/provider-keys/{provider}` does.
 //
 // A project holds up to 10 keys of each provider, sandbox providers included:
 // an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
@@ -62930,7 +65280,9 @@ func (c *ClientWithResponses) PutNamedProviderKeyWithResponse(ctx context.Contex
 // VerifyNamedProviderKeyWithResponse Check a named key again
 //
 // Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
-// key. It does not try the models in `allowed_models`.
+// key. It does not try the models in `allowed_models`. A Bedrock key stored as
+// `api_key` is not checked with AWS: the call checks only its `region`, sets
+// `verified_at` and returns 200.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -62970,7 +65322,7 @@ func (c *ClientWithResponses) DeleteProviderKeyZDRWithResponse(ctx context.Conte
 // PutProviderKeyZDRWithBodyWithResponse Attest a key's zero data retention
 //
 // Stores your statement that the provider account this key belongs to keeps
-// no request or response content for the calls in `covers` (ADR 0093). It
+// no request or response content for the calls in `covers`. It
 // replaces any earlier attestation of the key. Meadow keeps no request or
 // response content either way; the provider's retention is set by your own
 // account with that provider. A key with an attestation may serve a zero data
@@ -63032,7 +65384,7 @@ func (c *ClientWithResponses) PutProviderKeyZDRWithBodyWithResponse(ctx context.
 // PutProviderKeyZDRWithResponse Attest a key's zero data retention
 //
 // Stores your statement that the provider account this key belongs to keeps
-// no request or response content for the calls in `covers` (ADR 0093). It
+// no request or response content for the calls in `covers`. It
 // replaces any earlier attestation of the key. Meadow keeps no request or
 // response content either way; the provider's retention is set by your own
 // account with that provider. A key with an attestation may serve a zero data
@@ -63157,15 +65509,19 @@ func (c *ClientWithResponses) ReorderProviderKeysWithResponse(ctx context.Contex
 	return ParseReorderProviderKeysResponse(rsp)
 }
 
-// VerifyProviderKeyWithResponse Check a stored vendor credential again
+// VerifyProviderKeyWithResponse Check a stored provider credential again
 //
 // Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
-// provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
-// is set to now and the provider key is returned. When the vendor refuses it, the
+// provider's first key, so you need not paste it again. When the provider accepts it, `verified_at`
+// is set to now and the provider key is returned. When the provider refuses it, the
 // call returns 400 `provider_credentials_rejected` and the stored credential and its
-// `verified_at` are left as they were. If the vendor cannot be reached the call
+// `verified_at` are left as they were. If the provider cannot be reached the call
 // returns 502, and you can retry. A credential replaced while the check ran returns
 // 409: check again.
+//
+// A Bedrock key stored as `api_key` is not checked with AWS: Meadow checks only its
+// `region`, sets `verified_at` and returns 200. A 200 for it does not show that
+// AWS accepts the key.
 //
 // Scope: `admin`. People: `owner` and `admin`.
 //
@@ -63197,6 +65553,9 @@ func (c *ClientWithResponses) VerifyProviderKeyWithResponse(ctx context.Context,
 // `allowed_sandbox_providers` of the calling key or of a key above it is
 // `not_allowed`, with no configurations, whether or not the project stores a key
 // for it.
+//
+// A provider or capability that is off for the account is left out. A new account
+// sees Daytona and Modal.
 //
 // Scope: `sandboxes`.
 //
@@ -63323,7 +65682,7 @@ func (c *ClientWithResponses) ListProviderTemplatesWithResponse(ctx context.Cont
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -63350,7 +65709,7 @@ func (c *ClientWithResponses) CleanupProviderTemplatesWithBodyWithResponse(ctx c
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -63368,13 +65727,15 @@ func (c *ClientWithResponses) CleanupProviderTemplatesWithResponse(ctx context.C
 // Removes one or more tags from `template` without deleting the underlying builds
 // (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
 // built for this project with the project's provider key; any other returns 404.
+// A `team/` namespace and a `:tag` suffix are removed before the check, and the
+// provider gets the name without them. Each tag must match Docker's tag form.
 //
 // Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 // key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -63392,13 +65753,15 @@ func (c *ClientWithResponses) DeleteProviderTemplateTagsWithBodyWithResponse(ctx
 // Removes one or more tags from `template` without deleting the underlying builds
 // (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
 // built for this project with the project's provider key; any other returns 404.
+// A `team/` namespace and a `:tag` suffix are removed before the check, and the
+// provider gets the name without them. Each tag must match Docker's tag form.
 //
 // Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 // key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -63439,14 +65802,18 @@ func (c *ClientWithResponses) ListProviderTemplateTagsWithResponse(ctx context.C
 //
 // Assigns one or more tags to `target` (`name:tag` or `name:build_id`; for E2B,
 // `POST /templates/tags`). `target` must name a template Meadow built for this
-// project with the project's provider key; any other returns 404.
+// project with the project's provider key; any other returns 404. A `team/`
+// namespace is removed before the check, and the provider gets the reference
+// without it. Each tag, and the part of `target` after the colon, must match
+// Docker's tag form: a letter, digit or underscore, then at most 127 letters,
+// digits, underscores, dots and hyphens.
 //
 // Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 // key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -63463,14 +65830,18 @@ func (c *ClientWithResponses) AssignProviderTemplateTagsWithBodyWithResponse(ctx
 //
 // Assigns one or more tags to `target` (`name:tag` or `name:build_id`; for E2B,
 // `POST /templates/tags`). `target` must name a template Meadow built for this
-// project with the project's provider key; any other returns 404.
+// project with the project's provider key; any other returns 404. A `team/`
+// namespace is removed before the check, and the provider gets the reference
+// without it. Each tag, and the part of `target` after the colon, must match
+// Docker's tag form: a letter, digit or underscore, then at most 127 letters,
+// digits, underscores, dots and hyphens.
 //
 // Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
 // key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
 // `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
 // out the provider.
 //
-// Scope: `sandboxes`. People: `member` and above.
+// Writes an audit entry. Scope: `admin`. People: `admin` and above.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -63541,28 +65912,30 @@ func (c *ClientWithResponses) ListSandboxesWithResponse(ctx context.Context, par
 // The status code is 202 in every case, also when `wait=true` returns a sandbox
 // that is `running` or `failed`. Read `status` in the body.
 //
-// **Vendor choice and fallback.** Meadow tries vendors in the order given by
+// **Provider choice and fallback.** Meadow tries providers in the order given by
 // `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-// then `modal`. It skips vendors the account has no key for. If a vendor cannot
+// then `modal`. It skips providers the account has no key for. If a provider cannot
 // meet the request, refuses, has no capacity, or misses
 // `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-// recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+// recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
 // a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-// A vendor that failed lately on this account can be moved to the end of the
+// A provider that failed lately on this account can be moved to the end of the
 // route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
 // order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-// tried as written unless its first vendor answered quota exceeded or no capacity
+// tried as written unless its first provider answered quota exceeded or no capacity
 // for this account, or failed 3 creates in a row within 10 minutes, and its
-// cooldown has not ended. A route with no order moves any vendor that is cooling
-// down. A route with one vendor is never changed. Every move is listed in
-// `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-// its attempt at once, the next vendor is tried, and the rejection does not count
-// against the vendor's health.
+// cooldown has not ended. A route with no order moves any provider that is cooling
+// down. A route with one provider is never changed. Every move is listed in
+// `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+// its attempt at once, the next provider is tried, and the rejection does not count
+// against the provider's health.
 // On a project with `routing.lock`, a request that sends `provider.order`,
 // `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
 // or `provider.options` returns 403.
 //
 // **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+// A retry with the same key and body returns 202 with the first sandbox and the
+// header `Idempotent-Replayed: true`.
 //
 // **Rules.**
 //
@@ -63572,14 +65945,14 @@ func (c *ClientWithResponses) ListSandboxesWithResponse(ctx context.Context, par
 //     fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
 //     let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
 //     and pass it in `env`.
-//   - `provider.options` is checked for every vendor in the route before any is
-//     tried, so a bad option fails the request even when another vendor could serve
+//   - `provider.options` is checked for every provider in the route before any is
+//     tried, so a bad option fails the request even when another provider could serve
 //     it.
-//   - `resources` are honoured on both vendors, but the units differ and Meadow
+//   - `resources` are honoured on both providers, but the units differ and Meadow
 //     does not convert them: `cpu` counts virtual CPUs on Daytona and physical
 //     cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-//     `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-//     serve skips that vendor with an `unsupported` attempt that carries the
+//     `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+//     serve skips that provider with an `unsupported` attempt that carries the
 //     reason. See `resources`.
 //   - The response does not echo `env` or `webhook_url`. Keep them on your side if
 //     you need them later. `image` (also for `image_id`), `timeout_seconds`,
@@ -63623,28 +65996,30 @@ func (c *ClientWithResponses) CreateSandboxWithBodyWithResponse(ctx context.Cont
 // The status code is 202 in every case, also when `wait=true` returns a sandbox
 // that is `running` or `failed`. Read `status` in the body.
 //
-// **Vendor choice and fallback.** Meadow tries vendors in the order given by
+// **Provider choice and fallback.** Meadow tries providers in the order given by
 // `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-// then `modal`. It skips vendors the account has no key for. If a vendor cannot
+// then `modal`. It skips providers the account has no key for. If a provider cannot
 // meet the request, refuses, has no capacity, or misses
 // `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-// recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+// recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
 // a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-// A vendor that failed lately on this account can be moved to the end of the
+// A provider that failed lately on this account can be moved to the end of the
 // route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
 // order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-// tried as written unless its first vendor answered quota exceeded or no capacity
+// tried as written unless its first provider answered quota exceeded or no capacity
 // for this account, or failed 3 creates in a row within 10 minutes, and its
-// cooldown has not ended. A route with no order moves any vendor that is cooling
-// down. A route with one vendor is never changed. Every move is listed in
-// `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-// its attempt at once, the next vendor is tried, and the rejection does not count
-// against the vendor's health.
+// cooldown has not ended. A route with no order moves any provider that is cooling
+// down. A route with one provider is never changed. Every move is listed in
+// `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+// its attempt at once, the next provider is tried, and the rejection does not count
+// against the provider's health.
 // On a project with `routing.lock`, a request that sends `provider.order`,
 // `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
 // or `provider.options` returns 403.
 //
 // **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+// A retry with the same key and body returns 202 with the first sandbox and the
+// header `Idempotent-Replayed: true`.
 //
 // **Rules.**
 //
@@ -63654,14 +66029,14 @@ func (c *ClientWithResponses) CreateSandboxWithBodyWithResponse(ctx context.Cont
 //     fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
 //     let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
 //     and pass it in `env`.
-//   - `provider.options` is checked for every vendor in the route before any is
-//     tried, so a bad option fails the request even when another vendor could serve
+//   - `provider.options` is checked for every provider in the route before any is
+//     tried, so a bad option fails the request even when another provider could serve
 //     it.
-//   - `resources` are honoured on both vendors, but the units differ and Meadow
+//   - `resources` are honoured on both providers, but the units differ and Meadow
 //     does not convert them: `cpu` counts virtual CPUs on Daytona and physical
 //     cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-//     `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-//     serve skips that vendor with an `unsupported` attempt that carries the
+//     `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+//     serve skips that provider with an `unsupported` attempt that carries the
 //     reason. See `resources`.
 //   - The response does not echo `env` or `webhook_url`. Keep them on your side if
 //     you need them later. `image` (also for `image_id`), `timeout_seconds`,
@@ -63692,22 +66067,24 @@ func (c *ClientWithResponses) CreateSandboxWithResponse(ctx context.Context, par
 
 // RouteSandboxWithBodyWithResponse Show where a create would go
 //
-// Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+// Takes the body of `POST /v1/sandboxes` and returns the providers a create with
 // that body would try, in order, and why, without creating or reserving
-// anything. No vendor is called. Two answers can differ if a vendor's health
+// anything. No provider is called. Two answers can differ if a provider's health
 // changes between this call and the create.
 //
-// `candidates` lists the vendors the create would try, in the order it would try
-// them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+// `candidates` lists the providers the create would try, in the order it would try
+// them. A provider the circuit breaker moved to the end has `skipped: true` and the
 // reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-// vendors of the route that a create would not try at all: no usable stored key
-// (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+// providers of the route that a create would not try at all: no usable stored key
+// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 // `detail`).
 //
 // A body the create would refuse with 400, 403 or 404 gets the same answer here.
-// `cost_per_hour` is the list price of the size asked for, before the vendor
+// `cost_per_hour` is the list price of the size asked for, before the provider
 // rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-// the price includes the disk.
+// the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+// is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+// template at whatever the create asks for.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -63722,22 +66099,24 @@ func (c *ClientWithResponses) RouteSandboxWithBodyWithResponse(ctx context.Conte
 
 // RouteSandboxWithResponse Show where a create would go
 //
-// Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+// Takes the body of `POST /v1/sandboxes` and returns the providers a create with
 // that body would try, in order, and why, without creating or reserving
-// anything. No vendor is called. Two answers can differ if a vendor's health
+// anything. No provider is called. Two answers can differ if a provider's health
 // changes between this call and the create.
 //
-// `candidates` lists the vendors the create would try, in the order it would try
-// them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+// `candidates` lists the providers the create would try, in the order it would try
+// them. A provider the circuit breaker moved to the end has `skipped: true` and the
 // reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-// vendors of the route that a create would not try at all: no usable stored key
-// (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+// providers of the route that a create would not try at all: no usable stored key
+// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 // `detail`).
 //
 // A body the create would refuse with 400, 403 or 404 gets the same answer here.
-// `cost_per_hour` is the list price of the size asked for, before the vendor
+// `cost_per_hour` is the list price of the size asked for, before the provider
 // rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-// the price includes the disk.
+// the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+// is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+// template at whatever the create asks for.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -63752,11 +66131,11 @@ func (c *ClientWithResponses) RouteSandboxWithResponse(ctx context.Context, body
 
 // DeleteSandboxWithResponse Terminate a sandbox
 //
-// Ends the sandbox at the vendor. Everything in it is lost. The sandbox record
+// Ends the sandbox at the provider. Everything in it is lost. The sandbox record
 // stays and reads `terminated`, so `GET` and the list still return it.
 //
-// Meadow waits up to 15 seconds for the vendor. It returns 204 when the vendor
-// confirms. When the vendor is slower it returns 202 with the sandbox in
+// Meadow waits up to 15 seconds for the provider. It returns 204 when the provider
+// confirms. When the provider is slower it returns 202 with the sandbox in
 // `terminating`, and finishes the teardown in the background. Treat both as
 // success. Poll `GET /v1/sandboxes/{sandbox_id}` if you need to see `terminated`.
 //
@@ -63777,8 +66156,8 @@ func (c *ClientWithResponses) DeleteSandboxWithResponse(ctx context.Context, san
 
 // GetSandboxWithResponse Get a sandbox
 //
-// Returns one sandbox with its status, the vendor hosting it, the attempts made
-// to create it, and `cost`: its hourly rate and what it has cost so far. Use it
+// Returns one sandbox with its status, the provider hosting it, the attempts made
+// to create it, and `cost`: what the provider billed for it, read after it ends. Use it
 // to poll after create or delete. A sandbox stays readable after it has ended.
 // `cost` comes from the usage records, which are written about once a minute, so
 // a new sandbox reads `price_unknown` with `not_recorded` for up to a minute.
@@ -63941,8 +66320,8 @@ func (c *ClientWithResponses) GetSandboxWithResponse(ctx context.Context, sandbo
 // ### Network rules
 //
 // Replaces the outbound network rules of a running sandbox. A 200 means the
-// vendor accepted the rules. A change that removes access was in force when
-// the call returned in every run on both vendors. On Modal, access that a
+// provider accepted the rules. A change that removes access was in force when
+// the call returned in every run on both providers. On Modal, access that a
 // change adds can stay blocked for some seconds after the 200 (seen: still
 // blocked right after the call in 3 of 5 runs, open 15 seconds later in the
 // one run checked again). Modal's call reports no moment at which the rules
@@ -63963,7 +66342,7 @@ func (c *ClientWithResponses) GetSandboxWithResponse(ctx context.Context, sandbo
 //   - Connections that are already open may be cut when the new rules no longer
 //     allow them.
 //   - No webhook event is sent for this change.
-//   - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+//   - A rule set the provider hosting the sandbox cannot apply returns 400 and
 //     changes nothing. The message names the cause:
 //   - Daytona cannot combine `allow_domains` with `allow_cidrs`.
 //   - Modal changes rules only on a sandbox that was created with
@@ -64148,8 +66527,8 @@ func (c *ClientWithResponses) UpdateSandboxWithBodyWithResponse(ctx context.Cont
 // ### Network rules
 //
 // Replaces the outbound network rules of a running sandbox. A 200 means the
-// vendor accepted the rules. A change that removes access was in force when
-// the call returned in every run on both vendors. On Modal, access that a
+// provider accepted the rules. A change that removes access was in force when
+// the call returned in every run on both providers. On Modal, access that a
 // change adds can stay blocked for some seconds after the 200 (seen: still
 // blocked right after the call in 3 of 5 runs, open 15 seconds later in the
 // one run checked again). Modal's call reports no moment at which the rules
@@ -64170,7 +66549,7 @@ func (c *ClientWithResponses) UpdateSandboxWithBodyWithResponse(ctx context.Cont
 //   - Connections that are already open may be cut when the new rules no longer
 //     allow them.
 //   - No webhook event is sent for this change.
-//   - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+//   - A rule set the provider hosting the sandbox cannot apply returns 400 and
 //     changes nothing. The message names the cause:
 //   - Daytona cannot combine `allow_domains` with `allow_cidrs`.
 //   - Modal changes rules only on a sandbox that was created with
@@ -64226,7 +66605,10 @@ func (c *ClientWithResponses) UpdateSandboxWithResponse(ctx context.Context, san
 // A context lives until the sandbox ends.
 //
 // The sandbox must have been created with `capabilities: ["code_interpreter"]`
-// (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+// (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+// interpreter on Blaxel is off for a new account: while it is off, a create
+// that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+// 403 `feature_disabled` when no other provider is left. Code that raises
 // still answers 200, with `error` set. A `context_id` the sandbox does not have
 // returns 404.
 //
@@ -64264,7 +66646,10 @@ func (c *ClientWithResponses) RunSandboxCodeWithBodyWithResponse(ctx context.Con
 // A context lives until the sandbox ends.
 //
 // The sandbox must have been created with `capabilities: ["code_interpreter"]`
-// (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+// (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+// interpreter on Blaxel is off for a new account: while it is off, a create
+// that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+// 403 `feature_disabled` when no other provider is left. Code that raises
 // still answers 200, with `error` set. A `context_id` the sandbox does not have
 // returns 404.
 //
@@ -64649,7 +67034,10 @@ func (c *ClientWithResponses) DeleteDesktopRecordingWithResponse(ctx context.Con
 // DownloadDesktopRecordingWithResponse Download a screen recording
 //
 // Streams the recording's video from the provider to you. Meadow passes the bytes
-// through and stores none of them, on disk or in a log. Stop the recording first:
+// through and stores none of them, on disk or in a log. The answer is
+// `Content-Type: video/mp4` whatever the provider sent, with
+// `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, so a
+// browser saves the file and never renders it. Stop the recording first:
 // a running recording's file is incomplete. The download counts as activity for
 // `idle_timeout_seconds` until it ends.
 //
@@ -64867,13 +67255,28 @@ func (c *ClientWithResponses) ListDesktopWindowsWithResponse(ctx context.Context
 // that tells a quiet command from a dead connection. Skip lines that start
 // with `:`.
 //
-// A foreground or streamed command keeps running when the client disconnects,
-// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+// A foreground command keeps running when the client disconnects, until it exits
+// or reaches `timeout_seconds`. A streamed command on a provider whose stream
+// Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+// Prime Intellect) is killed when its stream ends early: the client disconnects,
+// or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
 // killed, and sending the call again runs the command a second time. Run a
 // command you may need to stop with `background: true`.
 //
+// With the `exec-detach-on-disconnect` flag on for the project, a streamed
+// command runs as a background command and the stream follows it. The response
+// has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+// output. When the stream ends early the command keeps running: read the rest
+// with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+// output you already have, and stop it with `DELETE`. A running command keeps
+// the sandbox from going idle until it ends. A disconnect no longer cancels the
+// command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+// an `error` event whose `error.exec_id` names the exec. A command with
+// `provider_secrets` streams as before.
+//
 // | Event | `data` | When |
 // | --- | --- | --- |
+// | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
 // | `stdout` | A JSON string with a chunk of output | Zero or more times. |
 // | `stderr` | A JSON string with a chunk of output | Zero or more times. |
 // | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout | Once, last. |
@@ -64916,10 +67319,10 @@ func (c *ClientWithResponses) ListDesktopWindowsWithResponse(ctx context.Context
 //
 //   - A string `command` runs through `sh -c`. An array runs as given, with no shell.
 //   - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-//     exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+//     exit code. The code differs by provider: 143 was seen on Daytona and 124 on
 //     Modal.
 //   - A command that exits by itself leaves the processes it started in the
-//     background running, in every mode and on both vendors. They run until they
+//     background running, in every mode and on both providers. They run until they
 //     exit, the sandbox ends, or you `DELETE` that background command. A timeout
 //     ends the command's whole process group. A `DELETE` also ends what the command
 //     left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
@@ -64995,13 +67398,28 @@ func (c *ClientWithResponses) ExecInSandboxWithBodyWithResponse(ctx context.Cont
 // that tells a quiet command from a dead connection. Skip lines that start
 // with `:`.
 //
-// A foreground or streamed command keeps running when the client disconnects,
-// until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+// A foreground command keeps running when the client disconnects, until it exits
+// or reaches `timeout_seconds`. A streamed command on a provider whose stream
+// Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+// Prime Intellect) is killed when its stream ends early: the client disconnects,
+// or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
 // killed, and sending the call again runs the command a second time. Run a
 // command you may need to stop with `background: true`.
 //
+// With the `exec-detach-on-disconnect` flag on for the project, a streamed
+// command runs as a background command and the stream follows it. The response
+// has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+// output. When the stream ends early the command keeps running: read the rest
+// with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+// output you already have, and stop it with `DELETE`. A running command keeps
+// the sandbox from going idle until it ends. A disconnect no longer cancels the
+// command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+// an `error` event whose `error.exec_id` names the exec. A command with
+// `provider_secrets` streams as before.
+//
 // | Event | `data` | When |
 // | --- | --- | --- |
+// | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
 // | `stdout` | A JSON string with a chunk of output | Zero or more times. |
 // | `stderr` | A JSON string with a chunk of output | Zero or more times. |
 // | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout | Once, last. |
@@ -65044,10 +67462,10 @@ func (c *ClientWithResponses) ExecInSandboxWithBodyWithResponse(ctx context.Cont
 //
 //   - A string `command` runs through `sh -c`. An array runs as given, with no shell.
 //   - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-//     exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+//     exit code. The code differs by provider: 143 was seen on Daytona and 124 on
 //     Modal.
 //   - A command that exits by itself leaves the processes it started in the
-//     background running, in every mode and on both vendors. They run until they
+//     background running, in every mode and on both providers. They run until they
 //     exit, the sandbox ends, or you `DELETE` that background command. A timeout
 //     ends the command's whole process group. A `DELETE` also ends what the command
 //     left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
@@ -65156,7 +67574,7 @@ func (c *ClientWithResponses) KillExecWithResponse(ctx context.Context, sandboxI
 //     command that is still running when the sandbox is deleted or times out.
 //     After the hour above, and after the sandbox has ended, this call returns
 //     the status, the exit code and that kept part. It does the same for a
-//     command that has ended when the vendor cannot find the sandbox for the
+//     command that has ended when the provider cannot find the sandbox for the
 //     moment. A command that ended on its own before the sandbox was deleted
 //     keeps its real status and exit code, also when it was never read, for
 //     up to 8 commands of the sandbox, newest first. Offsets stay byte positions
@@ -65164,7 +67582,7 @@ func (c *ClientWithResponses) KillExecWithResponse(ctx context.Context, sandboxI
 //     part and sets `stdout_truncated` or `stderr_truncated`, and
 //     `stdout_offset` and `stderr_offset` are the full length of each stream.
 //     After the 24 hours the output is empty. The copy is encrypted at rest.
-//   - Nothing is kept when the vendor lost the sandbox before Meadow could read
+//   - Nothing is kept when the provider lost the sandbox before Meadow could read
 //     it, or when a command's files inside the sandbox were removed. Write
 //     results you need to your own storage.
 //   - If the command's state inside the sandbox is lost, this call returns 502 for 2
@@ -65172,14 +67590,14 @@ func (c *ClientWithResponses) KillExecWithResponse(ctx context.Context, sandboxI
 //     null `exit_code`. Treat that as an unknown outcome: the command itself may
 //     have finished. `failed` is a new status (2026-11-24). Treat any status other
 //     than `running` as final.
-//   - If the vendor loses the sandbox while the command runs, the command reads
+//   - If the provider loses the sandbox while the command runs, the command reads
 //     `failed` with `failure_reason` `sandbox_lost` and a null `exit_code`, and the
 //     sandbox reads `failed` with `failure_reason` `provider_lost`. Meadow asks the
-//     vendor three times over about 6 seconds before it decides that, so one wrong
-//     "not found" from a vendor does not end a command. While the vendor's answers
+//     provider three times over about 6 seconds before it decides that, so one wrong
+//     "not found" from a provider does not end a command. While the provider's answers
 //     disagree, this call returns 502 with the code `sandbox_unreachable` and
 //     `Retry-After`, and the command stays `running`: call again.
-//   - If that goes on for 10 minutes for one command, with the vendor still
+//   - If that goes on for 10 minutes for one command, with the provider still
 //     reporting the sandbox as running, the command reads `failed` with
 //     `failure_reason` `provider_unreachable`. Its siblings and the sandbox are
 //     left alone.
@@ -66313,8 +68731,12 @@ func (c *ClientWithResponses) WatchFilesWithResponse(ctx context.Context, sandbo
 // keeps running. Each fork is a new sandbox of its own, created by your key, and
 // the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 //
-// Only providers that list the `fork` capability in `GET /v1/providers` fork.
-// Others return 400 with code `unsupported` and `details.capability: fork`.
+// Modal and E2B fork a sandbox on a configuration that lists the `fork`
+// capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+// returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+// Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+// `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+// sandbox there returns 403 `feature_disabled`.
 //
 //   - Modal: Meadow takes a snapshot of the source's files and starts each fork from
 //     it. A fork has the source's files, and its processes start fresh. Environment
@@ -66323,6 +68745,12 @@ func (c *ClientWithResponses) WatchFilesWithResponse(ctx context.Context, sandbo
 //   - E2B: E2B's own fork call. A fork also has the source's memory and running
 //     processes. E2B pauses the source briefly for each fork, which drops its open
 //     connections, such as a streamed command.
+//   - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+//     from the source's last completed snapshot, so a fork has the source's files
+//     as they were at that snapshot, not at the fork call. Boat takes the first
+//     snapshot some time after create (seen from 13 seconds to over 50 seconds).
+//     Before it completes, the fork returns 409 with code `fork_source_not_ready`
+//     and `retry-after`, and no fork is made.
 //
 // What a fork gets:
 //
@@ -66344,7 +68772,8 @@ func (c *ClientWithResponses) WatchFilesWithResponse(ctx context.Context, sandbo
 // memory too.
 //
 // A source that is not `running` returns 409. So does a source whose network
-// `max_egress_gb` blocked. An always-on source, and a source created with
+// `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+// (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
 // `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 //
 // Off by default, behind the `sandbox-fork` feature flag. While it is off this
@@ -66369,8 +68798,12 @@ func (c *ClientWithResponses) ForkSandboxWithBodyWithResponse(ctx context.Contex
 // keeps running. Each fork is a new sandbox of its own, created by your key, and
 // the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 //
-// Only providers that list the `fork` capability in `GET /v1/providers` fork.
-// Others return 400 with code `unsupported` and `details.capability: fork`.
+// Modal and E2B fork a sandbox on a configuration that lists the `fork`
+// capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+// returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+// Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+// `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+// sandbox there returns 403 `feature_disabled`.
 //
 //   - Modal: Meadow takes a snapshot of the source's files and starts each fork from
 //     it. A fork has the source's files, and its processes start fresh. Environment
@@ -66379,6 +68812,12 @@ func (c *ClientWithResponses) ForkSandboxWithBodyWithResponse(ctx context.Contex
 //   - E2B: E2B's own fork call. A fork also has the source's memory and running
 //     processes. E2B pauses the source briefly for each fork, which drops its open
 //     connections, such as a streamed command.
+//   - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+//     from the source's last completed snapshot, so a fork has the source's files
+//     as they were at that snapshot, not at the fork call. Boat takes the first
+//     snapshot some time after create (seen from 13 seconds to over 50 seconds).
+//     Before it completes, the fork returns 409 with code `fork_source_not_ready`
+//     and `retry-after`, and no fork is made.
 //
 // What a fork gets:
 //
@@ -66400,7 +68839,8 @@ func (c *ClientWithResponses) ForkSandboxWithBodyWithResponse(ctx context.Contex
 // memory too.
 //
 // A source that is not `running` returns 409. So does a source whose network
-// `max_egress_gb` blocked. An always-on source, and a source created with
+// `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+// (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
 // `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 //
 // Off by default, behind the `sandbox-fork` feature flag. While it is off this
@@ -66436,10 +68876,11 @@ func (c *ClientWithResponses) ForkSandboxWithResponse(ctx context.Context, sandb
 // to read the lines written since. A page holds at most `limit` lines and about
 // 1 MiB of text; a line longer than 16 KiB is cut and marked `truncated`.
 //
-// Meadow reads the log on E2B and Modal, on Daytona Linux behind
-// `sandbox-logs-daytona` (entrypoint stdout and stderr), and on Blaxel behind
-// `sandbox-logs-blaxel` (per-process stdout and stderr kept in memory by the
-// sandbox API). On other providers this returns 400 `unsupported` with
+// Meadow reads the log on E2B and Modal. Reading it on Daytona Linux (entrypoint
+// stdout and stderr), on Blaxel (per-process stdout and stderr kept in memory by
+// the sandbox API) and on Prime Intellect (the sandbox's log, split into lines) is
+// off for a new account: while it is off for the sandbox's provider, this returns
+// 403 `feature_disabled`. On other providers this returns 400 `unsupported` with
 // `details.capability: logs`: Vercel keeps no sandbox log, and a macOS sandbox
 // returns the same 400. A paused sandbox returns 409. An ended sandbox returns
 // 409 unless `sandbox-logs-extended` is on and the provider retains logs after
@@ -66743,19 +69184,19 @@ func (c *ClientWithResponses) UnpublishPortWithResponse(ctx context.Context, san
 
 // GetPortWithResponse Get the address of an exposed port
 //
-// Returns a URL on the vendor's network for a port inside the sandbox, and the
+// Returns a URL on the provider's network for a port inside the sandbox, and the
 // headers you must send with every request to it. The port must have been listed
 // in `ports` at create. Start your server in the sandbox first, for example with a
 // background exec.
 //
-// Traffic goes straight from you to the vendor. Meadow is not in the path, so the
+// Traffic goes straight from you to the provider. Meadow is not in the path, so the
 // port stays reachable while Meadow is down. HTTP only. WebSocket has not been
-// checked on either vendor.
+// checked on either provider.
 //
 // The URL and headers together are a credential: anyone holding them can reach
 // the port until `expires_at`. Do not log them. Call this again for a fresh one.
 //
-// The URL and headers open this one port only. The vendors differ. Daytona
+// The URL and headers open this one port only. The providers differ. Daytona
 // returns a signed link with the token in the URL, no headers, and an
 // `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
 // an `expires_at` about 24 hours ahead.
@@ -67614,10 +70055,12 @@ func (c *ClientWithResponses) GetUsageWithResponse(ctx context.Context, params *
 //
 // Returns one record per model call, newest first: the provider and model that
 // answered, why Meadow routed it there, tokens by class, the cost, how long it took
-// and the ids you need to find the same call at the vendor.
+// and the ids you need to find the same call at the provider.
 //
 // `id` is the `x-request-id` Meadow returned for the call. `provider_request_id`
-// is the vendor's own request id. A record of `kind` `abandoned_attempt` is an
+// is the provider's own request id. `outcome` says whether the call worked; `status`
+// is only the status Meadow answered, and a stream committed early answers 200
+// before it knows. A record of `kind` `abandoned_attempt` is an
 // attempt at a provider that may have billed you although another provider, or
 // nobody, answered: its tokens and cost are unknown. It shares its `id` with the
 // call it belongs to.
@@ -67899,6 +70342,9 @@ func (c *ClientWithResponses) DeleteE2BWebhookWithResponse(ctx context.Context, 
 // Meadow keeps the event's id, type, times and E2B's execution time, never its
 // metadata. The body is at most 64 KiB.
 //
+// One source address may send 1200 requests a minute to one Meadow server
+// instance; past that it gets 429 with `Retry-After`, and nothing is read.
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /v1/webhooks/providers/e2b/{webhook_id} (the `ReceiveE2BWebhook` operationId).
@@ -67920,8 +70366,8 @@ func (c *ClientWithResponses) ReceiveE2BWebhookWithResponse(ctx context.Context,
 // `nextPageToken` back as `pageToken` for the next. An invalid `pageToken`
 // answers 400 `INVALID_ARGUMENT`. Errors use Google's envelope.
 //
-// Behind the `model-catalog-v2` flag, off by default; while it is off this path
-// answers 404 as before.
+// This route is off for a new account. While it is off, the path answers 404
+// `route_not_found`, as a path Meadow does not serve.
 //
 // Scope: `models`.
 //
@@ -67941,7 +70387,8 @@ func (c *ClientWithResponses) ListGeminiModelsWithResponse(ctx context.Context, 
 // The Gemini API's `models.get`. Returns one model of `GET /v1beta/models`, or
 // 404 `NOT_FOUND` in Google's envelope for any model that list would leave out,
 // whether unknown, outside the key's `allowed_models`, or with no provider the key
-// may use in the Gemini format. Flag and scope as on `GET /v1beta/models`.
+// may use in the Gemini format. Off for a new account, and the same scope, as
+// `GET /v1beta/models`.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -68158,14 +70605,14 @@ func ParseCreateAccessRequestResponse(rsp *http.Response) (*CreateAccessRequestR
 		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
-		var dest PayloadTooLarge
+		var dest AccessRequestTooLarge
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
-		var dest RateLimited
+		var dest AccessRequestRateLimited
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -70838,7 +73285,7 @@ func ParseCreateImageResponse(rsp *http.Response) (*CreateImageResponse, error) 
 		response.JSON422 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
-		var dest RateLimited
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -70967,13 +73414,6 @@ func ParseCreateImageResponse(rsp *http.Response) (*CreateImageResponse, error) 
 		response.Headers422 = &headers
 	case rsp.StatusCode == 429:
 		var headers CreateImageResponse429Headers
-		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
-			var value int
-			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
-				return nil, err
-			}
-			headers.RetryAfter = &value
-		}
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -71610,7 +74050,7 @@ func ParseGetInviteLinkResponse(rsp *http.Response) (*GetInviteLinkResponse, err
 		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
-		var dest RateLimited
+		var dest InviteLinkRateLimited
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -71741,7 +74181,7 @@ func ParseListInvitesResponse(rsp *http.Response) (*ListInvitesResponse, error) 
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ForbiddenPerson
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -71862,7 +74302,7 @@ func ParseCreateInviteResponse(rsp *http.Response) (*CreateInviteResponse, error
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ForbiddenPerson
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -71876,7 +74316,7 @@ func ParseCreateInviteResponse(rsp *http.Response) (*CreateInviteResponse, error
 		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
-		var dest RateLimited
+		var dest InviteRateLimited
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -71965,13 +74405,6 @@ func ParseCreateInviteResponse(rsp *http.Response) (*CreateInviteResponse, error
 		response.Headers409 = &headers
 	case rsp.StatusCode == 429:
 		var headers CreateInviteResponse429Headers
-		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
-			var value int
-			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
-				return nil, err
-			}
-			headers.RetryAfter = &value
-		}
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -72037,7 +74470,7 @@ func ParseRevokeInviteResponse(rsp *http.Response) (*RevokeInviteResponse, error
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ForbiddenPerson
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -72175,7 +74608,7 @@ func ParseAcceptInviteResponse(rsp *http.Response) (*AcceptInviteResponse, error
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ForbiddenPerson
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -72337,7 +74770,7 @@ func ParseResendInviteResponse(rsp *http.Response) (*ResendInviteResponse, error
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ForbiddenPerson
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -72358,7 +74791,7 @@ func ParseResendInviteResponse(rsp *http.Response) (*ResendInviteResponse, error
 		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
-		var dest RateLimited
+		var dest InviteRateLimited
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -72447,13 +74880,6 @@ func ParseResendInviteResponse(rsp *http.Response) (*ResendInviteResponse, error
 		response.Headers409 = &headers
 	case rsp.StatusCode == 429:
 		var headers ResendInviteResponse429Headers
-		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
-			var value int
-			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
-				return nil, err
-			}
-			headers.RetryAfter = &value
-		}
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -72808,14 +75234,14 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			//
 			// Matching is exact and case-sensitive, after Meadow reads the id the way a
 			// request's `model` is read. A plain id such as `claude-haiku-5-5` allows that
-			// model on every provider that serves it. A vendor alias counts as the model it
+			// model on every provider that serves it. A provider alias counts as the model it
 			// names (`claude-haiku-4-5` and `claude-haiku-4-5-20251001` are one model), and
 			// a leading `meadow/` is dropped. A prefixed id such as
 			// `anthropic/claude-haiku-5-5` allows the model on that provider only. A
 			// prefix Meadow does not know returns 400.
 			//
-			// The list is checked against the model the request names, before any vendor
-			// is called. When the vendor answers with another snapshot or reroutes the
+			// The list is checked against the model the request names, before any provider
+			// is called. When the provider answers with another snapshot or reroutes the
 			// model, the call is served and the usage record's `served_model` shows what
 			// answered.
 			//
@@ -72831,7 +75257,7 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// It applies to every attempt of a call: the default route, `provider.order`,
 			// `provider.only`, a prefixed model id, the fallback models in `models` and
 			// each fallback to the next provider. A call whose route keeps no provider on
-			// the list returns 403 `key_provider_access_denied` before any vendor is
+			// the list returns 403 `key_provider_access_denied` before any provider is
 			// called. `GET /v1/models` lists only these providers. The name is the
 			// Meadow provider whose stored key pays for the call: with `openrouter` on the
 			// list, OpenRouter still picks its own upstream.
@@ -72848,8 +75274,10 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// Left out, any. An empty list returns 400. Absent from responses when not
 			// set. It applies to the create, its failover to the next provider, and
 			// `build_on`. A create whose route keeps no provider on the list returns 403
-			// `key_provider_access_denied`. A sandbox already running stays reachable
-			// after its provider leaves the list.
+			// `key_provider_access_denied`. The key cannot act on an existing sandbox at
+			// a provider off the list either: exec, files, ports, SSH and the other calls
+			// that reach the provider return 403 `key_provider_access_denied`. Reading,
+			// listing and deleting the sandbox stay allowed.
 			//
 			// A key minted by a key with `allowed_sandbox_providers` must name providers
 			// from the minting key's list. A key is also held by the list of every key
@@ -72973,23 +75401,40 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
 			// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 			// or left out, the default, leaves them running: only new sandboxes and
-			// model calls are refused. `stop_sandboxes` also deletes every running
-			// sandbox made with this key or with a key minted from it, within about a
-			// minute of the `limit` being spent or of the first model call this key's
-			// `limit` refuses with 402, also
-			// while `usage` is below `limit`. One such refusal is enough, also one for a
-			// single request with a large output cap. Stopped sandboxes are not
-			// restarted when the limit resets or is raised. It is the same delete as
-			// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
+			// model calls are refused. `stop_sandboxes` deletes every live sandbox
+			// made with this key or with a key minted from it, within about a minute
+			// of the `limit` being spent or of the first model call this key's `limit`
+			// refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+			// pauses running sandboxes whose provider supports native pause and has a
+			// known paused storage rate in the price table, sets a 72 hour auto-delete
+			// deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+			// falls back to deleting sandboxes that cannot be paused (emitting
+			// `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+			// refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+			// the period resets, and places a fresh running spend hold first.
+			//
+			// One 402 refusal is enough, also one for a single request with a large
+			// output cap. Stopped sandboxes are not restarted when the limit resets or
+			// is raised. `stop_sandboxes` uses the normal delete (`DELETE
+			// /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
 			// `sandbox.terminated` webhook event is sent, and work in it is lost.
 			//
 			// It acts only on the `limit` of the key it is set on. No reference product
-			// stops running compute at a budget, so the name is Meadow's, in the
-			// `limit_` family.
+			// stops or pauses running compute at a budget, so the name is Meadow's, in
+			// the `limit_` family.
 			//
 			//
-			// Examples: stop_sandboxes
+			// Examples: stop_sandboxes, pause_sandboxes
 			LimitAction nullable.Nullable[CreateKey201JSONResponseBodyLimitAction] `json:"limit_action,omitempty"`
+
+			// LimitAvailable Room available for a new hold on this key's own `limit`, in US dollars:
+			// `limit` minus this key's own settled `usage` minus `limit_reserved`,
+			// clamped at 0. Null when this key itself has no `limit`. Never reflects
+			// an ancestor key's limit or open holds.
+			//
+			//
+			// Examples: 20
+			LimitAvailable nullable.Nullable[float64] `json:"limit_available,omitempty"`
 
 			// LimitRemaining What the key can still spend: the least of `limit` minus `usage` over
 			// this key and every key above it, never below 0. The name is OpenRouter's
@@ -73000,6 +75445,14 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			//
 			// Examples: 20
 			LimitRemaining nullable.Nullable[float64] `json:"limit_remaining,omitempty"`
+
+			// LimitReserved US dollars currently held by open model reservations and open sandbox
+			// holds against this key's own `limit` (including open holds from keys
+			// minted under it). Null when this key itself has no `limit`.
+			//
+			//
+			// Examples: 0.05
+			LimitReserved nullable.Nullable[float64] `json:"limit_reserved,omitempty"`
 
 			// LimitReset When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
 			// name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
@@ -73054,7 +75507,7 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// MaxSandboxes The most sandboxes that may be alive at once among those made by this key
 			// and by every key minted from it. Null or left out means no cap. A sandbox
 			// counts while it is `creating`, `running` or `terminating`, and while it is
-			// `failed` with a vendor sandbox Meadow has not yet confirmed deleted. The
+			// `failed` with a provider sandbox Meadow has not yet confirmed deleted. The
 			// count and the create are one database transaction, so two creates sent
 			// together cannot both take the last place. A create past the cap returns
 			// 403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
@@ -73074,7 +75527,7 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// revokes every key below it.
 			ParentKeyID nullable.Nullable[string] `json:"parent_key_id,omitempty"`
 
-			// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
+			// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over. The answer to `POST /v1/keys` leaves the field out: a new key has one secret.
 			PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
 			// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
@@ -73134,6 +75587,23 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// Secret The key itself, starting with `mdw_`. Shown once.
 			Secret *string `json:"secret,omitempty"`
 
+			// Source How the key was minted: `api` for keys created through `POST /v1/keys` or
+			// bootstrap, and `playground` for ephemeral one-call keys minted by
+			// `POST /v1/playground/keys`. Set by the server and never changed by callers.
+			Source *CreateKey201JSONResponseBodySource `json:"source,omitempty"`
+
+			// SpendHeaders When true, served model responses made with this key (including specialized
+			// and token-count routes) include its own spend-visibility headers whenever
+			// spend tracking is active (this key or an ancestor key has a `limit`, or a
+			// hard budget covers the project or account): `x-meadow-key-usage-usd`, and
+			// when this key itself has a `limit`, `x-meadow-key-limit-usd` and
+			// `x-meadow-key-limit-remaining-usd` (room left after subtracting open holds),
+			// listed in `Access-Control-Expose-Headers`. Omitted on unlimited keys with no
+			// hard budget rather than reporting `0`. A child key never receives a parent
+			// key's limit or usage or a project or account budget. Off by default and not
+			// inherited by minted keys.
+			SpendHeaders *bool `json:"spend_headers,omitempty"`
+
 			// TokensRemaining `max_tokens` minus `tokens_used`, never below 0. Null when the key has no
 			// `max_tokens`. Tokens held by calls in flight are not subtracted, so a call
 			// can be refused while this is above 0.
@@ -73143,6 +75613,44 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// `requests_used`. For a key with no limit in its chain it is the input
 			// plus output tokens of the usage records, estimates included.
 			TokensUsed *int `json:"tokens_used,omitempty"`
+
+			// ToolHold How a dollar limit holds for server tools (web search, web fetch, code
+			// execution, grounding) on this key's model calls. It matters only while a
+			// `limit` applies to the key, on it or on a key above it.
+			//
+			// `strict`, the default: each tool use holds one context window of the model
+			// that serves, and a tool Meadow cannot bound is refused with 403
+			// `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+			// server tools.
+			//
+			// `estimated`: each tool use holds an estimate, and those tools are admitted.
+			// The limit is hard for model tokens and advisory for server tools. A call can
+			// cost more than it held, and it is charged in full. Calls in flight together
+			// can pass what is left of the limit. There is no promised maximum overage.
+			// Once the limit is spent, the next call is refused.
+			//
+			// Only an owner or admin, or a key with the `admin` scope other than this key,
+			// may set `estimated`, on the key that carries the `limit`. It returns 409
+			// `tool_hold_strict_above` when a key above this one has a `limit` and
+			// `strict`, or a budget with `hard_limit` covers the key (its project's budget
+			// or the account's budget). A key minted from this one takes its value and
+			// can set `strict`; it can set `estimated` only under the same rules. A request
+			// cannot change it. Left out, the new key takes the minting key's value, or
+			// `strict`. A key minted with `estimated`, sent or taken from the minting key,
+			// writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+			// guide, Server tools.
+			//
+			//
+			// Examples: strict
+			ToolHold *CreateKey201JSONResponseBodyToolHold `json:"tool_hold,omitempty"`
+
+			// ToolHoldEffect One plain sentence that says how a dollar limit holds for server tools on
+			// this key's calls now. With `estimated` in effect it says that the limit is
+			// hard for model tokens and advisory for server tools, that calls in flight
+			// together can pass what is left, and that there is no promised maximum
+			// overage. With `estimated` set but a key above with a `limit` and `strict`,
+			// or a budget with `hard_limit`, it says that tools are held strictly.
+			ToolHoldEffect *string `json:"tool_hold_effect,omitempty"`
 
 			// Usage US dollars charged to this key in its current period, the keys minted
 			// from it included. The name is OpenRouter's `usage`. Null when neither
@@ -73173,11 +75681,22 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
 			// in a ZDR project cannot be given `zdr` false. Off by
 			// default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
-			// sending it while the feature is off answers 403 `feature_disabled`.
+			// sending it while the feature is off answers 403 `feature_disabled`. Turning it
+			// on deletes nothing: the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`
+			// holds `zdr_stored_objects`, the objects stored at providers that Meadow records
+			// for the key's project.
 			Zdr *bool `json:"zdr,omitempty"`
 
 			// ZdrInherited True when a key above this one has `zdr` on, so this key's model calls are ZDR whatever its own `zdr` says.
 			ZdrInherited *bool `json:"zdr_inherited,omitempty"`
+
+			// ZdrStoredObjects Only on the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`: the objects
+			// stored at providers that Meadow records for the key's project. Absent when
+			// Meadow could not count them: the change is stored all the same.
+			//
+			//
+			// Example: {"batches":1,"cached_contents":1,"files":2,"interactions":0,"message_batches":0,"responses":4,"unreachable":0}
+			ZdrStoredObjects *ZDRStoredObjects `json:"zdr_stored_objects,omitempty"`
 		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -73931,14 +76450,14 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			//
 			// Matching is exact and case-sensitive, after Meadow reads the id the way a
 			// request's `model` is read. A plain id such as `claude-haiku-5-5` allows that
-			// model on every provider that serves it. A vendor alias counts as the model it
+			// model on every provider that serves it. A provider alias counts as the model it
 			// names (`claude-haiku-4-5` and `claude-haiku-4-5-20251001` are one model), and
 			// a leading `meadow/` is dropped. A prefixed id such as
 			// `anthropic/claude-haiku-5-5` allows the model on that provider only. A
 			// prefix Meadow does not know returns 400.
 			//
-			// The list is checked against the model the request names, before any vendor
-			// is called. When the vendor answers with another snapshot or reroutes the
+			// The list is checked against the model the request names, before any provider
+			// is called. When the provider answers with another snapshot or reroutes the
 			// model, the call is served and the usage record's `served_model` shows what
 			// answered.
 			//
@@ -73954,7 +76473,7 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// It applies to every attempt of a call: the default route, `provider.order`,
 			// `provider.only`, a prefixed model id, the fallback models in `models` and
 			// each fallback to the next provider. A call whose route keeps no provider on
-			// the list returns 403 `key_provider_access_denied` before any vendor is
+			// the list returns 403 `key_provider_access_denied` before any provider is
 			// called. `GET /v1/models` lists only these providers. The name is the
 			// Meadow provider whose stored key pays for the call: with `openrouter` on the
 			// list, OpenRouter still picks its own upstream.
@@ -73971,8 +76490,10 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// Left out, any. An empty list returns 400. Absent from responses when not
 			// set. It applies to the create, its failover to the next provider, and
 			// `build_on`. A create whose route keeps no provider on the list returns 403
-			// `key_provider_access_denied`. A sandbox already running stays reachable
-			// after its provider leaves the list.
+			// `key_provider_access_denied`. The key cannot act on an existing sandbox at
+			// a provider off the list either: exec, files, ports, SSH and the other calls
+			// that reach the provider return 403 `key_provider_access_denied`. Reading,
+			// listing and deleting the sandbox stay allowed.
 			//
 			// A key minted by a key with `allowed_sandbox_providers` must name providers
 			// from the minting key's list. A key is also held by the list of every key
@@ -74096,23 +76617,40 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
 			// `limit` counts model calls and ended sandboxes, so both can spend it. Null
 			// or left out, the default, leaves them running: only new sandboxes and
-			// model calls are refused. `stop_sandboxes` also deletes every running
-			// sandbox made with this key or with a key minted from it, within about a
-			// minute of the `limit` being spent or of the first model call this key's
-			// `limit` refuses with 402, also
-			// while `usage` is below `limit`. One such refusal is enough, also one for a
-			// single request with a large output cap. Stopped sandboxes are not
-			// restarted when the limit resets or is raised. It is the same delete as
-			// `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
+			// model calls are refused. `stop_sandboxes` deletes every live sandbox
+			// made with this key or with a key minted from it, within about a minute
+			// of the `limit` being spent or of the first model call this key's `limit`
+			// refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+			// pauses running sandboxes whose provider supports native pause and has a
+			// known paused storage rate in the price table, sets a 72 hour auto-delete
+			// deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+			// falls back to deleting sandboxes that cannot be paused (emitting
+			// `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+			// refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+			// the period resets, and places a fresh running spend hold first.
+			//
+			// One 402 refusal is enough, also one for a single request with a large
+			// output cap. Stopped sandboxes are not restarted when the limit resets or
+			// is raised. `stop_sandboxes` uses the normal delete (`DELETE
+			// /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
 			// `sandbox.terminated` webhook event is sent, and work in it is lost.
 			//
 			// It acts only on the `limit` of the key it is set on. No reference product
-			// stops running compute at a budget, so the name is Meadow's, in the
-			// `limit_` family.
+			// stops or pauses running compute at a budget, so the name is Meadow's, in
+			// the `limit_` family.
 			//
 			//
-			// Examples: stop_sandboxes
+			// Examples: stop_sandboxes, pause_sandboxes
 			LimitAction nullable.Nullable[RotateKey200JSONResponseBodyLimitAction] `json:"limit_action,omitempty"`
+
+			// LimitAvailable Room available for a new hold on this key's own `limit`, in US dollars:
+			// `limit` minus this key's own settled `usage` minus `limit_reserved`,
+			// clamped at 0. Null when this key itself has no `limit`. Never reflects
+			// an ancestor key's limit or open holds.
+			//
+			//
+			// Examples: 20
+			LimitAvailable nullable.Nullable[float64] `json:"limit_available,omitempty"`
 
 			// LimitRemaining What the key can still spend: the least of `limit` minus `usage` over
 			// this key and every key above it, never below 0. The name is OpenRouter's
@@ -74123,6 +76661,14 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			//
 			// Examples: 20
 			LimitRemaining nullable.Nullable[float64] `json:"limit_remaining,omitempty"`
+
+			// LimitReserved US dollars currently held by open model reservations and open sandbox
+			// holds against this key's own `limit` (including open holds from keys
+			// minted under it). Null when this key itself has no `limit`.
+			//
+			//
+			// Examples: 0.05
+			LimitReserved nullable.Nullable[float64] `json:"limit_reserved,omitempty"`
 
 			// LimitReset When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
 			// name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
@@ -74177,7 +76723,7 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// MaxSandboxes The most sandboxes that may be alive at once among those made by this key
 			// and by every key minted from it. Null or left out means no cap. A sandbox
 			// counts while it is `creating`, `running` or `terminating`, and while it is
-			// `failed` with a vendor sandbox Meadow has not yet confirmed deleted. The
+			// `failed` with a provider sandbox Meadow has not yet confirmed deleted. The
 			// count and the create are one database transaction, so two creates sent
 			// together cannot both take the last place. A create past the cap returns
 			// 403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
@@ -74197,7 +76743,7 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// revokes every key below it.
 			ParentKeyID nullable.Nullable[string] `json:"parent_key_id,omitempty"`
 
-			// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over.
+			// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over. The answer to `POST /v1/keys` leaves the field out: a new key has one secret.
 			PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
 
 			// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
@@ -74257,6 +76803,23 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// Secret The new secret, starting with `mdw_`. Shown once.
 			Secret string `json:"secret"`
 
+			// Source How the key was minted: `api` for keys created through `POST /v1/keys` or
+			// bootstrap, and `playground` for ephemeral one-call keys minted by
+			// `POST /v1/playground/keys`. Set by the server and never changed by callers.
+			Source *RotateKey200JSONResponseBodySource `json:"source,omitempty"`
+
+			// SpendHeaders When true, served model responses made with this key (including specialized
+			// and token-count routes) include its own spend-visibility headers whenever
+			// spend tracking is active (this key or an ancestor key has a `limit`, or a
+			// hard budget covers the project or account): `x-meadow-key-usage-usd`, and
+			// when this key itself has a `limit`, `x-meadow-key-limit-usd` and
+			// `x-meadow-key-limit-remaining-usd` (room left after subtracting open holds),
+			// listed in `Access-Control-Expose-Headers`. Omitted on unlimited keys with no
+			// hard budget rather than reporting `0`. A child key never receives a parent
+			// key's limit or usage or a project or account budget. Off by default and not
+			// inherited by minted keys.
+			SpendHeaders *bool `json:"spend_headers,omitempty"`
+
 			// TokensRemaining `max_tokens` minus `tokens_used`, never below 0. Null when the key has no
 			// `max_tokens`. Tokens held by calls in flight are not subtracted, so a call
 			// can be refused while this is above 0.
@@ -74266,6 +76829,44 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// `requests_used`. For a key with no limit in its chain it is the input
 			// plus output tokens of the usage records, estimates included.
 			TokensUsed *int `json:"tokens_used,omitempty"`
+
+			// ToolHold How a dollar limit holds for server tools (web search, web fetch, code
+			// execution, grounding) on this key's model calls. It matters only while a
+			// `limit` applies to the key, on it or on a key above it.
+			//
+			// `strict`, the default: each tool use holds one context window of the model
+			// that serves, and a tool Meadow cannot bound is refused with 403
+			// `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+			// server tools.
+			//
+			// `estimated`: each tool use holds an estimate, and those tools are admitted.
+			// The limit is hard for model tokens and advisory for server tools. A call can
+			// cost more than it held, and it is charged in full. Calls in flight together
+			// can pass what is left of the limit. There is no promised maximum overage.
+			// Once the limit is spent, the next call is refused.
+			//
+			// Only an owner or admin, or a key with the `admin` scope other than this key,
+			// may set `estimated`, on the key that carries the `limit`. It returns 409
+			// `tool_hold_strict_above` when a key above this one has a `limit` and
+			// `strict`, or a budget with `hard_limit` covers the key (its project's budget
+			// or the account's budget). A key minted from this one takes its value and
+			// can set `strict`; it can set `estimated` only under the same rules. A request
+			// cannot change it. Left out, the new key takes the minting key's value, or
+			// `strict`. A key minted with `estimated`, sent or taken from the minting key,
+			// writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+			// guide, Server tools.
+			//
+			//
+			// Examples: strict
+			ToolHold *RotateKey200JSONResponseBodyToolHold `json:"tool_hold,omitempty"`
+
+			// ToolHoldEffect One plain sentence that says how a dollar limit holds for server tools on
+			// this key's calls now. With `estimated` in effect it says that the limit is
+			// hard for model tokens and advisory for server tools, that calls in flight
+			// together can pass what is left, and that there is no promised maximum
+			// overage. With `estimated` set but a key above with a `limit` and `strict`,
+			// or a budget with `hard_limit`, it says that tools are held strictly.
+			ToolHoldEffect *string `json:"tool_hold_effect,omitempty"`
 
 			// Usage US dollars charged to this key in its current period, the keys minted
 			// from it included. The name is OpenRouter's `usage`. Null when neither
@@ -74296,11 +76897,22 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
 			// in a ZDR project cannot be given `zdr` false. Off by
 			// default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
-			// sending it while the feature is off answers 403 `feature_disabled`.
+			// sending it while the feature is off answers 403 `feature_disabled`. Turning it
+			// on deletes nothing: the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`
+			// holds `zdr_stored_objects`, the objects stored at providers that Meadow records
+			// for the key's project.
 			Zdr *bool `json:"zdr,omitempty"`
 
 			// ZdrInherited True when a key above this one has `zdr` on, so this key's model calls are ZDR whatever its own `zdr` says.
 			ZdrInherited *bool `json:"zdr_inherited,omitempty"`
+
+			// ZdrStoredObjects Only on the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`: the objects
+			// stored at providers that Meadow records for the key's project. Absent when
+			// Meadow could not count them: the change is stored all the same.
+			//
+			//
+			// Example: {"batches":1,"cached_contents":1,"files":2,"interactions":0,"message_batches":0,"responses":4,"unreachable":0}
+			ZdrStoredObjects *ZDRStoredObjects `json:"zdr_stored_objects,omitempty"`
 		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -75015,7 +77627,7 @@ func ParseGetMeResponse(rsp *http.Response) (*GetMeResponse, error) {
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ForbiddenPerson
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -75129,7 +77741,7 @@ func ParseGetMyPreferencesResponse(rsp *http.Response) (*GetMyPreferencesRespons
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ForbiddenPerson
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -75250,7 +77862,7 @@ func ParsePutMyPreferencesResponse(rsp *http.Response) (*PutMyPreferencesRespons
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ForbiddenPerson
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -75401,7 +78013,7 @@ func ParseListMembersResponse(rsp *http.Response) (*ListMembersResponse, error) 
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ForbiddenPerson
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -75511,7 +78123,7 @@ func ParseRemoveMemberResponse(rsp *http.Response) (*RemoveMemberResponse, error
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ForbiddenPerson
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -75680,7 +78292,7 @@ func ParseUpdateMemberResponse(rsp *http.Response) (*UpdateMemberResponse, error
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ForbiddenPerson
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -76025,7 +78637,7 @@ func ParseGetModelResponse(rsp *http.Response) (*GetModelResponse, error) {
 		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest VendorNotFound
+		var dest ModelRouteError
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -76080,34 +78692,6 @@ func ParseGetModelResponse(rsp *http.Response) (*GetModelResponse, error) {
 		response.Headers403 = &headers
 	case rsp.StatusCode == 404:
 		var headers GetModelResponse404Headers
-		if values := rsp.Header.Values("x-meadow-attempts"); len(values) > 0 {
-			var value int
-			if err := runtime.BindStyledParameterWithOptions("simple", "x-meadow-attempts", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
-				return nil, err
-			}
-			headers.XMeadowAttempts = &value
-		}
-		if values := rsp.Header.Values("x-meadow-model"); len(values) > 0 {
-			var value string
-			if err := runtime.BindStyledParameterWithOptions("simple", "x-meadow-model", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			}
-			headers.XMeadowModel = &value
-		}
-		if values := rsp.Header.Values("x-meadow-provider"); len(values) > 0 {
-			var value string
-			if err := runtime.BindStyledParameterWithOptions("simple", "x-meadow-provider", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			}
-			headers.XMeadowProvider = &value
-		}
-		if values := rsp.Header.Values("x-meadow-route"); len(values) > 0 {
-			var value string
-			if err := runtime.BindStyledParameterWithOptions("simple", "x-meadow-route", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			}
-			headers.XMeadowRoute = &value
-		}
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -77274,6 +79858,676 @@ func ParseStartBoatOAuthResponse(rsp *http.Response) (*StartBoatOAuthResponse, e
 		response.Headers503 = &headers
 	case true:
 		var headers StartBoatOAuthResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCreatePlaygroundKeyResponse parses an HTTP response from a CreatePlaygroundKeyWithResponse call
+func ParseCreatePlaygroundKeyResponse(rsp *http.Response) (*CreatePlaygroundKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreatePlaygroundKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			// AccountID Only on `GET /v1/key`: the id of the key's account (`acc_...`). Feature flags
+			// target it as `account_id`, and the key's `project_id` as `project_id`.
+			AccountID *string `json:"account_id,omitempty"`
+
+			// AllowedModels Model ids the key may call. Left out, the key may call any model. An empty
+			// list returns 400: leave the field out instead. Absent from responses when
+			// not set.
+			//
+			// Matching is exact and case-sensitive, after Meadow reads the id the way a
+			// request's `model` is read. A plain id such as `claude-haiku-5-5` allows that
+			// model on every provider that serves it. A provider alias counts as the model it
+			// names (`claude-haiku-4-5` and `claude-haiku-4-5-20251001` are one model), and
+			// a leading `meadow/` is dropped. A prefixed id such as
+			// `anthropic/claude-haiku-5-5` allows the model on that provider only. A
+			// prefix Meadow does not know returns 400.
+			//
+			// The list is checked against the model the request names, before any provider
+			// is called. When the provider answers with another snapshot or reroutes the
+			// model, the call is served and the usage record's `served_model` shows what
+			// answered.
+			//
+			// A key minted by a key with `allowed_models` must name models from that list.
+			// A key is also held by the `allowed_models` of every key above it, at the
+			// moment of each call.
+			AllowedModels *[]string `json:"allowed_models,omitempty"`
+
+			// AllowedProviders The model providers the key's calls may be routed to. Left out, any. An
+			// empty list returns 400. Absent from responses when not set. OpenRouter
+			// guardrails use the same name.
+			//
+			// It applies to every attempt of a call: the default route, `provider.order`,
+			// `provider.only`, a prefixed model id, the fallback models in `models` and
+			// each fallback to the next provider. A call whose route keeps no provider on
+			// the list returns 403 `key_provider_access_denied` before any provider is
+			// called. `GET /v1/models` lists only these providers. The name is the
+			// Meadow provider whose stored key pays for the call: with `openrouter` on the
+			// list, OpenRouter still picks its own upstream.
+			//
+			// A key minted by a key with `allowed_providers` must name providers from the
+			// minting key's list. A key is also held by the `allowed_providers` of every
+			// key above it, at the moment of each call.
+			//
+			//
+			// Examples: ["anthropic","bedrock"]
+			AllowedProviders *[]CreatePlaygroundKey201JSONResponseBodyAllowedProviders `json:"allowed_providers,omitempty"`
+
+			// AllowedSandboxProviders The sandbox providers the key may create sandboxes and build images on.
+			// Left out, any. An empty list returns 400. Absent from responses when not
+			// set. It applies to the create, its failover to the next provider, and
+			// `build_on`. A create whose route keeps no provider on the list returns 403
+			// `key_provider_access_denied`. The key cannot act on an existing sandbox at
+			// a provider off the list either: exec, files, ports, SSH and the other calls
+			// that reach the provider return 403 `key_provider_access_denied`. Reading,
+			// listing and deleting the sandbox stay allowed.
+			//
+			// A key minted by a key with `allowed_sandbox_providers` must name providers
+			// from the minting key's list. A key is also held by the list of every key
+			// above it. A key made for a sandbox with `model_access` or `sandbox_access`
+			// gets the creating key's three lists.
+			//
+			//
+			// Examples: ["modal"]
+			AllowedSandboxProviders *[]CreatePlaygroundKey201JSONResponseBodyAllowedSandboxProviders `json:"allowed_sandbox_providers,omitempty"`
+
+			// CreatedAt When the key was minted.
+			CreatedAt time.Time `json:"created_at"`
+
+			// CreatedByUserID The signed-in person who minted this key in the dashboard. Null for a key
+			// another key minted. A person with the `member` role changes, rotates and
+			// revokes only the keys they minted, and reads every key.
+			CreatedByUserID nullable.Nullable[string] `json:"created_by_user_id,omitempty"`
+
+			// DefaultOutputCap The output token cap Meadow sends on a model call made with this key when
+			// the call sets none: `max_output_tokens` on Responses, and
+			// `max_completion_tokens` on Chat Completions (`max_tokens` to `deepseek`,
+			// which documents only that field). A Chat Completions call converted to
+			// Messages gets it as `max_tokens`. A call that sets its own cap is sent
+			// unchanged, also when its cap is larger. Messages calls already require
+			// `max_tokens`, and Gemini route calls get no default cap. A model stops
+			// writing at the cap, so a cap set too low cuts long answers short.
+			//
+			// On a key with a `limit` or `max_tokens`, a call that gets this cap holds
+			// the price of the cap instead of the model's largest output when every
+			// provider in its route documents that the cap counts every output token it
+			// bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
+			// (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
+			// as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
+			// the largest-output hold, and the cap is still sent. A call that is
+			// cancelled after it is sent is charged its hold, so the cap also bounds
+			// that charge.
+			//
+			// It wins over the project's `default_output_cap`. It is not passed down: a
+			// key minted from this one gets the value sent when it is minted, or none.
+			// Null or left out, the default, sends the call unchanged, or with the
+			// project's cap.
+			//
+			//
+			// Examples: 20000
+			DefaultOutputCap nullable.Nullable[int] `json:"default_output_cap,omitempty"`
+
+			// Disabled True when the key was switched off with `PATCH /v1/keys/{key_id}`. A
+			// disabled key and the keys minted from it are refused with 401.
+			Disabled *bool `json:"disabled,omitempty"`
+
+			// ExpiresAt When the key stops working. Must be in the future. Null or left out means it does not expire.
+			ExpiresAt nullable.Nullable[time.Time] `json:"expires_at,omitempty"`
+
+			// Features Only on `GET /v1/key`: every feature flag and whether it is on for this
+			// key's account and project, keyed by flag key, such as `sandboxes-create`
+			// or `provider-e2b`. A route whose flag is off answers 403
+			// `feature_disabled`. The same map a signed-in person gets from
+			// `GET /v1/me`.
+			Features *map[string]bool `json:"features,omitempty"`
+
+			// ID The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
+			ID string `json:"id"`
+
+			// Last4 The last four characters of the secret.
+			Last4 *string `json:"last4,omitempty"`
+
+			// LastUsedAt When this key last authenticated a call of any kind (a model call, a
+			// sandbox call, a key or project call), or when a model call was last
+			// counted against it or a key below it, whichever is later. It is written
+			// at most once a minute for each key, so it can be up to a minute behind.
+			// The write runs beside the call and lands up to 2 seconds after it.
+			// Null for a key that was never used. Reading a key with itself
+			// (`GET /v1/key`) is a use of that key, and that same call can still
+			// show the earlier value.
+			LastUsedAt nullable.Nullable[time.Time] `json:"last_used_at,omitempty"`
+
+			// Limit The most US dollars the key may spend in one period: its whole life, or
+			// each day, week or month when `limit_reset` is set. The name and the unit
+			// are OpenRouter's `limit`. Null or left out means no dollar limit.
+			//
+			// Send a plain JSON number, at least 0 and below 10^12, with at most 12
+			// decimal places. Meadow reads the digits as written and never through a
+			// binary float, so `0.1` is one tenth exactly. A value with more decimal
+			// places returns 400.
+			//
+			// It counts the spend of this key and of every key minted from it, at list
+			// price: model calls and sandboxes. A sandbox create holds the most the
+			// sandbox can cost, its list rate for `timeout_seconds` plus the create
+			// allowance, and is refused with 402 `key_spend_limit_exceeded` before any
+			// provider is called when that does not fit. When the sandbox ends the hold is
+			// released and the key is charged what it cost: the provider's own figure, or
+			// the list rate times the seconds it ran until the provider reports one. Once
+			// it is spent, new
+			// model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
+			// cost (its estimated tokens at the model's highest price) and refuses the
+			// call with 402 `key_spend_limit_exceeded` when that does not fit. After the
+			// call it charges what the call cost. One call can end above the limit, and
+			// every later call is refused until the limit resets or is raised. For
+			// sandboxes the limit counts as spent from the first model call it refuses
+			// with 402, also while `usage` is below `limit`: sandbox creates are then
+			// refused until the limit resets or is raised above what it was at that
+			// refusal.
+			//
+			// A model request with no output cap under this limit holds the model's
+			// largest output. A key with this limit can only call models Meadow holds a price for at
+			// the provider that serves them: a route that includes any other provider
+			// returns 403 `key_spend_price_unknown`. A sandbox provider with no list
+			// price for the size asked is left out of the route, and a create with no
+			// priced provider left returns the same 403. A macOS create returns it too
+			// while no Daytona bill has confirmed what a sandbox on a reserved Mac
+			// costs while it runs. See the Spend limits guide.
+			//
+			// A minted key does not need a `limit` of its own. It spends from what the
+			// keys above it have left. When it has one, it cannot be higher than the
+			// minting key's.
+			//
+			//
+			// Examples: 20
+			Limit nullable.Nullable[float64] `json:"limit,omitempty"`
+
+			// LimitAction What happens to running sandboxes when this key's `limit` is spent. The
+			// `limit` counts model calls and ended sandboxes, so both can spend it. Null
+			// or left out, the default, leaves them running: only new sandboxes and
+			// model calls are refused. `stop_sandboxes` deletes every live sandbox
+			// made with this key or with a key minted from it, within about a minute
+			// of the `limit` being spent or of the first model call this key's `limit`
+			// refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+			// pauses running sandboxes whose provider supports native pause and has a
+			// known paused storage rate in the price table, sets a 72 hour auto-delete
+			// deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+			// falls back to deleting sandboxes that cannot be paused (emitting
+			// `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+			// refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+			// the period resets, and places a fresh running spend hold first.
+			//
+			// One 402 refusal is enough, also one for a single request with a large
+			// output cap. Stopped sandboxes are not restarted when the limit resets or
+			// is raised. `stop_sandboxes` uses the normal delete (`DELETE
+			// /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
+			// `sandbox.terminated` webhook event is sent, and work in it is lost.
+			//
+			// It acts only on the `limit` of the key it is set on. No reference product
+			// stops or pauses running compute at a budget, so the name is Meadow's, in
+			// the `limit_` family.
+			//
+			//
+			// Examples: stop_sandboxes, pause_sandboxes
+			LimitAction nullable.Nullable[CreatePlaygroundKey201JSONResponseBodyLimitAction] `json:"limit_action,omitempty"`
+
+			// LimitAvailable Room available for a new hold on this key's own `limit`, in US dollars:
+			// `limit` minus this key's own settled `usage` minus `limit_reserved`,
+			// clamped at 0. Null when this key itself has no `limit`. Never reflects
+			// an ancestor key's limit or open holds.
+			//
+			//
+			// Examples: 20
+			LimitAvailable nullable.Nullable[float64] `json:"limit_available,omitempty"`
+
+			// LimitRemaining What the key can still spend: the least of `limit` minus `usage` over
+			// this key and every key above it, never below 0. The name is OpenRouter's
+			// `limit_remaining`. Null when none of them has a `limit`. Dollars held by
+			// calls in flight are not subtracted, so a call can be refused while this
+			// is above 0.
+			//
+			//
+			// Examples: 20
+			LimitRemaining nullable.Nullable[float64] `json:"limit_remaining,omitempty"`
+
+			// LimitReserved US dollars currently held by open model reservations and open sandbox
+			// holds against this key's own `limit` (including open holds from keys
+			// minted under it). Null when this key itself has no `limit`.
+			//
+			//
+			// Examples: 0.05
+			LimitReserved nullable.Nullable[float64] `json:"limit_reserved,omitempty"`
+
+			// LimitReset When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
+			// name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
+			// at midnight UTC, `weekly` on Monday at midnight UTC (weeks run Monday to
+			// Sunday), `monthly` on the first of the month at midnight UTC. Null or left
+			// out means no reset: the limits cover the key's whole life. One value covers
+			// every limit of the key.
+			//
+			// A minted key does not inherit `limit_reset`. It gets the value sent when it
+			// is minted, or none. Its `max_requests` and `max_tokens` still cannot be
+			// larger numbers than the minting key's, whatever the two reset periods are.
+			// Its usage counts against the minting key and every key above it, each in
+			// that key's own period, so a child's reset never lifts a limit above it.
+			//
+			// A call reserved before a boundary and finished after it is charged to the
+			// new period.
+			//
+			//
+			// Examples: daily
+			LimitReset nullable.Nullable[CreatePlaygroundKey201JSONResponseBodyLimitReset] `json:"limit_reset,omitempty"`
+
+			// LimitResetAt The next time the counters reset, in UTC. Null when `limit_reset` is null.
+			// OpenRouter returns no such field. It is here so that you need not compute
+			// the boundary.
+			LimitResetAt nullable.Nullable[time.Time] `json:"limit_reset_at,omitempty"`
+
+			// MaxEgressGb The most data, in GB (10^9 bytes), one sandbox made with this key may send
+			// out. Meadow checks it at each reading of the sandbox's network counters,
+			// about once a minute. When a sandbox reaches it, Meadow blocks the
+			// sandbox's outbound network, or ends the sandbox where the provider cannot
+			// block it, and sends the `sandbox.egress_cap_reached` event.
+			// `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+			// sends between two readings, so it can end above the cap.
+			//
+			// It wins over the project's `max_egress_gb`, higher or lower. A key minted
+			// from this one is held to it too: the lowest `max_egress_gb` on the key and
+			// the keys above it applies, so a minted key's own value can only lower it.
+			// Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+			// It acts only on a sandbox whose provider configuration
+			// measures network use (`network_usage` in `GET /v1/providers`), and only
+			// while the feature `sandbox-egress-cap` is on for the account (`features`
+			// on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+			// uses the project's.
+			//
+			//
+			// Examples: 10
+			MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
+
+			// MaxRequests The most model requests the key may make in one period: its whole life, or each day, week or month when `limit_reset` is set. Null or left out means no limit.
+			MaxRequests nullable.Nullable[int] `json:"max_requests,omitempty"`
+
+			// MaxSandboxes The most sandboxes that may be alive at once among those made by this key
+			// and by every key minted from it. Null or left out means no cap. A sandbox
+			// counts while it is `creating`, `running` or `terminating`, and while it is
+			// `failed` with a provider sandbox Meadow has not yet confirmed deleted. The
+			// count and the create are one database transaction, so two creates sent
+			// together cannot both take the last place. A create past the cap returns
+			// 403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
+			//
+			//
+			// Examples: 20
+			MaxSandboxes nullable.Nullable[int] `json:"max_sandboxes,omitempty"`
+
+			// MaxTokens The most model tokens, input plus output, the key may use in one period. Null or left out means no limit. A request on a key with this limit that sends no output cap reserves the model's largest output. The check uses an estimate, so one call can pass the limit before later calls are refused.
+			MaxTokens nullable.Nullable[int] `json:"max_tokens,omitempty"`
+
+			// Name A label for people, at most 128 characters after trimming. Absent from responses when not given or only spaces.
+			Name *string `json:"name,omitempty"`
+
+			// ParentKeyID The key that minted this one. Null for a key no other key minted, such as
+			// the first admin key. Follow it upward to see the tree: revoking a key
+			// revokes every key below it.
+			ParentKeyID nullable.Nullable[string] `json:"parent_key_id,omitempty"`
+
+			// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over. The answer to `POST /v1/keys` leaves the field out: a new key has one secret.
+			PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at,omitempty"`
+
+			// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
+			ProjectID string `json:"project_id"`
+
+			// RequestsRemaining `max_requests` minus `requests_used`, never below 0. Null when the key has
+			// no `max_requests`. It does not look at the keys above this one, whose own
+			// limits can stop a call first.
+			RequestsRemaining nullable.Nullable[int] `json:"requests_remaining,omitempty"`
+
+			// RequestsUsed Model requests counted against this key in its current period (its whole
+			// life when `limit_reset` is null). It includes the requests of every key
+			// minted from this one, at any depth.
+			//
+			// A key with a `max_requests` or `max_tokens`, on itself or on a key above
+			// it, is counted as each call is admitted. A key with no limit anywhere in
+			// its chain is counted from the usage records instead (`GET /v1/usage`):
+			// calls that were served. Today and yesterday (UTC) are read from the
+			// single records, a few seconds behind. Earlier days are read from the
+			// daily totals Meadow keeps.
+			RequestsUsed *int `json:"requests_used,omitempty"`
+
+			// RevokedAt When the key was revoked, by a revoke or by the delete of its project. Null while it is live.
+			RevokedAt nullable.Nullable[time.Time] `json:"revoked_at,omitempty"`
+
+			// SandboxScope `own` limits the key to the sandboxes it creates and the sandboxes the
+			// keys minted from it create, with their snapshots, and to the volumes those
+			// keys create. Every other sandbox, snapshot and volume of the project
+			// answers 404 to the key, as if it did not exist, and lists leave it out.
+			// A fork or a restore from a snapshot belongs to the key that makes it.
+			//
+			// A key minted from an `own` key is `own` too, whatever the request says,
+			// and sees only its own sandboxes, not those of the key above it. A key
+			// Meadow puts in a sandbox for `sandbox_access` is `own` while the feature
+			// `sandbox-scoped-keys` is on for the account. Null or left out, the
+			// default, keeps today's access: every sandbox of the project. It cannot
+			// be changed after the key is minted.
+			//
+			// Off by default behind the feature `sandbox-scoped-keys` (`features` on
+			// `GET /v1/key`): sending `own` while it is off answers 403
+			// `feature_disabled`.
+			//
+			//
+			// Examples: own
+			SandboxScope nullable.Nullable[CreatePlaygroundKey201JSONResponseBodySandboxScope] `json:"sandbox_scope,omitempty"`
+
+			// Scopes What the key may do. `models` covers model calls. `sandboxes` covers
+			// sandboxes, images, and build contexts. `admin` covers projects, keys, and
+			// provider keys. `egress_secrets` lets the key name the project's egress
+			// secrets in a sandbox create. `workload_identity` lets the key ask for a
+			// workload identity token in a sandbox create. When left out, the new key gets
+			// the minting key's scopes among `models` and `sandboxes`. It gets `admin`,
+			// `egress_secrets` or `workload_identity` only when this names it. Must not be
+			// empty.
+			Scopes *[]CreatePlaygroundKey201JSONResponseBodyScopes `json:"scopes,omitempty"`
+
+			// Secret The key itself, starting with `mdw_`. Shown once.
+			Secret string `json:"secret"`
+
+			// Source How the key was minted: `api` for keys created through `POST /v1/keys` or
+			// bootstrap, and `playground` for ephemeral one-call keys minted by
+			// `POST /v1/playground/keys`. Set by the server and never changed by callers.
+			Source *CreatePlaygroundKey201JSONResponseBodySource `json:"source,omitempty"`
+
+			// SpendHeaders When true, served model responses made with this key (including specialized
+			// and token-count routes) include its own spend-visibility headers whenever
+			// spend tracking is active (this key or an ancestor key has a `limit`, or a
+			// hard budget covers the project or account): `x-meadow-key-usage-usd`, and
+			// when this key itself has a `limit`, `x-meadow-key-limit-usd` and
+			// `x-meadow-key-limit-remaining-usd` (room left after subtracting open holds),
+			// listed in `Access-Control-Expose-Headers`. Omitted on unlimited keys with no
+			// hard budget rather than reporting `0`. A child key never receives a parent
+			// key's limit or usage or a project or account budget. Off by default and not
+			// inherited by minted keys.
+			SpendHeaders *bool `json:"spend_headers,omitempty"`
+
+			// TokensRemaining `max_tokens` minus `tokens_used`, never below 0. Null when the key has no
+			// `max_tokens`. Tokens held by calls in flight are not subtracted, so a call
+			// can be refused while this is above 0.
+			TokensRemaining nullable.Nullable[int] `json:"tokens_remaining,omitempty"`
+
+			// TokensUsed Tokens charged to this key in its current period, counted like
+			// `requests_used`. For a key with no limit in its chain it is the input
+			// plus output tokens of the usage records, estimates included.
+			TokensUsed *int `json:"tokens_used,omitempty"`
+
+			// ToolHold How a dollar limit holds for server tools (web search, web fetch, code
+			// execution, grounding) on this key's model calls. It matters only while a
+			// `limit` applies to the key, on it or on a key above it.
+			//
+			// `strict`, the default: each tool use holds one context window of the model
+			// that serves, and a tool Meadow cannot bound is refused with 403
+			// `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+			// server tools.
+			//
+			// `estimated`: each tool use holds an estimate, and those tools are admitted.
+			// The limit is hard for model tokens and advisory for server tools. A call can
+			// cost more than it held, and it is charged in full. Calls in flight together
+			// can pass what is left of the limit. There is no promised maximum overage.
+			// Once the limit is spent, the next call is refused.
+			//
+			// Only an owner or admin, or a key with the `admin` scope other than this key,
+			// may set `estimated`, on the key that carries the `limit`. It returns 409
+			// `tool_hold_strict_above` when a key above this one has a `limit` and
+			// `strict`, or a budget with `hard_limit` covers the key (its project's budget
+			// or the account's budget). A key minted from this one takes its value and
+			// can set `strict`; it can set `estimated` only under the same rules. A request
+			// cannot change it. Left out, the new key takes the minting key's value, or
+			// `strict`. A key minted with `estimated`, sent or taken from the minting key,
+			// writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+			// guide, Server tools.
+			//
+			//
+			// Examples: strict
+			ToolHold *CreatePlaygroundKey201JSONResponseBodyToolHold `json:"tool_hold,omitempty"`
+
+			// ToolHoldEffect One plain sentence that says how a dollar limit holds for server tools on
+			// this key's calls now. With `estimated` in effect it says that the limit is
+			// hard for model tokens and advisory for server tools, that calls in flight
+			// together can pass what is left, and that there is no promised maximum
+			// overage. With `estimated` set but a key above with a `limit` and `strict`,
+			// or a budget with `hard_limit`, it says that tools are held strictly.
+			ToolHoldEffect *string `json:"tool_hold_effect,omitempty"`
+
+			// Usage US dollars charged to this key in its current period, the keys minted
+			// from it included. The name is OpenRouter's `usage`. Null when neither
+			// this key nor a key above it has a `limit`: Meadow counts dollars against
+			// a key only while a `limit` applies to it, and `GET /v1/usage` has the
+			// spend of any key.
+			//
+			// It is the number the limit is checked against. A call whose cost could
+			// not be computed is charged its reserved estimate here and has no cost in
+			// `GET /v1/usage`, so this can be higher than the sum of the usage records.
+			//
+			//
+			// Examples: 3
+			Usage nullable.Nullable[float64] `json:"usage,omitempty"`
+
+			// Zdr Zero data retention (ZDR) for every model call made with this key and with
+			// every key minted from it, including a key Meadow puts in a sandbox for
+			// `model_access`. Meadow keeps no request or response content; it keeps the
+			// metadata listed in the data retention guide. Your provider's retention is set
+			// by your account with that provider. A ZDR call goes only to a provider key
+			// that is eligible under ZDR, and answers 422 `no_provider_meets_zdr` when none
+			// is.
+			//
+			// A key minted from a ZDR key is ZDR whatever the request says, and a key under a
+			// key that turns ZDR on later becomes ZDR too (`zdr_inherited`). Only an owner, or
+			// a key with the `admin` scope, may set it (403 `role_not_allowed`). ZDR narrows
+			// downward only (403 `zdr_change_refused`): a key under ZDR cannot set `zdr` false
+			// anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
+			// in a ZDR project cannot be given `zdr` false. Off by
+			// default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
+			// sending it while the feature is off answers 403 `feature_disabled`. Turning it
+			// on deletes nothing: the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`
+			// holds `zdr_stored_objects`, the objects stored at providers that Meadow records
+			// for the key's project.
+			Zdr *bool `json:"zdr,omitempty"`
+
+			// ZdrInherited True when a key above this one has `zdr` on, so this key's model calls are ZDR whatever its own `zdr` says.
+			ZdrInherited *bool `json:"zdr_inherited,omitempty"`
+
+			// ZdrStoredObjects Only on the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`: the objects
+			// stored at providers that Meadow records for the key's project. Absent when
+			// Meadow could not count them: the change is stored all the same.
+			//
+			//
+			// Example: {"batches":1,"cached_contents":1,"files":2,"interactions":0,"message_batches":0,"responses":4,"unreachable":0}
+			ZdrStoredObjects *ZDRStoredObjects `json:"zdr_stored_objects,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenPerson
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ProjectNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest PayloadTooLarge
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers CreatePlaygroundKeyResponse201Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers201 = &headers
+	case rsp.StatusCode == 400:
+		var headers CreatePlaygroundKeyResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers CreatePlaygroundKeyResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers CreatePlaygroundKeyResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers CreatePlaygroundKeyResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 413:
+		var headers CreatePlaygroundKeyResponse413Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers413 = &headers
+	case rsp.StatusCode == 429:
+		var headers CreatePlaygroundKeyResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers CreatePlaygroundKeyResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers CreatePlaygroundKeyResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
@@ -79747,7 +83001,7 @@ func ParsePutProviderKeyResponse(rsp *http.Response) (*PutProviderKeyResponse, e
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ProviderKeyForbiddenWrite
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -80369,7 +83623,7 @@ func ParsePutNamedProviderKeyResponse(rsp *http.Response) (*PutNamedProviderKeyR
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest ProviderKeyForbiddenWrite
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -83287,7 +86541,7 @@ func ParseGetRetentionResponse(rsp *http.Response) (*GetRetentionResponse, error
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenAdmin
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -88246,7 +91500,7 @@ func ParseExecInSandboxResponse(rsp *http.Response) (*ExecInSandboxResponse, err
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenSandboxes
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -88294,6 +91548,13 @@ func ParseExecInSandboxResponse(rsp *http.Response) (*ExecInSandboxResponse, err
 		}
 		response.JSON502 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 507:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON507 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -88309,6 +91570,13 @@ func ParseExecInSandboxResponse(rsp *http.Response) (*ExecInSandboxResponse, err
 	switch {
 	case rsp.StatusCode == 200:
 		var headers ExecInSandboxResponse200Headers
+		if values := rsp.Header.Values("X-Meadow-Exec-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Meadow-Exec-Id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XMeadowExecID = &value
+		}
 		if values := rsp.Header.Values("X-Meadow-Stderr-Truncated"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Meadow-Stderr-Truncated", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -88452,6 +91720,23 @@ func ParseExecInSandboxResponse(rsp *http.Response) (*ExecInSandboxResponse, err
 			headers.XRequestID = &value
 		}
 		response.Headers502 = &headers
+	case rsp.StatusCode == 507:
+		var headers ExecInSandboxResponse507Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		if values := rsp.Header.Values("x-should-retry"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-should-retry", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XShouldRetry = &value
+		}
+		response.Headers507 = &headers
 	case true:
 		var headers ExecInSandboxResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
@@ -88747,6 +92032,13 @@ func ParseGetExecResponse(rsp *http.Response) (*GetExecResponse, error) {
 		}
 		response.JSON502 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 507:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON507 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -88875,6 +92167,23 @@ func ParseGetExecResponse(rsp *http.Response) (*GetExecResponse, error) {
 			headers.XRequestID = &value
 		}
 		response.Headers502 = &headers
+	case rsp.StatusCode == 507:
+		var headers GetExecResponse507Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		if values := rsp.Header.Values("x-should-retry"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-should-retry", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XShouldRetry = &value
+		}
+		response.Headers507 = &headers
 	case true:
 		var headers GetExecResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
@@ -93769,7 +97078,7 @@ func ParseForkSandboxResponse(rsp *http.Response) (*ForkSandboxResponse, error) 
 		response.JSON402 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ForbiddenSandboxes
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -93783,7 +97092,7 @@ func ParseForkSandboxResponse(rsp *http.Response) (*ForkSandboxResponse, error) 
 		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest SandboxNotRunning
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -93889,6 +97198,13 @@ func ParseForkSandboxResponse(rsp *http.Response) (*ForkSandboxResponse, error) 
 		response.Headers404 = &headers
 	case rsp.StatusCode == 409:
 		var headers ForkSandboxResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -100906,6 +104222,13 @@ func ParseReceiveE2BWebhookResponse(rsp *http.Response) (*ReceiveE2BWebhookRespo
 		}
 		response.JSON413 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest InternalError
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -100980,6 +104303,23 @@ func ParseReceiveE2BWebhookResponse(rsp *http.Response) (*ReceiveE2BWebhookRespo
 			headers.XRequestID = &value
 		}
 		response.Headers413 = &headers
+	case rsp.StatusCode == 429:
+		var headers ReceiveE2BWebhookResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
 	case rsp.StatusCode == 500:
 		var headers ReceiveE2BWebhookResponse500Headers
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
@@ -101223,6 +104563,11 @@ type WebhookInitiatorInterface interface {
 
 	BudgetEvent(ctx context.Context, targetURL string, body BudgetEventJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// KeySpendLimitEventWithBody fires the keySpendLimitEvent webhook with any body
+	KeySpendLimitEventWithBody(ctx context.Context, targetURL string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	KeySpendLimitEvent(ctx context.Context, targetURL string, body KeySpendLimitEventJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SandboxEventWithBody fires the sandboxEvent webhook with any body
 	SandboxEventWithBody(ctx context.Context, targetURL string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -101243,6 +104588,30 @@ func (p *WebhookInitiator) BudgetEventWithBody(ctx context.Context, targetURL st
 
 func (p *WebhookInitiator) BudgetEvent(ctx context.Context, targetURL string, body BudgetEventJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewBudgetEventWebhookRequest(targetURL, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := p.applyWebhookEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return p.Client.Do(req)
+}
+
+func (p *WebhookInitiator) KeySpendLimitEventWithBody(ctx context.Context, targetURL string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKeySpendLimitEventWebhookRequestWithBody(targetURL, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := p.applyWebhookEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return p.Client.Do(req)
+}
+
+func (p *WebhookInitiator) KeySpendLimitEvent(ctx context.Context, targetURL string, body KeySpendLimitEventJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKeySpendLimitEventWebhookRequest(targetURL, body)
 	if err != nil {
 		return nil, err
 	}
@@ -101290,6 +104659,37 @@ func NewBudgetEventWebhookRequest(targetURL string, body BudgetEventJSONRequestB
 
 // NewBudgetEventWebhookRequestWithBody builds a POST request for the budgetEvent webhook with any body
 func NewBudgetEventWebhookRequestWithBody(targetURL string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+	_ = err
+
+	reqURL, err := url.Parse(targetURL)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, reqURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewKeySpendLimitEventWebhookRequest builds a application/json POST request for the keySpendLimitEvent webhook
+func NewKeySpendLimitEventWebhookRequest(targetURL string, body KeySpendLimitEventJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKeySpendLimitEventWebhookRequestWithBody(targetURL, "application/json", bodyReader)
+}
+
+// NewKeySpendLimitEventWebhookRequestWithBody builds a POST request for the keySpendLimitEvent webhook with any body
+func NewKeySpendLimitEventWebhookRequestWithBody(targetURL string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 	_ = err
 
