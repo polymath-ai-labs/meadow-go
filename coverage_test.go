@@ -193,12 +193,13 @@ var operationMethods = map[string]string{
 // send it. TestEveryOperationHasAMethod fails on an operation that is in
 // neither table, and on one of these that gets a method.
 var noMethod = map[string]string{
-	"getHealth":         "a liveness probe for load balancers; it needs no key and says nothing about an account",
-	"getReady":          "a readiness probe for load balancers; it needs no key and says nothing about an account",
-	"getOpenAPISpec":    "serves the spec this SDK is generated from; scripts/update-spec takes it from the API repository",
-	"receiveE2BWebhook": "an inbound provider webhook: E2B calls it, signed with the receiver's secret, never a client",
-	"startBoatOAuth":    "a browser sign-in flow: the dashboard opens Boat's consent page for a signed-in person",
-	"finishBoatOAuth":   "a browser sign-in flow: Boat sends the browser back with a code the dashboard passes on",
+	"getHealth":           "a liveness probe for load balancers; it needs no key and says nothing about an account",
+	"getReady":            "a readiness probe for load balancers; it needs no key and says nothing about an account",
+	"getOpenAPISpec":      "serves the spec this SDK is generated from; scripts/update-spec takes it from the API repository",
+	"receiveE2BWebhook":   "an inbound provider webhook: E2B calls it, signed with the receiver's secret, never a client",
+	"startBoatOAuth":      "a browser sign-in flow: the dashboard opens Boat's consent page for a signed-in person",
+	"finishBoatOAuth":     "a browser sign-in flow: Boat sends the browser back with a code the dashboard passes on",
+	"createPlaygroundKey": "dashboard session only: the web playground mints a single-request key for one model; API keys get 403",
 }
 
 // TestEveryOperationHasAMethod reads every operation id in openapi.yaml and
@@ -267,7 +268,7 @@ func TestEveryOperationHasAMethod(t *testing.T) {
 	if len(operationMethods)+len(noMethod) != len(inSpec) {
 		t.Errorf("%d operations in operationMethods and %d in noMethod, for %d in openapi.yaml", len(operationMethods), len(noMethod), len(inSpec))
 	}
-	if len(inSpec) != 174 {
+	if len(inSpec) != 175 {
 		t.Errorf("openapi.yaml has %d operations; update this count and operationMethods together", len(inSpec))
 	}
 }
