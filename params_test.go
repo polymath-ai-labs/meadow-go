@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-var validIDs = []string{"sbx_0000a1", "a:b", "a.b", "a-b", "a_b", "...", strings.Repeat("a", 256)}
+var validIDs = []string{"mch_0000a1", "a:b", "a.b", "a-b", "a_b", "...", strings.Repeat("a", 256)}
 
 var invalidIDs = []string{
 	".", "..",
@@ -39,47 +39,47 @@ func pathMethods() []pathMethod {
 	}
 	ignore := func(_ any, err error) error { return err }
 	return []pathMethod{
-		one("Sandboxes.Get", func(c *Client, a string) error { return ignore(c.Sandboxes.Get(ctx, a)) }),
-		one("Sandboxes.Update", func(c *Client, a string) error { return ignore(c.Sandboxes.Update(ctx, a, SandboxUpdate{})) }),
-		one("Sandboxes.Delete", func(c *Client, a string) error { return ignore(c.Sandboxes.Delete(ctx, a)) }),
-		one("Sandboxes.Exec", func(c *Client, a string) error { return ignore(c.Sandboxes.Exec(ctx, a, cmd)) }),
-		one("Sandboxes.ExecStream", func(c *Client, a string) error {
-			st, err := c.Sandboxes.ExecStream(ctx, a, cmd)
+		one("Machines.Get", func(c *Client, a string) error { return ignore(c.Machines.Get(ctx, a)) }),
+		one("Machines.Update", func(c *Client, a string) error { return ignore(c.Machines.Update(ctx, a, MachineUpdate{})) }),
+		one("Machines.Delete", func(c *Client, a string) error { return ignore(c.Machines.Delete(ctx, a)) }),
+		one("Machines.Exec", func(c *Client, a string) error { return ignore(c.Machines.Exec(ctx, a, cmd)) }),
+		one("Machines.ExecStream", func(c *Client, a string) error {
+			st, err := c.Machines.ExecStream(ctx, a, cmd)
 			if st != nil {
 				_ = st.Close()
 			}
 			return err
 		}),
-		one("Sandboxes.ExecBackground", func(c *Client, a string) error { return ignore(c.Sandboxes.ExecBackground(ctx, a, cmd)) }),
-		two("Sandboxes.GetExec", func(c *Client, a, b string) error { return ignore(c.Sandboxes.GetExec(ctx, a, b, nil)) }),
-		two("Sandboxes.KillExec", func(c *Client, a, b string) error { return ignore(c.Sandboxes.KillExec(ctx, a, b)) }),
-		two("Sandboxes.WriteStdin", func(c *Client, a, b string) error { return c.Sandboxes.WriteStdin(ctx, a, b, "x", false) }),
-		one("Sandboxes.GetPortAccess", func(c *Client, a string) error { return ignore(c.Sandboxes.GetPortAccess(ctx, a, 8080)) }),
-		one("Sandboxes.CreateSSHAccess", func(c *Client, a string) error { return ignore(c.Sandboxes.CreateSSHAccess(ctx, a)) }),
-		one("Sandboxes.UploadFile", func(c *Client, a string) error { return c.Sandboxes.UploadFile(ctx, a, "/tmp/f", []byte("x")) }),
-		one("Sandboxes.DownloadFile", func(c *Client, a string) error {
-			r, err := c.Sandboxes.DownloadFile(ctx, a, "/tmp/f")
+		one("Machines.ExecBackground", func(c *Client, a string) error { return ignore(c.Machines.ExecBackground(ctx, a, cmd)) }),
+		two("Machines.GetExec", func(c *Client, a, b string) error { return ignore(c.Machines.GetExec(ctx, a, b, nil)) }),
+		two("Machines.KillExec", func(c *Client, a, b string) error { return ignore(c.Machines.KillExec(ctx, a, b)) }),
+		two("Machines.WriteStdin", func(c *Client, a, b string) error { return c.Machines.WriteStdin(ctx, a, b, "x", false) }),
+		one("Machines.GetPortAccess", func(c *Client, a string) error { return ignore(c.Machines.GetPortAccess(ctx, a, 8080)) }),
+		one("Machines.CreateSSHAccess", func(c *Client, a string) error { return ignore(c.Machines.CreateSSHAccess(ctx, a)) }),
+		one("Machines.UploadFile", func(c *Client, a string) error { return c.Machines.UploadFile(ctx, a, "/tmp/f", []byte("x")) }),
+		one("Machines.DownloadFile", func(c *Client, a string) error {
+			r, err := c.Machines.DownloadFile(ctx, a, "/tmp/f")
 			if r != nil {
 				_ = r.Close()
 			}
 			return err
 		}),
-		one("Sandboxes.WaitRunning", func(c *Client, a string) error {
+		one("Machines.WaitRunning", func(c *Client, a string) error {
 			// The answer has no status, which the wait reads as not running
 			// yet: a short wait sends one request.
-			_, err := c.Sandboxes.WaitRunning(ctx, a, &WaitRunningParams{Timeout: 50 * time.Millisecond})
+			_, err := c.Machines.WaitRunning(ctx, a, &WaitRunningParams{Timeout: 50 * time.Millisecond})
 			if errors.Is(err, ErrInvalidParam) {
 				return err
 			}
 			return nil
 		}),
-		one("Sandboxes.Pause", func(c *Client, a string) error { return ignore(c.Sandboxes.Pause(ctx, a)) }),
-		one("Sandboxes.Resume", func(c *Client, a string) error { return ignore(c.Sandboxes.Resume(ctx, a)) }),
-		one("Sandboxes.Snapshot", func(c *Client, a string) error { return ignore(c.Sandboxes.Snapshot(ctx, a, SnapshotCreate{}, nil)) }),
-		one("Sandboxes.GetDesktopScreen", func(c *Client, a string) error { return ignore(c.Sandboxes.GetDesktopScreen(ctx, a)) }),
-		one("Sandboxes.GetDesktopStream", func(c *Client, a string) error { return ignore(c.Sandboxes.GetDesktopStream(ctx, a, nil)) }),
-		one("Sandboxes.SendDesktopInput", func(c *Client, a string) error {
-			return c.Sandboxes.SendDesktopInput(ctx, a, DesktopInput{Type: DesktopInputTypeText, Text: Ptr("x")})
+		one("Machines.Pause", func(c *Client, a string) error { return ignore(c.Machines.Pause(ctx, a)) }),
+		one("Machines.Resume", func(c *Client, a string) error { return ignore(c.Machines.Resume(ctx, a)) }),
+		one("Machines.Snapshot", func(c *Client, a string) error { return ignore(c.Machines.Snapshot(ctx, a, SnapshotCreate{}, nil)) }),
+		one("Machines.GetDesktopScreen", func(c *Client, a string) error { return ignore(c.Machines.GetDesktopScreen(ctx, a)) }),
+		one("Machines.GetDesktopStream", func(c *Client, a string) error { return ignore(c.Machines.GetDesktopStream(ctx, a, nil)) }),
+		one("Machines.SendDesktopInput", func(c *Client, a string) error {
+			return c.Machines.SendDesktopInput(ctx, a, DesktopInput{Type: DesktopInputTypeText, Text: Ptr("x")})
 		}),
 		one("Snapshots.Get", func(c *Client, a string) error { return ignore(c.Snapshots.Get(ctx, a)) }),
 		one("Snapshots.Delete", func(c *Client, a string) error { return ignore(c.Snapshots.Delete(ctx, a)) }),
@@ -147,7 +147,7 @@ func countingClient(t *testing.T) (*Client, *[]string) {
 }
 
 func TestEveryPathParameterIsChecked(t *testing.T) {
-	const good = "sbx_0000000000000000000000a1"
+	const good = "mch_0000000000000000000000a1"
 	for _, m := range pathMethods() {
 		for pos := range m.ids {
 			for _, bad := range invalidIDs {
@@ -173,7 +173,7 @@ func TestValidPathParametersAreEncodedOnce(t *testing.T) {
 	for _, m := range pathMethods() {
 		for pos := range m.ids {
 			for _, id := range validIDs {
-				ids := []string{"sbx_0000000000000000000000a1", "exe_0000000000000000000000e1"}[:m.ids]
+				ids := []string{"mch_0000000000000000000000a1", "exe_0000000000000000000000e1"}[:m.ids]
 				ids = append([]string(nil), ids...)
 				ids[pos] = id
 				c, paths := countingClient(t)
@@ -192,13 +192,13 @@ func TestValidPathParametersAreEncodedOnce(t *testing.T) {
 func TestPortIsChecked(t *testing.T) {
 	for _, port := range []int{0, -1, 65536} {
 		c, paths := countingClient(t)
-		if _, err := c.Sandboxes.GetPortAccess(context.Background(), "sbx_0000000000000000000000a1", port); !errors.Is(err, ErrInvalidParam) || len(*paths) != 0 {
+		if _, err := c.Machines.GetPortAccess(context.Background(), "mch_0000000000000000000000a1", port); !errors.Is(err, ErrInvalidParam) || len(*paths) != 0 {
 			t.Errorf("port %d: %v after %d requests", port, err, len(*paths))
 		}
 	}
 	for _, port := range []int{1, 65535} {
 		c, paths := countingClient(t)
-		if _, err := c.Sandboxes.GetPortAccess(context.Background(), "sbx_0000000000000000000000a1", port); errors.Is(err, ErrInvalidParam) || len(*paths) != 1 {
+		if _, err := c.Machines.GetPortAccess(context.Background(), "mch_0000000000000000000000a1", port); errors.Is(err, ErrInvalidParam) || len(*paths) != 1 {
 			t.Errorf("port %d: %v after %d requests", port, err, len(*paths))
 		}
 	}

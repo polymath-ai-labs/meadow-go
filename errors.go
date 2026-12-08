@@ -25,19 +25,19 @@ var ErrResponseTooLarge = errors.New("meadow: response too large")
 // Error is an error response from the API. Meadow writes every error outside
 // the model routes in one envelope:
 //
-//	{"error":{"type":"not_found","code":"sandbox_not_found","message":"..."},"request_id":"req_..."}
+//	{"error":{"type":"not_found","code":"machine_not_found","message":"..."},"request_id":"req_..."}
 //
 // Branch on StatusCode and Code with [errors.As]:
 //
 //	var apiErr *meadow.Error
-//	if errors.As(err, &apiErr) && apiErr.Code == "sandbox_not_running" { ... }
+//	if errors.As(err, &apiErr) && apiErr.Code == "machine_not_running" { ... }
 type Error struct {
 	// StatusCode is the HTTP status. It is 0 on the error of an exec
 	// stream's error event, which has no status of its own.
 	StatusCode int `json:"status_code"`
 	// Type is the class of the failure, such as "not_found" or "rate_limited".
 	Type string `json:"type,omitempty"`
-	// Code is the stable name of the failure, such as "sandbox_not_running".
+	// Code is the stable name of the failure, such as "machine_not_running".
 	Code string `json:"code,omitempty"`
 	// Param names the field, query parameter or header at fault, when there is one.
 	Param string `json:"param,omitempty"`
@@ -100,20 +100,20 @@ func tooLarge(what string, limit int64) error {
 	return fmt.Errorf("%w: %s larger than %d bytes", ErrResponseTooLarge, what, limit)
 }
 
-// sandboxEnded is the error of a wait on a sandbox that will not run. It does
-// not name the sandbox.
-func sandboxEnded(status SandboxStatus, reason *SandboxFailureReason, secrets []string) error {
-	text := "the sandbox is " + string(status)
+// machineEnded is the error of a wait on a machine that will not run. It does
+// not name the machine.
+func machineEnded(status MachineStatus, reason *MachineFailureReason, secrets []string) error {
+	text := "the machine is " + string(status)
 	if reason != nil {
 		text += ": " + string(*reason)
 	}
 	return fmt.Errorf("meadow: %s", sanitize(text, secrets, maxMessageRune))
 }
 
-// sandboxWaitEnded is the error of a wait for a sandbox to run that ended
-// while the sandbox was still creating.
-func sandboxWaitEnded() error {
-	return errors.New("meadow: the sandbox was still creating when the wait ended")
+// machineWaitEnded is the error of a wait for a machine to run that ended
+// while the machine was still creating.
+func machineWaitEnded() error {
+	return errors.New("meadow: the machine was still creating when the wait ended")
 }
 
 // snapshotEnded is the error of a wait on a snapshot that will not become
@@ -302,8 +302,8 @@ func (e Error) MarshalJSON() ([]byte, error) {
 }
 
 // Error returns the status, the code, the message, the details when there
-// are any, and the request id, such as "404 sandbox_not_found: no such
-// sandbox (request_id: req_123)". An error with no status, from an exec
+// are any, and the request id, such as "404 machine_not_found: no such
+// machine (request_id: req_123)". An error with no status, from an exec
 // stream's error event, starts at the code.
 func (e *Error) Error() string {
 	var head []string
@@ -388,7 +388,7 @@ func IsPermissionDenied(err error) bool { return statusIs(err, func(s int) bool 
 func IsNotFound(err error) bool { return statusIs(err, func(s int) bool { return s == 404 }) }
 
 // IsConflict reports whether err is a 409: the current state refuses the
-// request, such as a command sent to a sandbox that is not running.
+// request, such as a command sent to a machine that is not running.
 func IsConflict(err error) bool { return statusIs(err, func(s int) bool { return s == 409 }) }
 
 // IsUnprocessable reports whether err is a 422: no stored provider key can
@@ -525,22 +525,22 @@ func (e *StreamError) Unwrap() error {
 	return e.Err
 }
 
-// SandboxFailedError is returned when a sandbox ends as failed: by
-// [SandboxesService.Create] when the answer holds a failed sandbox, by
-// [SandboxesService.WaitRunning] when the sandbox it waits on fails, and by
-// [SandboxesService.CreateBatch] when any copy failed or could not be
+// MachineFailedError is returned when a machine ends as failed: by
+// [MachinesService.Create] when the answer holds a failed machine, by
+// [MachinesService.WaitRunning] when the machine it waits on fails, and by
+// [MachinesService.CreateBatch] when any copy failed or could not be
 // created. Match it with [errors.As]:
 //
-//	var failed *meadow.SandboxFailedError
+//	var failed *meadow.MachineFailedError
 //	if errors.As(err, &failed) { log.Println(failed.Code, failed.RequestID) }
 //
 // Every string in it comes from the server and is sanitized as the fields of
 // [Error] are.
-type SandboxFailedError struct {
-	// SandboxID is the id of the sandbox that failed. In a batch it is the
+type MachineFailedError struct {
+	// MachineID is the id of the machine that failed. In a batch it is the
 	// first copy that failed, and empty when that copy was never created.
-	SandboxID string `json:"sandbox_id,omitempty"`
-	// Code is the sandbox's failure_reason, such as "image_pull_failed".
+	MachineID string `json:"machine_id,omitempty"`
+	// Code is the machine's failure_reason, such as "image_pull_failed".
 	// For a batch copy that was never created it is that copy's error code.
 	Code string `json:"code,omitempty"`
 	// Message is the error message of a batch copy that was never created.
@@ -549,23 +549,23 @@ type SandboxFailedError struct {
 	RequestID string `json:"request_id,omitempty"`
 	// SpendCode is the spend_code of the first attempt that has one, such as
 	// "key_spend_limit_exceeded" or "budget_exceeded": the spend check that
-	// left a macOS sandbox with no Mac to run on.
+	// left a macOS machine with no Mac to run on.
 	SpendCode string `json:"spend_code,omitempty"`
-	// Attempts lists the providers Meadow tried for the failed sandbox.
+	// Attempts lists the providers Meadow tried for the failed machine.
 	Attempts []Attempt `json:"attempts,omitempty"`
 	// Failed counts the copies of a batch that failed: 1 outside a batch.
 	Failed int `json:"failed"`
 	// StartedIDs lists, for a batch, the copies that were created and did not
-	// fail. They are still yours: delete them with [SandboxesService.Delete]
+	// fail. They are still yours: delete them with [MachinesService.Delete]
 	// when you do not want them.
 	StartedIDs []string `json:"started_ids,omitempty"`
 }
 
-// newSandboxFailedError builds the error of a failed sandbox from its object
+// newMachineFailedError builds the error of a failed machine from its object
 // and the x-request-id of the answer that showed it.
-func newSandboxFailedError(sb SandboxObject, requestID string, secrets []string) *SandboxFailedError {
-	e := &SandboxFailedError{
-		SandboxID: sanitize(sb.ID, secrets, maxFieldRune),
+func newMachineFailedError(sb MachineObject, requestID string, secrets []string) *MachineFailedError {
+	e := &MachineFailedError{
+		MachineID: sanitize(sb.ID, secrets, maxFieldRune),
 		RequestID: sanitize(requestID, secrets, maxFieldRune),
 		Failed:    1,
 	}
@@ -585,8 +585,8 @@ func newSandboxFailedError(sb SandboxObject, requestID string, secrets []string)
 }
 
 // newBatchItemError builds the error of a batch copy that was never created.
-func newBatchItemError(item SandboxBatchError, requestID string, secrets []string) *SandboxFailedError {
-	return &SandboxFailedError{
+func newBatchItemError(item MachineBatchError, requestID string, secrets []string) *MachineFailedError {
+	return &MachineFailedError{
 		Code:      sanitize(item.Code, secrets, maxFieldRune),
 		Message:   sanitize(item.Message, secrets, maxMessageRune),
 		RequestID: sanitize(requestID, secrets, maxFieldRune),
@@ -594,17 +594,17 @@ func newBatchItemError(item SandboxBatchError, requestID string, secrets []strin
 	}
 }
 
-// Error returns, for example, "meadow: sandbox sbx_123 failed:
+// Error returns, for example, "meadow: machine mch_123 failed:
 // image_pull_failed (request id req_456): daytona: the image was not found".
-func (e *SandboxFailedError) Error() string {
+func (e *MachineFailedError) Error() string {
 	var b strings.Builder
 	b.WriteString("meadow: ")
 	if e.Failed > 1 {
-		b.WriteString(strconv.Itoa(e.Failed) + " sandboxes of the batch failed; first: ")
+		b.WriteString(strconv.Itoa(e.Failed) + " machines of the batch failed; first: ")
 	}
-	b.WriteString("sandbox ")
-	if e.SandboxID != "" {
-		b.WriteString(e.SandboxID + " ")
+	b.WriteString("machine ")
+	if e.MachineID != "" {
+		b.WriteString(e.MachineID + " ")
 	}
 	b.WriteString("failed")
 	if e.Code != "" {
@@ -640,11 +640,11 @@ func (e *SandboxFailedError) Error() string {
 }
 
 // Format prints what Error returns, whatever the verb.
-func (e SandboxFailedError) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, e.Error()) }
+func (e MachineFailedError) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, e.Error()) }
 
 // MarshalJSON writes the sanitized fields and attempts.
-func (e SandboxFailedError) MarshalJSON() ([]byte, error) {
-	type safe SandboxFailedError
+func (e MachineFailedError) MarshalJSON() ([]byte, error) {
+	type safe MachineFailedError
 	out := safe(e)
 	out.Attempts = safeAttempts(e.Attempts, nil)
 	return json.Marshal(out)

@@ -24,10 +24,10 @@ import (
 //
 //	MEADOW_CONTRACT_TEST=1 MEADOW_API_KEY=mdw_... go test -tags contract -run 'TestQuickstart|TestLive' -v .
 //
-// The key needs the admin and sandboxes scopes, and its account needs a
-// sandbox vendor key. Everything they make is named meadow-test-sdk-go and
+// The key needs the admin and machines scopes, and its account needs a
+// machine vendor key. Everything they make is named meadow-test-sdk-go and
 // is deleted on every path, a failure included. Each test keeps at most one
-// sandbox alive, at 1 CPU and 1024 MB. MEADOW_CONTRACT_LEDGER, when set,
+// machine alive, at 1 CPU and 1024 MB. MEADOW_CONTRACT_LEDGER, when set,
 // names a file that gets one line per id the tests make.
 
 const liveName = "meadow-test-sdk-go"
@@ -76,15 +76,15 @@ func step(t *testing.T, name string, fn func(t *testing.T, rid RequestOption)) {
 }
 
 // TestQuickstart runs the README Quickstart against a live Meadow, with the
-// sandbox renamed meadow-test-sdk-go, then checks the sandbox is ending.
+// machine renamed meadow-test-sdk-go, then checks the machine is ending.
 func TestQuickstart(t *testing.T) {
 	client := liveClient(t)
 	t.Cleanup(func() { deleteLeftovers(t, client) })
 	code := readmeQuickstart(t)
-	if !strings.Contains(code, `"my-first-sandbox"`) {
-		t.Fatal("the Quickstart no longer names its sandbox my-first-sandbox")
+	if !strings.Contains(code, `"my-first-machine"`) {
+		t.Fatal("the Quickstart no longer names its machine my-first-machine")
 	}
-	code = strings.Replace(code, `"my-first-sandbox"`, `"`+liveName+`"`, 1)
+	code = strings.Replace(code, `"my-first-machine"`, `"`+liveName+`"`, 1)
 
 	sdk, err := filepath.Abs(".")
 	if err != nil {
@@ -112,41 +112,41 @@ func TestQuickstart(t *testing.T) {
 	run("mod", "tidy")
 	out := run("run", ".")
 
-	for _, want := range []string{"exit code 0", "hello from the sandbox", "downloaded: hello from my machine"} {
+	for _, want := range []string{"exit code 0", "hello from the machine", "downloaded: hello from my machine"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q", want)
 		}
 	}
-	m := regexp.MustCompile(`sandbox (sbx_[A-Za-z0-9]+) is running`).FindStringSubmatch(out)
+	m := regexp.MustCompile(`machine (mch_[A-Za-z0-9]+) is running`).FindStringSubmatch(out)
 	if m == nil {
-		t.Fatal("output names no sandbox")
+		t.Fatal("output names no machine")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	sb, err := client.Sandboxes.Get(ctx, m[1])
+	sb, err := client.Machines.Get(ctx, m[1])
 	if err != nil {
 		t.Fatal(err)
 	}
-	ledger(t, "sandbox", sb.ID, string(sb.Status))
-	if sb.Status != SandboxStatusTerminating && sb.Status != SandboxStatusTerminated {
+	ledger(t, "machine", sb.ID, string(sb.Status))
+	if sb.Status != MachineStatusTerminating && sb.Status != MachineStatusTerminated {
 		t.Fatalf("the quickstart left %s %s", sb.ID, sb.Status)
 	}
 	if sb.Resources == nil || sb.Resources.CPU == nil || *sb.Resources.CPU != 1 || sb.Resources.MemoryMb == nil || *sb.Resources.MemoryMb != 1024 {
-		t.Errorf("the quickstart sandbox is not the smallest size: %+v", sb.Resources)
+		t.Errorf("the quickstart machine is not the smallest size: %+v", sb.Resources)
 	}
 }
 
-// TestLiveSandbox covers the sandbox operations on one small sandbox.
-func TestLiveSandbox(t *testing.T) {
+// TestLiveMachine covers the machine operations on one small machine.
+func TestLiveMachine(t *testing.T) {
 	client := liveClient(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
 	t.Cleanup(func() { deleteLeftovers(t, client) })
 
-	var sandbox *Sandbox
-	step(t, "Sandboxes.Create", func(t *testing.T, rid RequestOption) {
+	var machine *Machine
+	step(t, "Machines.Create", func(t *testing.T, rid RequestOption) {
 		var err error
-		sandbox, err = client.Sandboxes.Create(ctx, SandboxCreate{
+		machine, err = client.Machines.Create(ctx, MachineCreate{
 			Name:           Ptr(liveName),
 			Image:          Ptr("python:3.12-slim"),
 			Resources:      &Resources{CPU: Ptr(1.0), MemoryMb: Ptr(1024)},
@@ -157,41 +157,41 @@ func TestLiveSandbox(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		ledger(t, "sandbox", sandbox.ID, "created")
+		ledger(t, "machine", machine.ID, "created")
 	})
-	if sandbox == nil {
+	if machine == nil {
 		t.FailNow()
 	}
 	defer func() {
-		err := sandbox.Close()
-		ledger(t, "sandbox", sandbox.ID, fmt.Sprintf("deleted (%s, err %v)", sandbox.Status, err))
+		err := machine.Close()
+		ledger(t, "machine", machine.ID, fmt.Sprintf("deleted (%s, err %v)", machine.Status, err))
 	}()
 
-	step(t, "Sandboxes.WaitRunning", func(t *testing.T, rid RequestOption) {
+	step(t, "Machines.WaitRunning", func(t *testing.T, rid RequestOption) {
 		wctx, wcancel := context.WithTimeout(ctx, 5*time.Minute)
 		defer wcancel()
-		sb, err := client.Sandboxes.WaitRunning(wctx, sandbox.ID, nil, rid)
+		sb, err := client.Machines.WaitRunning(wctx, machine.ID, nil, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if sb.Status != SandboxStatusRunning {
+		if sb.Status != MachineStatusRunning {
 			t.Fatalf("status %s", sb.Status)
 		}
-		sandbox.SandboxObject = sb.SandboxObject
+		machine.MachineObject = sb.MachineObject
 	})
-	if sandbox.Status != SandboxStatusRunning {
+	if machine.Status != MachineStatusRunning {
 		t.FailNow()
 	}
 
-	step(t, "Sandboxes.Update (allow list)", func(t *testing.T, rid RequestOption) {
-		sb, err := client.Sandboxes.Update(ctx, sandbox.ID, SandboxUpdate{Network: NetworkRules{AllowDomains: &[]string{"example.com"}}}, rid)
+	step(t, "Machines.Update (allow list)", func(t *testing.T, rid RequestOption) {
+		sb, err := client.Machines.Update(ctx, machine.ID, MachineUpdate{Network: &NetworkRules{AllowDomains: &[]string{"example.com"}}}, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if sb.Network == nil || sb.Network.AllowDomains == nil || !slices.Contains(*sb.Network.AllowDomains, "example.com") {
 			t.Fatalf("network after update: %+v", sb.Network)
 		}
-		got, err := client.Sandboxes.Get(ctx, sandbox.ID, rid)
+		got, err := client.Machines.Get(ctx, machine.ID, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -199,8 +199,8 @@ func TestLiveSandbox(t *testing.T) {
 			t.Fatalf("network read back: %+v", got.Network)
 		}
 	})
-	step(t, "Sandboxes.Update (open rules)", func(t *testing.T, rid RequestOption) {
-		sb, err := client.Sandboxes.Update(ctx, sandbox.ID, SandboxUpdate{Network: NetworkRules{}}, rid)
+	step(t, "Machines.Update (open rules)", func(t *testing.T, rid RequestOption) {
+		sb, err := client.Machines.Update(ctx, machine.ID, MachineUpdate{Network: &NetworkRules{}}, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -208,8 +208,8 @@ func TestLiveSandbox(t *testing.T) {
 			t.Fatalf("allow list kept: %+v", sb.Network)
 		}
 	})
-	step(t, "Sandboxes.CreateSSHAccess", func(t *testing.T, rid RequestOption) {
-		access, err := client.Sandboxes.CreateSSHAccess(ctx, sandbox.ID, rid)
+	step(t, "Machines.CreateSSHAccess", func(t *testing.T, rid RequestOption) {
+		access, err := client.Machines.CreateSSHAccess(ctx, machine.ID, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -217,8 +217,8 @@ func TestLiveSandbox(t *testing.T) {
 			t.Fatal("the SSH access lacks host, port or username")
 		}
 	})
-	step(t, "Sandboxes.GetPortAccess", func(t *testing.T, rid RequestOption) {
-		port, err := client.Sandboxes.GetPortAccess(ctx, sandbox.ID, 8080, rid)
+	step(t, "Machines.GetPortAccess", func(t *testing.T, rid RequestOption) {
+		port, err := client.Machines.GetPortAccess(ctx, machine.ID, 8080, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -226,8 +226,8 @@ func TestLiveSandbox(t *testing.T) {
 			t.Fatalf("port %d, url set %t", port.Port, port.URL != "")
 		}
 	})
-	step(t, "Sandbox.Exec", func(t *testing.T, rid RequestOption) {
-		res, err := sandbox.Exec(ctx, ExecRequest{Command: Shell("echo hello")}, rid)
+	step(t, "Machine.Exec", func(t *testing.T, rid RequestOption) {
+		res, err := machine.Exec(ctx, ExecRequest{Command: Shell("echo hello")}, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -235,8 +235,8 @@ func TestLiveSandbox(t *testing.T) {
 			t.Fatalf("exit %d stdout %q", res.ExitCode, res.Stdout)
 		}
 	})
-	step(t, "Sandbox.ExecStream", func(t *testing.T, rid RequestOption) {
-		st, err := sandbox.ExecStream(ctx, ExecRequest{Command: Shell("for i in 1 2 3; do echo line $i; done; echo warn >&2; exit 3")}, rid)
+	step(t, "Machine.ExecStream", func(t *testing.T, rid RequestOption) {
+		st, err := machine.ExecStream(ctx, ExecRequest{Command: Shell("for i in 1 2 3; do echo line $i; done; echo warn >&2; exit 3")}, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -263,8 +263,8 @@ func TestLiveSandbox(t *testing.T) {
 			t.Fatalf("stdout %q stderr %q exit %+v", stdout.String(), stderr.String(), exit)
 		}
 	})
-	step(t, "Sandbox.ExecBackground + GetExec", func(t *testing.T, rid RequestOption) {
-		started, err := sandbox.ExecBackground(ctx, ExecRequest{Command: Shell("sleep 1; echo done")}, rid)
+	step(t, "Machine.ExecBackground + GetExec", func(t *testing.T, rid RequestOption) {
+		started, err := machine.ExecBackground(ctx, ExecRequest{Command: Shell("sleep 1; echo done")}, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -274,7 +274,7 @@ func TestLiveSandbox(t *testing.T) {
 		params := GetExecParams{WaitSeconds: Ptr(20), StdoutOffset: Ptr(0), StderrOffset: Ptr(0)}
 		var got *Exec
 		for range 10 {
-			got, err = client.Sandboxes.GetExec(ctx, sandbox.ID, started.ID, &params, rid)
+			got, err = client.Machines.GetExec(ctx, machine.ID, started.ID, &params, rid)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -290,11 +290,11 @@ func TestLiveSandbox(t *testing.T) {
 			t.Fatalf("status %s exit %v stdout %q", got.Status, got.ExitCode, stdout.String())
 		}
 	})
-	step(t, "Sandbox.UploadFile + DownloadFile", func(t *testing.T, rid RequestOption) {
-		if err := sandbox.UploadFile(ctx, "/tmp/live.txt", []byte("live\n"), rid); err != nil {
+	step(t, "Machine.UploadFile + DownloadFile", func(t *testing.T, rid RequestOption) {
+		if err := machine.UploadFile(ctx, "/tmp/live.txt", []byte("live\n"), rid); err != nil {
 			t.Fatal(err)
 		}
-		body, err := sandbox.DownloadFile(ctx, "/tmp/live.txt", rid)
+		body, err := machine.DownloadFile(ctx, "/tmp/live.txt", rid)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -307,21 +307,21 @@ func TestLiveSandbox(t *testing.T) {
 			t.Fatalf("downloaded %q", buf.String())
 		}
 	})
-	step(t, "Sandbox.Delete", func(t *testing.T, rid RequestOption) {
-		if err := sandbox.Delete(ctx, rid); err != nil {
+	step(t, "Machine.Delete", func(t *testing.T, rid RequestOption) {
+		if err := machine.Delete(ctx, rid); err != nil {
 			t.Fatal(err)
 		}
-		ledger(t, "sandbox", sandbox.ID, "deleted ("+string(sandbox.Status)+")")
-		if sandbox.Status != SandboxStatusTerminating && sandbox.Status != SandboxStatusTerminated {
-			t.Fatalf("status after delete %s", sandbox.Status)
+		ledger(t, "machine", machine.ID, "deleted ("+string(machine.Status)+")")
+		if machine.Status != MachineStatusTerminating && machine.Status != MachineStatusTerminated {
+			t.Fatalf("status after delete %s", machine.Status)
 		}
 	})
 }
 
 // TestLiveAccount covers keys, projects, project members, budgets, usage,
 // pricing, retention, the audit log, provider keys, images, build contexts,
-// the sandbox route preview, the invite link, and the error text. It makes no
-// sandbox and never changes the key it calls with. It never verifies a stored
+// the machine route preview, the invite link, and the error text. It makes no
+// machine and never changes the key it calls with. It never verifies a stored
 // provider key, never asks for access and sends no people write: those need a
 // session token or change state the test cannot undo.
 // MEADOW_CONTRACT_USER_ID, when set, names a person of the account to add to
@@ -452,15 +452,15 @@ func TestLiveAccount(t *testing.T) {
 		})
 	}
 
-	step(t, "Sandboxes.PreviewRoute", func(t *testing.T, rid RequestOption) {
-		route, err := client.Sandboxes.PreviewRoute(ctx, SandboxCreate{
+	step(t, "Machines.PreviewRoute", func(t *testing.T, rid RequestOption) {
+		route, err := client.Machines.PreviewRoute(ctx, MachineCreate{
 			Image:     Ptr("python:3.12-slim"),
 			Resources: &Resources{CPU: Ptr(1.0), MemoryMb: Ptr(1024)},
 		}, rid)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if route.Object != "sandbox_route" || route.Candidates == nil {
+		if route.Object != "machine_route" || route.Candidates == nil {
 			t.Fatalf("route %v", route)
 		}
 		t.Logf("route: source %s, %d candidates, %d excluded", route.RouteSource, len(route.Candidates), len(route.Excluded))
@@ -525,7 +525,7 @@ func TestLiveAccount(t *testing.T) {
 		key, err = client.Keys.Create(ctx, KeyCreate{
 			Name:      Ptr(liveName),
 			ProjectID: project.ID,
-			Scopes:    &[]KeyCreateScopes{KeyCreateScopesSandboxes},
+			Scopes:    &[]KeyCreateScopes{KeyCreateScopesMachines},
 		}, rid)
 		if err != nil {
 			t.Fatal(err)
@@ -618,7 +618,7 @@ func TestLiveAccount(t *testing.T) {
 		}
 	})
 	step(t, "error text of a real 404", func(t *testing.T, rid RequestOption) {
-		_, err := client.Sandboxes.Get(ctx, "sbx_"+strings.Repeat("0", 24), rid)
+		_, err := client.Machines.Get(ctx, "mch_"+strings.Repeat("0", 24), rid)
 		var apiErr *Error
 		if !errors.As(err, &apiErr) || apiErr.StatusCode != 404 {
 			t.Fatalf("got %v", err)
@@ -675,21 +675,21 @@ func buildContextArchive(t *testing.T) []byte {
 func deleteLeftovers(t *testing.T, client *Client) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	for _, status := range []SandboxStatus{SandboxStatusCreating, SandboxStatusRunning} {
-		page, err := client.Sandboxes.List(ctx, &ListSandboxesParams{Status: Ptr(status), Limit: Ptr(200)})
+	for _, status := range []MachineStatus{MachineStatusCreating, MachineStatusRunning} {
+		page, err := client.Machines.List(ctx, &ListMachinesParams{Status: Ptr(status), Limit: Ptr(200)})
 		if err != nil {
-			t.Errorf("cleanup: listing %s sandboxes: %v", status, err)
+			t.Errorf("cleanup: listing %s machines: %v", status, err)
 			continue
 		}
 		for _, sb := range page.Data {
 			if sb.Name == nil || *sb.Name != liveName {
 				continue
 			}
-			if _, err := client.Sandboxes.Delete(ctx, sb.ID); err != nil && !IsNotFound(err) {
+			if _, err := client.Machines.Delete(ctx, sb.ID); err != nil && !IsNotFound(err) {
 				t.Errorf("cleanup: deleting %s: %v", sb.ID, err)
 				continue
 			}
-			ledger(t, "sandbox", sb.ID, "cleanup deleted, was "+string(sb.Status))
+			ledger(t, "machine", sb.ID, "cleanup deleted, was "+string(sb.Status))
 		}
 	}
 }

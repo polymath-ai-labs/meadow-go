@@ -12,7 +12,7 @@ linters:
   settings:
     errcheck:
       exclude-functions:
-        - (*github.com/polymath-ai-labs/meadow-go.Sandbox).Close
+        - (*github.com/polymath-ai-labs/meadow-go.Machine).Close
         - (*github.com/polymath-ai-labs/meadow-go.ExecStream).Close
         - (io.Closer).Close
         - (io.ReadCloser).Close

@@ -13,19 +13,19 @@ import (
 // list: the first item follows the type's name, and gofmt indents the rest.
 const apigenStatus = `package apigen
 
-// SandboxStatus - ` + "`creating`" + `: accepted.
+// MachineStatus - ` + "`creating`" + `: accepted.
 //   - ` + "`running`" + `: ready for exec.
 //   - ` + "`terminated`" + `: ended by delete, by the idle timeout, or by
 //     the vendor.
-type SandboxStatus string
+type MachineStatus string
 `
 
 // TestDocListKeepsEveryItem checks that a schema description that is a list
 // comes out as one list in the alias's doc comment, with the first item at
 // the same level as the others.
 func TestDocListKeepsEveryItem(t *testing.T) {
-	doc := docText("SandboxStatus", typeDoc(t, apigenStatus))
-	src, err := format.Source([]byte("package meadow\n\n" + comment(summary("SandboxStatus", "SandboxStatus", true), doc) + "\ntype SandboxStatus = string\n"))
+	doc := docText("MachineStatus", typeDoc(t, apigenStatus))
+	src, err := format.Source([]byte("package meadow\n\n" + comment(summary("MachineStatus", "MachineStatus", true), doc) + "\ntype MachineStatus = string\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

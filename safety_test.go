@@ -26,7 +26,7 @@ func TestHiddenFieldsPrintHidden(t *testing.T) {
 	}{
 		"SSHAccess":     {SSHAccess{Host: "ssh.example", Port: 22, Username: user, PrivateKey: Ptr("key-0000")}, []string{user, "key-0000"}, "[redacted]"},
 		"PortAccess":    {PortAccess{Port: 8080, URL: "https://port.example/t0000", Headers: &map[string]string{"Authorization": "tok-0000"}}, []string{"port.example/t0000", "tok-0000"}, "[redacted]"},
-		"SandboxCreate": {SandboxCreate{Image: Ptr("python:3.12-slim"), Env: &env}, []string{"env-value-0000"}, "[redacted]"},
+		"MachineCreate": {MachineCreate{Image: Ptr("python:3.12-slim"), Env: &env}, []string{"env-value-0000"}, "[redacted]"},
 		"ExecRequest":   {ExecRequest{Command: Shell("env"), Env: &env}, []string{"env-value-0000"}, "[redacted]"},
 		"ExecResult":    {ExecResult{Stdout: output, Stderr: "e"}, []string{output}, "[19 bytes]"},
 		"Exec":          {Exec{ID: "exe_0000000000000000000000e1", Status: "running", Stdout: Ptr(output)}, []string{output}, "[19 bytes]"},
@@ -57,7 +57,7 @@ func TestHiddenFieldsPrintHidden(t *testing.T) {
 
 func TestExecStreamNeverPrintsTheKey(t *testing.T) {
 	_, c := newFakeAPI(t, reply(200, string(fixture(t, "exec_stream.txt"))))
-	st, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
+	st, err := c.Machines.ExecStream(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestErrorFieldsAreSanitized(t *testing.T) {
 		"request_id": "req_000000000000000000000004\u0085",
 	})
 	_, c := newFakeAPI(t, reply(409, string(body)))
-	err := getSandbox(c)
+	err := getMachine(c)
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
 		t.Fatalf("got %v", err)
@@ -114,7 +114,7 @@ func TestErrorFieldsAreSanitized(t *testing.T) {
 
 func TestErrorFieldsThatAreNotStrings(t *testing.T) {
 	_, c := newFakeAPI(t, reply(400, `{"error":{"type":{"x":1},"code":7,"message":["a"],"param":null},"request_id":5}`, "X-Request-Id", "req_000000000000000000000005"))
-	err := getSandbox(c)
+	err := getMachine(c)
 	var apiErr *Error
 	if !errors.As(err, &apiErr) || apiErr.Type != "" || apiErr.Code != "" || apiErr.RequestID != "req_000000000000000000000005" {
 		t.Fatalf("got %+v", err)
@@ -123,7 +123,7 @@ func TestErrorFieldsThatAreNotStrings(t *testing.T) {
 
 func TestErrorPrintsNoRawDiagnostics(t *testing.T) {
 	_, c := newFakeAPI(t, reply(400, `{"error":{"type":"invalid_request","message":"bad"},"raw":"raw-body-0000"}`, "X-Raw", "raw-header-0000"))
-	err := getSandbox(c)
+	err := getMachine(c)
 	var apiErr *Error
 	if !errors.As(err, &apiErr) || !bytes.Contains(apiErr.Body, []byte("raw-body-0000")) || apiErr.Header.Get("X-Raw") != "raw-header-0000" {
 		t.Fatalf("raw access: %v", err)
@@ -138,7 +138,7 @@ func TestErrorPrintsNoRawDiagnostics(t *testing.T) {
 
 func TestRedirectMessageNamesOnlyTheOrigin(t *testing.T) {
 	_, c := newFakeAPI(t, reply(307, "", "Location", "https://user:pw@other.example:8443/v1/steal?token=t0000"))
-	err := getSandbox(c)
+	err := getMachine(c)
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
 		t.Fatalf("got %v", err)
@@ -184,12 +184,12 @@ func TestCallsSentOnceAfterA5xx(t *testing.T) {
 func TestPathParametersAreChecked(t *testing.T) {
 	_, c := newFakeAPI(t)
 	ctx := context.Background()
-	for _, id := range []string{"..", ".", "a/b", "", "sbx_\x01", "%2e%2e", strings.Repeat("a", 257), "a b"} {
-		if _, err := c.Sandboxes.Get(ctx, id); !errors.Is(err, ErrInvalidParam) {
+	for _, id := range []string{"..", ".", "a/b", "", "mch_\x01", "%2e%2e", strings.Repeat("a", 257), "a b"} {
+		if _, err := c.Machines.Get(ctx, id); !errors.Is(err, ErrInvalidParam) {
 			t.Errorf("Get(%q): %v", id, err)
 		}
 	}
-	if err := c.Sandboxes.WriteStdin(ctx, "sbx_0000000000000000000000a1", "../x", "data", false); !errors.Is(err, ErrInvalidParam) {
+	if err := c.Machines.WriteStdin(ctx, "mch_0000000000000000000000a1", "../x", "data", false); !errors.Is(err, ErrInvalidParam) {
 		t.Errorf("WriteStdin: %v", err)
 	}
 	if err := c.ProviderKeys.Delete(ctx, ProviderSlug("../keys")); !errors.Is(err, ErrInvalidParam) {
@@ -206,11 +206,11 @@ func TestPathParametersAreChecked(t *testing.T) {
 		}
 	}
 	for _, port := range []int{0, -1, 65536} {
-		if _, err := c.Sandboxes.GetPortAccess(ctx, "sbx_0000000000000000000000a1", port); !errors.Is(err, ErrInvalidParam) {
+		if _, err := c.Machines.GetPortAccess(ctx, "mch_0000000000000000000000a1", port); !errors.Is(err, ErrInvalidParam) {
 			t.Errorf("GetPortAccess(%d): %v", port, err)
 		}
 	}
-	if err := pathIDs("a", "sbx_0000000000000000000000a1", "b", "prj.a:b-c_d", "c", strings.Repeat("a", 256)); err != nil {
+	if err := pathIDs("a", "mch_0000000000000000000000a1", "b", "prj.a:b-c_d", "c", strings.Repeat("a", 256)); err != nil {
 		t.Fatalf("a valid id was refused: %v", err)
 	}
 }
@@ -220,7 +220,7 @@ func TestBasePathIsKept(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path.Store(r.URL.Path)
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(fixture(t, "sandbox_running.json"))
+		_, _ = w.Write(fixture(t, "machine_running.json"))
 	}))
 	defer srv.Close()
 	for _, base := range []string{srv.URL + "/meadow/", srv.URL + "/meadow"} {
@@ -228,10 +228,10 @@ func TestBasePathIsKept(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := getSandbox(c); err != nil {
+		if err := getMachine(c); err != nil {
 			t.Fatal(err)
 		}
-		if got := path.Load(); got != "/meadow/v1/sandboxes/sbx_0000000000000000000000a1" {
+		if got := path.Load(); got != "/meadow/v1/machines/mch_0000000000000000000000a1" {
 			t.Fatalf("%s: request went to %v", base, got)
 		}
 	}
@@ -271,7 +271,7 @@ func waitTrue(t *testing.T, b *atomic.Bool, what string) {
 
 func openStream(t *testing.T, ctx context.Context, c *Client) *ExecStream {
 	t.Helper()
-	st, err := c.Sandboxes.ExecStream(ctx, "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
+	st, err := c.Machines.ExecStream(ctx, "mch_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -323,7 +323,7 @@ func TestStreamLimits(t *testing.T) {
 	t.Run("an error answer reads at most 1 MiB", func(t *testing.T) {
 		big := strings.Repeat("z", 3<<20)
 		_, c := newFakeAPI(t, reply(500, big))
-		_, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
+		_, err := c.Machines.ExecStream(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
 		var apiErr *Error
 		if !errors.As(err, &apiErr) || len(apiErr.Body) != maxErrorBody || len([]rune(apiErr.Message)) > maxMessageRune+3 {
 			t.Fatalf("got %v", err)

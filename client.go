@@ -38,17 +38,17 @@ var ErrNoAPIKey = errors.New("meadow: no API key: set MEADOW_API_KEY, or pass me
 // Client calls the Meadow API. It is safe for concurrent use. It holds no
 // resources of its own beyond its [http.Client], so it needs no Close.
 type Client struct {
-	// Sandboxes creates, lists and deletes sandboxes, runs commands in them,
+	// Machines creates, lists and deletes machines, runs commands in them,
 	// copies files to and from them, pauses them and takes snapshots.
-	Sandboxes *SandboxesService
-	// Snapshots lists, reads and deletes the snapshots of sandboxes.
+	Machines *MachinesService
+	// Snapshots lists, reads and deletes the snapshots of machines.
 	Snapshots *SnapshotsService
 	// Volumes creates, lists and deletes volumes, storage that outlives a
-	// sandbox.
+	// machine.
 	Volumes *VolumesService
-	// Providers lists the sandbox providers and what each can do.
+	// Providers lists the machine providers and what each can do.
 	Providers *ProvidersService
-	// Images builds and lists sandbox images and uploads build contexts.
+	// Images builds and lists machine images and uploads build contexts.
 	Images *ImagesService
 	// Projects manages the projects of the account.
 	Projects *ProjectsService
@@ -56,7 +56,7 @@ type Client struct {
 	Keys *KeysService
 	// ProviderKeys stores and removes the provider credentials Meadow uses.
 	ProviderKeys *ProviderKeysService
-	// AgentCredentials stores the coding agent sign-ins a sandbox can start
+	// AgentCredentials stores the coding agent sign-ins a machine can start
 	// with.
 	AgentCredentials *AgentCredentialsService
 	// Usage reports the usage and cost of the account.
@@ -76,6 +76,11 @@ type Client struct {
 	Me *MeService
 	// AccessRequests asks for access to the private beta. It needs no key.
 	AccessRequests *AccessRequestsService
+	// Networks creates, lists and deletes the private networks machines join.
+	Networks *NetworksService
+	// EgressSecrets stores the header values a provider adds to a machine's
+	// outbound requests, so the machine never holds them.
+	EgressSecrets *EgressSecretsService
 
 	// credential is what the client sends as its bearer token: the API key, or
 	// the session token of [WithSessionToken].
@@ -175,9 +180,9 @@ func WithMaxRetries(n int) Option {
 // own timeout plus 30 seconds, and a create with Wait its wait plus 30
 // seconds. [ImagesService.CreateBuildContext] waits 10 minutes when
 // WithTimeout is not given, and the timeout set here otherwise. Two calls
-// are the exceptions: [SandboxesService.ExecStream] has no
+// are the exceptions: [MachinesService.ExecStream] has no
 // deadline of the SDK's own, as the command's timeout ends it, and
-// [SandboxesService.DownloadFile] uses the timeout as the most time one Read
+// [MachinesService.DownloadFile] uses the timeout as the most time one Read
 // may wait, so a large file can take as long as it keeps arriving.
 // [WithRequestTimeout] changes it for one call. 0 or less turns the default
 // deadline off, so only the context ends a call that has no deadline of its
@@ -200,7 +205,7 @@ func WithMaxResponseBytes(n int64) Option {
 	}
 }
 
-// WithMaxDownloadBytes sets the largest file [SandboxesService.DownloadFile]
+// WithMaxDownloadBytes sets the largest file [MachinesService.DownloadFile]
 // reads: 2 GiB by default, at most 1 TiB. Reading past it returns an error
 // wrapping [ErrResponseTooLarge]. A value below 1 or above 1 TiB makes
 // [NewClient] return an error.
@@ -283,7 +288,7 @@ func NewClient(opts ...Option) (*Client, error) {
 	refusing.CheckRedirect = refuseRedirect
 	refusing.Transport = redirectGuard{base: refusing.Transport}
 	c.httpClient = &refusing
-	c.Sandboxes = &SandboxesService{c: c}
+	c.Machines = &MachinesService{c: c}
 	c.Snapshots = &SnapshotsService{c: c}
 	c.Volumes = &VolumesService{c: c}
 	c.Providers = &ProvidersService{c: c}
@@ -299,6 +304,8 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.Invites = &InvitesService{c: c}
 	c.Me = &MeService{c: c}
 	c.AccessRequests = &AccessRequestsService{c: c}
+	c.Networks = &NetworksService{c: c}
+	c.EgressSecrets = &EgressSecretsService{c: c}
 	return c, nil
 }
 

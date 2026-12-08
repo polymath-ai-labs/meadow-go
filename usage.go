@@ -48,7 +48,7 @@ func (s *UsageService) GetGeneration(ctx context.Context, id string, opts ...Req
 }
 
 // GetPricing returns the list prices Meadow holds, for models per million
-// tokens and for sandboxes per hour, as decimal strings in US dollars
+// tokens and for machines per hour, as decimal strings in US dollars
 // (getPricing). They are list prices, not a bill. Needs no key; the client
 // sends none on this call.
 func (s *UsageService) GetPricing(ctx context.Context, opts ...RequestOption) (*PricingTable, error) {

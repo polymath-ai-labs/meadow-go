@@ -102,28 +102,28 @@ type enumCall struct {
 }
 
 func enumCalls() []enumCall {
-	of := reflect.TypeFor[SandboxObject]
+	of := reflect.TypeFor[MachineObject]
 	exec := ExecRequest{Command: Shell("true")}
 	return []enumCall{
-		{"Sandboxes.Get", of(), false, func(ctx context.Context, c *Client) (any, error) { return c.Sandboxes.Get(ctx, "sbx_1") }},
-		{"Sandboxes.List", of(), true, func(ctx context.Context, c *Client) (any, error) { return c.Sandboxes.List(ctx, nil) }},
-		{"Sandboxes.Pause", of(), false, func(ctx context.Context, c *Client) (any, error) { return c.Sandboxes.Pause(ctx, "sbx_1") }},
-		{"Sandboxes.Resume", of(), false, func(ctx context.Context, c *Client) (any, error) { return c.Sandboxes.Resume(ctx, "sbx_1") }},
-		{"Sandboxes.PreviewRoute", reflect.TypeFor[SandboxRoute](), false, func(ctx context.Context, c *Client) (any, error) {
-			return c.Sandboxes.PreviewRoute(ctx, SandboxCreate{})
+		{"Machines.Get", of(), false, func(ctx context.Context, c *Client) (any, error) { return c.Machines.Get(ctx, "mch_1") }},
+		{"Machines.List", of(), true, func(ctx context.Context, c *Client) (any, error) { return c.Machines.List(ctx, nil) }},
+		{"Machines.Pause", of(), false, func(ctx context.Context, c *Client) (any, error) { return c.Machines.Pause(ctx, "mch_1") }},
+		{"Machines.Resume", of(), false, func(ctx context.Context, c *Client) (any, error) { return c.Machines.Resume(ctx, "mch_1") }},
+		{"Machines.PreviewRoute", reflect.TypeFor[MachineRoute](), false, func(ctx context.Context, c *Client) (any, error) {
+			return c.Machines.PreviewRoute(ctx, MachineCreate{})
 		}},
-		{"Sandboxes.Exec", reflect.TypeFor[ExecResult](), false, func(ctx context.Context, c *Client) (any, error) { return c.Sandboxes.Exec(ctx, "sbx_1", exec) }},
-		{"Sandboxes.ExecBackground", reflect.TypeFor[Exec](), false, func(ctx context.Context, c *Client) (any, error) {
-			return c.Sandboxes.ExecBackground(ctx, "sbx_1", exec)
+		{"Machines.Exec", reflect.TypeFor[ExecResult](), false, func(ctx context.Context, c *Client) (any, error) { return c.Machines.Exec(ctx, "mch_1", exec) }},
+		{"Machines.ExecBackground", reflect.TypeFor[Exec](), false, func(ctx context.Context, c *Client) (any, error) {
+			return c.Machines.ExecBackground(ctx, "mch_1", exec)
 		}},
-		{"Sandboxes.GetPortAccess", reflect.TypeFor[PortAccess](), false, func(ctx context.Context, c *Client) (any, error) {
-			return c.Sandboxes.GetPortAccess(ctx, "sbx_1", 8000)
+		{"Machines.GetPortAccess", reflect.TypeFor[PortAccess](), false, func(ctx context.Context, c *Client) (any, error) {
+			return c.Machines.GetPortAccess(ctx, "mch_1", 8000)
 		}},
-		{"Sandboxes.CreateSSHAccess", reflect.TypeFor[SSHAccess](), false, func(ctx context.Context, c *Client) (any, error) {
-			return c.Sandboxes.CreateSSHAccess(ctx, "sbx_1")
+		{"Machines.CreateSSHAccess", reflect.TypeFor[SSHAccess](), false, func(ctx context.Context, c *Client) (any, error) {
+			return c.Machines.CreateSSHAccess(ctx, "mch_1")
 		}},
-		{"Sandboxes.Snapshot", reflect.TypeFor[Snapshot](), false, func(ctx context.Context, c *Client) (any, error) {
-			return c.Sandboxes.Snapshot(ctx, "sbx_1", SnapshotCreate{}, nil)
+		{"Machines.Snapshot", reflect.TypeFor[Snapshot](), false, func(ctx context.Context, c *Client) (any, error) {
+			return c.Machines.Snapshot(ctx, "mch_1", SnapshotCreate{}, nil)
 		}},
 		{"Snapshots.Get", reflect.TypeFor[Snapshot](), false, func(ctx context.Context, c *Client) (any, error) { return c.Snapshots.Get(ctx, "snap_1") }},
 		{"Snapshots.List", reflect.TypeFor[Snapshot](), true, func(ctx context.Context, c *Client) (any, error) { return c.Snapshots.List(ctx, nil) }},
@@ -141,8 +141,8 @@ func enumCalls() []enumCall {
 			return c.Images.CreateBuildContext(ctx, []byte("x"))
 		}},
 		{"Keys.GetCurrent", reflect.TypeFor[Key](), false, func(ctx context.Context, c *Client) (any, error) { return c.Keys.GetCurrent(ctx) }},
-		{"Sandboxes.GetDesktopStream", reflect.TypeFor[DesktopStream](), false, func(ctx context.Context, c *Client) (any, error) {
-			return c.Sandboxes.GetDesktopStream(ctx, "sbx_1", nil)
+		{"Machines.GetDesktopStream", reflect.TypeFor[DesktopStream](), false, func(ctx context.Context, c *Client) (any, error) {
+			return c.Machines.GetDesktopStream(ctx, "mch_1", nil)
 		}},
 		{"Keys.Get", reflect.TypeFor[Key](), false, func(ctx context.Context, c *Client) (any, error) { return c.Keys.Get(ctx, "key_1") }},
 		{"Projects.Get", reflect.TypeFor[Project](), false, func(ctx context.Context, c *Client) (any, error) { return c.Projects.Get(ctx, "prj_1") }},
@@ -218,16 +218,16 @@ func TestEveryResponseEnumAcceptsAnInventedValue(t *testing.T) {
 	}
 }
 
-// TestNamedUnknownValuesDecode sends, through Sandboxes.Get, a sandbox whose
+// TestNamedUnknownValuesDecode sends, through Machines.Get, a machine whose
 // status, provider, failure reason, attempt outcome and reason, and the
 // nested provider of a skipped provider, no version of the spec has.
 func TestNamedUnknownValuesDecode(t *testing.T) {
-	body := `{"id":"sbx_0000000000000000000000u1","project_id":"prj_0000000000000000000000p1","created_at":"2026-01-01T00:00:00Z",
+	body := `{"id":"mch_0000000000000000000000u1","project_id":"prj_0000000000000000000000p1","created_at":"2026-01-01T00:00:00Z",
 		"status":"hibernating","provider":"newcloud","failure_reason":"new_reason",
 		"attempts":[{"provider":"newcloud","outcome":"teleported","reason":"new_attempt_reason","duration_ms":1}],
 		"skipped_providers":[{"provider":"othercloud","reason":"cooling_down"}],
 		"agent":"new-agent","cost":{"currency":"USD","cost_status":"new_cost_status","cost_reason":"new_cost_reason"}}`
-	sb, err := bodyServer(t, body).Sandboxes.Get(context.Background(), "sbx_0000000000000000000000u1")
+	sb, err := bodyServer(t, body).Machines.Get(context.Background(), "mch_0000000000000000000000u1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestNamedUnknownValuesDecode(t *testing.T) {
 		t.Fatalf("skipped %+v", *sb.SkippedProviders)
 	}
 
-	snap, err := bodyServer(t, `{"id":"snap_1","sandbox_id":"sbx_1","provider":"newcloud","status":"thawing","memory":false,"created_at":"2026-01-01T00:00:00Z"}`).
+	snap, err := bodyServer(t, `{"id":"snap_1","machine_id":"mch_1","provider":"newcloud","status":"thawing","memory":false,"created_at":"2026-01-01T00:00:00Z"}`).
 		Snapshots.Get(context.Background(), "snap_1")
 	if err != nil || snap.Status != "thawing" {
 		t.Fatalf("snapshot %v %v", snap, err)
@@ -254,7 +254,7 @@ func TestNamedUnknownValuesDecode(t *testing.T) {
 	}
 }
 
-// statusServer answers every read with a sandbox, or a snapshot, whose
+// statusServer answers every read with a machine, or a snapshot, whose
 // status is the next of statuses, and the last one after that.
 func statusServer(t *testing.T, statuses ...string) (*Client, *int) {
 	t.Helper()
@@ -264,7 +264,7 @@ func statusServer(t *testing.T, statuses ...string) (*Client, *int) {
 		calls++
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("X-Request-Id", fmt.Sprintf("req_00000000000000000000000%d", calls))
-		_, _ = fmt.Fprintf(w, `{"id":"obj_1","project_id":"prj_1","sandbox_id":"sbx_1","provider":"daytona","memory":false,
+		_, _ = fmt.Fprintf(w, `{"id":"obj_1","project_id":"prj_1","machine_id":"mch_1","provider":"daytona","memory":false,
 			"created_at":"2026-01-01T00:00:00Z","status":%q,"failure_reason":"image_pull_failed","error":"disk full",
 			"attempts":[{"provider":"daytona","outcome":"error","detail":"no such image"}]}`, status)
 	}))
@@ -281,26 +281,26 @@ func TestWaitRunningKeepsPollingAnUnknownStatus(t *testing.T) {
 	fast := &WaitRunningParams{Timeout: 5 * time.Second, Interval: time.Millisecond}
 
 	c, calls := statusServer(t, "hibernating", "hibernating", "running")
-	sb, err := c.Sandboxes.WaitRunning(ctx, "sbx_1", fast)
-	if err != nil || sb.Status != SandboxStatusRunning || *calls != 3 {
+	sb, err := c.Machines.WaitRunning(ctx, "mch_1", fast)
+	if err != nil || sb.Status != MachineStatusRunning || *calls != 3 {
 		t.Fatalf("unknown then running: %v %v after %d reads", sb, err, *calls)
 	}
 
 	c, _ = statusServer(t, "hibernating")
-	sb, err = c.Sandboxes.WaitRunning(ctx, "sbx_1", &WaitRunningParams{Timeout: 50 * time.Millisecond, Interval: time.Millisecond})
+	sb, err = c.Machines.WaitRunning(ctx, "mch_1", &WaitRunningParams{Timeout: 50 * time.Millisecond, Interval: time.Millisecond})
 	if err == nil || sb != nil || !strings.Contains(err.Error(), "still creating when the wait ended") {
 		t.Fatalf("an unknown status to the end is a timeout, never a success: %v %v", sb, err)
 	}
 
 	c, _ = statusServer(t, "creating", "failed")
-	sb, err = c.Sandboxes.WaitRunning(ctx, "sbx_1", fast)
-	var failed *SandboxFailedError
+	sb, err = c.Machines.WaitRunning(ctx, "mch_1", fast)
+	var failed *MachineFailedError
 	if !errors.As(err, &failed) || failed.Code != "image_pull_failed" || failed.RequestID != "req_000000000000000000000002" || sb == nil {
 		t.Fatalf("failed: %v %#v", sb, err)
 	}
 
 	c, _ = statusServer(t, "paused")
-	if _, err := c.Sandboxes.WaitRunning(ctx, "sbx_1", fast); err == nil || !strings.Contains(err.Error(), "the sandbox is paused") {
+	if _, err := c.Machines.WaitRunning(ctx, "mch_1", fast); err == nil || !strings.Contains(err.Error(), "the machine is paused") {
 		t.Fatalf("paused: %v", err)
 	}
 }

@@ -4,6 +4,32 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+Generated from the Meadow API spec at commit `066adac9f9da180a14254d11c8923a0e2bb4aeb5`.
+
+### Breaking
+
+- Sandboxes are machines. `client.Sandboxes` is `client.Machines` (`*MachinesService`), the `*Sandbox` handle is `*Machine`, and `*SandboxFailedError` is `*MachineFailedError` with `MachineID`. Every `Sandbox` type is now `Machine` (`MachineCreate`, `MachineObject`, `MachineStatus`, `MachineRoute` and the rest), and the routes are under `/v1/machines`. Machine ids start with `mch_`. There are no aliases for the old names.
+- `MachineUpdate.Network` is a pointer, since an update can change env, labels, size or lifetime too.
+- `RegistryAuth` is a named type on `MachineCreate` and `ImageCreate`.
+- The key scope `sandboxes` is `machines`.
+
+### Added
+
+- `Machines.Fork`, `Recover`, `AttachAgentSignIn`, `Logs`, `Metrics`, `ReloadVolumes`, `PublishPort`, `UnpublishPort`, `RevokeSSHAccess`, `RunCode` and `DesktopActions`, also on a `Machine`.
+- File calls: `Machines.ListFiles`, `StatFile`, `DeleteFile`, `MoveFile`, `CopyFile` and `MakeDirectory`, also on a `Machine`.
+- `Agents` on `MachineCreate` starts a machine with up to three coding agents signed in, `antigravity` among them.
+- `client.Networks` (`Create`, `List`, `Get`, `Delete`) for private networks, and `PrivateNetworkID` on `MachineCreate`.
+- `client.EgressSecrets` (`List`, `Put`, `Delete`), and `EgressSecrets` on `MachineCreate`. `Value` on `EgressSecretPut` prints hidden.
+- `ModelLimit` and `MachineLimit` on `KeyCreate`, `KeyUpdate` and `Key`: spend caps for model calls and for machines on top of `Limit`. A key reads what is left of each.
+- The enums that name a provider list all 44: the model providers and the machine providers `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` and `starsling`.
+- Log lines and code interpreter output print as their length, and `MachineUpdate` prints the env values it sets hidden.
+
+### Changed
+
+- `openapi.yaml` leaves out the newer operations this SDK has no method for yet, listed in `scripts/prepare_spec.py`: sidecars, desktop recordings and accessibility, code contexts, the extra file calls, provider templates, the StarSling routes and a few more.
+
 ## [0.3.0] - 2026-12-04
 
 Generated from the Meadow API spec at commit `530b30529136a925a8bd489a0a44d28ffaf57547`.

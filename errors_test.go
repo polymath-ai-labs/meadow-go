@@ -16,7 +16,7 @@ func TestDereferencedErrorPrintsSafely(t *testing.T) {
 	body := `{"error":{"type":"all_providers_failed","code":"x","message":"failed","attempts":[{"provider":"modal","outcome":"error","detail":"` + detail + `"}]},"raw":"raw-body-0000"}`
 	_, c := newFakeAPI(t, reply(502, body, "X-Raw", "raw-header-0000"))
 	c.maxRetries = 0
-	err := getSandbox(c)
+	err := getMachine(c)
 	var apiErr *Error
 	if !errors.As(err, &apiErr) || len(apiErr.Attempts) != 1 {
 		t.Fatalf("got %v", err)
@@ -61,7 +61,7 @@ func TestTransportErrorsPrintSafely(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = getSandbox(c)
+	err = getMachine(c)
 	var connErr *ConnectionError
 	if !errors.As(err, &connErr) || !errors.Is(err, errSentinel) {
 		t.Fatalf("errors.As and errors.Is must still work: %v", err)
@@ -105,7 +105,7 @@ func TestRedirectLocations(t *testing.T) {
 				}
 				w.WriteHeader(http.StatusTemporaryRedirect)
 			})
-			err := getSandbox(c)
+			err := getMachine(c)
 			var apiErr *Error
 			if !errors.As(err, &apiErr) || apiErr.Code != "redirect_not_followed" || len(f.calls) != 1 {
 				t.Fatalf("got %v after %d sends", err, len(f.calls))
@@ -170,7 +170,7 @@ func TestExitEventNeedsAnExitCode(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, c := newFakeAPI(t, reply(200, "event: stdout\ndata: \"x\"\n\nevent: exit\ndata: "+data+"\n\n"))
-			st, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
+			st, err := c.Machines.ExecStream(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -187,7 +187,7 @@ func TestExitEventNeedsAnExitCode(t *testing.T) {
 	}
 	for _, data := range []string{`{"exit_code":0}`, `{"exit_code":255,"timed_out":true}`, `{"exit_code":143,"timed_out":true}`} {
 		_, c := newFakeAPI(t, reply(200, "event: exit\ndata: "+data+"\n\n"))
-		st, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
+		st, err := c.Machines.ExecStream(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -210,10 +210,10 @@ func TestErrorTextFormat(t *testing.T) {
 		message string
 		want    string
 	}{
-		{404, `{"error":{"type":"not_found","code":"sandbox_not_found","message":"no such sandbox"},"request_id":"req_123"}`, "",
-			"no such sandbox", "404 sandbox_not_found: no such sandbox (request_id: req_123)"},
-		{409, `{"error":{"type":"conflict","message":"sandbox is not running"}}`, "req_9",
-			"sandbox is not running", "409: sandbox is not running (request_id: req_9)"},
+		{404, `{"error":{"type":"not_found","code":"machine_not_found","message":"no such machine"},"request_id":"req_123"}`, "",
+			"no such machine", "404 machine_not_found: no such machine (request_id: req_123)"},
+		{409, `{"error":{"type":"conflict","message":"machine is not running"}}`, "req_9",
+			"machine is not running", "409: machine is not running (request_id: req_9)"},
 		{500, `{"error":{"type":"api_error","code":"internal_error","message":"boom"}}`, "",
 			"boom", "500 internal_error: boom"},
 		{502, `{"error":{"type":"api_error"}}`, "",
@@ -226,7 +226,7 @@ func TestErrorTextFormat(t *testing.T) {
 		}
 		_, c := newFakeAPI(t, reply(tc.status, tc.body, headers...))
 		c.maxRetries = 0
-		err := getSandbox(c)
+		err := getMachine(c)
 		var apiErr *Error
 		if !errors.As(err, &apiErr) {
 			t.Fatalf("%d: got %v", tc.status, err)

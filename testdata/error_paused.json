@@ -1,1 +1,1 @@
-{"error":{"code":"conflict","message":"sandbox is paused; resume it first","outcome":"not_started","retry":"after_fix","type":"conflict"},"request_id":"req_000000000000000000000001"}
+{"error":{"code":"conflict","message":"machine is paused; resume it first","outcome":"not_started","retry":"after_fix","type":"conflict"},"request_id":"req_000000000000000000000001"}

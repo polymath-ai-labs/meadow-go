@@ -1,4 +1,4 @@
-// Command pagination lists every sandbox of the project, page by page.
+// Command pagination lists every machine of the project, page by page.
 package main
 
 import (
@@ -15,14 +15,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	page, err := client.Sandboxes.List(ctx, &meadow.ListSandboxesParams{Limit: meadow.Ptr(50)})
+	page, err := client.Machines.List(ctx, &meadow.ListMachinesParams{Limit: meadow.Ptr(50)})
 	if err != nil {
 		log.Fatal(err)
 	}
-	for sandbox, err := range page.All(ctx) {
+	for machine, err := range page.All(ctx) {
 		if err != nil {
 			log.Fatal(err)
 		}
-		fmt.Println(sandbox.ID, sandbox.Status)
+		fmt.Println(machine.ID, machine.Status)
 	}
 }

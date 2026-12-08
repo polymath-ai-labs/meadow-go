@@ -6,6 +6,8 @@
 It writes ./openapi.yaml. The SDK covers Meadow's own operations, so the
 model routes (the Models tag) and the components only they use are left
 out: callers keep the official OpenAI and Anthropic SDKs for model calls.
+The operations the SDK has no method for yet (EXCLUDED_OPERATIONS and the
+other EXCLUDED_ names) are left out the same way.
 
 The examples in the API's file were recorded against a running server.
 This copy is public, so every example value is rebuilt from made-up
@@ -36,7 +38,7 @@ import yaml
 # kept as it is.
 
 ALLOWED: frozenset[str] = frozenset()
-MEADOW_PREFIXES = "sbx|prj|key|img|exec|exe|bctx|ctx|evt|whevt|req|acct|bud|aud|msg|rs"
+MEADOW_PREFIXES = "mch|net|prj|key|img|exec|exe|bctx|ctx|evt|whevt|req|acct|bud|aud|msg|rs"
 
 
 @dataclass(frozen=True)
@@ -83,7 +85,7 @@ RULES = (
     Rule("modal id", re.compile(r"\b(?P<pre>(?:sb|im|ta)-)(?P<val>[A-Za-z0-9]{10,})\b"), True, looks_made_up),
     Rule(
         "time-sortable id",
-        re.compile(r"\b(?P<pre>(?:sbx|prj|key|img|req|msg|toolu)_)(?P<val>01[0-9A-Za-z]{4,})\b"),
+        re.compile(r"\b(?P<pre>(?:mch|prj|key|img|req|msg|toolu)_)(?P<val>01[0-9A-Za-z]{4,})\b"),
     ),
     Rule("vendor id", re.compile(r"\b(?P<pre>(?:chatcmpl|gen|resp)-)(?P<val>[0-9A-Za-z]{8,})\b"), True, looks_made_up),
     Rule(
@@ -148,12 +150,75 @@ def scrub_ids(text: str) -> str:
 
 # The spec copy.
 
-EXCLUDED_TAGS = frozenset({"Models"})
+EXCLUDED_TAGS = frozenset({"Models", "MCP secrets", "Provider webhooks", "Service"})
+# Operations this SDK has no method for yet. Each id must be in the API's
+# spec, so a stale entry fails the script. An operation the API adds lands in
+# the copy, and coverage_test.go fails until it gets a method or a line here.
+EXCLUDED_PATH_PREFIXES = ("/v1/providers/starsling/",)
+EXCLUDED_OPERATIONS = frozenset(
+    {
+        # Machines: exec attach and ports, the extra file calls, code contexts.
+        "attachExec",
+        "listExecPorts",
+        "chmodFile",
+        "setFilePermissions",
+        "createSymlink",
+        "searchFileContents",
+        "searchFiles",
+        "findInFiles",
+        "replaceInFiles",
+        "bulkWriteFiles",
+        "bulkReadFiles",
+        "signFileLink",
+        "revokeFileLinks",
+        "watchFiles",
+        "listMachineCodeContexts",
+        "deleteMachineCodeContext",
+        "restartMachineCodeContext",
+        # Machines: desktop detail, recordings, MCP, mounts and sidecars.
+        "getDesktopInfo",
+        "listDesktopWindows",
+        "getDesktopA11yTree",
+        "findDesktopA11yNodes",
+        "runDesktopA11yAction",
+        "listDesktopRecordings",
+        "startDesktopRecording",
+        "deleteDesktopRecording",
+        "stopDesktopRecording",
+        "downloadDesktopRecording",
+        "createMCPToken",
+        "mountMachineSnapshot",
+        "unmountMachineSnapshot",
+        "listMachineSidecars",
+        "startMachineSidecar",
+        "getMachineSidecar",
+        "terminateMachineSidecar",
+        "execInMachineSidecar",
+        "downloadMachineSidecarFile",
+        "uploadMachineSidecarFile",
+        # Volumes, providers and images.
+        "forkVolume",
+        "getProviderAccountFacts",
+        "listProviderTemplates",
+        "cleanupProviderTemplates",
+        "listProviderTemplateTags",
+        "assignProviderTemplateTags",
+        "deleteProviderTemplateTags",
+        "getImageBuildLogs",
+        # Keys, provider keys and people.
+        "createPlaygroundKey",
+        "putProviderKeyZDR",
+        "deleteProviderKeyZDR",
+        "startBoatOAuth",
+        "finishBoatOAuth",
+        "signOut",
+    }
+)
 METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 SOURCE = "# Source: api/openapi.yaml of the Meadow API at commit {commit}.\n"
 HEADER = (
     "# The part of the Meadow API's OpenAPI spec that this SDK covers: every\n"
-    "# operation outside the Models tag, and the components they use. Model\n"
+    "# operation it has a method for, and the components they use. Model\n"
     "# calls use the official OpenAI and Anthropic SDKs with Meadow's base URL.\n"
     "# The examples are illustrative: their ids, tokens and secrets are not\n"
     "# real. This file is generated from Meadow's spec: do not edit it.\n"
@@ -193,17 +258,28 @@ def _refs(node, found: set[tuple[str, str]]) -> None:
 
 
 def filter_spec(spec: dict) -> dict:
-    """The operations outside EXCLUDED_TAGS and the components they reach."""
+    """The operations outside EXCLUDED_TAGS, EXCLUDED_PATH_PREFIXES and
+    EXCLUDED_OPERATIONS, and the components they reach."""
     out = {k: v for k, v in spec.items() if k not in ("paths", "components", "tags", "webhooks")}
     paths = {}
+    seen: set[str] = set()
     for path, item in spec.get("paths", {}).items():
         kept = {}
         for key, value in item.items():
-            if key in METHODS and EXCLUDED_TAGS & set(value.get("tags", [])):
+            if key in METHODS:
+                seen.add(value.get("operationId", ""))
+            if key in METHODS and (
+                EXCLUDED_TAGS & set(value.get("tags", []))
+                or path.startswith(EXCLUDED_PATH_PREFIXES)
+                or value.get("operationId") in EXCLUDED_OPERATIONS
+            ):
                 continue
             kept[key] = value
         if any(key in METHODS for key in kept):
             paths[path] = kept
+    stale = sorted(EXCLUDED_OPERATIONS - seen)
+    if stale:
+        raise SystemExit(f"prepare_spec.py: EXCLUDED_OPERATIONS names operations the spec lacks: {', '.join(stale)}")
     out["paths"] = paths
     if spec.get("webhooks"):
         out["webhooks"] = spec["webhooks"]

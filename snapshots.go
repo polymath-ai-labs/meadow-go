@@ -25,12 +25,12 @@ const (
 )
 
 // SnapshotsService lists, reads and deletes snapshots. Take one with
-// [SandboxesService.Snapshot]. Get it from [Client].
+// [MachinesService.Snapshot]. Get it from [Client].
 type SnapshotsService struct{ c *Client }
 
 // List returns the first page of the project's snapshots, newest first
-// (listSnapshots). Set SandboxID in params to list the snapshots of one
-// sandbox.
+// (listSnapshots). Set MachineID in params to list the snapshots of one
+// machine.
 func (s *SnapshotsService) List(ctx context.Context, params *ListSnapshotsParams, opts ...RequestOption) (*Page[Snapshot], error) {
 	return getPage[Snapshot](ctx, s.c, params, opts, apigen.NewListSnapshotsRequest,
 		func(p *ListSnapshotsParams, cursor *string) { p.Cursor = cursor })
@@ -47,7 +47,7 @@ func (s *SnapshotsService) Get(ctx context.Context, snapshotID string, opts ...R
 	}})
 }
 
-// Delete deletes a snapshot at its provider (deleteSnapshot). Sandboxes
+// Delete deletes a snapshot at its provider (deleteSnapshot). Machines
 // started from it keep running. It returns nil when the provider copy is
 // gone, and the snapshot otherwise: with Status "deleting" while the
 // provider delete is under way, or with VendorCopiesMayRemain naming the

@@ -9,8 +9,8 @@ import (
 	"github.com/polymath-ai-labs/meadow-go"
 )
 
-// This example creates a sandbox, runs a command in it, copies a file in and
-// out, and deletes the sandbox when it returns. It needs MEADOW_API_KEY.
+// This example creates a machine, runs a command in it, copies a file in and
+// out, and deletes the machine when it returns. It needs MEADOW_API_KEY.
 func Example() {
 	if err := quickstart(context.Background()); err != nil {
 		log.Fatal(err)
@@ -23,25 +23,25 @@ func quickstart(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	sandbox, err := client.Sandboxes.Create(ctx, meadow.SandboxCreate{
+	machine, err := client.Machines.Create(ctx, meadow.MachineCreate{
 		Image:          meadow.Ptr("python:3.12-slim"),
 		TimeoutSeconds: meadow.Ptr(600),
-	}, &meadow.CreateSandboxParams{Wait: meadow.Ptr(true)})
+	}, &meadow.CreateMachineParams{Wait: meadow.Ptr(true)})
 	if err != nil {
 		return err
 	}
-	defer sandbox.Close()
+	defer machine.Close()
 
-	result, err := sandbox.Exec(ctx, meadow.ExecRequest{Command: meadow.Shell("echo hello")})
+	result, err := machine.Exec(ctx, meadow.ExecRequest{Command: meadow.Shell("echo hello")})
 	if err != nil {
 		return err
 	}
 	fmt.Print(result.Stdout)
 
-	if err := sandbox.UploadFile(ctx, "/tmp/hello.txt", []byte("hi")); err != nil {
+	if err := machine.UploadFile(ctx, "/tmp/hello.txt", []byte("hi")); err != nil {
 		return err
 	}
-	r, err := sandbox.DownloadFile(ctx, "/tmp/hello.txt")
+	r, err := machine.DownloadFile(ctx, "/tmp/hello.txt")
 	if err != nil {
 		return err
 	}

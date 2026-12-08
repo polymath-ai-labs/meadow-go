@@ -392,7 +392,7 @@ func callMaybeJSON[T any](ctx context.Context, c *Client, cl call) (*T, error) {
 
 // callJSONHeader is callJSON that also returns the response headers, for a
 // caller that quotes the x-request-id of a success, such as a create whose
-// sandbox failed.
+// machine failed.
 func callJSONHeader[T any](ctx context.Context, c *Client, cl call) (*T, http.Header, error) {
 	resp, err := c.send(ctx, cl) //nolint:bodyclose // readJSON closes the body
 	if err != nil {

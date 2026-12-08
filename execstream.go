@@ -48,7 +48,7 @@ const (
 //	for stream.Next() { ev := stream.Event(); ... }
 //	if err := stream.Err(); err != nil { ... }
 //
-// Cancelling the context passed to [SandboxesService.ExecStream] also ends
+// Cancelling the context passed to [MachinesService.ExecStream] also ends
 // the stream. A line over 1 MiB or an event over 4 MiB ends it with a
 // [*StreamError].
 type ExecStream struct {

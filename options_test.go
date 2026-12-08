@@ -26,12 +26,12 @@ func TestWithIdempotencyKeyReachesEveryCreate(t *testing.T) {
 			_, err := c.Keys.Rotate(ctx, "key_0000000000000000000000k1", KeyRotate{}, WithIdempotencyKey("chosen-0001"))
 			return err
 		},
-		"Sandboxes.ExecBackground": func(c *Client) error {
-			_, err := c.Sandboxes.ExecBackground(ctx, "sbx_0000000000000000000000a1", ExecRequest{Command: Argv("true")}, WithIdempotencyKey("chosen-0001"))
+		"Machines.ExecBackground": func(c *Client) error {
+			_, err := c.Machines.ExecBackground(ctx, "mch_0000000000000000000000a1", ExecRequest{Command: Argv("true")}, WithIdempotencyKey("chosen-0001"))
 			return err
 		},
-		"Sandboxes.Create": func(c *Client) error {
-			_, err := c.Sandboxes.Create(ctx, SandboxCreate{}, nil, WithIdempotencyKey("chosen-0001"))
+		"Machines.Create": func(c *Client) error {
+			_, err := c.Machines.Create(ctx, MachineCreate{}, nil, WithIdempotencyKey("chosen-0001"))
 			return err
 		},
 		"Images.Create": func(c *Client) error {
@@ -60,8 +60,8 @@ func TestWithIdempotencyKeyReachesEveryCreate(t *testing.T) {
 }
 
 func TestParamsIdempotencyKeyWinsOverTheOption(t *testing.T) {
-	f, c := newFakeAPI(t, reply(202, string(fixture(t, "sandbox_running.json"))))
-	_, err := c.Sandboxes.Create(context.Background(), SandboxCreate{}, &CreateSandboxParams{IdempotencyKey: Ptr("from-params")}, WithIdempotencyKey("from-option"))
+	f, c := newFakeAPI(t, reply(202, string(fixture(t, "machine_running.json"))))
+	_, err := c.Machines.Create(context.Background(), MachineCreate{}, &CreateMachineParams{IdempotencyKey: Ptr("from-params")}, WithIdempotencyKey("from-option"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,8 +71,8 @@ func TestParamsIdempotencyKeyWinsOverTheOption(t *testing.T) {
 }
 
 func TestWithHeader(t *testing.T) {
-	f, c := newFakeAPI(t, reply(200, string(fixture(t, "sandbox_running.json"))))
-	if _, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithHeader("X-Trace", "trace-0001")); err != nil {
+	f, c := newFakeAPI(t, reply(200, string(fixture(t, "machine_running.json"))))
+	if _, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1", WithHeader("X-Trace", "trace-0001")); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.calls[0].Header.Get("X-Trace"); got != "trace-0001" {
@@ -80,7 +80,7 @@ func TestWithHeader(t *testing.T) {
 	}
 
 	f, c = newFakeAPI(t)
-	_, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithHeader("authorization", "Bearer other"))
+	_, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1", WithHeader("authorization", "Bearer other"))
 	if err == nil || len(f.calls) != 0 {
 		t.Fatalf("Authorization was not refused: %v, %d calls", err, len(f.calls))
 	}
@@ -89,7 +89,7 @@ func TestWithHeader(t *testing.T) {
 func TestWithRequestMaxRetries(t *testing.T) {
 	f, c := newFakeAPI(t, reply(500, errBody))
 	if err := func() error {
-		_, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithRequestMaxRetries(0))
+		_, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1", WithRequestMaxRetries(0))
 		return err
 	}(); err == nil {
 		t.Fatal("no error")
@@ -101,17 +101,17 @@ func TestWithRequestMaxRetries(t *testing.T) {
 
 func TestWithRequestID(t *testing.T) {
 	_, c := newFakeAPI(t,
-		reply(200, string(fixture(t, "sandbox_running.json")), "X-Request-Id", "req_0000000000000000000000r1"),
+		reply(200, string(fixture(t, "machine_running.json")), "X-Request-Id", "req_0000000000000000000000r1"),
 		reply(404, errBody, "X-Request-Id", "req_0000000000000000000000r2"),
 	)
 	var id string
-	if _, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithRequestID(&id)); err != nil {
+	if _, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1", WithRequestID(&id)); err != nil {
 		t.Fatal(err)
 	}
 	if id != "req_0000000000000000000000r1" {
 		t.Fatalf("success id %q", id)
 	}
-	if _, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithRequestID(&id)); err == nil {
+	if _, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1", WithRequestID(&id)); err == nil {
 		t.Fatal("no error")
 	}
 	if id != "req_0000000000000000000000r2" {
@@ -144,7 +144,7 @@ func hangingAPI(t *testing.T, stall time.Duration, answer func(w http.ResponseWr
 func TestOneDeadlineCoversEveryTry(t *testing.T) {
 	c, tries := hangingAPI(t, 5*time.Second, func(http.ResponseWriter) {})
 	start := time.Now()
-	err := getSandbox(c)
+	err := getMachine(c)
 	var timeoutErr *TimeoutError
 	if !errors.As(err, &timeoutErr) {
 		t.Fatalf("got %T %v", err, err)
@@ -158,10 +158,10 @@ func TestOneDeadlineCoversEveryTry(t *testing.T) {
 }
 
 func TestDeadlineCoversTheWaitBeforeARetry(t *testing.T) {
-	_, c := newFakeAPI(t, reply(503, errBody, "Retry-After", "5"), reply(200, string(fixture(t, "sandbox_running.json"))))
+	_, c := newFakeAPI(t, reply(503, errBody, "Retry-After", "5"), reply(200, string(fixture(t, "machine_running.json"))))
 	c.timeout = 150 * time.Millisecond
 	start := time.Now()
-	err := getSandbox(c)
+	err := getMachine(c)
 	var timeoutErr *TimeoutError
 	if !errors.As(err, &timeoutErr) {
 		t.Fatalf("got %T %v", err, err)
@@ -179,7 +179,7 @@ func TestDeadlineCoversTheBody(t *testing.T) {
 		w.(http.Flusher).Flush()
 		time.Sleep(2 * time.Second)
 	})
-	err := getSandbox(c)
+	err := getMachine(c)
 	var timeoutErr *TimeoutError
 	if !errors.As(err, &timeoutErr) {
 		t.Fatalf("a stalled body gave %T %v", err, err)
@@ -191,7 +191,7 @@ func TestCallerCancelIsNotATimeout(t *testing.T) {
 	c.timeout = 5 * time.Second
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	_, err := c.Sandboxes.Get(ctx, "sbx_0000000000000000000000a1")
+	_, err := c.Machines.Get(ctx, "mch_0000000000000000000000a1")
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("got %T %v", err, err)
 	}
@@ -204,9 +204,9 @@ func TestCallerCancelIsNotATimeout(t *testing.T) {
 func TestWithRequestTimeoutReplacesTheClientTimeout(t *testing.T) {
 	c, _ := hangingAPI(t, 300*time.Millisecond, func(w http.ResponseWriter) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(fixture(t, "sandbox_running.json"))
+		_, _ = w.Write(fixture(t, "machine_running.json"))
 	})
-	if _, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithRequestTimeout(2*time.Second)); err != nil {
+	if _, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1", WithRequestTimeout(2*time.Second)); err != nil {
 		t.Fatalf("a 2s call timeout still timed out: %v", err)
 	}
 }
@@ -221,7 +221,7 @@ func TestDownloadTimeoutIsPerRead(t *testing.T) {
 			time.Sleep(60 * time.Millisecond)
 		}
 	})
-	r, err := steady.Sandboxes.DownloadFile(context.Background(), "sbx_0000000000000000000000a1", "/f")
+	r, err := steady.Machines.DownloadFile(context.Background(), "mch_0000000000000000000000a1", "/f")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +236,7 @@ func TestDownloadTimeoutIsPerRead(t *testing.T) {
 	prompt, _ := hangingAPI(t, 0, func(w http.ResponseWriter) {
 		_, _ = io.WriteString(w, "abcdef")
 	})
-	r, err = prompt.Sandboxes.DownloadFile(context.Background(), "sbx_0000000000000000000000a1", "/f")
+	r, err = prompt.Machines.DownloadFile(context.Background(), "mch_0000000000000000000000a1", "/f")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -263,7 +263,7 @@ func TestDownloadTimeoutIsPerRead(t *testing.T) {
 		w.(http.Flusher).Flush()
 		time.Sleep(2 * time.Second)
 	})
-	r, err = stalled.Sandboxes.DownloadFile(context.Background(), "sbx_0000000000000000000000a1", "/f")
+	r, err = stalled.Machines.DownloadFile(context.Background(), "mch_0000000000000000000000a1", "/f")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -300,7 +300,7 @@ func TestCreateBuildContextKeepsItsOwnDefault(t *testing.T) {
 	if _, err := c.Images.CreateBuildContext(context.Background(), []byte("x")); err != nil {
 		t.Fatalf("the client's default replaced the 10 minutes: %v", err)
 	}
-	if err := getSandbox(c); err == nil {
+	if err := getMachine(c); err == nil {
 		t.Fatal("the short default did not apply to another call")
 	}
 }
@@ -311,7 +311,7 @@ func TestNegativeRetriesAreAnError(t *testing.T) {
 		t.Fatal("WithMaxRetries(-1) was accepted")
 	}
 	f, c := newFakeAPI(t)
-	if _, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1", WithRequestMaxRetries(-1)); err == nil {
+	if _, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1", WithRequestMaxRetries(-1)); err == nil {
 		t.Fatal("WithRequestMaxRetries(-1) was accepted")
 	}
 	if len(f.calls) != 0 {
@@ -394,16 +394,16 @@ func TestExecOutlivesAShortClientTimeout(t *testing.T) {
 	}
 	ctx := context.Background()
 	req := ExecRequest{Command: Shell("sleep 610; echo done"), TimeoutSeconds: Ptr(1)}
-	if res, err := c.Sandboxes.Exec(ctx, "sbx_0000000000000000000000a1", req); err != nil || res.Stdout != "done\n" {
+	if res, err := c.Machines.Exec(ctx, "mch_0000000000000000000000a1", req); err != nil || res.Stdout != "done\n" {
 		t.Fatalf("service Exec: %v %v", res, err)
 	}
-	h := c.Sandboxes.handle(SandboxObject{ID: "sbx_0000000000000000000000a1"})
+	h := c.Machines.handle(MachineObject{ID: "mch_0000000000000000000000a1"})
 	if res, err := h.Exec(ctx, req); err != nil || res.Stdout != "done\n" {
 		t.Fatalf("handle Exec: %v %v", res, err)
 	}
 	// A control: a call with no deadline of its own stops at the client's.
 	var timeoutErr *TimeoutError
-	if _, err := c.Sandboxes.Get(ctx, "sbx_0000000000000000000000a1"); !errors.As(err, &timeoutErr) {
+	if _, err := c.Machines.Get(ctx, "mch_0000000000000000000000a1"); !errors.As(err, &timeoutErr) {
 		t.Fatalf("Get past the client timeout: %v", err)
 	}
 }
@@ -425,7 +425,7 @@ func TestExecStreamHasNoTotalDeadline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	st, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("sleep 610; echo done")})
+	st, err := c.Machines.ExecStream(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Shell("sleep 610; echo done")})
 	if err != nil {
 		t.Fatal(err)
 	}

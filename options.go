@@ -37,11 +37,11 @@ func resolveOptions(opts []RequestOption) requestConfig {
 
 // WithIdempotencyKey sets the Idempotency-Key header of the call. Use it to
 // send a create again yourself after an error, with the same key, so the
-// server does not make a second key, project, image, sandbox or background
+// server does not make a second key, project, image, machine or background
 // command. The SDK keeps the key the same across its own retries.
 //
 // A create takes the first key set of: IdempotencyKey in the params of
-// [SandboxesService.Create] and [ImagesService.Create], this option, and an
+// [MachinesService.Create] and [ImagesService.Create], this option, and an
 // Idempotency-Key header set with [WithHeader]. With none, it gets a random
 // key, except on a client with a session token, which sends none.
 func WithIdempotencyKey(key string) RequestOption {
@@ -69,7 +69,7 @@ func WithHeader(name, value string) RequestOption {
 // gets. The deadline covers the whole call, every try, the waits between
 // them and the read of the response. 0 or less means no deadline of the
 // SDK's own: only the context ends the call. For
-// [SandboxesService.DownloadFile] it is the most time one Read of the file
+// [MachinesService.DownloadFile] it is the most time one Read of the file
 // may wait.
 func WithRequestTimeout(d time.Duration) RequestOption {
 	return func(c *requestConfig) { c.timeout, c.timeoutSet = d, true }
@@ -98,12 +98,12 @@ func WithRequestID(dst *string) RequestOption {
 }
 
 // WithArchive sends or receives a directory as an archive, for
-// [SandboxesService.UploadFile], [SandboxesService.DownloadFile],
-// [SandboxesService.DownloadFileBytes] and the same methods of [Sandbox].
+// [MachinesService.UploadFile], [MachinesService.DownloadFile],
+// [MachinesService.DownloadFileBytes] and the same methods of [Machine].
 // The API takes "tar": an uncompressed tar whose entries are relative to the
 // path, with no top-level folder.
 //
-//	err := client.Sandboxes.UploadFile(ctx, id, "/work", tarBytes, meadow.WithArchive("tar"))
+//	err := client.Machines.UploadFile(ctx, id, "/work", tarBytes, meadow.WithArchive("tar"))
 //
 // Any other method returns an error before it sends anything.
 func WithArchive(format string) RequestOption {
@@ -117,9 +117,10 @@ func WithArchive(format string) RequestOption {
 }
 
 // archive returns the format set with WithArchive, or nil.
-func archive(opts []RequestOption) *string {
+func archive[T ~string](opts []RequestOption) *T {
 	if a := resolveOptions(opts).archive; a != "" {
-		return &a
+		v := T(a)
+		return &v
 	}
 	return nil
 }

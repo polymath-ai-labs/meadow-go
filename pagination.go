@@ -14,8 +14,8 @@ import (
 // To read every item, from this page on, range over [Page.All]; to read
 // page by page, range over [Page.Pages] or loop on [Page.HasNextPage]:
 //
-//	page, err := client.Sandboxes.List(ctx, nil)
-//	for sandbox, err := range page.All(ctx) { ... }
+//	page, err := client.Machines.List(ctx, nil)
+//	for machine, err := range page.All(ctx) { ... }
 type Page[T any] struct {
 	// Data holds the items on this page, in the order the API sent them.
 	Data []T `json:"data"`

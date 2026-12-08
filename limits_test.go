@@ -28,7 +28,7 @@ func limitClient(t *testing.T, h http.HandlerFunc, opts ...Option) *Client {
 }
 
 func bigJSON(n int) string {
-	return `{"id":"sbx_0000000000000000000000a1","labels":{"pad":"` + strings.Repeat("x", n) + `"}}`
+	return `{"id":"mch_0000000000000000000000a1","labels":{"pad":"` + strings.Repeat("x", n) + `"}}`
 }
 
 func TestResponseSizeLimit(t *testing.T) {
@@ -42,7 +42,7 @@ func TestResponseSizeLimit(t *testing.T) {
 				w.(http.Flusher).Flush()
 			}
 		}, WithMaxResponseBytes(limit))
-		if err := getSandbox(c); !errors.Is(err, ErrResponseTooLarge) || !strings.Contains(err.Error(), fmt.Sprintf("larger than %d bytes", limit)) {
+		if err := getMachine(c); !errors.Is(err, ErrResponseTooLarge) || !strings.Contains(err.Error(), fmt.Sprintf("larger than %d bytes", limit)) {
 			t.Fatalf("got %v", err)
 		}
 	})
@@ -59,12 +59,12 @@ func TestResponseSizeLimit(t *testing.T) {
 			w.Header().Set("Content-Encoding", "gzip")
 			_, _ = w.Write(zipped.Bytes())
 		}, WithMaxResponseBytes(limit))
-		if err := getSandbox(c); !errors.Is(err, ErrResponseTooLarge) {
+		if err := getMachine(c); !errors.Is(err, ErrResponseTooLarge) {
 			t.Fatalf("got %v", err)
 		}
 	})
 	t.Run("a content-length smaller than the body", func(t *testing.T) {
-		body := `{"id":"sbx_0000000000000000000000a1","status":"running"}`
+		body := `{"id":"mch_0000000000000000000000a1","status":"running"}`
 		c := limitClient(t, func(w http.ResponseWriter, _ *http.Request) {
 			conn, buf, err := w.(http.Hijacker).Hijack()
 			if err != nil {
@@ -76,8 +76,8 @@ func TestResponseSizeLimit(t *testing.T) {
 				len(body), body, strings.Repeat("y", 4*limit))
 			_ = buf.Flush()
 		}, WithMaxResponseBytes(limit))
-		sb, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1")
-		if err != nil || sb.Status != SandboxStatusRunning {
+		sb, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1")
+		if err != nil || sb.Status != MachineStatusRunning {
 			t.Fatalf("got %v %v", sb, err)
 		}
 	})
@@ -92,7 +92,7 @@ func TestResponseSizeLimit(t *testing.T) {
 func TestTotalDeadline(t *testing.T) {
 	c := limitClient(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"id":"sbx_0000000000000000000000a1","labels":{"pad":"`)
+		_, _ = io.WriteString(w, `{"id":"mch_0000000000000000000000a1","labels":{"pad":"`)
 		for range 40 {
 			select {
 			case <-r.Context().Done():
@@ -105,7 +105,7 @@ func TestTotalDeadline(t *testing.T) {
 		_, _ = io.WriteString(w, `"}}`)
 	}, WithTimeout(300*time.Millisecond))
 	start := time.Now()
-	err := getSandbox(c)
+	err := getMachine(c)
 	var timeoutErr *TimeoutError
 	if !errors.As(err, &timeoutErr) {
 		t.Fatalf("a body that drips past the deadline: %T %v", err, err)
@@ -126,7 +126,7 @@ func TestDownloadLimitAndStreaming(t *testing.T) {
 			}
 		}
 	}, WithMaxDownloadBytes(limit))
-	r, err := c.Sandboxes.DownloadFile(context.Background(), "sbx_0000000000000000000000a1", "/tmp/big")
+	r, err := c.Machines.DownloadFile(context.Background(), "mch_0000000000000000000000a1", "/tmp/big")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestRetryAfterBounds(t *testing.T) {
 	}
 
 	f, c := newFakeAPI(t, reply(429, `{"error":{"type":"rate_limited","message":"slow"}}`, "Retry-After", "1e300"))
-	if err := getSandbox(c); !IsRateLimited(err) || len(f.calls) != 1 {
+	if err := getMachine(c); !IsRateLimited(err) || len(f.calls) != 1 {
 		t.Fatalf("a huge retry-after is returned as the error: %v after %d sends", err, len(f.calls))
 	}
 }

@@ -15,8 +15,8 @@ Thank you for helping with the Meadow Go SDK. Open an issue before a large chang
 | `doc.go` | The package overview that `go doc` and pkg.go.dev show first. |
 | `example*_test.go` | The `Example` functions that pkg.go.dev shows beside each name. The ones with an `// Output:` comment run in `go test`. |
 | `client.go`, `options.go` | `NewClient`, the client options and the options of one call. |
-| `sandboxes.go`, `images.go`, `projects.go`, `keys.go`, `providerkeys.go`, `usage.go`, `budgets.go`, `auditlogs.go`, `members.go`, `invites.go`, `me.go`, `accessrequests.go` | One file per service of `Client`, with its methods. `services.go` holds how every service prints. |
-| `sandbox.go`, `execstream.go` | The `Sandbox` handle, and the `ExecStream` reader of a command's output. |
+| `machines.go`, `networks.go`, `egresssecrets.go`, `images.go`, `projects.go`, `keys.go`, `providerkeys.go`, `usage.go`, `budgets.go`, `auditlogs.go`, `members.go`, `invites.go`, `me.go`, `accessrequests.go` | One file per service of `Client`, with its methods. `services.go` holds how every service prints. |
+| `machine.go`, `execstream.go` | The `Machine` handle, and the `ExecStream` reader of a command's output. |
 | `transport.go`, `pagination.go`, `errors.go`, `secrets.go`, `params.go` | Sending a call with retries and one deadline, pages, the error types, hiding sent values in errors, and the id checks. |
 | `nullable.go`, `version.go`, `generate.go` | `Nullable`, the SDK version sent in the User-Agent, and the `go generate` line. |
 | `scripts/` | `generate`, `test`, `update-spec` and `prepare_spec.py`. |
@@ -40,7 +40,7 @@ The SDK does not pull the spec by itself. When the Meadow API changes, take its 
    make update-spec SPEC=/path/to/api/openapi.yaml COMMIT=<API commit>
    ```
 
-   `scripts/update-spec` runs `scripts/prepare_spec.py`, which keeps the operations outside the Models tag and the components they use, replaces every example id and value with a made-up one, and records the commit in the first line of `openapi.yaml`. Then it runs `scripts/generate`. It needs [uv](https://docs.astral.sh/uv/), or a `python3` with PyYAML 6.0.3.
+   `scripts/update-spec` runs `scripts/prepare_spec.py`, which keeps the operations outside the Models tag, less the ones in its `EXCLUDED_` lists that have no method yet, and the components they use, replaces every example id and value with a made-up one, and records the commit in the first line of `openapi.yaml`. Then it runs `scripts/generate`. It needs [uv](https://docs.astral.sh/uv/), or a `python3` with PyYAML 6.0.3.
 3. Read the diff. Fix the hand-written layer, the tests and the examples for any removed or renamed field, and add the change to `CHANGELOG.md`.
 4. Run `make test`, and open a pull request.
 
@@ -52,7 +52,7 @@ make test            # or: scripts/test
 
 It runs `gofmt`, `go vet`, golangci-lint v2.15.0 and `go test -race`. golangci-lint's `godoclint` needs a doc comment on every exported name that starts with the name, with lines of at most 77 characters. CI runs the same on Go 1.26.0, the lowest version `go.mod` declares, and on Go 1.27.
 
-Unit tests never call a live Meadow, even with `MEADOW_API_KEY` set. The live contract tests in `contract_test.go` run the README Quickstart (`TestQuickstart`) and every operation (`TestLiveSandbox`, `TestLiveAccount`) against a real Meadow. They run only with the `contract` build tag and `MEADOW_CONTRACT_TEST=1`, and delete what they make on every path, a failure included. The key needs the `admin` and `sandboxes` scopes, and its account a sandbox vendor key. They cost a few cents of the vendor's time:
+Unit tests never call a live Meadow, even with `MEADOW_API_KEY` set. The live contract tests in `contract_test.go` run the README Quickstart (`TestQuickstart`) and the operations that need no feature flag (`TestLiveMachine`, `TestLiveAccount`) against a real Meadow. They run only with the `contract` build tag and `MEADOW_CONTRACT_TEST=1`, and delete what they make on every path, a failure included. The key needs the `admin` and `machines` scopes, and its account a machine provider key. They cost a few cents of the provider's time:
 
 ```bash
 MEADOW_CONTRACT_TEST=1 MEADOW_API_KEY=mdw_... go test -tags contract -run 'TestQuickstart|TestLive' -v .

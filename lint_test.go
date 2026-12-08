@@ -47,7 +47,7 @@ var sinkAllowlist = map[string][]string{
 	"fmt.Errorf": {
 		"errors.go:invalidParam",
 		"errors.go:tooLarge",
-		"errors.go:sandboxEnded",
+		"errors.go:machineEnded",
 		"errors.go:snapshotEnded",
 	},
 	// (a) error types: only the constructors build them.
@@ -56,7 +56,7 @@ var sinkAllowlist = map[string][]string{
 		"errors.go:newConnectionError",
 		"errors.go:newTimeoutError",
 		"errors.go:closeError",
-		"errors.go:newSandboxFailedError",
+		"errors.go:newMachineFailedError",
 		"errors.go:newBatchItemError",
 		"errors.go:asFeatureDisabled",
 		"execstream.go:streamError",
@@ -69,7 +69,7 @@ var sinkAllowlist = map[string][]string{
 	"body read": {
 		"transport.go:readBounded",
 		"transport.go:limitedBody.Read",
-		"sandboxes.go:SandboxesService.ExecStream",
+		"machines.go:MachinesService.ExecStream",
 		"execstream.go:ExecStream.readLine",
 	},
 	// (b) resp.Body: handed to a reader helper, wrapped, or closed.
@@ -79,8 +79,8 @@ var sinkAllowlist = map[string][]string{
 		"transport.go:Client.readJSON",
 		"transport.go:callBytes",
 		"errors.go:newError",
-		"sandboxes.go:SandboxesService.ExecStream",
-		"sandboxes.go:SandboxesService.DownloadFile",
+		"machines.go:MachinesService.ExecStream",
+		"machines.go:MachinesService.DownloadFile",
 	},
 	// (d) ids and paths: escaping happens once, in the generated builders.
 	"url escape":   {},
@@ -109,9 +109,9 @@ var formatters = map[string]string{
 	"errors.go:StreamError.Error":                "SDK text or a sanitized Error",
 	"errors.go:StreamError.Format":               "calls Error",
 	"errors.go:StreamError.MarshalJSON":          "calls Error",
-	"errors.go:SandboxFailedError.Error":         "sanitized fields only",
-	"errors.go:SandboxFailedError.Format":        "calls Error",
-	"errors.go:SandboxFailedError.MarshalJSON":   "sanitized fields and safeAttempts",
+	"errors.go:MachineFailedError.Error":         "sanitized fields only",
+	"errors.go:MachineFailedError.Format":        "calls Error",
+	"errors.go:MachineFailedError.MarshalJSON":   "sanitized fields and safeAttempts",
 	"errors.go:FeatureDisabledError.Error":       "sanitized feature and Error",
 	"errors.go:FeatureDisabledError.Format":      "calls Error",
 	"errors.go:FeatureDisabledError.MarshalJSON": "sanitized feature and Error.MarshalJSON",
@@ -119,9 +119,9 @@ var formatters = map[string]string{
 	"transport.go:limitedBody.Format":            "limits and the translated error, no body",
 	"secrets.go:requestValues.Format":            "the number of values only",
 	"pagination.go:Page.Format":                  "items through their own Format, HasMore, NextCursor",
-	"sandbox.go:Sandbox.Format":                  "calls SandboxObject.Format",
-	"sandbox.go:Sandbox.String":                  "calls Format",
-	"sandbox.go:Sandbox.GoString":                "calls Format",
+	"machine.go:Machine.Format":                  "calls MachineObject.Format",
+	"machine.go:Machine.String":                  "calls Format",
+	"machine.go:Machine.GoString":                "calls Format",
 	"execstream.go:ExecEvent.Format":             "length of Data only",
 	"execstream.go:ExecEvent.String":             "calls Format",
 	"execstream.go:ExecEvent.GoString":           "calls Format",
@@ -140,24 +140,27 @@ var formatters = map[string]string{
 
 // serviceTypes print their name only; their Format methods are constant text.
 var serviceTypes = map[string]bool{
-	"SandboxesService": true, "ImagesService": true, "ProjectsService": true, "KeysService": true,
+	"MachinesService": true, "ImagesService": true, "ProjectsService": true, "KeysService": true,
 	"ProviderKeysService": true, "UsageService": true, "BudgetsService": true, "AuditLogsService": true,
 	"MembersService": true, "InvitesService": true, "MeService": true, "AccessRequestsService": true,
 	"SnapshotsService": true, "ProvidersService": true, "AgentCredentialsService": true, "VolumesService": true,
+	"NetworksService": true, "EgressSecretsService": true,
 }
 
 // redactTypes are the generated types whose formatters, in redact.go, all go
 // through FormatRedacted, or print the JSON of a command.
 var redactTypes = map[string]bool{
 	"Project": true, "SSHAccess": true, "PortAccess": true, "ProviderKeyWrite": true, "NamedProviderKeyWrite": true, "ImageCreate": true,
-	"SandboxCreate": true, "ExecRequest": true, "ExecResult": true, "Exec": true, "Sandbox": true, "Image": true,
+	"MachineCreate": true, "ExecRequest": true, "ExecResult": true, "Exec": true, "Machine": true, "Image": true,
 	"BuildContext": true, "Key": true, "ProviderKey": true, "UsageReport": true, "UsageRequest": true,
-	"Budget": true, "AuditLog": true, "ExecRequest_Command": true, "SandboxRoute": true, "PricingTable": true,
+	"Budget": true, "AuditLog": true, "ExecRequest_Command": true, "MachineRoute": true, "PricingTable": true,
 	"Retention": true, "ProjectMember": true, "Member": true, "Invite": true, "InviteLink": true, "Me": true,
 	"Membership": true, "UserPreferences": true, "AccessRequestReceived": true, "Generation": true,
 	"Snapshot": true, "Provider": true, "ProviderList": true, "AgentCredential": true, "AgentCredentialPut": true,
 	"ModalEnvironment": true, "ModalEnvironmentsRequest": true, "DesktopInput": true, "SnapshotCreate": true,
-	"Volume": true, "SandboxCreateGPU": true, "DesktopStream": true,
+	"Volume": true, "MachineCreateGPU": true, "DesktopStream": true, "MachineUpdate": true, "EgressSecretPut": true,
+	"CodeRunResult": true, "MachineLogEntry": true, "MachineLogPage": true, "MachineNetwork": true, "EgressSecret": true,
+	"FileEntry": true, "MachineMetrics": true, "DesktopActionsResult": true,
 }
 
 // unformattedResults are the named types an exported function may return
@@ -187,7 +190,7 @@ var escapeFuncs = map[string]bool{"net/url.PathEscape": true, "net/url.QueryEsca
 	"net/url.QueryUnescape": true}
 var printFuncs = map[string]bool{"fmt.Print": true, "fmt.Printf": true, "fmt.Println": true}
 var loggingPackages = map[string]bool{"log": true, "log/slog": true}
-var errorTypes = map[string]bool{"Error": true, "ConnectionError": true, "TimeoutError": true, "StreamError": true, "SandboxFailedError": true, "FeatureDisabledError": true}
+var errorTypes = map[string]bool{"Error": true, "ConnectionError": true, "TimeoutError": true, "StreamError": true, "MachineFailedError": true, "FeatureDisabledError": true}
 var builtinTypes = map[string]bool{"error": true, "bool": true, "string": true, "int": true, "int64": true, "int32": true,
 	"uint": true, "uint64": true, "float64": true, "float32": true, "byte": true, "rune": true, "any": true}
 
@@ -771,7 +774,7 @@ var plantedCases = []struct {
 	{"errors.New", "planted.go", "package meadow\n\nimport \"errors\"\n\nfunc fail(s string) error { return errors.New(s) }\n"},
 	{"error literal", "planted.go", "package meadow\n\nfunc fail() error { return &ConnectionError{} }\n"},
 	{"resp.Body", "planted.go", "package meadow\n\nimport \"net/http\"\n\nfunc keep(resp *http.Response) any { return resp.Body }\n"},
-	{"path literal", "planted.go", "package meadow\n\nconst where = \"/v1/sandboxes\"\n\nfunc path() string { return \"/v1/\" + where }\n"},
+	{"path literal", "planted.go", "package meadow\n\nconst where = \"/v1/machines\"\n\nfunc path() string { return \"/v1/\" + where }\n"},
 	{"formatter", "planted.go", "package meadow\n\ntype Note struct{}\n\nfunc (Note) String() string { return \"note\" }\n"},
 	{"id check", "planted.go", plantedService("_ = pathIDs(\"thingID\", thingID)\n\treturn s.c.doJSON(ctx, call{}, nil)")},
 	{"id check", "planted.go", plantedService("pathIDs(\"thingID\", thingID)\n\treturn s.c.doJSON(ctx, call{}, nil)")},

@@ -48,9 +48,9 @@ func formatClient(t *testing.T, failing bool) *Client {
 				_, _ = fmt.Fprintf(w, `{"data":{"id":%q,"key_id":%q}}`, fmtID, fmtID)
 				return
 			}
-			if r.Method == http.MethodPost && r.URL.Path == "/v1/sandboxes" && strings.Contains(string(sent), `"count"`) {
+			if r.Method == http.MethodPost && (r.URL.Path == "/v1/machines" && strings.Contains(string(sent), `"count"`) || strings.HasSuffix(r.URL.Path, "/fork")) {
 				w.Header().Set("Content-Type", "application/json")
-				_, _ = fmt.Fprintf(w, `{"object":"list","data":[{"index":0,"sandbox":{"id":%q,"status":"running"}}]}`, fmtID)
+				_, _ = fmt.Fprintf(w, `{"object":"list","data":[{"index":0,"machine":{"id":%q,"status":"running"}}]}`, fmtID)
 				return
 			}
 			if strings.HasPrefix(r.URL.Path, "/v1/snapshots/") {
@@ -107,61 +107,61 @@ func drain(st *ExecStream, err error) ([]any, error) {
 	return append(vals, st), st.Close()
 }
 
-func withHandle(h *Sandbox, err error) ([]any, error) { return []any{h}, err }
+func withHandle(h *Machine, err error) ([]any, error) { return []any{h}, err }
 
 func publicCalls() []publicCall {
 	exec := ExecRequest{Command: Shell("true")}
-	handle := func(c *Client) *Sandbox { return c.Sandboxes.handle(SandboxObject{ID: fmtID}) }
+	handle := func(c *Client) *Machine { return c.Machines.handle(MachineObject{ID: fmtID}) }
 	return []publicCall{
 		{covers: []string{"NewClient", "Client.BaseURL"}, local: true, run: func(_ context.Context, c *Client) ([]any, error) {
-			return []any{c, c.BaseURL(), c.Sandboxes, c.Images, c.Projects, c.Keys, c.ProviderKeys, c.Usage, c.Budgets, c.AuditLogs, c.Members, c.Invites, c.Me, c.AccessRequests,
-				c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials}, nil
+			return []any{c, c.BaseURL(), c.Machines, c.Images, c.Projects, c.Keys, c.ProviderKeys, c.Usage, c.Budgets, c.AuditLogs, c.Members, c.Invites, c.Me, c.AccessRequests,
+				c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials, c.Networks, c.EgressSecrets}, nil
 		}},
 		{covers: []string{"Shell", "Argv", "GPU", "GPUs"}, local: true, run: func(context.Context, *Client) ([]any, error) {
 			return []any{Shell("echo hi"), Argv("echo", "hi"), GPU("H100"), GPUs(2, "H100", "A100")}, nil
 		}},
-		{covers: []string{"SandboxesService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.Create(ctx, SandboxCreate{}, nil))
+		{covers: []string{"MachinesService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Create(ctx, MachineCreate{}, nil))
 		}},
-		{covers: []string{"SandboxesService.CreateBatch"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.CreateBatch(ctx, 2, SandboxCreate{}, nil))
+		{covers: []string{"MachinesService.CreateBatch"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.CreateBatch(ctx, 2, MachineCreate{}, nil))
 		}},
-		{covers: []string{"SandboxesService.Pause"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.Pause(ctx, fmtID))
+		{covers: []string{"MachinesService.Pause"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Pause(ctx, fmtID))
 		}},
-		{covers: []string{"SandboxesService.Resume"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.Resume(ctx, fmtID))
+		{covers: []string{"MachinesService.Resume"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Resume(ctx, fmtID))
 		}},
-		{covers: []string{"SandboxesService.Snapshot"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.Snapshot(ctx, fmtID, SnapshotCreate{}, nil))
+		{covers: []string{"MachinesService.Snapshot"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Snapshot(ctx, fmtID, SnapshotCreate{}, nil))
 		}},
-		{covers: []string{"SandboxesService.GetDesktopScreen"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.GetDesktopScreen(ctx, fmtID))
+		{covers: []string{"MachinesService.GetDesktopScreen"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.GetDesktopScreen(ctx, fmtID))
 		}},
-		{covers: []string{"SandboxesService.GetDesktopStream"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.GetDesktopStream(ctx, fmtID, &GetDesktopStreamParams{ViewOnly: Ptr(true)}))
+		{covers: []string{"MachinesService.GetDesktopStream"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.GetDesktopStream(ctx, fmtID, &GetDesktopStreamParams{ViewOnly: Ptr(true)}))
 		}},
-		{covers: []string{"Sandbox.GetDesktopStream"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.GetDesktopStream"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(handle(c).GetDesktopStream(ctx, nil))
 		}},
-		{covers: []string{"SandboxesService.SendDesktopInput"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return none(c.Sandboxes.SendDesktopInput(ctx, fmtID, DesktopInput{Type: DesktopInputTypeText, Text: Ptr("hi")}))
+		{covers: []string{"MachinesService.SendDesktopInput"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Machines.SendDesktopInput(ctx, fmtID, DesktopInput{Type: DesktopInputTypeText, Text: Ptr("hi")}))
 		}},
-		{covers: []string{"Sandbox.Pause"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.Pause"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
 			return withHandle(h, h.Pause(ctx))
 		}},
-		{covers: []string{"Sandbox.Resume"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.Resume"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
 			return withHandle(h, h.Resume(ctx))
 		}},
-		{covers: []string{"Sandbox.Snapshot"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.Snapshot"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(handle(c).Snapshot(ctx, SnapshotCreate{}, nil))
 		}},
-		{covers: []string{"Sandbox.GetDesktopScreen"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.GetDesktopScreen"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(handle(c).GetDesktopScreen(ctx))
 		}},
-		{covers: []string{"Sandbox.SendDesktopInput"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.SendDesktopInput"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
 			return withHandle(h, h.SendDesktopInput(ctx, DesktopInput{Type: DesktopInputTypeKey, Keys: &[]string{"Enter"}}))
 		}},
@@ -210,87 +210,87 @@ func publicCalls() []publicCall {
 		{covers: []string{"ImagesService.Register"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Images.Register(ctx, []ImageRegistration{{Provider: ImageRegistrationProviderDaytona, ProviderImageRef: "snap"}}, ImageCreate{}))
 		}},
-		{covers: []string{"SandboxesService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.Get(ctx, fmtID))
+		{covers: []string{"MachinesService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Get(ctx, fmtID))
 		}},
-		{covers: []string{"SandboxesService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.List(ctx, nil))
+		{covers: []string{"MachinesService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.List(ctx, nil))
 		}},
-		{covers: []string{"SandboxesService.Update"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.Update(ctx, fmtID, SandboxUpdate{}))
+		{covers: []string{"MachinesService.Update"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Update(ctx, fmtID, MachineUpdate{}))
 		}},
-		{covers: []string{"SandboxesService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.Delete(ctx, fmtID))
+		{covers: []string{"MachinesService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Delete(ctx, fmtID))
 		}},
-		{covers: []string{"SandboxesService.Exec"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.Exec(ctx, fmtID, exec))
+		{covers: []string{"MachinesService.Exec"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Exec(ctx, fmtID, exec))
 		}},
-		{covers: []string{"SandboxesService.ExecBackground"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.ExecBackground(ctx, fmtID, exec))
+		{covers: []string{"MachinesService.ExecBackground"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.ExecBackground(ctx, fmtID, exec))
 		}},
-		{covers: []string{"SandboxesService.GetExec"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.GetExec(ctx, fmtID, fmtID, nil))
+		{covers: []string{"MachinesService.GetExec"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.GetExec(ctx, fmtID, fmtID, nil))
 		}},
-		{covers: []string{"SandboxesService.KillExec"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.KillExec(ctx, fmtID, fmtID))
+		{covers: []string{"MachinesService.KillExec"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.KillExec(ctx, fmtID, fmtID))
 		}},
-		{covers: []string{"SandboxesService.WriteStdin"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return none(c.Sandboxes.WriteStdin(ctx, fmtID, fmtID, "data", true))
+		{covers: []string{"MachinesService.WriteStdin"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Machines.WriteStdin(ctx, fmtID, fmtID, "data", true))
 		}},
-		{covers: []string{"SandboxesService.GetPortAccess"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.GetPortAccess(ctx, fmtID, 8080))
+		{covers: []string{"MachinesService.GetPortAccess"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.GetPortAccess(ctx, fmtID, 8080))
 		}},
-		{covers: []string{"SandboxesService.CreateSSHAccess"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.CreateSSHAccess(ctx, fmtID))
+		{covers: []string{"MachinesService.CreateSSHAccess"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.CreateSSHAccess(ctx, fmtID))
 		}},
-		{covers: []string{"SandboxesService.UploadFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return none(c.Sandboxes.UploadFile(ctx, fmtID, "/tmp/f", []byte("x")))
+		{covers: []string{"MachinesService.UploadFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Machines.UploadFile(ctx, fmtID, "/tmp/f", []byte("x")))
 		}},
-		{covers: []string{"SandboxesService.DownloadFile", "limitedBody.Read", "limitedBody.Close"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return download(c.Sandboxes.DownloadFile(ctx, fmtID, "/tmp/f"))
+		{covers: []string{"MachinesService.DownloadFile", "limitedBody.Read", "limitedBody.Close"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return download(c.Machines.DownloadFile(ctx, fmtID, "/tmp/f"))
 		}},
-		{covers: []string{"SandboxesService.WaitRunning"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.WaitRunning(ctx, fmtID, nil))
+		{covers: []string{"MachinesService.WaitRunning"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.WaitRunning(ctx, fmtID, nil))
 		}},
-		{covers: []string{"SandboxesService.ExecStream", "ExecStream.Next", "ExecStream.Event", "ExecStream.Err", "ExecStream.Close"},
+		{covers: []string{"MachinesService.ExecStream", "ExecStream.Next", "ExecStream.Event", "ExecStream.Err", "ExecStream.Close"},
 			run: func(ctx context.Context, c *Client) ([]any, error) {
-				return drain(c.Sandboxes.ExecStream(ctx, fmtID, exec))
+				return drain(c.Machines.ExecStream(ctx, fmtID, exec))
 			}},
-		{covers: []string{"Sandbox.Exec"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.Exec"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(handle(c).Exec(ctx, exec))
 		}},
-		{covers: []string{"Sandbox.ExecStream"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.ExecStream"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return drain(handle(c).ExecStream(ctx, exec))
 		}},
-		{covers: []string{"Sandbox.ExecBackground"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.ExecBackground"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(handle(c).ExecBackground(ctx, exec))
 		}},
-		{covers: []string{"Sandbox.UploadFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.UploadFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
 			return withHandle(h, h.UploadFile(ctx, "/tmp/f", []byte("x")))
 		}},
-		{covers: []string{"Sandbox.DownloadFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.DownloadFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return download(handle(c).DownloadFile(ctx, "/tmp/f"))
 		}},
-		{covers: []string{"SandboxesService.DownloadFileBytes"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.DownloadFileBytes(ctx, fmtID, "/tmp/f"))
+		{covers: []string{"MachinesService.DownloadFileBytes"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.DownloadFileBytes(ctx, fmtID, "/tmp/f"))
 		}},
-		{covers: []string{"Sandbox.DownloadFileBytes"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.DownloadFileBytes"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(handle(c).DownloadFileBytes(ctx, "/tmp/f"))
 		}},
-		{covers: []string{"Sandbox.Refresh"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.Refresh"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
 			return withHandle(h, h.Refresh(ctx))
 		}},
-		{covers: []string{"Sandbox.WaitRunning"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.WaitRunning"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
 			return withHandle(h, h.WaitRunning(ctx, nil))
 		}},
-		{covers: []string{"Sandbox.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			h := handle(c)
 			return withHandle(h, h.Delete(ctx))
 		}},
-		{covers: []string{"Sandbox.Close"}, run: func(_ context.Context, c *Client) ([]any, error) {
+		{covers: []string{"Machine.Close"}, run: func(_ context.Context, c *Client) ([]any, error) {
 			h := handle(c)
 			return withHandle(h, h.Close())
 		}},
@@ -396,8 +396,8 @@ func publicCalls() []publicCall {
 		{covers: []string{"AuditLogsService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.AuditLogs.List(ctx, nil))
 		}},
-		{covers: []string{"SandboxesService.PreviewRoute"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			return one(c.Sandboxes.PreviewRoute(ctx, SandboxCreate{}))
+		{covers: []string{"MachinesService.PreviewRoute"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.PreviewRoute(ctx, MachineCreate{}))
 		}},
 		{covers: []string{"ProviderKeysService.Verify"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.ProviderKeys.Verify(ctx, ProviderSlugModal))
@@ -459,10 +459,135 @@ func publicCalls() []publicCall {
 		{covers: []string{"AccessRequestsService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.AccessRequests.Create(ctx, AccessRequestCreate{}))
 		}},
+		{covers: []string{"MachinesService.Fork"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Fork(ctx, fmtID, MachineForkCreate{}, nil))
+		}},
+		{covers: []string{"Machine.Fork"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Fork(ctx, MachineForkCreate{}, nil))
+		}},
+		{covers: []string{"MachinesService.Recover"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Recover(ctx, fmtID))
+		}},
+		{covers: []string{"Machine.Recover"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			h := handle(c)
+			return withHandle(h, h.Recover(ctx))
+		}},
+		{covers: []string{"MachinesService.AttachAgentSignIn"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.AttachAgentSignIn(ctx, fmtID, AttachMachineAgentSignInRequest{Agent: AgentCodex}))
+		}},
+		{covers: []string{"Machine.AttachAgentSignIn"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			h := handle(c)
+			return withHandle(h, h.AttachAgentSignIn(ctx, AttachMachineAgentSignInRequest{Agent: AgentCodex}))
+		}},
+		{covers: []string{"MachinesService.Logs"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Logs(ctx, fmtID, nil))
+		}},
+		{covers: []string{"Machine.Logs"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Logs(ctx, nil))
+		}},
+		{covers: []string{"MachinesService.Metrics"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Metrics(ctx, fmtID, nil))
+		}},
+		{covers: []string{"Machine.Metrics"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).Metrics(ctx, nil))
+		}},
+		{covers: []string{"MachinesService.ReloadVolumes"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Machines.ReloadVolumes(ctx, fmtID))
+		}},
+		{covers: []string{"Machine.ReloadVolumes"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(handle(c).ReloadVolumes(ctx))
+		}},
+		{covers: []string{"MachinesService.PublishPort"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.PublishPort(ctx, fmtID, 3000, PortPublishRequest{Public: true}))
+		}},
+		{covers: []string{"Machine.PublishPort"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).PublishPort(ctx, 3000, PortPublishRequest{Public: true}))
+		}},
+		{covers: []string{"MachinesService.UnpublishPort"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Machines.UnpublishPort(ctx, fmtID, 3000))
+		}},
+		{covers: []string{"Machine.UnpublishPort"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(handle(c).UnpublishPort(ctx, 3000))
+		}},
+		{covers: []string{"MachinesService.RevokeSSHAccess"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Machines.RevokeSSHAccess(ctx, fmtID))
+		}},
+		{covers: []string{"Machine.RevokeSSHAccess"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(handle(c).RevokeSSHAccess(ctx))
+		}},
+		{covers: []string{"MachinesService.ListFiles"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.ListFiles(ctx, fmtID, ListFilesParams{Path: "/tmp"}))
+		}},
+		{covers: []string{"Machine.ListFiles"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).ListFiles(ctx, ListFilesParams{Path: "/tmp"}))
+		}},
+		{covers: []string{"MachinesService.StatFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.StatFile(ctx, fmtID, "/tmp/f"))
+		}},
+		{covers: []string{"Machine.StatFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).StatFile(ctx, "/tmp/f"))
+		}},
+		{covers: []string{"MachinesService.DeleteFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Machines.DeleteFile(ctx, fmtID, "/tmp/d", true))
+		}},
+		{covers: []string{"Machine.DeleteFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(handle(c).DeleteFile(ctx, "/tmp/f", false))
+		}},
+		{covers: []string{"MachinesService.MoveFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Machines.MoveFile(ctx, fmtID, "/tmp/a", "/tmp/b", true))
+		}},
+		{covers: []string{"Machine.MoveFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(handle(c).MoveFile(ctx, "/tmp/a", "/tmp/b", false))
+		}},
+		{covers: []string{"MachinesService.CopyFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Machines.CopyFile(ctx, fmtID, "/tmp/a", "/tmp/b", true))
+		}},
+		{covers: []string{"Machine.CopyFile"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(handle(c).CopyFile(ctx, "/tmp/a", "/tmp/b", false))
+		}},
+		{covers: []string{"MachinesService.MakeDirectory"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Machines.MakeDirectory(ctx, fmtID, "/tmp/d"))
+		}},
+		{covers: []string{"Machine.MakeDirectory"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(handle(c).MakeDirectory(ctx, "/tmp/d"))
+		}},
+		{covers: []string{"MachinesService.RunCode"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.RunCode(ctx, fmtID, CodeRunRequest{Code: "print(1)", Language: CodeRunRequestLanguagePython}))
+		}},
+		{covers: []string{"Machine.RunCode"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).RunCode(ctx, CodeRunRequest{Code: "print(1)", Language: CodeRunRequestLanguagePython}))
+		}},
+		{covers: []string{"MachinesService.DesktopActions"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.DesktopActions(ctx, fmtID, DesktopActionsRequest{Actions: []DesktopInput{{Type: DesktopInputTypeText, Text: Ptr("hi")}}}))
+		}},
+		{covers: []string{"Machine.DesktopActions"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).DesktopActions(ctx, DesktopActionsRequest{Actions: []DesktopInput{{Type: DesktopInputTypeKey, Keys: &[]string{"Enter"}}}}))
+		}},
+		{covers: []string{"NetworksService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Networks.Create(ctx, MachineNetworkCreate{Name: "mesh", Provider: MachineNetworkCreateProviderPrimeintellect}))
+		}},
+		{covers: []string{"NetworksService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Networks.List(ctx))
+		}},
+		{covers: []string{"NetworksService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Networks.Get(ctx, fmtID))
+		}},
+		{covers: []string{"NetworksService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Networks.Delete(ctx, fmtID))
+		}},
+		{covers: []string{"EgressSecretsService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.EgressSecrets.List(ctx))
+		}},
+		{covers: []string{"EgressSecretsService.Put"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.EgressSecrets.Put(ctx, "github", EgressSecretPut{Hosts: []string{"api.github.com"}, Value: Ptr("Bearer plain-test-token")}))
+		}},
+		{covers: []string{"EgressSecretsService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.EgressSecrets.Delete(ctx, "github"))
+		}},
 		{covers: []string{"Page.NextPage", "Page.All", "Page.Pages"}, run: func(ctx context.Context, c *Client) ([]any, error) {
-			page := &Page[*Sandbox]{Data: []*Sandbox{c.Sandboxes.handle(SandboxObject{ID: fmtID})}, HasMore: true, NextCursor: Ptr("cur_0000"),
-				fetch: func(ctx context.Context, cursor string) (*Page[*Sandbox], error) {
-					return c.Sandboxes.List(ctx, &ListSandboxesParams{Cursor: &cursor})
+			page := &Page[*Machine]{Data: []*Machine{c.Machines.handle(MachineObject{ID: fmtID})}, HasMore: true, NextCursor: Ptr("cur_0000"),
+				fetch: func(ctx context.Context, cursor string) (*Page[*Machine], error) {
+					return c.Machines.List(ctx, &ListMachinesParams{Cursor: &cursor})
 				}}
 			next, err := page.NextPage(ctx)
 			vals := []any{page, next}

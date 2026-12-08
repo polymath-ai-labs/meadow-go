@@ -87,6 +87,44 @@ actions:
       x-go-type: json.Number
       x-go-type-import:
         path: encoding/json
+  # MorseRouting.max_price and OpenRouterRouting.max_price take the same
+  # number or decimal string as ModelRouting's, so they are json.Number too.
+  - target: $.components.schemas.MorseRouting.properties.max_price
+    update:
+      x-go-type-name: MorseRoutingMaxPrice
+  - target: $.components.schemas.MorseRouting.properties.max_price.properties.prompt
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
+  - target: $.components.schemas.MorseRouting.properties.max_price.properties.completion
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price
+    update:
+      x-go-type-name: OpenRouterRoutingMaxPrice
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.prompt
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.completion
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.request
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
+  - target: $.components.schemas.OpenRouterRouting.properties.max_price.properties.image
+    update:
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
   # A project's routing, which Project, ProjectCreate and ProjectUpdate take
   # from ProjectWrite. Named, so a caller can build it without spelling an
   # anonymous struct, and a new field does not change the field's type.
@@ -127,24 +165,29 @@ actions:
   - target: $.components.schemas.ProviderKey.properties.project_ids
     update:
       x-deprecated-reason: Read ProjectID instead.
-  # SandboxCreate.gpu takes a GPU type, or the object of resources.gpu. The
+  # MachineCreate.gpu takes a GPU type, or the object of resources.gpu. The
   # two forms get component names, as Command's do, so the accessors read
-  # FromGPUType and FromSandboxGpu.
-  - target: $.components.schemas.SandboxCreate.properties.gpu.oneOf
+  # FromGPUType and FromMachineGpu.
+  - target: $.components.schemas.MachineCreate.properties.gpu.oneOf
     remove: true
-  - target: $.components.schemas.SandboxCreate.properties.gpu
+  - target: $.components.schemas.MachineCreate.properties.gpu
     update:
-      x-go-type-name: SandboxCreateGPU
+      x-go-type-name: MachineCreateGPU
       oneOf:
         - $ref: '#/components/schemas/GPUType'
-        - $ref: '#/components/schemas/SandboxGpu'
+        - $ref: '#/components/schemas/MachineGpu'
   - target: $.components.schemas
     update:
       GPUType:
         type: string
         description: One GPU of this type, such as `H100`.
-  # SandboxCreate.reservation is the macOS lease. Named, so a caller can
+  # MachineCreate.reservation is the macOS lease. Named, so a caller can
   # build it without spelling an anonymous struct.
-  - target: $.components.schemas.SandboxCreate.properties.reservation
+  - target: $.components.schemas.MachineCreate.properties.reservation
     update:
-      x-go-type-name: SandboxReservation
+      x-go-type-name: MachineReservation
+  # The public package names the Machine schema MachineObject (the Machine
+  # handle embeds it), so the enum of its object field takes another name.
+  - target: $.components.schemas.Machine.properties.object
+    update:
+      x-go-type-name: MachineObjectKind

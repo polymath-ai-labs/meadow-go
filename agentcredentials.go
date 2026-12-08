@@ -8,8 +8,8 @@ import (
 )
 
 // AgentCredentialsService stores the sign-ins of coding agents, such as
-// Codex and Claude Code, that a sandbox create can start signed in (Agent in
-// [SandboxCreate]). Meadow keeps each sign-in encrypted and never returns
+// Codex and Claude Code, that a machine create can start signed in (Agent in
+// [MachineCreate]). Meadow keeps each sign-in encrypted and never returns
 // it. Get it from [Client].
 //
 // The methods act on the project in context: the API key's own project, or
@@ -30,7 +30,7 @@ func (s *AgentCredentialsService) List(ctx context.Context, opts ...RequestOptio
 // (putAgentCredential); any other name stores a named sign-in
 // (putNamedAgentCredential), which only claude-code takes. For codex,
 // credential is the auth.json that codex login writes; for claude-code, the
-// token that claude setup-token prints. Sandboxes that already started keep
+// token that claude setup-token prints. Machines that already started keep
 // the copy they were given.
 func (s *AgentCredentialsService) Put(ctx context.Context, agent Agent, name, credential string, opts ...RequestOption) (*AgentCredential, error) {
 	if err := pathIDs(agentPath(agent, name)...); err != nil {

@@ -14,29 +14,29 @@ import (
 // sends it, as Service.Method on [Client]. The Python and Node SDKs have the
 // same table, with their own casing. AgentCredentials.Put and Delete send
 // the named route when they get a name, and the unnamed one otherwise.
-// createSandbox with count is also sent by Sandboxes.CreateBatch, and
+// createMachine with count is also sent by Machines.CreateBatch, and
 // createImage with builds by Images.Register.
 var operationMethods = map[string]string{
-	"createSandbox":              "Sandboxes.Create",
-	"listSandboxes":              "Sandboxes.List",
-	"routeSandbox":               "Sandboxes.PreviewRoute",
-	"getSandbox":                 "Sandboxes.Get",
-	"updateSandbox":              "Sandboxes.Update",
-	"deleteSandbox":              "Sandboxes.Delete",
-	"execInSandbox":              "Sandboxes.Exec",
-	"getExec":                    "Sandboxes.GetExec",
-	"killExec":                   "Sandboxes.KillExec",
-	"writeExecStdin":             "Sandboxes.WriteStdin",
-	"getPort":                    "Sandboxes.GetPortAccess",
-	"createSshAccess":            "Sandboxes.CreateSSHAccess",
-	"uploadFile":                 "Sandboxes.UploadFile",
-	"downloadFile":               "Sandboxes.DownloadFile",
-	"pauseSandbox":               "Sandboxes.Pause",
-	"resumeSandbox":              "Sandboxes.Resume",
-	"createSnapshot":             "Sandboxes.Snapshot",
-	"getDesktopScreen":           "Sandboxes.GetDesktopScreen",
-	"sendDesktopInput":           "Sandboxes.SendDesktopInput",
-	"getDesktopStream":           "Sandboxes.GetDesktopStream",
+	"createMachine":              "Machines.Create",
+	"listMachines":               "Machines.List",
+	"routeMachine":               "Machines.PreviewRoute",
+	"getMachine":                 "Machines.Get",
+	"updateMachine":              "Machines.Update",
+	"deleteMachine":              "Machines.Delete",
+	"execInMachine":              "Machines.Exec",
+	"getExec":                    "Machines.GetExec",
+	"killExec":                   "Machines.KillExec",
+	"writeExecStdin":             "Machines.WriteStdin",
+	"getPort":                    "Machines.GetPortAccess",
+	"createSshAccess":            "Machines.CreateSSHAccess",
+	"uploadFile":                 "Machines.UploadFile",
+	"downloadFile":               "Machines.DownloadFile",
+	"pauseMachine":               "Machines.Pause",
+	"resumeMachine":              "Machines.Resume",
+	"createSnapshot":             "Machines.Snapshot",
+	"getDesktopScreen":           "Machines.GetDesktopScreen",
+	"sendDesktopInput":           "Machines.SendDesktopInput",
+	"getDesktopStream":           "Machines.GetDesktopStream",
 	"listSnapshots":              "Snapshots.List",
 	"getSnapshot":                "Snapshots.Get",
 	"deleteSnapshot":             "Snapshots.Delete",
@@ -106,6 +106,30 @@ var operationMethods = map[string]string{
 	"listMembers":                "Members.List",
 	"updateMember":               "Members.Update",
 	"removeMember":               "Members.Remove",
+	"forkMachine":                "Machines.Fork",
+	"recoverMachine":             "Machines.Recover",
+	"getMachineLogs":             "Machines.Logs",
+	"getMachineMetrics":          "Machines.Metrics",
+	"reloadMachineVolumes":       "Machines.ReloadVolumes",
+	"publishPort":                "Machines.PublishPort",
+	"unpublishPort":              "Machines.UnpublishPort",
+	"revokeSshAccess":            "Machines.RevokeSSHAccess",
+	"attachMachineAgentSignIn":   "Machines.AttachAgentSignIn",
+	"listFiles":                  "Machines.ListFiles",
+	"statFile":                   "Machines.StatFile",
+	"deleteFile":                 "Machines.DeleteFile",
+	"moveFile":                   "Machines.MoveFile",
+	"copyFile":                   "Machines.CopyFile",
+	"makeDirectory":              "Machines.MakeDirectory",
+	"runMachineCode":             "Machines.RunCode",
+	"runDesktopActions":          "Machines.DesktopActions",
+	"createMachineNetwork":       "Networks.Create",
+	"listMachineNetworks":        "Networks.List",
+	"getMachineNetwork":          "Networks.Get",
+	"deleteMachineNetwork":       "Networks.Delete",
+	"listEgressSecrets":          "EgressSecrets.List",
+	"putEgressSecret":            "EgressSecrets.Put",
+	"deleteEgressSecret":         "EgressSecrets.Delete",
 }
 
 // TestEveryOperationHasAMethod reads every operation id in openapi.yaml and
@@ -158,7 +182,7 @@ func TestEveryOperationHasAMethod(t *testing.T) {
 			t.Errorf("%s is in operationMethods but not in openapi.yaml", id)
 		}
 	}
-	if len(inSpec) != 89 {
+	if len(inSpec) != 113 {
 		t.Errorf("openapi.yaml has %d operations; update this count and operationMethods together", len(inSpec))
 	}
 }
