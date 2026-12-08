@@ -23,9 +23,9 @@ const lengthPrefix = "len:"
 
 // FormatRedacted prints typeName and the JSON of plain with each listed
 // field hidden. A path is a JSON field name, or names joined by dots for a
-// field of a nested object. A field that is an object keeps its keys, and
-// each value becomes [redacted]. A path that starts with "len:" prints a
-// string as "[N bytes]".
+// field of a nested object, or of each object of a list. A field that is an
+// object keeps its keys, and each value becomes [redacted]. A path that
+// starts with "len:" prints a string as "[N bytes]".
 func FormatRedacted(f fmt.State, typeName string, plain any, paths ...string) {
 	_, _ = io.WriteString(f, typeName+RedactedJSON(plain, paths...))
 }
@@ -56,8 +56,15 @@ func RedactedJSON(plain any, paths ...string) string {
 
 func hidePath(doc map[string]any, path string, length bool) {
 	if head, rest, nested := strings.Cut(path, "."); nested {
-		if inner, ok := doc[head].(map[string]any); ok {
+		switch inner := doc[head].(type) {
+		case map[string]any:
 			hidePath(inner, rest, length)
+		case []any:
+			for _, item := range inner {
+				if m, ok := item.(map[string]any); ok {
+					hidePath(m, rest, length)
+				}
+			}
 		}
 		return
 	}
@@ -143,32 +150,32 @@ func (w NamedProviderKeyWrite) String() string { return fmt.Sprint(w) }
 // hidden.
 func (w NamedProviderKeyWrite) GoString() string { return fmt.Sprint(w) }
 
-// Format prints the image create with the registry password hidden.
+// Format prints the image create with the registry secrets hidden.
 func (c ImageCreate) Format(f fmt.State, _ rune) {
 	type plain ImageCreate
-	FormatRedacted(f, "meadow.ImageCreate", plain(c), "registry_auth.password")
+	FormatRedacted(f, "meadow.ImageCreate", plain(c), "registry_auth.password", "registry_auth.aws_secret_access_key", "registry_auth.gcp_service_account_json")
 }
 
-// String prints the image create with the registry password hidden.
+// String prints the image create with the registry secrets hidden.
 func (c ImageCreate) String() string { return fmt.Sprint(c) }
 
-// GoString prints the image create with the registry password hidden.
+// GoString prints the image create with the registry secrets hidden.
 func (c ImageCreate) GoString() string { return fmt.Sprint(c) }
 
-// Format prints the sandbox create with the env values and the registry
-// password hidden.
-func (c SandboxCreate) Format(f fmt.State, _ rune) {
-	type plain SandboxCreate
-	FormatRedacted(f, "meadow.SandboxCreate", plain(c), "env", "registry_auth.password")
+// Format prints the machine create with the env values and the registry
+// secrets hidden.
+func (c MachineCreate) Format(f fmt.State, _ rune) {
+	type plain MachineCreate
+	FormatRedacted(f, "meadow.MachineCreate", plain(c), "env", "registry_auth.password", "registry_auth.aws_secret_access_key", "registry_auth.gcp_service_account_json")
 }
 
-// String prints the sandbox create with the env values and the registry
-// password hidden.
-func (c SandboxCreate) String() string { return fmt.Sprint(c) }
+// String prints the machine create with the env values and the registry
+// secrets hidden.
+func (c MachineCreate) String() string { return fmt.Sprint(c) }
 
-// GoString prints the sandbox create with the env values and the registry
-// password hidden.
-func (c SandboxCreate) GoString() string { return fmt.Sprint(c) }
+// GoString prints the machine create with the env values and the registry
+// secrets hidden.
+func (c MachineCreate) GoString() string { return fmt.Sprint(c) }
 
 // Format prints the exec request with the env values hidden.
 func (r ExecRequest) Format(f fmt.State, _ rune) {
@@ -212,17 +219,17 @@ func (e Exec) GoString() string { return fmt.Sprint(e) }
 // that every type a public method returns has a Format and prints the same
 // way, whether by value or by pointer.
 
-// Format prints the sandbox.
-func (s Sandbox) Format(f fmt.State, _ rune) {
-	type plain Sandbox
-	FormatRedacted(f, "meadow.SandboxObject", plain(s))
+// Format prints the machine.
+func (s Machine) Format(f fmt.State, _ rune) {
+	type plain Machine
+	FormatRedacted(f, "meadow.MachineObject", plain(s))
 }
 
-// String prints the sandbox.
-func (s Sandbox) String() string { return fmt.Sprint(s) }
+// String prints the machine.
+func (s Machine) String() string { return fmt.Sprint(s) }
 
-// GoString prints the sandbox.
-func (s Sandbox) GoString() string { return fmt.Sprint(s) }
+// GoString prints the machine.
+func (s Machine) GoString() string { return fmt.Sprint(s) }
 
 // Format prints the image.
 func (i Image) Format(f fmt.State, _ rune) {
@@ -320,17 +327,17 @@ func (a AuditLog) String() string { return fmt.Sprint(a) }
 // GoString prints the audit log entry with the values of details hidden.
 func (a AuditLog) GoString() string { return fmt.Sprint(a) }
 
-// Format prints the sandbox route.
-func (s SandboxRoute) Format(f fmt.State, _ rune) {
-	type plain SandboxRoute
-	FormatRedacted(f, "meadow.SandboxRoute", plain(s))
+// Format prints the machine route.
+func (s MachineRoute) Format(f fmt.State, _ rune) {
+	type plain MachineRoute
+	FormatRedacted(f, "meadow.MachineRoute", plain(s))
 }
 
-// String prints the sandbox route.
-func (s SandboxRoute) String() string { return fmt.Sprint(s) }
+// String prints the machine route.
+func (s MachineRoute) String() string { return fmt.Sprint(s) }
 
-// GoString prints the sandbox route.
-func (s SandboxRoute) GoString() string { return fmt.Sprint(s) }
+// GoString prints the machine route.
+func (s MachineRoute) GoString() string { return fmt.Sprint(s) }
 
 // Format prints the price table.
 func (p PricingTable) Format(f fmt.State, _ rune) {
@@ -605,19 +612,19 @@ func (v Volume) String() string { return fmt.Sprint(v) }
 func (v Volume) GoString() string { return fmt.Sprint(v) }
 
 // Format prints the GPU request as its JSON.
-func (g SandboxCreateGPU) Format(f fmt.State, _ rune) {
+func (g MachineCreateGPU) Format(f fmt.State, _ rune) {
 	raw, err := g.MarshalJSON()
 	if err != nil {
 		raw = []byte("null")
 	}
-	_, _ = io.WriteString(f, "meadow.SandboxCreateGPU("+string(raw)+")")
+	_, _ = io.WriteString(f, "meadow.MachineCreateGPU("+string(raw)+")")
 }
 
 // String prints the GPU request as its JSON.
-func (g SandboxCreateGPU) String() string { return fmt.Sprint(g) }
+func (g MachineCreateGPU) String() string { return fmt.Sprint(g) }
 
 // GoString prints the GPU request as its JSON.
-func (g SandboxCreateGPU) GoString() string { return fmt.Sprint(g) }
+func (g MachineCreateGPU) GoString() string { return fmt.Sprint(g) }
 
 // Format prints the desktop link with url and websocket_url hidden: each
 // is a bearer credential to the desktop.
@@ -631,3 +638,129 @@ func (d DesktopStream) String() string { return fmt.Sprint(d) }
 
 // GoString prints the desktop link with its URLs hidden.
 func (d DesktopStream) GoString() string { return fmt.Sprint(d) }
+
+// The types below came with the machine cutover: updates, egress secrets,
+// logs, the code interpreter, networks, files and metrics.
+
+// Format prints the machine update with the env values it sets hidden.
+func (u MachineUpdate) Format(f fmt.State, _ rune) {
+	type plain MachineUpdate
+	FormatRedacted(f, "meadow.MachineUpdate", plain(u), "env.set")
+}
+
+// String prints the machine update with the env values it sets hidden.
+func (u MachineUpdate) String() string { return fmt.Sprint(u) }
+
+// GoString prints the machine update with the env values it sets hidden.
+func (u MachineUpdate) GoString() string { return fmt.Sprint(u) }
+
+// Format prints the egress secret write with the value hidden.
+func (p EgressSecretPut) Format(f fmt.State, _ rune) {
+	type plain EgressSecretPut
+	FormatRedacted(f, "meadow.EgressSecretPut", plain(p), "value")
+}
+
+// String prints the egress secret write with the value hidden.
+func (p EgressSecretPut) String() string { return fmt.Sprint(p) }
+
+// GoString prints the egress secret write with the value hidden.
+func (p EgressSecretPut) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the code result with the length of stdout and stderr in
+// place of the output, and its results hidden.
+func (r CodeRunResult) Format(f fmt.State, _ rune) {
+	type plain CodeRunResult
+	FormatRedacted(f, "meadow.CodeRunResult", plain(r), lengthPrefix+"stdout", lengthPrefix+"stderr", "results")
+}
+
+// String prints the code result with the length of the output.
+func (r CodeRunResult) String() string { return fmt.Sprint(r) }
+
+// GoString prints the code result with the length of the output.
+func (r CodeRunResult) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the log line with the length of its message in place of the
+// message, and its fields hidden: a line can hold a secret.
+func (e MachineLogEntry) Format(f fmt.State, _ rune) {
+	type plain MachineLogEntry
+	FormatRedacted(f, "meadow.MachineLogEntry", plain(e), lengthPrefix+"message", "fields")
+}
+
+// String prints the log line with the length of its message.
+func (e MachineLogEntry) String() string { return fmt.Sprint(e) }
+
+// GoString prints the log line with the length of its message.
+func (e MachineLogEntry) GoString() string { return fmt.Sprint(e) }
+
+// Format prints the log page with each line as [MachineLogEntry.Format]
+// prints it.
+func (p MachineLogPage) Format(f fmt.State, _ rune) {
+	type plain MachineLogPage
+	FormatRedacted(f, "meadow.MachineLogPage", plain(p), lengthPrefix+"data.message", "data.fields")
+}
+
+// String prints the log page with the length of each message.
+func (p MachineLogPage) String() string { return fmt.Sprint(p) }
+
+// GoString prints the log page with the length of each message.
+func (p MachineLogPage) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the network.
+func (v MachineNetwork) Format(f fmt.State, _ rune) {
+	type plain MachineNetwork
+	FormatRedacted(f, "meadow.MachineNetwork", plain(v))
+}
+
+// String prints the network.
+func (v MachineNetwork) String() string { return fmt.Sprint(v) }
+
+// GoString prints the network.
+func (v MachineNetwork) GoString() string { return fmt.Sprint(v) }
+
+// Format prints the egress secret, which holds no value.
+func (v EgressSecret) Format(f fmt.State, _ rune) {
+	type plain EgressSecret
+	FormatRedacted(f, "meadow.EgressSecret", plain(v))
+}
+
+// String prints the egress secret.
+func (v EgressSecret) String() string { return fmt.Sprint(v) }
+
+// GoString prints the egress secret.
+func (v EgressSecret) GoString() string { return fmt.Sprint(v) }
+
+// Format prints the file entry.
+func (v FileEntry) Format(f fmt.State, _ rune) {
+	type plain FileEntry
+	FormatRedacted(f, "meadow.FileEntry", plain(v))
+}
+
+// String prints the file entry.
+func (v FileEntry) String() string { return fmt.Sprint(v) }
+
+// GoString prints the file entry.
+func (v FileEntry) GoString() string { return fmt.Sprint(v) }
+
+// Format prints the machine metrics.
+func (v MachineMetrics) Format(f fmt.State, _ rune) {
+	type plain MachineMetrics
+	FormatRedacted(f, "meadow.MachineMetrics", plain(v))
+}
+
+// String prints the machine metrics.
+func (v MachineMetrics) String() string { return fmt.Sprint(v) }
+
+// GoString prints the machine metrics.
+func (v MachineMetrics) GoString() string { return fmt.Sprint(v) }
+
+// Format prints the desktop actions result.
+func (v DesktopActionsResult) Format(f fmt.State, _ rune) {
+	type plain DesktopActionsResult
+	FormatRedacted(f, "meadow.DesktopActionsResult", plain(v))
+}
+
+// String prints the desktop actions result.
+func (v DesktopActionsResult) String() string { return fmt.Sprint(v) }
+
+// GoString prints the desktop actions result.
+func (v DesktopActionsResult) GoString() string { return fmt.Sprint(v) }

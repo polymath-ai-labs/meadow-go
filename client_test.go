@@ -112,38 +112,38 @@ func TestNewClientReadsTheEnvironment(t *testing.T) {
 }
 
 func TestRequestHeaders(t *testing.T) {
-	f, c := newFakeAPI(t, reply(200, string(fixture(t, "sandbox_running.json"))))
-	sb, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1")
+	f, c := newFakeAPI(t, reply(200, string(fixture(t, "machine_running.json"))))
+	sb, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sb.ID != "sbx_0000000000000000000000a1" || sb.Status != SandboxStatusRunning || sb.Provider == nil || *sb.Provider != "modal" {
-		t.Fatalf("decoded %+v", sb.SandboxObject)
+	if sb.ID != "mch_0000000000000000000000a1" || sb.Status != MachineStatusRunning || sb.Provider == nil || *sb.Provider != "modal" {
+		t.Fatalf("decoded %+v", sb.MachineObject)
 	}
 	h := f.calls[0].Header
 	if h.Get("Authorization") != "Bearer mdw_test_0000000000000000" || h.Get("User-Agent") != "meadow-go/"+Version {
 		t.Fatalf("headers %v", h)
 	}
-	if f.calls[0].Path != "/v1/sandboxes/sbx_0000000000000000000000a1" {
+	if f.calls[0].Path != "/v1/machines/mch_0000000000000000000000a1" {
 		t.Fatalf("path %s", f.calls[0].Path)
 	}
 }
 
 func TestErrorEnvelope(t *testing.T) {
 	_, c := newFakeAPI(t, reply(409, string(fixture(t, "error_not_running.json")), "X-Request-Id", "req_000000000000000000000004"))
-	_, err := c.Sandboxes.Exec(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("true")})
+	_, err := c.Machines.Exec(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Shell("true")})
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
 		t.Fatalf("got %T %v", err, err)
 	}
-	if apiErr.StatusCode != 409 || apiErr.Type != "conflict" || apiErr.Code != "sandbox_not_running" ||
-		apiErr.RequestID != "req_000000000000000000000001" || apiErr.Message != "sandbox is not running" {
+	if apiErr.StatusCode != 409 || apiErr.Type != "conflict" || apiErr.Code != "machine_not_running" ||
+		apiErr.RequestID != "req_000000000000000000000001" || apiErr.Message != "machine is not running" {
 		t.Fatalf("fields %+v", apiErr)
 	}
 	if !IsConflict(err) || IsNotFound(err) {
 		t.Fatal("predicates")
 	}
-	if !strings.Contains(err.Error(), "sandbox_not_running") {
+	if !strings.Contains(err.Error(), "machine_not_running") {
 		t.Fatalf("message %q", err.Error())
 	}
 }
@@ -158,7 +158,7 @@ func TestErrorWithoutEnvelope(t *testing.T) {
 }
 
 func TestRetryRules(t *testing.T) {
-	ok := reply(200, string(fixture(t, "sandbox_running.json")))
+	ok := reply(200, string(fixture(t, "machine_running.json")))
 	tooMany := reply(429, `{"error":{"type":"rate_limited","message":"slow down"}}`, "Retry-After", "0")
 	tests := []struct {
 		name    string
@@ -167,11 +167,11 @@ func TestRetryRules(t *testing.T) {
 		calls   int
 		wantErr bool
 	}{
-		{"429 is retried for a safe call", []func(http.ResponseWriter){tooMany, tooMany, ok}, getSandbox, 3, false},
+		{"429 is retried for a safe call", []func(http.ResponseWriter){tooMany, tooMany, ok}, getMachine, 3, false},
 		{"429 is retried for a command", []func(http.ResponseWriter){tooMany, reply(200, string(fixture(t, "exec_result.json")))}, execTrue, 2, false},
-		{"at most 3 sends", []func(http.ResponseWriter){tooMany, tooMany, tooMany}, getSandbox, 3, true},
-		{"a retry-after above 60 seconds is not waited for", []func(http.ResponseWriter){reply(429, errBody, "Retry-After", "61")}, getSandbox, 1, true},
-		{"a 5xx is retried for a safe call", []func(http.ResponseWriter){reply(502, errBody), ok}, getSandbox, 2, false},
+		{"at most 3 sends", []func(http.ResponseWriter){tooMany, tooMany, tooMany}, getMachine, 3, true},
+		{"a retry-after above 60 seconds is not waited for", []func(http.ResponseWriter){reply(429, errBody, "Retry-After", "61")}, getMachine, 1, true},
+		{"a 5xx is retried for a safe call", []func(http.ResponseWriter){reply(502, errBody), ok}, getMachine, 2, false},
 		{"a 5xx is not retried for a command", []func(http.ResponseWriter){reply(502, errBody)}, execTrue, 1, true},
 		{"x-should-retry on a restart retries a command", []func(http.ResponseWriter){
 			reply(503, `{"error":{"type":"unavailable","code":"server_restarting","message":"restart"}}`, "X-Should-Retry", "true", "Retry-After", "0"),
@@ -180,8 +180,8 @@ func TestRetryRules(t *testing.T) {
 		{"x-should-retry with another code is ignored", []func(http.ResponseWriter){
 			reply(503, `{"error":{"type":"unavailable","code":"not_configured","message":"no"}}`, "X-Should-Retry", "true"),
 		}, execTrue, 1, true},
-		{"x-should-retry false does not stop a safe retry", []func(http.ResponseWriter){reply(500, errBody, "X-Should-Retry", "false"), ok}, getSandbox, 2, false},
-		{"a 4xx is not retried", []func(http.ResponseWriter){reply(400, errBody)}, getSandbox, 1, true},
+		{"x-should-retry false does not stop a safe retry", []func(http.ResponseWriter){reply(500, errBody, "X-Should-Retry", "false"), ok}, getMachine, 2, false},
+		{"a 4xx is not retried", []func(http.ResponseWriter){reply(400, errBody)}, getMachine, 1, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -197,13 +197,13 @@ func TestRetryRules(t *testing.T) {
 	}
 }
 
-func getSandbox(c *Client) error {
-	_, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1")
+func getMachine(c *Client) error {
+	_, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1")
 	return err
 }
 
 func execTrue(c *Client) error {
-	_, err := c.Sandboxes.Exec(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Argv("true")})
+	_, err := c.Machines.Exec(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Argv("true")})
 	return err
 }
 
@@ -251,7 +251,7 @@ func TestConnectionFailures(t *testing.T) {
 		t.Fatalf("a lost connection is not retried for a command: %d sends", n)
 	}
 	n = 0
-	if err := getSandbox(c); err == nil || n != 3 {
+	if err := getMachine(c); err == nil || n != 3 {
 		t.Fatalf("a lost connection is retried for a safe call: %d sends", n)
 	}
 }
@@ -266,14 +266,14 @@ func TestTimeout(t *testing.T) {
 	defer slow.Close()
 	c, _ := NewClient(WithAPIKey("mdw_test_0000000000000000"), WithBaseURL(slow.URL), WithTimeout(20*time.Millisecond), WithMaxRetries(0))
 	var timeoutErr *TimeoutError
-	if err := getSandbox(c); !errors.As(err, &timeoutErr) {
+	if err := getMachine(c); !errors.As(err, &timeoutErr) {
 		t.Fatalf("got %T %v", err, err)
 	}
 }
 
 func TestIdempotencyKeyIsReusedAcrossRetries(t *testing.T) {
-	f, c := newFakeAPI(t, reply(500, errBody), reply(202, string(fixture(t, "sandbox_running.json"))))
-	sb, err := c.Sandboxes.Create(context.Background(), SandboxCreate{Image: Ptr("python:3.12-slim")}, &CreateSandboxParams{Wait: Ptr(true)})
+	f, c := newFakeAPI(t, reply(500, errBody), reply(202, string(fixture(t, "machine_running.json"))))
+	sb, err := c.Machines.Create(context.Background(), MachineCreate{Image: Ptr("python:3.12-slim")}, &CreateMachineParams{Wait: Ptr(true)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,12 +284,12 @@ func TestIdempotencyKeyIsReusedAcrossRetries(t *testing.T) {
 	if f.calls[0].Query != "wait=true" || !strings.Contains(f.calls[0].Body, `"image":"python:3.12-slim"`) {
 		t.Fatalf("request %+v", f.calls[0])
 	}
-	if sb.Status != SandboxStatusRunning {
+	if sb.Status != MachineStatusRunning {
 		t.Fatal(sb.Status)
 	}
 
-	f, c = newFakeAPI(t, reply(202, string(fixture(t, "sandbox_running.json"))))
-	if _, err := c.Sandboxes.Create(context.Background(), SandboxCreate{}, &CreateSandboxParams{IdempotencyKey: Ptr("mine")}); err != nil {
+	f, c = newFakeAPI(t, reply(202, string(fixture(t, "machine_running.json"))))
+	if _, err := c.Machines.Create(context.Background(), MachineCreate{}, &CreateMachineParams{IdempotencyKey: Ptr("mine")}); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.calls[0].Header.Get("Idempotency-Key"); got != "mine" {
@@ -298,8 +298,8 @@ func TestIdempotencyKeyIsReusedAcrossRetries(t *testing.T) {
 }
 
 func TestPagination(t *testing.T) {
-	f, c := newFakeAPI(t, reply(200, string(fixture(t, "sandboxes_page1.json"))), reply(200, string(fixture(t, "sandboxes_page2.json"))))
-	page, err := c.Sandboxes.List(context.Background(), &ListSandboxesParams{Limit: Ptr(2)})
+	f, c := newFakeAPI(t, reply(200, string(fixture(t, "machines_page1.json"))), reply(200, string(fixture(t, "machines_page2.json"))))
+	page, err := c.Machines.List(context.Background(), &ListMachinesParams{Limit: Ptr(2)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -310,7 +310,7 @@ func TestPagination(t *testing.T) {
 		}
 		ids = append(ids, sb.ID)
 	}
-	if strings.Join(ids, ",") != "sbx_0000000000000000000000a1,sbx_0000000000000000000000a2,sbx_0000000000000000000000a3" {
+	if strings.Join(ids, ",") != "mch_0000000000000000000000a1,mch_0000000000000000000000a2,mch_0000000000000000000000a3" {
 		t.Fatalf("ids %v", ids)
 	}
 	if f.calls[1].Query != "limit=2&cursor=cur_page2" {
@@ -319,8 +319,8 @@ func TestPagination(t *testing.T) {
 }
 
 func TestPaginationStopsOnError(t *testing.T) {
-	_, c := newFakeAPI(t, reply(200, string(fixture(t, "sandboxes_page1.json"))), reply(400, errBody))
-	page, err := c.Sandboxes.List(context.Background(), nil)
+	_, c := newFakeAPI(t, reply(200, string(fixture(t, "machines_page1.json"))), reply(400, errBody))
+	page, err := c.Machines.List(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -336,8 +336,8 @@ func TestPaginationStopsOnError(t *testing.T) {
 }
 
 func TestPagesAndHasNextPage(t *testing.T) {
-	f, c := newFakeAPI(t, reply(200, string(fixture(t, "sandboxes_page1.json"))), reply(200, string(fixture(t, "sandboxes_page2.json"))))
-	first, err := c.Sandboxes.List(context.Background(), &ListSandboxesParams{Limit: Ptr(2)})
+	f, c := newFakeAPI(t, reply(200, string(fixture(t, "machines_page1.json"))), reply(200, string(fixture(t, "machines_page2.json"))))
+	first, err := c.Machines.List(context.Background(), &ListMachinesParams{Limit: Ptr(2)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -345,7 +345,7 @@ func TestPagesAndHasNextPage(t *testing.T) {
 		t.Fatal("the first page has no next page")
 	}
 	var sizes []int
-	var last *Page[*Sandbox]
+	var last *Page[*Machine]
 	for page, err := range first.Pages(context.Background()) {
 		if err != nil {
 			t.Fatal(err)
@@ -365,8 +365,8 @@ func TestPagesAndHasNextPage(t *testing.T) {
 }
 
 func TestPagesStopsEarlyAndOnError(t *testing.T) {
-	f, c := newFakeAPI(t, reply(200, string(fixture(t, "sandboxes_page1.json"))), reply(400, errBody))
-	first, err := c.Sandboxes.List(context.Background(), nil)
+	f, c := newFakeAPI(t, reply(200, string(fixture(t, "machines_page1.json"))), reply(400, errBody))
+	first, err := c.Machines.List(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -395,7 +395,7 @@ func TestPagesStopsEarlyAndOnError(t *testing.T) {
 
 func TestExecStream(t *testing.T) {
 	_, c := newFakeAPI(t, reply(200, string(fixture(t, "exec_stream.txt")), "Content-Type", "text/event-stream"))
-	st, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
+	st, err := c.Machines.ExecStream(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -422,7 +422,7 @@ func TestExecStreamFailures(t *testing.T) {
 	for name, body := range map[string]string{"no exit": cut, "error event": broken} {
 		t.Run(name, func(t *testing.T) {
 			_, c := newFakeAPI(t, reply(200, body))
-			st, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
+			st, err := c.Machines.ExecStream(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -441,7 +441,7 @@ func TestExecStreamFailures(t *testing.T) {
 
 func TestExecRequestBody(t *testing.T) {
 	f, c := newFakeAPI(t, reply(200, string(fixture(t, "exec_result.json"))), reply(202, `{"id":"exe_0000000000000000000000e1","status":"running","exit_code":null,"failure_reason":null,"finished_at":null}`))
-	res, err := c.Sandboxes.Exec(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Argv("python", "--version"), Stream: Ptr(true)})
+	res, err := c.Machines.Exec(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Argv("python", "--version"), Stream: Ptr(true)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -453,7 +453,7 @@ func TestExecRequestBody(t *testing.T) {
 	if !strings.Contains(f.calls[0].Body, `"command":["python","--version"]`) {
 		t.Fatalf("argv body %s", f.calls[0].Body)
 	}
-	ex, err := c.Sandboxes.ExecBackground(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("sleep 1")})
+	ex, err := c.Machines.ExecBackground(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Shell("sleep 1")})
 	if err != nil || ex.ID != "exe_0000000000000000000000e1" {
 		t.Fatalf("background %v %+v", err, ex)
 	}
@@ -467,7 +467,7 @@ func TestFiles(t *testing.T) {
 		w.Header().Set("Content-Type", "application/octet-stream")
 		_, _ = io.WriteString(w, "hello")
 	})
-	sb := c.Sandboxes.handle(SandboxObject{ID: "sbx_0000000000000000000000a1"})
+	sb := c.Machines.handle(MachineObject{ID: "mch_0000000000000000000000a1"})
 	if err := sb.UploadFile(context.Background(), "/tmp/hello.txt", []byte("hello")); err != nil {
 		t.Fatal(err)
 	}
@@ -486,10 +486,10 @@ func TestFiles(t *testing.T) {
 	}
 }
 
-func TestSandboxClose(t *testing.T) {
-	f, c := newFakeAPI(t, reply(204, ""), reply(404, `{"error":{"type":"not_found","code":"sandbox_not_found","message":"gone"}}`))
-	sb := c.Sandboxes.handle(SandboxObject{ID: "sbx_0000000000000000000000a1", Status: SandboxStatusRunning})
-	if err := sb.Close(); err != nil || sb.Status != SandboxStatusTerminated {
+func TestMachineClose(t *testing.T) {
+	f, c := newFakeAPI(t, reply(204, ""), reply(404, `{"error":{"type":"not_found","code":"machine_not_found","message":"gone"}}`))
+	sb := c.Machines.handle(MachineObject{ID: "mch_0000000000000000000000a1", Status: MachineStatusRunning})
+	if err := sb.Close(); err != nil || sb.Status != MachineStatusTerminated {
 		t.Fatalf("close %v %s", err, sb.Status)
 	}
 	if err := sb.Close(); err != nil {
@@ -501,15 +501,15 @@ func TestSandboxClose(t *testing.T) {
 }
 
 func TestWaitRunning(t *testing.T) {
-	creating := strings.Replace(string(fixture(t, "sandbox_running.json")), `"status":"running"`, `"status":"creating"`, 1)
+	creating := strings.Replace(string(fixture(t, "machine_running.json")), `"status":"running"`, `"status":"creating"`, 1)
 	failed := strings.Replace(creating, `"status":"creating"`, `"status":"failed"`, 1)
-	_, c := newFakeAPI(t, reply(200, creating), reply(200, string(fixture(t, "sandbox_running.json"))), reply(200, failed))
-	sb := c.Sandboxes.handle(SandboxObject{ID: "sbx_0000000000000000000000a1"})
-	if err := sb.WaitRunning(context.Background(), &WaitRunningParams{Interval: time.Millisecond}); err != nil || sb.Status != SandboxStatusRunning {
+	_, c := newFakeAPI(t, reply(200, creating), reply(200, string(fixture(t, "machine_running.json"))), reply(200, failed))
+	sb := c.Machines.handle(MachineObject{ID: "mch_0000000000000000000000a1"})
+	if err := sb.WaitRunning(context.Background(), &WaitRunningParams{Interval: time.Millisecond}); err != nil || sb.Status != MachineStatusRunning {
 		t.Fatalf("wait %v %s", err, sb.Status)
 	}
-	if err := sb.WaitRunning(context.Background(), nil); err == nil || sb.Status != SandboxStatusFailed {
-		t.Fatalf("a failed sandbox: %v %s", err, sb.Status)
+	if err := sb.WaitRunning(context.Background(), nil); err == nil || sb.Status != MachineStatusFailed {
+		t.Fatalf("a failed machine: %v %s", err, sb.Status)
 	}
 }
 
@@ -548,13 +548,13 @@ func TestExecStreamErrorEventHasNoStatus(t *testing.T) {
 	cases := map[string]struct{ data, want string }{
 		"with a code": {`{"error":{"type":"unavailable","code":"server_restarting","message":"restart"}}`,
 			"meadow: exec stream: server_restarting: restart (request_id: req_7)"},
-		"without a code": {`{"error":{"type":"provider_error","message":"sandbox provider exec request failed","retry":"check_outcome","outcome":"unknown"}}`,
-			"meadow: exec stream: sandbox provider exec request failed (request_id: req_7)"},
+		"without a code": {`{"error":{"type":"provider_error","message":"machine provider exec request failed","retry":"check_outcome","outcome":"unknown"}}`,
+			"meadow: exec stream: machine provider exec request failed (request_id: req_7)"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			_, c := newFakeAPI(t, reply(200, "event: error\ndata: "+tc.data+"\n\n", "X-Request-Id", "req_7"))
-			st, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
+			st, err := c.Machines.ExecStream(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -578,21 +578,21 @@ func TestExecStreamErrorEventHasNoStatus(t *testing.T) {
 	}
 }
 
-// Sandbox.Delete treats a 404 as gone only when the code says the sandbox
+// Machine.Delete treats a 404 as gone only when the code says the machine
 // is not found. Any other 404, such as a wrong base URL path, is an error.
-func TestSandboxDeleteNotFound(t *testing.T) {
-	running := string(fixture(t, "sandbox_running.json"))
-	t.Run("sandbox_not_found", func(t *testing.T) {
-		_, c := newFakeAPI(t, reply(200, running), reply(404, `{"error":{"type":"not_found","code":"sandbox_not_found","message":"sandbox not found"}}`))
-		sandbox, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1")
+func TestMachineDeleteNotFound(t *testing.T) {
+	running := string(fixture(t, "machine_running.json"))
+	t.Run("machine_not_found", func(t *testing.T) {
+		_, c := newFakeAPI(t, reply(200, running), reply(404, `{"error":{"type":"not_found","code":"machine_not_found","message":"machine not found"}}`))
+		machine, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := sandbox.Delete(context.Background()); err != nil {
-			t.Fatalf("a deleted sandbox gave %v", err)
+		if err := machine.Delete(context.Background()); err != nil {
+			t.Fatalf("a deleted machine gave %v", err)
 		}
-		if sandbox.Status != SandboxStatusTerminated {
-			t.Fatalf("status %q after delete", sandbox.Status)
+		if machine.Status != MachineStatusTerminated {
+			t.Fatalf("status %q after delete", machine.Status)
 		}
 	})
 	for name, body := range map[string]string{
@@ -602,15 +602,15 @@ func TestSandboxDeleteNotFound(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, c := newFakeAPI(t, reply(200, running), reply(404, body))
-			sandbox, err := c.Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1")
+			machine, err := c.Machines.Get(context.Background(), "mch_0000000000000000000000a1")
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := sandbox.Delete(context.Background()); !IsNotFound(err) {
+			if err := machine.Delete(context.Background()); !IsNotFound(err) {
 				t.Fatalf("got %v, want the 404", err)
 			}
-			if sandbox.Status != SandboxStatusRunning {
-				t.Fatalf("status %q after a failed delete", sandbox.Status)
+			if machine.Status != MachineStatusRunning {
+				t.Fatalf("status %q after a failed delete", machine.Status)
 			}
 		})
 	}

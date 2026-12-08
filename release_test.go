@@ -11,8 +11,8 @@ import (
 )
 
 // The features of the API spec at 530b305: key features and account id,
-// the live desktop link, always-on sandboxes, network usage and egress caps,
-// macOS reservations and spend codes, the sandbox's timeouts, and the
+// the live desktop link, always-on machines, network usage and egress caps,
+// macOS reservations and spend codes, the machine's timeouts, and the
 // feature_disabled error.
 
 func TestCurrentKeyAndMeCarryFeaturesAndAccountID(t *testing.T) {
@@ -41,17 +41,17 @@ func TestCurrentKeyAndMeCarryFeaturesAndAccountID(t *testing.T) {
 
 func TestGetDesktopStream(t *testing.T) {
 	ctx := context.Background()
-	const secretURL = "https://6080-sandbox.example/vnc.html?tkn=plain-desktop-token-0001"
-	body := `{"object":"desktop_stream","sandbox_id":"sbx_0000000000000000000000a1","provider":"daytona","kind":"novnc_page",
-		"url":"` + secretURL + `","websocket_url":"wss://6080-sandbox.example/websockify?tkn=plain-desktop-token-0001",
+	const secretURL = "https://6080-machine.example/vnc.html?tkn=plain-desktop-token-0001"
+	body := `{"object":"desktop_stream","machine_id":"mch_0000000000000000000000a1","provider":"daytona","kind":"novnc_page",
+		"url":"` + secretURL + `","websocket_url":"wss://6080-machine.example/websockify?tkn=plain-desktop-token-0001",
 		"view_only":true,"bearer":true,"expires_at":"2026-01-01T01:00:00Z"}`
 	f, c := newFakeAPI(t, reply(200, body), reply(200, strings.Replace(strings.Replace(body, `"novnc_page"`, `"vnc_websocket"`, 1), `"`+secretURL+`"`, "null", 1)))
-	h := c.Sandboxes.handle(SandboxObject{ID: "sbx_0000000000000000000000a1"})
+	h := c.Machines.handle(MachineObject{ID: "mch_0000000000000000000000a1"})
 	st, err := h.GetDesktopStream(ctx, &GetDesktopStreamParams{TTLSeconds: Ptr(600), ViewOnly: Ptr(true)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.calls[0].Path != "/v1/sandboxes/sbx_0000000000000000000000a1/desktop/stream" || f.calls[0].Query != "ttl_seconds=600&view_only=true" {
+	if f.calls[0].Path != "/v1/machines/mch_0000000000000000000000a1/desktop/stream" || f.calls[0].Query != "ttl_seconds=600&view_only=true" {
 		t.Fatalf("sent %s?%s", f.calls[0].Path, f.calls[0].Query)
 	}
 	if st.Kind != DesktopStreamKindNovncPage || *st.URL != secretURL || !st.ViewOnly || !st.Bearer || st.WebsocketURL == "" {
@@ -62,7 +62,7 @@ func TestGetDesktopStream(t *testing.T) {
 			t.Fatalf("the link prints: %s", out)
 		}
 	}
-	st, err = c.Sandboxes.GetDesktopStream(ctx, "sbx_0000000000000000000000a1", nil)
+	st, err = c.Machines.GetDesktopStream(ctx, "mch_0000000000000000000000a1", nil)
 	if err != nil || st.Kind != DesktopStreamKindVncWebsocket || st.URL != nil || f.calls[1].Query != "" {
 		t.Fatalf("vnc_websocket: %v %v %q", st, err, f.calls[1].Query)
 	}
@@ -71,7 +71,7 @@ func TestGetDesktopStream(t *testing.T) {
 func TestFeatureDisabledError(t *testing.T) {
 	ctx := context.Background()
 	_, c := newFakeAPI(t, reply(403, string(fixture(t, "error_feature_disabled.json")), "X-Request-Id", "req_000000000000000000000004"))
-	_, err := c.Sandboxes.PreviewRoute(ctx, SandboxCreate{Provider: &SandboxRouting{Only: &[]SandboxProviderRef{"blaxel"}}})
+	_, err := c.Machines.PreviewRoute(ctx, MachineCreate{Provider: &MachineRouting{Only: &[]MachineProviderRef{"blaxel"}}})
 	var off *FeatureDisabledError
 	if !errors.As(err, &off) || off.Feature != "provider-blaxel" {
 		t.Fatalf("got %T %v", err, err)
@@ -91,7 +91,7 @@ func TestFeatureDisabledError(t *testing.T) {
 
 	// No details: the feature comes from the message.
 	_, c = newFakeAPI(t, reply(403, `{"error":{"type":"forbidden","code":"feature_disabled","message":"turned off (feature desktop-stream)"}}`))
-	_, err = c.Sandboxes.GetDesktopStream(ctx, "sbx_0000000000000000000000a1", nil)
+	_, err = c.Machines.GetDesktopStream(ctx, "mch_0000000000000000000000a1", nil)
 	if !errors.As(err, &off) || off.Feature != "desktop-stream" {
 		t.Fatalf("from the message: %v", err)
 	}
@@ -105,12 +105,12 @@ func TestFeatureDisabledError(t *testing.T) {
 
 func TestAlwaysOnMacOSAndEgressFieldsAreSent(t *testing.T) {
 	ctx := context.Background()
-	f, c := newFakeAPI(t, reply(202, string(fixture(t, "sandbox_running.json"))), reply(200, `{"id":"prj_1","name":"p"}`),
+	f, c := newFakeAPI(t, reply(202, string(fixture(t, "machine_running.json"))), reply(200, `{"id":"prj_1","name":"p"}`),
 		reply(200, `{"id":"prj_1","name":"p"}`))
-	_, err := c.Sandboxes.Create(ctx, SandboxCreate{
+	_, err := c.Machines.Create(ctx, MachineCreate{
 		Capabilities: &[]string{"always_on"},
-		Os:           Ptr(SandboxCreateOsMacos),
-		Reservation:  &SandboxReservation{AcceptMinimumCharge: Ptr(true)},
+		Os:           Ptr(MachineCreateOsMacos),
+		Reservation:  &MachineReservation{AcceptMinimumCharge: Ptr(true)},
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -119,10 +119,10 @@ func TestAlwaysOnMacOSAndEgressFieldsAreSent(t *testing.T) {
 	if !reflect.DeepEqual(sentJSON(t, f.calls[0].Body), sentJSON(t, want)) {
 		t.Fatalf("sent %s", f.calls[0].Body)
 	}
-	if _, err := c.Projects.Create(ctx, ProjectCreate{Name: "p", MaxAlwaysOnSandboxes: Ptr(2), MaxEgressGb: NullableValue(50.0)}); err != nil {
+	if _, err := c.Projects.Create(ctx, ProjectCreate{Name: "p", MaxAlwaysOnMachines: Ptr(2), MaxEgressGb: NullableValue(50.0)}); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(sentJSON(t, f.calls[1].Body), sentJSON(t, `{"name":"p","max_always_on_sandboxes":2,"max_egress_gb":50}`)) {
+	if !reflect.DeepEqual(sentJSON(t, f.calls[1].Body), sentJSON(t, `{"name":"p","max_always_on_machines":2,"max_egress_gb":50}`)) {
 		t.Fatalf("project create sent %s", f.calls[1].Body)
 	}
 	if _, err := c.Projects.Update(ctx, "prj_1", ProjectUpdate{MaxEgressGb: Null[float64]()}); err != nil {
@@ -142,23 +142,23 @@ func TestAlwaysOnMacOSAndEgressFieldsAreSent(t *testing.T) {
 	}
 }
 
-func TestSandboxReadsAlwaysOnNetworkUsageAndTimeouts(t *testing.T) {
-	body := `{"id":"sbx_0000000000000000000000a1","project_id":"prj_1","created_at":"2026-01-01T00:00:00Z","status":"paused",
+func TestMachineReadsAlwaysOnNetworkUsageAndTimeouts(t *testing.T) {
+	body := `{"id":"mch_0000000000000000000000a1","project_id":"prj_1","created_at":"2026-01-01T00:00:00Z","status":"paused",
 		"status_reason":"always_on_budget","always_on":true,
 		"always_on_window":{"charged_usd":10,"held_usd":6,"renewals":1,"window_ends_at":"2026-01-02T00:00:00Z","next_renewal_at":null},
 		"network_usage":{"egress_bytes":200000000,"ingress_bytes":900000,"status":"measured","read_at":"2026-01-01T00:10:00Z",
 			"egress_cap":{"limit_gb":0.1,"reached_at":"2026-01-01T00:09:00Z","action":"network_blocked"}},
 		"cost":{"currency":"USD","cost":0.5,"egress_cost":0.0075,"cost_status":"final"},
 		"timeout_seconds":3600,"idle_timeout_seconds":null}`
-	sb, err := bodyServer(t, body).Sandboxes.Get(context.Background(), "sbx_0000000000000000000000a1")
+	sb, err := bodyServer(t, body).Machines.Get(context.Background(), "mch_0000000000000000000000a1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !*sb.AlwaysOn || *sb.StatusReason != SandboxStatusReasonAlwaysOnBudget || sb.AlwaysOnWindow.Renewals != 1 || sb.AlwaysOnWindow.HeldUsd != 6 {
-		t.Fatalf("always on %+v", sb.SandboxObject)
+	if !*sb.AlwaysOn || *sb.StatusReason != MachineStatusReasonAlwaysOnBudget || sb.AlwaysOnWindow.Renewals != 1 || sb.AlwaysOnWindow.HeldUsd != 6 {
+		t.Fatalf("always on %+v", sb.MachineObject)
 	}
 	nu := sb.NetworkUsage
-	if *nu.EgressBytes != 200000000 || nu.Status != SandboxNetworkUsageStatusMeasured || *nu.EgressCap.Action != SandboxEgressCapActionNetworkBlocked {
+	if *nu.EgressBytes != 200000000 || nu.Status != MachineNetworkUsageStatusMeasured || *nu.EgressCap.Action != MachineEgressCapActionNetworkBlocked {
 		t.Fatalf("network %+v", nu)
 	}
 	if *sb.Cost.EgressCost != 0.0075 || *sb.TimeoutSeconds != 3600 || sb.IdleTimeoutSeconds != nil {
@@ -184,27 +184,27 @@ func TestProviderEgressAndUsageNetwork(t *testing.T) {
 	if list.Providers[1].Egress.UsdPerGib != nil {
 		t.Fatalf("unknown egress price %+v", list.Providers[1].Egress)
 	}
-	usage := `{"object":"usage","currency":"USD","from":"2026-01-01T00:00:00Z","to":"2026-01-02T00:00:00Z","sandboxes":{"by_provider":[
-		{"provider":"modal","sandboxes":1,"cost":1,"egress_bytes":1073741824,"ingress_bytes":5,"egress_cost":0.04,"unknown_network_records":0}]}}`
+	usage := `{"object":"usage","currency":"USD","from":"2026-01-01T00:00:00Z","to":"2026-01-02T00:00:00Z","machines":{"by_provider":[
+		{"provider":"modal","machines":1,"cost":1,"egress_bytes":1073741824,"ingress_bytes":5,"egress_cost":0.04,"unknown_network_records":0}]}}`
 	rep, err := bodyServer(t, usage).Usage.Get(ctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := rep.Sandboxes.ByProvider[0]
+	p := rep.Machines.ByProvider[0]
 	if *p.EgressBytes != 1073741824 || *p.EgressCost != 0.04 || *p.IngressBytes != 5 || *p.UnknownNetworkRecords != 0 {
 		t.Fatalf("usage %+v", p)
 	}
 }
 
-func TestSpendCodeOnSandboxFailedError(t *testing.T) {
+func TestSpendCodeOnMachineFailedError(t *testing.T) {
 	const envValue = "env-value-plain-0003"
-	failed := `{"id":"sbx_0000000000000000000000f3","project_id":"prj_1","created_at":"2026-01-01T00:00:00Z","status":"failed",
+	failed := `{"id":"mch_0000000000000000000000f3","project_id":"prj_1","created_at":"2026-01-01T00:00:00Z","status":"failed",
 		"failure_reason":"no_capacity","attempts":[{"provider":"daytona","outcome":"error","reason":"no_capacity",
 		"detail":"no free slot ` + envValue + `","spend_code":"key_spend_limit_exceeded"}]}`
 	_, c := newFakeAPI(t, reply(202, failed, "X-Request-Id", "req_0000000000000000000000f3"))
-	_, err := c.Sandboxes.Create(context.Background(), SandboxCreate{Os: Ptr(SandboxCreateOsMacos), Env: &map[string]string{"A": envValue}},
-		&CreateSandboxParams{Wait: Ptr(true)})
-	var sf *SandboxFailedError
+	_, err := c.Machines.Create(context.Background(), MachineCreate{Os: Ptr(MachineCreateOsMacos), Env: &map[string]string{"A": envValue}},
+		&CreateMachineParams{Wait: Ptr(true)})
+	var sf *MachineFailedError
 	if !errors.As(err, &sf) || sf.SpendCode != "key_spend_limit_exceeded" || *sf.Attempts[0].SpendCode != AttemptSpendCodeKeySpendLimitExceeded {
 		t.Fatalf("got %#v", err)
 	}

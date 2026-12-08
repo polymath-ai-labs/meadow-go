@@ -1,8 +1,8 @@
 # Meadow Go SDK
 
-The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: sandboxes, snapshots, volumes, images, sandbox providers, projects, keys, provider keys, agent sign-ins, usage, budgets, the audit log, and the people of an account. It has a method for every operation of the API outside the model routes.
+The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: machines, snapshots, volumes, private networks, egress secrets, images, machine providers, projects, keys, provider keys, agent sign-ins, usage, budgets, the audit log, and the people of an account. Its enums name all 44 providers Meadow knows, model and machine providers both. It has a method for every operation in `openapi.yaml`. A few newer machine routes, such as sidecars, desktop recordings and the StarSling provider routes, are left out of that copy until they get a method.
 
-Preview, version 0.3.0. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
+Preview, version 0.4.0. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
 
 Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, OpenAI Responses and Anthropic Messages formats, so keep the official OpenAI and Anthropic Go SDKs for those and pass your Meadow key (see [Model calls](#model-calls)).
 
@@ -11,7 +11,7 @@ Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, Open
 Needs Go 1.26 or newer.
 
 ```bash
-go get github.com/polymath-ai-labs/meadow-go@v0.3.0
+go get github.com/polymath-ai-labs/meadow-go@v0.4.0
 ```
 
 ## Set your key
@@ -24,11 +24,11 @@ export MEADOW_API_KEY="mdw_..."
 
 `MEADOW_BASE_URL` is optional. Without it the client calls `https://api.usemeadow.ai`. `meadow.WithAPIKey` and `meadow.WithBaseURL` set both in code. The people operations take a signed-in person's session token instead: see [People and sign-in](#people-and-sign-in).
 
-The project needs a stored key for a sandbox provider (Daytona, Modal or E2B) before it can create a sandbox. See the Quickstart in the [Meadow docs](https://docs.usemeadow.ai), step 2.
+The project needs a stored key for a machine provider (Daytona, Modal or E2B) before it can create a machine. See the Quickstart in the [Meadow docs](https://docs.usemeadow.ai), step 2.
 
 ## Quickstart
 
-Create a sandbox, run a command, copy a file in and out, then delete the sandbox. In a new folder:
+Create a machine, run a command, copy a file in and out, then delete the machine. In a new folder:
 
 ```bash
 go mod init example.com/hello
@@ -38,8 +38,8 @@ go get github.com/polymath-ai-labs/meadow-go
 Save this as `main.go` and run `go run .`:
 
 ```go
-// Command quickstart creates a sandbox, runs a command in it, copies a file
-// in and out, then deletes the sandbox.
+// Command quickstart creates a machine, runs a command in it, copies a file
+// in and out, then deletes the machine.
 package main
 
 import (
@@ -64,34 +64,34 @@ func run(ctx context.Context) error {
 		return err
 	}
 
-	sandbox, err := client.Sandboxes.Create(ctx, meadow.SandboxCreate{
-		Name:  meadow.Ptr("my-first-sandbox"),
+	machine, err := client.Machines.Create(ctx, meadow.MachineCreate{
+		Name:  meadow.Ptr("my-first-machine"),
 		Image: meadow.Ptr("python:3.12-slim"),
 		// The smallest size: 1 CPU and 1024 MB. The default is 2 CPU and 4096 MB.
 		Resources:      &meadow.Resources{CPU: meadow.Ptr(1.0), MemoryMb: meadow.Ptr(1024)},
 		TimeoutSeconds: meadow.Ptr(600),
-	}, &meadow.CreateSandboxParams{Wait: meadow.Ptr(true)})
+	}, &meadow.CreateMachineParams{Wait: meadow.Ptr(true)})
 	if err != nil {
 		return err
 	}
-	defer sandbox.Close() // deletes the sandbox
-	if sandbox.Status != meadow.SandboxStatusRunning {
-		return fmt.Errorf("sandbox %s is %s", sandbox.ID, sandbox.Status)
+	defer machine.Close() // deletes the machine
+	if machine.Status != meadow.MachineStatusRunning {
+		return fmt.Errorf("machine %s is %s", machine.ID, machine.Status)
 	}
-	fmt.Println("sandbox", sandbox.ID, "is running")
+	fmt.Println("machine", machine.ID, "is running")
 
-	result, err := sandbox.Exec(ctx, meadow.ExecRequest{
-		Command: meadow.Shell("python --version && echo hello from the sandbox"),
+	result, err := machine.Exec(ctx, meadow.ExecRequest{
+		Command: meadow.Shell("python --version && echo hello from the machine"),
 	})
 	if err != nil {
 		return err
 	}
 	fmt.Print("exit code ", result.ExitCode, "\n", result.Stdout)
 
-	if err := sandbox.UploadFile(ctx, "/tmp/greeting.txt", []byte("hello from my machine\n")); err != nil {
+	if err := machine.UploadFile(ctx, "/tmp/greeting.txt", []byte("hello from my machine\n")); err != nil {
 		return err
 	}
-	file, err := sandbox.DownloadFile(ctx, "/tmp/greeting.txt")
+	file, err := machine.DownloadFile(ctx, "/tmp/greeting.txt")
 	if err != nil {
 		return err
 	}
@@ -106,14 +106,14 @@ func run(ctx context.Context) error {
 ```
 
 ```text
-sandbox sbx_... is running
+machine mch_... is running
 exit code 0
 Python 3.12.13
-hello from the sandbox
+hello from the machine
 downloaded: hello from my machine
 ```
 
-`defer sandbox.Close()` deletes the sandbox when `run` returns, on an error too. `TimeoutSeconds` ends it after ten minutes if your program dies first.
+`defer machine.Close()` deletes the machine when `run` returns, on an error too. `TimeoutSeconds` ends it after ten minutes if your program dies first.
 
 ## Usage
 
@@ -121,9 +121,11 @@ The client has one field per group of operations:
 
 | Field | Methods |
 | --- | --- |
-| `Sandboxes` | `Create`, `CreateBatch`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `CreateSSHAccess`, `UploadFile`, `DownloadFile`, `DownloadFileBytes`, `WaitRunning`, `Pause`, `Resume`, `Snapshot`, `GetDesktopScreen`, `SendDesktopInput`, `GetDesktopStream` |
+| `Machines` | `Create`, `CreateBatch`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `PublishPort`, `UnpublishPort`, `CreateSSHAccess`, `RevokeSSHAccess`, `UploadFile`, `DownloadFile`, `DownloadFileBytes`, `ListFiles`, `StatFile`, `DeleteFile`, `MoveFile`, `CopyFile`, `MakeDirectory`, `WaitRunning`, `Pause`, `Resume`, `Recover`, `Fork`, `Snapshot`, `AttachAgentSignIn`, `RunCode`, `Logs`, `Metrics`, `ReloadVolumes`, `GetDesktopScreen`, `SendDesktopInput`, `DesktopActions`, `GetDesktopStream` |
 | `Snapshots` | `List`, `Get`, `Delete`, `WaitReady` |
 | `Volumes` | `Create`, `List`, `Get`, `Delete` |
+| `Networks` | `Create`, `List`, `Get`, `Delete` |
+| `EgressSecrets` | `List`, `Put`, `Delete` |
 | `Providers` | `List`, `Get` |
 | `Images` | `Create` (from a Dockerfile), `Register` (an image you already have at a provider), `Get`, `List`, `Delete`, `CreateBuildContext` |
 | `Projects` | `Create`, `Get`, `List`, `Update`, `Delete`, `ListMembers`, `AddMember`, `RemoveMember` |
@@ -138,13 +140,13 @@ The client has one field per group of operations:
 | `Me` | `Get`, `GetPreferences`, `SetPreferences` (session token only) |
 | `AccessRequests` | `Create` (no key) |
 
-The method names are the same in the Go, Python and Node SDKs, in each language's casing: `client.Sandboxes.CreateSSHAccess` here is `client.sandboxes.create_ssh_access` in Python and `client.sandboxes.createSSHAccess` in Node.
+The method names are the same in the Go, Python and Node SDKs, in each language's casing: `client.Machines.CreateSSHAccess` here is `client.machines.create_ssh_access` in Python and `client.machines.createSSHAccess` in Node.
 
-`Sandboxes.PreviewRoute` takes the body of a create and returns the providers that create would try, in order, and the ones it would leave out, with the reason. It creates nothing and calls no provider.
+`Machines.PreviewRoute` takes the body of a create and returns the providers that create would try, in order, and the ones it would leave out, with the reason. It creates nothing and calls no provider.
 
-`Sandboxes.WaitRunning` and `sandbox.WaitRunning` poll until the sandbox runs. They wait at most 5 minutes and poll every second, as the Python and Node SDKs do; `&meadow.WaitRunningParams{Timeout: ..., Interval: ...}` changes both, and a deadline on the context ends the wait sooner. A sandbox that fails returns a `*meadow.SandboxFailedError` (see [Errors](#errors)). A status the SDK does not know counts as not running yet, so the wait goes on until the timeout; it never returns success for one.
+`Machines.WaitRunning` and `machine.WaitRunning` poll until the machine runs. They wait at most 5 minutes and poll every second, as the Python and Node SDKs do; `&meadow.WaitRunningParams{Timeout: ..., Interval: ...}` changes both, and a deadline on the context ends the wait sooner. A machine that fails returns a `*meadow.MachineFailedError` (see [Errors](#errors)). A status the SDK does not know counts as not running yet, so the wait goes on until the timeout; it never returns success for one.
 
-The request and response types, such as `meadow.SandboxCreate` and `meadow.SandboxObject`, are generated from `openapi.yaml`. Optional fields are pointers: `meadow.Ptr(v)` makes one.
+The request and response types, such as `meadow.MachineCreate` and `meadow.MachineObject`, are generated from `openapi.yaml`. Optional fields are pointers: `meadow.Ptr(v)` makes one.
 
 ### Updates send only what you set
 
@@ -161,15 +163,15 @@ _, err = client.Keys.Update(ctx, keyID, meadow.KeyUpdate{MaxTokens: meadow.Null[
 Only request types use `Nullable`. In a response, a field the API can send as `null` is a plain pointer, nil when the field is null or left out, or a slice or map that is nil:
 
 ```go
-if sandbox.FailureReason != nil {
-	fmt.Println("failed:", *sandbox.FailureReason)
+if machine.FailureReason != nil {
+	fmt.Println("failed:", *machine.FailureReason)
 }
 ```
 
 ### Commands
 
 ```go
-result, err := sandbox.Exec(ctx, meadow.ExecRequest{Command: meadow.Argv("python", "-c", "print(1)")})
+result, err := machine.Exec(ctx, meadow.ExecRequest{Command: meadow.Argv("python", "-c", "print(1)")})
 ```
 
 `meadow.Shell("...")` runs a string through `sh -c`. `meadow.Argv(...)` runs the list with no shell.
@@ -177,7 +179,7 @@ result, err := sandbox.Exec(ctx, meadow.ExecRequest{Command: meadow.Argv("python
 `ExecStream` returns the output as it is written. A stream that ends without an exit event, or with an error event, ends with a `*meadow.StreamError`:
 
 ```go
-stream, err := sandbox.ExecStream(ctx, meadow.ExecRequest{Command: meadow.Shell("make test")})
+stream, err := machine.ExecStream(ctx, meadow.ExecRequest{Command: meadow.Shell("make test")})
 if err != nil {
 	return err
 }
@@ -189,20 +191,22 @@ for stream.Next() {
 return stream.Err()
 ```
 
-`ExecBackground` starts a command and returns at once. Read its output with `client.Sandboxes.GetExec`, send input with `WriteStdin` and stop it with `KillExec`.
+`ExecBackground` starts a command and returns at once. Read its output with `client.Machines.GetExec`, send input with `WriteStdin` and stop it with `KillExec`.
 
 ### Files
 
-`UploadFile` writes bytes to a file in the sandbox. `DownloadFile` returns the file as an `io.ReadCloser` that streams it, so a large file never sits in memory; close it when done. `DownloadFileBytes` reads the whole file into a `[]byte`, as `download_file` and `downloadFile` do in Python and Node. Both stop at the client's download limit (2 GiB by default, `meadow.WithMaxDownloadBytes`).
+`UploadFile` writes bytes to a file in the machine. `DownloadFile` returns the file as an `io.ReadCloser` that streams it, so a large file never sits in memory; close it when done. `DownloadFileBytes` reads the whole file into a `[]byte`, as `download_file` and `downloadFile` do in Python and Node. Both stop at the client's download limit (2 GiB by default, `meadow.WithMaxDownloadBytes`).
 
-`meadow.WithArchive("tar")` moves a directory as an uncompressed tar, with entries relative to the path and no top-level folder. On `UploadFile` the sandbox unpacks the tar into the directory, creating it. On `DownloadFile` and `DownloadFileBytes` it returns the directory as a tar. A directory read without it returns a 400.
+`ListFiles` lists a directory a page at a time, and `StatFile` reads one entry without following a link. `MakeDirectory`, `MoveFile`, `CopyFile` and `DeleteFile` change the tree. These calls are behind the `sandbox-file-ops` feature flag (`CopyFile` behind `sandbox-file-extras`).
+
+`meadow.WithArchive("tar")` moves a directory as an uncompressed tar, with entries relative to the path and no top-level folder. On `UploadFile` the machine unpacks the tar into the directory, creating it. On `DownloadFile` and `DownloadFileBytes` it returns the directory as a tar. A directory read without it returns a 400.
 
 ```go
-// Copy ./project (a tar you built with archive/tar) into the sandbox, run, and fetch the results.
-if err := sandbox.UploadFile(ctx, "/work", projectTar, meadow.WithArchive("tar")); err != nil {
+// Copy ./project (a tar you built with archive/tar) into the machine, run, and fetch the results.
+if err := machine.UploadFile(ctx, "/work", projectTar, meadow.WithArchive("tar")); err != nil {
 	return err
 }
-results, err := sandbox.DownloadFile(ctx, "/work/out", meadow.WithArchive("tar"))
+results, err := machine.DownloadFile(ctx, "/work/out", meadow.WithArchive("tar"))
 if err != nil {
 	return err
 }
@@ -212,54 +216,54 @@ tr := tar.NewReader(results)
 
 ### Create options
 
-A create with no `Image`, `ImageID` or `SnapshotID` starts each provider's default image: `daytonaio/sandbox:0.11.0` on Daytona and `python:3.12-slim` on Modal. The sandbox's `Image` says which one it got. The other fields of `meadow.SandboxCreate` choose where it runs:
+A create with no `Image`, `ImageID` or `SnapshotID` starts each provider's default image: `daytonaio/sandbox:0.11.0` on Daytona and `python:3.12-slim` on Modal. The machine's `Image` says which one it got. The other fields of `meadow.MachineCreate` choose where it runs:
 
 ```go
-sandbox, err := client.Sandboxes.Create(ctx, meadow.SandboxCreate{
+machine, err := client.Machines.Create(ctx, meadow.MachineCreate{
 	Capabilities: &[]string{"pause"}, // keep only providers that can pause it
-	Isolation:    meadow.Ptr(meadow.SandboxCreateIsolationGvisor),
-	Os:           meadow.Ptr(meadow.SandboxCreateOsLinux),
+	Isolation:    meadow.Ptr(meadow.MachineCreateIsolationGvisor),
+	Os:           meadow.Ptr(meadow.MachineCreateOsLinux),
 	Gpu:          meadow.GPU("H100"), // or meadow.GPUs(2, "H100", "A100")
-	Provider: &meadow.SandboxRouting{
-		Order:  &[]meadow.SandboxProviderRef{"daytona", "modal"},
-		Only:   &[]meadow.SandboxProviderRef{"daytona", "modal"},
-		Ignore: &[]meadow.SandboxRoutingIgnore{meadow.SandboxRoutingIgnoreE2B},
+	Provider: &meadow.MachineRouting{
+		Order:  &[]meadow.MachineProviderRef{"daytona", "modal"},
+		Only:   &[]meadow.MachineProviderRef{"daytona", "modal"},
+		Ignore: &[]meadow.MachineRoutingIgnore{meadow.MachineRoutingIgnoreE2B},
 	},
-}, &meadow.CreateSandboxParams{Wait: meadow.Ptr(true)})
+}, &meadow.CreateMachineParams{Wait: meadow.Ptr(true)})
 ```
 
-`client.Providers.List` returns each provider's configurations (isolation, operating systems, GPU types, capabilities) and the meaning of each capability name. When the filters leave no provider, the create returns 400 `no_eligible_provider`, and `apiErr.Details["excluded"]` lists each provider left out and why. `Agent` and `AgentSignIn` start the sandbox with a coding agent signed in; store the sign-in first with `client.AgentCredentials.Put`.
+`client.Providers.List` returns each provider's configurations (isolation, operating systems, GPU types, capabilities) and the meaning of each capability name. When the filters leave no provider, the create returns 400 `no_eligible_provider`, and `apiErr.Details["excluded"]` lists each provider left out and why. `Agent` and `AgentSignIn` start the machine with a coding agent signed in; store the sign-in first with `client.AgentCredentials.Put`.
 
 `CreateBatch` starts up to 20 copies from one request and returns them in order. One `Idempotency-Key` covers the batch:
 
 ```go
-sandboxes, err := client.Sandboxes.CreateBatch(ctx, 3, meadow.SandboxCreate{Image: meadow.Ptr("python:3.12-slim")}, nil)
-var failed *meadow.SandboxFailedError
+machines, err := client.Machines.CreateBatch(ctx, 3, meadow.MachineCreate{Image: meadow.Ptr("python:3.12-slim")}, nil)
+var failed *meadow.MachineFailedError
 if errors.As(err, &failed) {
 	// Some copies failed. failed.StartedIDs lists the ones that started: delete them if you do not want them.
 	for _, id := range failed.StartedIDs {
-		_, _ = client.Sandboxes.Delete(ctx, id)
+		_, _ = client.Machines.Delete(ctx, id)
 	}
 }
 ```
 
 ### Pause, snapshots and volumes
 
-A sandbox created with `Capabilities: &[]string{"pause"}`, on a provider that can pause, can stop and keep its files. Its processes end. Commands, files, ports, SSH and the desktop return 409 while it is paused, and it still ends at its `ExpiresAt`:
+A machine created with `Capabilities: &[]string{"pause"}`, on a provider that can pause, can stop and keep its files. Its processes end. Commands, files, ports, SSH and the desktop return 409 while it is paused, and it still ends at its `ExpiresAt`:
 
 ```go
-if err := sandbox.Pause(ctx); err != nil { // sandbox.Status is now "paused"
+if err := machine.Pause(ctx); err != nil { // machine.Status is now "paused"
 	return err
 }
-if err := sandbox.Resume(ctx); err != nil { // "running" again, same files
+if err := machine.Resume(ctx); err != nil { // "running" again, same files
 	return err
 }
 ```
 
-A snapshot saves a running sandbox's files, and its memory with `Memory: meadow.Ptr(true)`. Start new sandboxes from it with `SnapshotID`. It stays on the provider and key of its sandbox, and so do sandboxes started from it:
+A snapshot saves a running machine's files, and its memory with `Memory: meadow.Ptr(true)`. Start new machines from it with `SnapshotID`. It stays on the provider and key of its machine, and so do machines started from it:
 
 ```go
-snap, err := sandbox.Snapshot(ctx, meadow.SnapshotCreate{Name: meadow.Ptr("after-setup")}, nil)
+snap, err := machine.Snapshot(ctx, meadow.SnapshotCreate{Name: meadow.Ptr("after-setup")}, nil)
 if err != nil {
 	return err
 }
@@ -267,66 +271,91 @@ snap, err = client.Snapshots.WaitReady(ctx, snap.ID, nil) // polls until "ready"
 if err != nil {
 	return err
 }
-restored, err := client.Sandboxes.Create(ctx, meadow.SandboxCreate{SnapshotID: &snap.ID}, &meadow.CreateSandboxParams{Wait: meadow.Ptr(true)})
+restored, err := client.Machines.Create(ctx, meadow.MachineCreate{SnapshotID: &snap.ID}, &meadow.CreateMachineParams{Wait: meadow.Ptr(true)})
 ```
 
 `WaitReady` waits at most 10 minutes and polls every 2 seconds (`&meadow.WaitReadyParams{...}` changes both). It returns an error when the snapshot fails or expires, and keeps polling a status it does not know. `client.Snapshots.Delete` returns nil when the snapshot is gone, and the snapshot while the provider still holds a copy.
 
-A volume is named storage that outlives a sandbox. Mount it with `Volumes` on a create, at most 8:
+A volume is named storage that outlives a machine. Mount it with `Volumes` on a create, at most 8:
 
 ```go
 vol, err := client.Volumes.Create(ctx, meadow.VolumeCreate{Name: "pip-cache"}, nil)
 if err != nil {
 	return err
 }
-sandbox, err := client.Sandboxes.Create(ctx, meadow.SandboxCreate{
+machine, err := client.Machines.Create(ctx, meadow.MachineCreate{
 	Volumes: &[]meadow.VolumeMount{{ID: vol.ID, Path: "/data"}},
-}, &meadow.CreateSandboxParams{Wait: meadow.Ptr(true)})
+}, &meadow.CreateMachineParams{Wait: meadow.Ptr(true)})
 ```
 
-The first create that mounts a volume binds it to one provider and one provider key. From then on every create that mounts it runs only there, with no fallback to another provider. `ReadOnly` works on Modal only, so a read-only mount leaves Daytona out. A snapshot does not include its sandbox's volumes. `client.Volumes.Delete` returns nil when the volume is gone, the volume with `Status` `"deleting"` while the provider delete runs, and 409 while a sandbox that has not ended still mounts it.
+The first create that mounts a volume binds it to one provider and one provider key. From then on every create that mounts it runs only there, with no fallback to another provider. `ReadOnly` works on Modal only, so a read-only mount leaves Daytona out. A snapshot does not include its machine's volumes. `client.Volumes.Delete` returns nil when the volume is gone, the volume with `Status` `"deleting"` while the provider delete runs, and 409 while a machine that has not ended still mounts it.
 
 ### Desktop
 
 On Daytona, with an image that has the desktop packages (the default image has them), `GetDesktopScreen` returns a PNG of the screen and `SendDesktopInput` sends one click, drag, scroll, text or key press:
 
 ```go
-png, err := sandbox.GetDesktopScreen(ctx)
-err = sandbox.SendDesktopInput(ctx, meadow.DesktopInput{Type: meadow.DesktopInputTypeClick, X: meadow.Ptr(100), Y: meadow.Ptr(50)})
+png, err := machine.GetDesktopScreen(ctx)
+err = machine.SendDesktopInput(ctx, meadow.DesktopInput{Type: meadow.DesktopInputTypeClick, X: meadow.Ptr(100), Y: meadow.Ptr(50)})
 ```
 
-`SendDesktopInput` is sent once, so a retry never clicks twice. A sandbox without a desktop returns 400 `unsupported`.
+`SendDesktopInput` is sent once, so a retry never clicks twice. A machine without a desktop returns 400 `unsupported`.
 
 `GetDesktopStream` returns a short-lived link to the live desktop, for a person or an agent to watch and drive. `Kind` is `novnc_page`, with a `URL` to open in a browser, or `vnc_websocket`, with only `WebsocketURL` for a VNC client of your own:
 
 ```go
-link, err := sandbox.GetDesktopStream(ctx, &meadow.GetDesktopStreamParams{TTLSeconds: meadow.Ptr(900), ViewOnly: meadow.Ptr(true)})
+link, err := machine.GetDesktopStream(ctx, &meadow.GetDesktopStreamParams{TTLSeconds: meadow.Ptr(900), ViewOnly: meadow.Ptr(true)})
 ```
 
 The link is a bearer credential: anyone who holds it can use the desktop until `ExpiresAt`, with no Meadow key. `fmt` prints `URL` and `WebsocketURL` hidden. It is behind the `desktop-stream` feature flag; while that is off for your account the call returns a `*meadow.FeatureDisabledError`.
 
-### Feature flags, always-on sandboxes and network use
+### Feature flags, always-on machines and network use
 
 `client.Keys.GetCurrent` returns the key's `AccountID` and `Features`, a map of every feature flag and whether it is on for the key's account and project. A call that needs a flag that is off returns a `*meadow.FeatureDisabledError` (see [Errors](#errors)).
 
-`Capabilities: &[]string{"always_on"}`, with `TimeoutSeconds` left out, asks for a sandbox with no end time. A project allows them with `MaxAlwaysOnSandboxes`. The sandbox reports `AlwaysOn`, `AlwaysOnWindow` (what Meadow holds and has charged) and `StatusReason` when Meadow paused it.
+`Capabilities: &[]string{"always_on"}`, with `TimeoutSeconds` left out, asks for a machine with no end time. A project allows them with `MaxAlwaysOnMachines`. The machine reports `AlwaysOn`, `AlwaysOnWindow` (what Meadow holds and has charged) and `StatusReason` when Meadow paused it.
 
-A sandbox read has `NetworkUsage` (bytes sent and received, and `EgressCap` once it reached its cap) and `Cost.EgressCost`. `MaxEgressGb` on a key or a project caps the data a sandbox may send; on an update, `meadow.Null[float64]()` removes the cap. `client.Providers.List` gives each provider's `Egress` price, and the usage report counts egress per provider.
+A machine read has `NetworkUsage` (bytes sent and received, and `EgressCap` once it reached its cap) and `Cost.EgressCost`. `MaxEgressGb` on a key or a project caps the data a machine may send; on an update, `meadow.Null[float64]()` removes the cap. `client.Providers.List` gives each provider's `Egress` price, and the usage report counts egress per provider.
+
+### Networks and egress secrets
+
+`client.Networks` makes a private network on one provider, and a create joins it with `PrivateNetworkID`. `client.EgressSecrets.Put` stores a header value, such as `Bearer <token>`, with the hosts it may go to. A create names it in `EgressSecrets`, and the provider adds the header to the machine's HTTPS requests to those hosts, so the machine never holds the value. Meadow never returns it, and `fmt` prints `Value` on `meadow.EgressSecretPut` hidden.
+
+### Key spend limits
+
+A key has three spend caps that share one reset period. `Limit` caps all of its spend. `ModelLimit` caps model calls only, and `MachineLimit` caps machines only. A call must fit both `Limit` and its own cap. A read returns how much of each is left in `ModelLimitRemaining` and `MachineLimitRemaining`:
+
+```go
+key, err := client.Keys.Create(ctx, meadow.KeyCreate{
+	ProjectID:    projectID,
+	ModelLimit:   meadow.NullableValue(20.0),
+	MachineLimit: meadow.NullableValue(50.0),
+})
+```
 
 ### Agent sign-ins
 
-`client.AgentCredentials` stores the sign-in of a coding agent in the project, so a create with `Agent` starts the sandbox signed in. Meadow never returns a stored sign-in; `List` shows the last four characters of each. An empty name acts on the sign-in named `default`:
+`client.AgentCredentials` stores the sign-in of a coding agent in the project, so a create with `Agent` starts the machine signed in. Meadow never returns a stored sign-in; `List` shows the last four characters of each. An empty name acts on the sign-in named `default`:
 
 ```go
 // The token that `claude setup-token` prints.
 _, err := client.AgentCredentials.Put(ctx, meadow.AgentClaudeCode, "experts", token)
-sandbox, err := client.Sandboxes.Create(ctx, meadow.SandboxCreate{
-	Agent:       meadow.Ptr(meadow.SandboxCreateAgentClaudeCode),
+machine, err := client.Machines.Create(ctx, meadow.MachineCreate{
+	Agent:       meadow.Ptr(meadow.MachineCreateAgentClaudeCode),
 	AgentSignIn: meadow.Ptr("experts"),
 }, nil)
 ```
 
 `Delete(ctx, agent, name)` removes one. These methods need the `admin` scope.
+
+`Agents` on `meadow.MachineCreate` starts a machine with one to three agents signed in side by side, in place of `Agent` and `AgentSignIn`. `machine.AttachAgentSignIn` adds a stored sign-in to a machine that is already running:
+
+```go
+machine, err := client.Machines.Create(ctx, meadow.MachineCreate{
+	Agents: &[]meadow.MachineAgentSpec{{Agent: meadow.AgentCodex}, {Agent: meadow.AgentClaudeCode, SignIn: meadow.Ptr("experts")}},
+}, nil)
+err = machine.AttachAgentSignIn(ctx, meadow.AttachMachineAgentSignInRequest{Agent: meadow.AgentAntigravity})
+```
 
 ### Provider keys
 
@@ -344,7 +373,7 @@ if err != nil {
 keys, err := client.ProviderKeys.Reorder(ctx, meadow.ProviderSlugAnthropic, []string{"batch", "default"})
 ```
 
-`UpdateKey` changes a key's name, position, models or `Disabled` and keeps its credential. `VerifyKey` checks it with the provider again, and `DeleteKey` removes it. A `daytona` or `modal` key with sandboxes still on it is not deleted: the call returns 409 `provider_key_in_use`, so disable it with `UpdateKey` until they end. In project routing, a `meadow.ProviderRef` names a provider (`"anthropic"`) or one of its keys (`"anthropic:batch"`).
+`UpdateKey` changes a key's name, position, models or `Disabled` and keeps its credential. `VerifyKey` checks it with the provider again, and `DeleteKey` removes it. A `daytona` or `modal` key with machines still on it is not deleted: the call returns 409 `provider_key_in_use`, so disable it with `UpdateKey` until they end. In project routing, a `meadow.ProviderRef` names a provider (`"anthropic"`) or one of its keys (`"anthropic:batch"`).
 
 These methods act on the keys of the project in context: the API key's own project, or for a session token the project in the `x-meadow-project` header. A session token must send that header on every provider key method but `List`, with `meadow.WithHeader("x-meadow-project", projectID)` on the call or `meadow.WithDefaultHeader` on the client. A key cannot move between projects. To use a credential in another project, store it there with `SetKey`.
 
@@ -352,18 +381,18 @@ These methods act on the keys of the project in context: the API key's own proje
 
 ### Lists
 
-`List` returns the first page, for sandboxes, images, keys, usage records and the audit log. `page.All(ctx)` yields every item and fetches the next pages as it goes:
+`List` returns the first page, for machines, images, keys, usage records and the audit log. `page.All(ctx)` yields every item and fetches the next pages as it goes:
 
 ```go
-page, err := client.Sandboxes.List(ctx, &meadow.ListSandboxesParams{Status: meadow.Ptr(meadow.SandboxStatusRunning)})
+page, err := client.Machines.List(ctx, &meadow.ListMachinesParams{Status: meadow.Ptr(meadow.MachineStatusRunning)})
 if err != nil {
 	return err
 }
-for sandbox, err := range page.All(ctx) {
+for machine, err := range page.All(ctx) {
 	if err != nil {
 		return err
 	}
-	fmt.Println(sandbox.ID)
+	fmt.Println(machine.ID)
 }
 ```
 
@@ -378,7 +407,7 @@ for page, err := range first.Pages(ctx) {
 }
 ```
 
-`page.Data`, `page.HasMore` and `page.NextCursor` hold one page. Each sandbox of a page is a `*meadow.Sandbox` handle, as `Get` returns, so `sandbox.Exec` and `sandbox.Delete` work on it. Projects, provider keys, members, invites and project members come in one list and return a slice.
+`page.Data`, `page.HasMore` and `page.NextCursor` hold one page. Each machine of a page is a `*meadow.Machine` handle, as `Get` returns, so `machine.Exec` and `machine.Delete` work on it. Projects, provider keys, members, invites and project members come in one list and return a slice.
 
 ### People and sign-in
 
@@ -393,7 +422,7 @@ me, err := client.Me.Get(ctx)
 - No key at all: `Usage.GetPricing`, `Invites.GetLink` and `AccessRequests.Create`. The client still needs a credential to start, and it sends none on these calls.
 - Every other method takes an API key or a session token. The project member methods, `ProviderKeys.Verify` and the named-key methods (`SetKey`, `UpdateKey`, `DeleteKey`, `VerifyKey`, `Reorder`) need the `admin` scope, or a person who is an owner or admin.
 
-A client has one credential: `NewClient` returns an error when it gets both `WithAPIKey` and `WithSessionToken`, and with a session token it does not read `MEADOW_API_KEY`. The session token is hidden in printing and in errors the same way as the key. The server refuses `Idempotency-Key` on a session (400 `header_invalid`), so a client with a session token sends no automatic one: a key you pass with `WithIdempotencyKey` is still sent as given, and a sandbox create with no key is sent once on a 5xx or a lost connection. Person sign-in is a server setting: a server that has it off refuses a session token as an unknown key.
+A client has one credential: `NewClient` returns an error when it gets both `WithAPIKey` and `WithSessionToken`, and with a session token it does not read `MEADOW_API_KEY`. The session token is hidden in printing and in errors the same way as the key. The server refuses `Idempotency-Key` on a session (400 `header_invalid`), so a client with a session token sends no automatic one: a key you pass with `WithIdempotencyKey` is still sent as given, and a machine create with no key is sent once on a 5xx or a lost connection. Person sign-in is a server setting: a server that has it off refuses a session token as an unknown key.
 
 ### Model calls
 
@@ -470,7 +499,7 @@ Every method takes `meadow.RequestOption` values after its own arguments:
 
 | Option | What it does |
 | --- | --- |
-| `WithIdempotencyKey(key)` | Sets the `Idempotency-Key` header. Send a create again with the same key after an error, and the server makes no second key, project, image, sandbox or background command. |
+| `WithIdempotencyKey(key)` | Sets the `Idempotency-Key` header. Send a create again with the same key after an error, and the server makes no second key, project, image, machine or background command. |
 | `WithHeader(name, value)` | Adds a header, replacing a `WithDefaultHeader` or SDK value of the same name. It cannot set `Authorization`. An `Idempotency-Key` header counts as your key, as `WithIdempotencyKey` does, and `WithIdempotencyKey` wins when both are set. |
 | `WithRequestTimeout(d)` | Replaces the call's deadline. 0 or less leaves only the context. |
 | `WithRequestMaxRetries(n)` | Replaces `WithMaxRetries` for the call. Below 0, the call returns an error before any request. |
@@ -483,7 +512,7 @@ key, err := client.Keys.Create(ctx, meadow.KeyCreate{ProjectID: projectID},
 	meadow.WithIdempotencyKey(idempotencyKey), meadow.WithRequestID(&requestID))
 ```
 
-On `Sandboxes.Create`, `Sandboxes.CreateBatch`, `Sandboxes.Snapshot`, `Volumes.Create` and `Images.Create`, `IdempotencyKey` in the params wins when both are set. A create with neither gets a random key, the same across its retries.
+On `Machines.Create`, `Machines.CreateBatch`, `Machines.Snapshot`, `Volumes.Create` and `Images.Create`, `IdempotencyKey` in the params wins when both are set. A create with neither gets a random key, the same across its retries.
 
 ## Errors
 
@@ -491,18 +520,18 @@ An error from the API is a `*meadow.Error` with `StatusCode`, `Type`, `Code`, `P
 
 ```go
 var apiErr *meadow.Error
-if errors.As(err, &apiErr) && apiErr.Code == "sandbox_not_running" {
-	// the sandbox ended; create a new one
+if errors.As(err, &apiErr) && apiErr.Code == "machine_not_running" {
+	// the machine ended; create a new one
 }
 ```
 
 `Message` is the server's message alone. `err.Error()` gives the status, the error code, the message and the request id, the same text as the Python and Node SDKs:
 
 ```text
-404 sandbox_not_found: no such sandbox (request_id: req_123)
+404 machine_not_found: no such machine (request_id: req_123)
 ```
 
-A missing code leaves only the status (`409: sandbox is not running`), and a missing request id leaves out the parenthesis. When the error has a `details` object, such as the providers a create left out with `no_eligible_provider`, `Details` holds it and the text adds it before the request id:
+A missing code leaves only the status (`409: machine is not running`), and a missing request id leaves out the parenthesis. When the error has a `details` object, such as the providers a create left out with `no_eligible_provider`, `Details` holds it and the text adds it before the request id:
 
 ```text
 400 no_eligible_provider: no provider in the route can serve this request: daytona (...) details: {"excluded":[{"detail":"...","provider":"daytona","reason":"isolation","requirement":"isolation"}]} (request_id: req_123)
@@ -518,20 +547,20 @@ if errors.As(err, &off) {
 ```
 
 ```text
-meadow: feature provider-blaxel is turned off: 403 feature_disabled: The Blaxel sandbox provider is turned off for this account or project (feature provider-blaxel) details: {"feature":"provider-blaxel"} (request_id: req_123)
+meadow: feature provider-blaxel is turned off: 403 feature_disabled: The Blaxel machine provider is turned off for this account or project (feature provider-blaxel) details: {"feature":"provider-blaxel"} (request_id: req_123)
 ```
 
-A sandbox that fails to start is a `*meadow.SandboxFailedError`, not a `*meadow.Error`: the create was accepted, and the sandbox ended as `failed`. `Sandboxes.Create` returns it when the answer holds a failed sandbox (with `Wait`), `WaitRunning` when the sandbox it waits on fails, and `CreateBatch` when any copy failed. It has `SandboxID`, `Code` (the `failure_reason`), `SpendCode` (when a spend check left a macOS sandbox with no Mac), `RequestID` (the `x-request-id` of the answer that showed the failure), `Attempts`, and for a batch `Failed` and `StartedIDs`. It hides what the create sent, such as `Env` values, in its text and fields:
+A machine that fails to start is a `*meadow.MachineFailedError`, not a `*meadow.Error`: the create was accepted, and the machine ended as `failed`. `Machines.Create` returns it when the answer holds a failed machine (with `Wait`), `WaitRunning` when the machine it waits on fails, and `CreateBatch` when any copy failed. It has `MachineID`, `Code` (the `failure_reason`), `SpendCode` (when a spend check left a macOS machine with no Mac), `RequestID` (the `x-request-id` of the answer that showed the failure), `Attempts`, and for a batch `Failed` and `StartedIDs`. It hides what the create sent, such as `Env` values, in its text and fields:
 
 ```go
-var failed *meadow.SandboxFailedError
+var failed *meadow.MachineFailedError
 if errors.As(err, &failed) {
 	fmt.Println(failed.Code, failed.RequestID) // image_pull_failed req_...
 }
 ```
 
 ```text
-meadow: sandbox sbx_123 failed: image_pull_failed (request id req_456): daytona: <what the provider said>
+meadow: machine mch_123 failed: image_pull_failed (request id req_456): daytona: <what the provider said>
 ```
 
 An `error` event of an `ExecStream` ends it with a `*meadow.StreamError`, whose `Err` is a `*meadow.Error` with no status: `StatusCode` is 0. Its text starts at the code (`server_restarting: restart (request_id: req_7)`), and the status helpers below report false for it. Branch on `Err.Type` and `Err.Code`. `RequestID` is the stream's `x-request-id` when the event names none.
@@ -557,11 +586,11 @@ A call is sent at most 3 times: the first try and 2 retries. `meadow.WithMaxRetr
 - A 503 `server_restarting` or `database_unavailable` with `x-should-retry: true` is retried for every call.
 - A connection that could not be opened is retried for every call.
 
-Sandbox, snapshot, volume and image creates carry one `Idempotency-Key` across their retries, so a retry cannot start a second sandbox. An image create is still sent once on a 5xx, because the server does not save a failed create for replay: list the images before you create it again. To send a create again yourself, pass the same `meadow.WithIdempotencyKey`.
+Machine, snapshot, volume and image creates carry one `Idempotency-Key` across their retries, so a retry cannot start a second machine. An image create is still sent once on a 5xx, because the server does not save a failed create for replay: list the images before you create it again. To send a create again yourself, pass the same `meadow.WithIdempotencyKey`.
 
 ## Timeouts
 
-One deadline covers a whole call: every try, the waits between retries, and the read of the last byte of the response. It is 60 seconds by default (`meadow.WithTimeout`), and `meadow.WithRequestTimeout` changes it for one call. A blocking command gets its own `TimeoutSeconds` (600 by default) plus 30 seconds, and a sandbox, snapshot or image create with `Wait` gets its `WaitTimeoutSeconds` plus 30 seconds. `Images.CreateBuildContext` gets 10 minutes, unless `WithTimeout` or `WithRequestTimeout` sets a deadline.
+One deadline covers a whole call: every try, the waits between retries, and the read of the last byte of the response. It is 60 seconds by default (`meadow.WithTimeout`), and `meadow.WithRequestTimeout` changes it for one call. A blocking command gets its own `TimeoutSeconds` (600 by default) plus 30 seconds, and a machine, snapshot or image create with `Wait` gets its `WaitTimeoutSeconds` plus 30 seconds. `Images.CreateBuildContext` gets 10 minutes, unless `WithTimeout` or `WithRequestTimeout` sets a deadline.
 
 Two calls stream, and work differently:
 
@@ -574,9 +603,9 @@ The context ends any call sooner.
 
 - Redirects are never followed. A 3xx answer is returned as a `*meadow.Error` that names the status and only `scheme://host[:port]` of the place it pointed to, or "an unreadable location" for a `Location` that is empty, does not parse, or is not http or https. The message goes through the same sanitizer as the error fields. Your key and request bodies never reach another address. A client you pass with `meadow.WithHTTPClient` is copied with a `CheckRedirect` that refuses redirects, and its transport is wrapped so `net/http` never reads `Location`. The raw value stays in `Error.Header` as `Meadow-Sdk-Original-Location`.
 - A base URL that is refused is never repeated in the error, which says only what is wrong.
-- Printing never shows a secret. `%v`, `%+v`, `%#v`, `String` and `encoding/json` on a `meadow.Client` show only the scheme, host and port of the base URL, never its path, and leave out the key. `BaseURL()` returns the full value. A `*meadow.ExecStream` prints its state only, and the reader `DownloadFile` returns prints its limits only. Every value a public function returns, except the `Option` values of the `With` functions, has a `Format` that prints no key, by value or by pointer: the services, pages, sandbox handles, streams and the download reader included. No value you receive holds the key: only the client does. Every error type (`*meadow.Error`, `*meadow.ConnectionError`, `*meadow.TimeoutError`, `*meadow.StreamError`, `*meadow.SandboxFailedError`, `*meadow.FeatureDisabledError`) prints and marshals only sanitized text, by value or by pointer, and every string of `Error.Attempts` and `Error.Details` is sanitized. These fields print `[redacted]`: `Secret` on `meadow.CreatedKey` and `meadow.RotatedKey`, `WebhookSecret` on `meadow.Project`, `Username` and `PrivateKey` on `meadow.SSHAccess` (on some providers the username is the credential), `URL` and `Headers` on `meadow.PortAccess`, the values of `Credentials` on `meadow.ProviderKeyWrite`, the values of `Env` on `meadow.SandboxCreate` and `meadow.ExecRequest`, registry passwords, `Credential` on `meadow.AgentCredentialPut`, `TokenID` and `TokenSecret` on `meadow.ModalEnvironmentsRequest`, `URL` and `WebsocketURL` on `meadow.DesktopStream`, and the values in `Details.Values` on `meadow.AuditLog`. Command output (`Stdout` and `Stderr` on `meadow.ExecResult` and `meadow.Exec`, `Data` on `meadow.ExecEvent`) and the `Text` of a `meadow.DesktopInput` print as their length. `encoding/json` still writes the real values, so a response holds its secret: do not log its JSON.
-- Error fields are sanitized. `Type`, `Code`, `Param`, `Message` and `RequestID` hold only what the server sent as a string. First, every value the request sent becomes `[redacted]`: its header values (except `Accept`, `Content-Type` and `User-Agent`), its query values, and every string of a JSON request body of 8 characters or more, or of 4 or more under a credential field (`credentials`, `credential`, `password`, `env`, `secret`, `private_key`, `webhook_secret`, `token`, `token_id`, `token_secret`, `api_key`). A `*meadow.SandboxFailedError` hides the strings of the create's body the same way. An error event of an `ExecStream` is sanitized the same way with the values of its `ExecRequest`. Then your key and anything shaped like a credential become `[redacted]`. Control characters are escaped as `\uXXXX`, and the result is cut to 500 characters for `Message` and 128 for the others. Matching is on exact text: a secret the request did not send, such as a provider key the server already holds, is hidden only when it has a known credential shape, and the bytes of an upload or a build context are not matched. `Error.Body` and `Error.Header` are raw and unsanitized: `fmt` and `encoding/json` leave them out.
-- Ids are checked before a request. An id in a URL must be 1 to 256 characters of letters, digits, `.`, `_`, `:` and `-`, and not `.` or `..`. A port must be 1 to 65535. Anything else returns an error wrapping `meadow.ErrInvalidParam` with no request sent. The error names the parameter, never its value, and a failed `WaitRunning` says "the sandbox" without its id.
+- Printing never shows a secret. `%v`, `%+v`, `%#v`, `String` and `encoding/json` on a `meadow.Client` show only the scheme, host and port of the base URL, never its path, and leave out the key. `BaseURL()` returns the full value. A `*meadow.ExecStream` prints its state only, and the reader `DownloadFile` returns prints its limits only. Every value a public function returns, except the `Option` values of the `With` functions, has a `Format` that prints no key, by value or by pointer: the services, pages, machine handles, streams and the download reader included. No value you receive holds the key: only the client does. Every error type (`*meadow.Error`, `*meadow.ConnectionError`, `*meadow.TimeoutError`, `*meadow.StreamError`, `*meadow.MachineFailedError`, `*meadow.FeatureDisabledError`) prints and marshals only sanitized text, by value or by pointer, and every string of `Error.Attempts` and `Error.Details` is sanitized. These fields print `[redacted]`: `Secret` on `meadow.CreatedKey` and `meadow.RotatedKey`, `WebhookSecret` on `meadow.Project`, `Username` and `PrivateKey` on `meadow.SSHAccess` (on some providers the username is the credential), `URL` and `Headers` on `meadow.PortAccess`, the values of `Credentials` on `meadow.ProviderKeyWrite`, the values of `Env` on `meadow.MachineCreate` and `meadow.ExecRequest`, the values `Env.Set` sets on `meadow.MachineUpdate`, `Value` on `meadow.EgressSecretPut`, registry passwords and cloud keys, `Credential` on `meadow.AgentCredentialPut`, `TokenID` and `TokenSecret` on `meadow.ModalEnvironmentsRequest`, `URL` and `WebsocketURL` on `meadow.DesktopStream`, and the values in `Details.Values` on `meadow.AuditLog`. Command output (`Stdout` and `Stderr` on `meadow.ExecResult`, `meadow.Exec` and `meadow.CodeRunResult`, `Data` on `meadow.ExecEvent`, `Message` on a `meadow.MachineLogEntry`) and the `Text` of a `meadow.DesktopInput` print as their length. `encoding/json` still writes the real values, so a response holds its secret: do not log its JSON.
+- Error fields are sanitized. `Type`, `Code`, `Param`, `Message` and `RequestID` hold only what the server sent as a string. First, every value the request sent becomes `[redacted]`: its header values (except `Accept`, `Content-Type` and `User-Agent`), its query values, and every string of a JSON request body of 8 characters or more, or of 4 or more under a credential field (`credentials`, `credential`, `password`, `env`, `secret`, `private_key`, `webhook_secret`, `token`, `token_id`, `token_secret`, `api_key`). A `*meadow.MachineFailedError` hides the strings of the create's body the same way. An error event of an `ExecStream` is sanitized the same way with the values of its `ExecRequest`. Then your key and anything shaped like a credential become `[redacted]`. Control characters are escaped as `\uXXXX`, and the result is cut to 500 characters for `Message` and 128 for the others. Matching is on exact text: a secret the request did not send, such as a provider key the server already holds, is hidden only when it has a known credential shape, and the bytes of an upload or a build context are not matched. `Error.Body` and `Error.Header` are raw and unsanitized: `fmt` and `encoding/json` leave them out.
+- Ids are checked before a request. An id in a URL must be 1 to 256 characters of letters, digits, `.`, `_`, `:` and `-`, and not `.` or `..`. A port must be 1 to 65535. Anything else returns an error wrapping `meadow.ErrInvalidParam` with no request sent. The error names the parameter, never its value, and a failed `WaitRunning` says "the machine" without its id.
 - Streams are bounded. A line over 1 MiB or an event over 4 MiB ends an `ExecStream` with a `*meadow.StreamError` and closes the connection. An error answer is read up to 1 MiB. An `exit` event must carry an `exit_code` that is an integer from 0 to 255: anything else ends the stream with a `*meadow.StreamError`, because the command's outcome is unknown. `Close`, or cancelling the context, ends the request.
 - Responses are bounded. A JSON response is read up to 32 MiB, counted after decompression (`meadow.WithMaxResponseBytes`). `DownloadFile` streams the file to you without holding it in memory, `DownloadFileBytes` reads it into memory, and both stop at 2 GiB (`meadow.WithMaxDownloadBytes`). Past either limit the call returns an error wrapping `meadow.ErrResponseTooLarge` and closes the connection. `WithMaxResponseBytes` takes 1 byte to 1 GiB and `WithMaxDownloadBytes` 1 byte to 1 TiB (`meadow.MaxResponseBytesLimit`, `meadow.MaxDownloadBytesLimit`); a value outside makes `NewClient` return an error. A call with no response body (such as `Keys.Revoke`) still reads the body within the limit, and a read that fails or runs past the deadline is returned as an error. A read that fails during a download is a `*meadow.ConnectionError` or `*meadow.TimeoutError`. A `Close` of a download or a stream that fails returns the error that stopped it, when there was one, and otherwise a `*meadow.ConnectionError`.
 - `Retry-After` must be a finite number of seconds that is not negative, or an HTTP date. A value above 60 seconds is returned as the error.

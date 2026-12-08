@@ -34,15 +34,15 @@ const (
 func newCalls() []newCall {
 	return []newCall{
 		{
-			name: "Sandboxes.PreviewRoute", method: "POST", path: "/v1/sandboxes/route", body: `{"image":"python:3.12-slim"}`,
-			status: 200, answer: `{"object":"sandbox_route","route_source":"automatic","order_configured":false,"allow_fallbacks":true,"candidates":[{"provider":"modal"}],"excluded":[]}`,
+			name: "Machines.PreviewRoute", method: "POST", path: "/v1/machines/route", body: `{"image":"python:3.12-slim"}`,
+			status: 200, answer: `{"object":"machine_route","route_source":"automatic","order_configured":false,"allow_fallbacks":true,"candidates":[{"provider":"modal"}],"excluded":[]}`,
 			safe: true,
 			run: func(ctx context.Context, c *Client) (any, error) {
-				return c.Sandboxes.PreviewRoute(ctx, SandboxCreate{Image: Ptr("python:3.12-slim")})
+				return c.Machines.PreviewRoute(ctx, MachineCreate{Image: Ptr("python:3.12-slim")})
 			},
 			check: func(t *testing.T, got any) {
-				r := got.(*SandboxRoute)
-				if r.Object != "sandbox_route" || len(r.Candidates) != 1 || string(r.Candidates[0].Provider) != "modal" || r.Excluded == nil {
+				r := got.(*MachineRoute)
+				if r.Object != "machine_route" || len(r.Candidates) != 1 || string(r.Candidates[0].Provider) != "modal" || r.Excluded == nil {
 					t.Fatalf("route %v", r)
 				}
 			},
@@ -62,7 +62,7 @@ func newCalls() []newCall {
 		},
 		{
 			name: "Usage.GetPricing", method: "GET", path: "/v1/pricing",
-			status: 200, answer: `{"version":"2026-01-01","currency":"USD","unit":"per_million_tokens","models":[],"sandboxes":[],"modifiers":[],"tools":[],"prices_as_of":{},"stale_after_days":30,"stale_vendors":[]}`,
+			status: 200, answer: `{"version":"2026-01-01","currency":"USD","unit":"per_million_tokens","models":[],"machines":[],"modifiers":[],"tools":[],"prices_as_of":{},"stale_after_days":30,"stale_vendors":[]}`,
 			safe: true, public: true,
 			run: func(ctx context.Context, c *Client) (any, error) { return c.Usage.GetPricing(ctx) },
 			check: func(t *testing.T, got any) {
@@ -240,13 +240,13 @@ func newCalls() []newCall {
 		},
 		{
 			name: "AccessRequests.Create", method: "POST", path: "/v1/access-requests",
-			body:   `{"company":"Analytical Engines","email":"ada@example.com","name":"Ada","needs":"both","use_case":"Agents that run tests in sandboxes"}`,
+			body:   `{"company":"Analytical Engines","email":"ada@example.com","name":"Ada","needs":"both","use_case":"Agents that run tests in machines"}`,
 			status: 202, answer: `{"status":"received"}`,
 			public: true,
 			run: func(ctx context.Context, c *Client) (any, error) {
 				return c.AccessRequests.Create(ctx, AccessRequestCreate{
 					Email: "ada@example.com", Name: "Ada", Company: "Analytical Engines",
-					UseCase: "Agents that run tests in sandboxes", Needs: AccessRequestCreateNeedsBoth,
+					UseCase: "Agents that run tests in machines", Needs: AccessRequestCreateNeedsBoth,
 				})
 			},
 			check: func(t *testing.T, got any) {
@@ -470,7 +470,7 @@ func TestIdempotencyOptionBeatsARawHeader(t *testing.T) {
 }
 
 func TestWaitRunningDefaultsAndBudget(t *testing.T) {
-	creating := strings.Replace(string(fixture(t, "sandbox_running.json")), `"status":"running"`, `"status":"creating"`, 1)
+	creating := strings.Replace(string(fixture(t, "machine_running.json")), `"status":"running"`, `"status":"creating"`, 1)
 	always := func(w http.ResponseWriter) { reply(200, creating)(w) }
 	replies := make([]func(http.ResponseWriter), 50)
 	for i := range replies {
@@ -478,7 +478,7 @@ func TestWaitRunningDefaultsAndBudget(t *testing.T) {
 	}
 	f, c := newFakeAPI(t, replies...)
 	start := time.Now()
-	_, err := c.Sandboxes.WaitRunning(context.Background(), "sbx_0000000000000000000000a1",
+	_, err := c.Machines.WaitRunning(context.Background(), "mch_0000000000000000000000a1",
 		&WaitRunningParams{Timeout: 120 * time.Millisecond, Interval: 50 * time.Millisecond})
 	took := time.Since(start)
 	if err == nil || !strings.Contains(err.Error(), "still creating when the wait ended") {
@@ -490,7 +490,7 @@ func TestWaitRunningDefaultsAndBudget(t *testing.T) {
 
 	// A pause that would run past the budget ends the wait without a poll.
 	f, c = newFakeAPI(t, always)
-	_, err = c.Sandboxes.WaitRunning(context.Background(), "sbx_0000000000000000000000a1",
+	_, err = c.Machines.WaitRunning(context.Background(), "mch_0000000000000000000000a1",
 		&WaitRunningParams{Timeout: 50 * time.Millisecond, Interval: time.Hour})
 	if n := f.callCount(); err == nil || !strings.Contains(err.Error(), "still creating") || n != 1 {
 		t.Fatalf("%v after %d polls", err, n)
@@ -503,15 +503,15 @@ func TestWaitRunningDefaultsAndBudget(t *testing.T) {
 
 func TestListReturnsBoundHandles(t *testing.T) {
 	f, c := newFakeAPI(t,
-		reply(200, string(fixture(t, "sandboxes_page1.json"))),
-		reply(200, string(fixture(t, "sandboxes_page2.json"))),
+		reply(200, string(fixture(t, "machines_page1.json"))),
+		reply(200, string(fixture(t, "machines_page2.json"))),
 		reply(200, `{"exit_code":0,"stdout":"ok","stderr":"","duration_ms":1,"timed_out":false}`),
 	)
-	page, err := c.Sandboxes.List(context.Background(), &ListSandboxesParams{Limit: Ptr(2)})
+	page, err := c.Machines.List(context.Background(), &ListMachinesParams{Limit: Ptr(2)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	var last *Sandbox
+	var last *Machine
 	for sb, err := range page.All(context.Background()) {
 		if err != nil {
 			t.Fatal(err)
@@ -524,7 +524,7 @@ func TestListReturnsBoundHandles(t *testing.T) {
 	if _, err := last.Exec(context.Background(), ExecRequest{Command: Shell("true")}); err != nil {
 		t.Fatal(err)
 	}
-	if f.calls[2].Path != "/v1/sandboxes/"+last.ID+"/exec" {
+	if f.calls[2].Path != "/v1/machines/"+last.ID+"/exec" {
 		t.Fatalf("the handle from the second page called %s", f.calls[2].Path)
 	}
 }
@@ -541,11 +541,11 @@ func TestASessionTokenSendsNoAutomaticIdempotencyKey(t *testing.T) {
 		return f, c
 	}
 	ctx := context.Background()
-	running := string(fixture(t, "sandbox_running.json"))
+	running := string(fixture(t, "machine_running.json"))
 
-	// A sandbox create with no key is sent once on a plain 503.
+	// A machine create with no key is sent once on a plain 503.
 	f, c := session(t, reply(503, errBody))
-	if _, err := c.Sandboxes.Create(ctx, SandboxCreate{}, nil); !IsInternalServer(err) || len(f.calls) != 1 {
+	if _, err := c.Machines.Create(ctx, MachineCreate{}, nil); !IsInternalServer(err) || len(f.calls) != 1 {
 		t.Fatalf("a create on a session after a 503: %v after %d sends", err, len(f.calls))
 	}
 	if got := f.calls[0].Header.Get("Idempotency-Key"); got != "" {
@@ -554,7 +554,7 @@ func TestASessionTokenSendsNoAutomaticIdempotencyKey(t *testing.T) {
 
 	// A key the caller passes is sent as given, and makes the create safe.
 	f, c = session(t, reply(503, errBody), reply(202, running))
-	if _, err := c.Sandboxes.Create(ctx, SandboxCreate{}, nil, WithIdempotencyKey("chosen-0003")); err != nil || len(f.calls) != 2 {
+	if _, err := c.Machines.Create(ctx, MachineCreate{}, nil, WithIdempotencyKey("chosen-0003")); err != nil || len(f.calls) != 2 {
 		t.Fatalf("a create with a key: %v after %d sends", err, len(f.calls))
 	}
 	if f.calls[0].Header.Get("Idempotency-Key") != "chosen-0003" || f.calls[1].Header.Get("Idempotency-Key") != "chosen-0003" {
@@ -567,7 +567,7 @@ func TestASessionTokenSendsNoAutomaticIdempotencyKey(t *testing.T) {
 	_, err1 := c.Keys.Create(ctx, KeyCreate{ProjectID: tPrj})
 	_, err2 := c.Keys.Rotate(ctx, "key_0000000000000000000000k1", KeyRotate{})
 	_, err3 := c.Projects.Create(ctx, ProjectCreate{Name: "p"})
-	_, err4 := c.Sandboxes.ExecBackground(ctx, "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("true")})
+	_, err4 := c.Machines.ExecBackground(ctx, "mch_0000000000000000000000a1", ExecRequest{Command: Shell("true")})
 	if err := errors.Join(err1, err2, err3, err4); err != nil {
 		t.Fatal(err)
 	}
@@ -589,9 +589,9 @@ func TestAnEmptySessionTokenIsNoCredential(t *testing.T) {
 }
 
 func TestARawIdempotencyKeyHeaderIsTheCallersKey(t *testing.T) {
-	running := string(fixture(t, "sandbox_running.json"))
+	running := string(fixture(t, "machine_running.json"))
 	f, c := newFakeAPI(t, reply(503, errBody), reply(202, running))
-	if _, err := c.Sandboxes.Create(context.Background(), SandboxCreate{}, nil, WithHeader("Idempotency-Key", "operation-0001")); err != nil {
+	if _, err := c.Machines.Create(context.Background(), MachineCreate{}, nil, WithHeader("Idempotency-Key", "operation-0001")); err != nil {
 		t.Fatal(err)
 	}
 	for i, call := range f.calls {
@@ -607,18 +607,18 @@ func TestARawIdempotencyKeyHeaderIsTheCallersKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	sc.baseDelay = time.Millisecond
-	if _, err := sc.Sandboxes.Create(context.Background(), SandboxCreate{}, nil, WithHeader("Idempotency-Key", "operation-0002")); err != nil || len(f.calls) != 2 {
+	if _, err := sc.Machines.Create(context.Background(), MachineCreate{}, nil, WithHeader("Idempotency-Key", "operation-0002")); err != nil || len(f.calls) != 2 {
 		t.Fatalf("%v after %d sends", err, len(f.calls))
 	}
 }
 
 func TestWaitRunningPausesEndWithTheWait(t *testing.T) {
-	creating := strings.Replace(string(fixture(t, "sandbox_running.json")), `"status":"running"`, `"status":"creating"`, 1)
+	creating := strings.Replace(string(fixture(t, "machine_running.json")), `"status":"running"`, `"status":"creating"`, 1)
 	_, c := newFakeAPI(t, reply(200, creating), reply(200, creating), reply(200, creating))
 	start := time.Now()
 	// The pauses and polls all run under the budget: the wait ends with it,
 	// with the wait-ended error.
-	_, err := c.Sandboxes.WaitRunning(context.Background(), "sbx_0000000000000000000000a1",
+	_, err := c.Machines.WaitRunning(context.Background(), "mch_0000000000000000000000a1",
 		&WaitRunningParams{Timeout: 100 * time.Millisecond, Interval: 90 * time.Millisecond})
 	if err == nil || !strings.Contains(err.Error(), "still creating") {
 		t.Fatalf("got %v", err)

@@ -23,7 +23,7 @@ import (
 // renamed holds schema names that the hand-written layer uses for its own
 // types. The alias takes the new name.
 var renamed = map[string]string{
-	"Sandbox":             "SandboxObject",
+	"Machine":             "MachineObject",
 	"Error":               "ErrorBody",
 	"ExecRequest_Command": "Command",
 }
@@ -46,15 +46,20 @@ var (
 // response envelope the method unwraps. names_test.go fails when a public
 // Params type is in no signature.
 var internalOnly = map[string]string{
-	"CreateKeyParams":     "Keys.Create sets the Idempotency-Key",
-	"RotateKeyParams":     "Keys.Rotate sets the Idempotency-Key",
-	"CreateProjectParams": "Projects.Create sets the Idempotency-Key",
-	"ExecInSandboxParams": "the Exec methods set the Idempotency-Key",
-	"UploadFileParams":    "UploadFile takes the path",
-	"DownloadFileParams":  "DownloadFile takes the path",
-	"GetGenerationParams": "Usage.GetGeneration takes the id",
-	"GenerationResponse":  "Usage.GetGeneration returns its Data",
-	"ProviderKeyOrder":    "ProviderKeys.Reorder takes the names",
+	"CreateKeyParams":        "Keys.Create sets the Idempotency-Key",
+	"RotateKeyParams":        "Keys.Rotate sets the Idempotency-Key",
+	"CreateProjectParams":    "Projects.Create sets the Idempotency-Key",
+	"ExecInMachineParams":    "the Exec methods set the Idempotency-Key",
+	"UploadFileParams":       "UploadFile takes the path",
+	"DownloadFileParams":     "DownloadFile takes the path",
+	"GetGenerationParams":    "Usage.GetGeneration takes the id",
+	"GenerationResponse":     "Usage.GetGeneration returns its Data",
+	"ProviderKeyOrder":       "ProviderKeys.Reorder takes the names",
+	"StatFileParams":         "StatFile takes the path",
+	"MakeDirectoryParams":    "MakeDirectory takes the path",
+	"DeleteFileParams":       "DeleteFile takes the path and recursive",
+	"MoveFileParams":         "MoveFile takes the paths and overwrite",
+	"GetDesktopScreenParams": "GetDesktopScreen reads the whole screen as a PNG",
 }
 
 // hidden reports whether the public package leaves a generated type out:

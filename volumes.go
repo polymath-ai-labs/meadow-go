@@ -8,7 +8,7 @@ import (
 )
 
 // VolumesService creates, lists, reads and deletes volumes: named storage
-// that outlives a sandbox. Mount one with Volumes in [SandboxCreate]. Get it
+// that outlives a machine. Mount one with Volumes in [MachineCreate]. Get it
 // from [Client].
 //
 // A new volume has no provider ("unbound"). The first create that mounts it
@@ -53,8 +53,8 @@ func (s *VolumesService) Get(ctx context.Context, volumeID string, opts ...Reque
 // returns nil when the volume is gone, and the volume with Status
 // "deleting" while the provider delete is under way: Meadow keeps trying
 // in the background, so poll [VolumesService.Get] until it reads "deleted"
-// or returns 404. A volume that a sandbox which has not ended still mounts
-// (creating, running or paused) returns 409: delete the sandbox first.
+// or returns 404. A volume that a machine which has not ended still mounts
+// (creating, running or paused) returns 409: delete the machine first.
 func (s *VolumesService) Delete(ctx context.Context, volumeID string, opts ...RequestOption) (*Volume, error) {
 	if err := pathIDs("volumeID", volumeID); err != nil {
 		return nil, err

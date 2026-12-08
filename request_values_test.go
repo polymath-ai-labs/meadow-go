@@ -64,10 +64,7 @@ func TestServerErrorsHideWhatTheRequestSent(t *testing.T) {
 			echo: func(_ *http.Request, body string) string { return body },
 			call: func(c *Client) error {
 				_, err := c.Images.Create(ctx, ImageCreate{Dockerfile: Ptr("FROM scratch"), Name: Ptr("tiny"),
-					RegistryAuth: &struct {
-						Password *string `json:"password,omitempty"`
-						Username *string `json:"username,omitempty"`
-					}{Password: Ptr(registrySecret)}}, nil)
+					RegistryAuth: &RegistryAuth{Password: Ptr(registrySecret)}}, nil)
 				return err
 			},
 			hide:  []string{registrySecret, "FROM scratch"},
@@ -77,10 +74,7 @@ func TestServerErrorsHideWhatTheRequestSent(t *testing.T) {
 			name: "the password field below 8 characters",
 			echo: func(_ *http.Request, body string) string { return body },
 			call: func(c *Client) error {
-				_, err := c.Sandboxes.Create(ctx, SandboxCreate{RegistryAuth: &struct {
-					Password *string `json:"password,omitempty"`
-					Username *string `json:"username,omitempty"`
-				}{Password: Ptr(shortSecret)}}, nil)
+				_, err := c.Machines.Create(ctx, MachineCreate{RegistryAuth: &RegistryAuth{Password: Ptr(shortSecret)}}, nil)
 				return err
 			},
 			hide: []string{shortSecret},
@@ -97,7 +91,7 @@ func TestServerErrorsHideWhatTheRequestSent(t *testing.T) {
 			name: "a query value",
 			echo: func(r *http.Request, _ string) string { return "cursor " + r.URL.Query().Get("cursor") },
 			call: func(c *Client) error {
-				_, err := c.Sandboxes.List(ctx, &ListSandboxesParams{Cursor: Ptr(cursorValue)})
+				_, err := c.Machines.List(ctx, &ListMachinesParams{Cursor: Ptr(cursorValue)})
 				return err
 			},
 			hide: []string{cursorValue},
@@ -131,7 +125,7 @@ func TestServerErrorsHideWhatTheRequestSent(t *testing.T) {
 func TestStreamErrorHidesWhatTheRequestSent(t *testing.T) {
 	sse := "event: error\ndata: {\"type\":\"bad\",\"message\":\"env " + envSecret + " and " + testKey + "\"}\n\n"
 	c := bodyClient(t, 200, io.NopCloser(strings.NewReader(sse)))
-	st, err := c.Sandboxes.ExecStream(context.Background(), fmtID, ExecRequest{
+	st, err := c.Machines.ExecStream(context.Background(), fmtID, ExecRequest{
 		Command: Shell("true"), Env: &map[string]string{"TOKEN": envSecret, "MEADOW_API_KEY": testKey},
 	})
 	if err != nil {
@@ -167,7 +161,7 @@ func TestTransportErrorsHideTheirCause(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		err = getSandbox(c)
+		err = getMachine(c)
 		var connErr *ConnectionError
 		if !errors.As(err, &connErr) || err.Error() != tc.want {
 			t.Fatalf("%s: got %T %q", name, err, err)
@@ -208,7 +202,7 @@ func TestCloseErrorsAreTranslated(t *testing.T) {
 	readCause := errors.New("read failed: Bearer " + testKey)
 
 	c := bodyClient(t, 200, &closingBody{r: strings.NewReader("file"), closeErr: closeCause})
-	r, err := c.Sandboxes.DownloadFile(ctx, fmtID, "/tmp/f")
+	r, err := c.Machines.DownloadFile(ctx, fmtID, "/tmp/f")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +217,7 @@ func TestCloseErrorsAreTranslated(t *testing.T) {
 	assertNoLeak(t, "a failed close", printedForms(err), testKey)
 
 	c = bodyClient(t, 200, &closingBody{r: strings.NewReader("file"), readErr: readCause, closeErr: closeCause})
-	r, err = c.Sandboxes.DownloadFile(ctx, fmtID, "/tmp/f")
+	r, err = c.Machines.DownloadFile(ctx, fmtID, "/tmp/f")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,7 +229,7 @@ func TestCloseErrorsAreTranslated(t *testing.T) {
 	assertNoLeak(t, "a close after a read error", printedForms(closeErr), testKey)
 
 	c = bodyClient(t, 200, &closingBody{r: strings.NewReader("file"), readErr: readCause})
-	r, _ = c.Sandboxes.DownloadFile(ctx, fmtID, "/tmp/f")
+	r, _ = c.Machines.DownloadFile(ctx, fmtID, "/tmp/f")
 	_, _ = io.ReadAll(r)
 	if err := r.Close(); err != nil {
 		t.Fatalf("a close that works returns nil, even after a read error: %v", err)
@@ -243,7 +237,7 @@ func TestCloseErrorsAreTranslated(t *testing.T) {
 
 	stream := "event: exit\ndata: {\"exit_code\":0}\n\n"
 	c = bodyClient(t, 200, &closingBody{r: strings.NewReader(stream), closeErr: closeCause})
-	st, err := c.Sandboxes.ExecStream(ctx, fmtID, ExecRequest{Command: Shell("true")})
+	st, err := c.Machines.ExecStream(ctx, fmtID, ExecRequest{Command: Shell("true")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +250,7 @@ func TestCloseErrorsAreTranslated(t *testing.T) {
 	assertNoLeak(t, "a stream's failed close", printedForms(err), testKey)
 
 	c = bodyClient(t, 200, &closingBody{r: strings.NewReader("event: stdout\ndata: \"x\"\n\n"), readErr: readCause, closeErr: closeCause})
-	st, err = c.Sandboxes.ExecStream(ctx, fmtID, ExecRequest{Command: Shell("true")})
+	st, err = c.Machines.ExecStream(ctx, fmtID, ExecRequest{Command: Shell("true")})
 	if err != nil {
 		t.Fatal(err)
 	}

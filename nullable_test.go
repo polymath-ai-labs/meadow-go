@@ -15,7 +15,7 @@ func TestNullableOnlyOnRequestTypes(t *testing.T) {
 	isNullable := func(f reflect.StructField) bool {
 		return f.Type.Kind() == nullableType.Kind() && strings.HasPrefix(f.Type.String(), "nullable.Nullable[")
 	}
-	for _, v := range []any{SandboxObject{}, Key{}, Project{}, Budget{}, Image{}, Exec{}, SSHAccess{}, UsageRequest{}, AuditLog{}, ProviderKey{}, SandboxCost{}} {
+	for _, v := range []any{MachineObject{}, Key{}, Project{}, Budget{}, Image{}, Exec{}, SSHAccess{}, UsageRequest{}, AuditLog{}, ProviderKey{}, MachineCost{}} {
 		rt := reflect.TypeOf(v)
 		for i := range rt.NumField() {
 			if f := rt.Field(i); isNullable(f) {
@@ -34,11 +34,11 @@ func TestNullableOnlyOnRequestTypes(t *testing.T) {
 		}
 	}
 
-	var sb SandboxObject
-	if err := json.Unmarshal([]byte(`{"id":"sbx_0000000000000000000000a1","name":null,"failure_reason":"image_pull_failed"}`), &sb); err != nil {
+	var sb MachineObject
+	if err := json.Unmarshal([]byte(`{"id":"mch_0000000000000000000000a1","name":null,"failure_reason":"image_pull_failed"}`), &sb); err != nil {
 		t.Fatal(err)
 	}
-	if sb.Name != nil || sb.FailureReason == nil || *sb.FailureReason != SandboxFailureReasonImagePullFailed {
+	if sb.Name != nil || sb.FailureReason == nil || *sb.FailureReason != MachineFailureReasonImagePullFailed {
 		t.Fatalf("decoded name %v failure_reason %v", sb.Name, sb.FailureReason)
 	}
 }

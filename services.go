@@ -4,8 +4,8 @@ import "fmt"
 
 // The services print their name only, never the client they hold.
 
-// Format prints "meadow.SandboxesService".
-func (SandboxesService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.SandboxesService") }
+// Format prints "meadow.MachinesService".
+func (MachinesService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.MachinesService") }
 
 // Format prints "meadow.ImagesService".
 func (ImagesService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.ImagesService") }
@@ -56,4 +56,12 @@ func (ProvidersService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "mead
 // Format prints "meadow.AgentCredentialsService".
 func (AgentCredentialsService) Format(f fmt.State, _ rune) {
 	_, _ = fmt.Fprint(f, "meadow.AgentCredentialsService")
+}
+
+// Format prints "meadow.NetworksService".
+func (NetworksService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.NetworksService") }
+
+// Format prints "meadow.EgressSecretsService".
+func (EgressSecretsService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.EgressSecretsService")
 }

@@ -15,15 +15,15 @@ func ExampleExecStream() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := runTests(context.Background(), client, "sbx_example"); err != nil {
+	if err := runTests(context.Background(), client, "mch_example"); err != nil {
 		log.Fatal(err)
 	}
 }
 
-// runTests runs make test in a sandbox and prints its output as it is
+// runTests runs make test in a machine and prints its output as it is
 // written.
-func runTests(ctx context.Context, client *meadow.Client, sandboxID string) error {
-	stream, err := client.Sandboxes.ExecStream(ctx, sandboxID, meadow.ExecRequest{
+func runTests(ctx context.Context, client *meadow.Client, machineID string) error {
+	stream, err := client.Machines.ExecStream(ctx, machineID, meadow.ExecRequest{
 		Command: meadow.Shell("make test"),
 	})
 	if err != nil {

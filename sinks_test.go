@@ -40,7 +40,7 @@ func TestEveryErrorTypePrintsAndMarshalsSafely(t *testing.T) {
 	body := `{"error":{"type":"all_providers_failed","message":"failed","attempts":` + attempts + `},"raw":"raw-body-0000"}`
 	_, c := newFakeAPI(t, reply(502, body))
 	c.maxRetries = 0
-	err := getSandbox(c)
+	err := getMachine(c)
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
 		t.Fatalf("got %v", err)
@@ -92,7 +92,7 @@ func bodyClient(t *testing.T, status int, body io.ReadCloser, opts ...Option) *C
 
 func TestDownloadReadErrorsAreTranslated(t *testing.T) {
 	c := bodyClient(t, 200, &failingBody{})
-	r, err := c.Sandboxes.DownloadFile(context.Background(), "sbx_0000000000000000000000a1", "/tmp/f")
+	r, err := c.Machines.DownloadFile(context.Background(), "mch_0000000000000000000000a1", "/tmp/f")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,17 +168,17 @@ func TestClientPrintsOnlyTheOrigin(t *testing.T) {
 func TestErrorsNeverEchoIDs(t *testing.T) {
 	_, c := newFakeAPI(t)
 	id := "mdw_" + strings.Repeat("1", 20) + "/x"
-	_, err := c.Sandboxes.GetExec(context.Background(), "sbx_0000000000000000000000a1", id, nil)
+	_, err := c.Machines.GetExec(context.Background(), "mch_0000000000000000000000a1", id, nil)
 	if !errors.Is(err, ErrInvalidParam) || strings.Contains(err.Error(), id) || strings.Contains(err.Error(), "1111") || !strings.Contains(err.Error(), "execID") {
 		t.Fatalf("got %v", err)
 	}
-	failed := strings.Replace(string(fixture(t, "sandbox_running.json")), `"status":"running"`, `"status":"failed"`, 1)
+	failed := strings.Replace(string(fixture(t, "machine_running.json")), `"status":"running"`, `"status":"failed"`, 1)
 	_, c = newFakeAPI(t, reply(200, failed))
-	// A failed sandbox is named by the id the server sent, sanitized, so the
+	// A failed machine is named by the id the server sent, sanitized, so the
 	// caller can find it; the id the caller passed is not echoed.
-	_, err = c.Sandboxes.WaitRunning(context.Background(), "sbx_0000000000000000000000a1", nil)
-	var sandboxFailed *SandboxFailedError
-	if !errors.As(err, &sandboxFailed) || !strings.HasPrefix(err.Error(), "meadow: sandbox ") || !strings.Contains(err.Error(), " failed") {
+	_, err = c.Machines.WaitRunning(context.Background(), "mch_0000000000000000000000a1", nil)
+	var machineFailed *MachineFailedError
+	if !errors.As(err, &machineFailed) || !strings.HasPrefix(err.Error(), "meadow: machine ") || !strings.Contains(err.Error(), " failed") {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -195,7 +195,7 @@ func TestSizeOptionsRejectOverflow(t *testing.T) {
 		}
 	}
 	c := bodyClient(t, 200, io.NopCloser(strings.NewReader("file content")), WithMaxDownloadBytes(MaxDownloadBytesLimit))
-	r, err := c.Sandboxes.DownloadFile(context.Background(), "sbx_0000000000000000000000a1", "/tmp/f")
+	r, err := c.Machines.DownloadFile(context.Background(), "mch_0000000000000000000000a1", "/tmp/f")
 	if err != nil {
 		t.Fatal(err)
 	}

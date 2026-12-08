@@ -29,14 +29,14 @@ func TestRedirectsAreNotFollowed(t *testing.T) {
 		client func(target string) *http.Client
 		call   func(*Client) error
 	}{
-		{"307 on a call with the bearer key", http.StatusTemporaryRedirect, nil, getSandbox},
+		{"307 on a call with the bearer key", http.StatusTemporaryRedirect, nil, getMachine},
 		{"308 on a provider credential body", http.StatusPermanentRedirect, nil, func(c *Client) error {
 			_, err := c.ProviderKeys.Set(context.Background(), ProviderSlugDaytona, ProviderKeyWrite{Credentials: &map[string]any{"api_key": "vendor-secret-0000"}})
 			return err
 		}},
 		{"307 with the caller's client and a custom header", http.StatusTemporaryRedirect, func(string) *http.Client {
 			return &http.Client{Transport: headerTransport{http.DefaultTransport}}
-		}, getSandbox},
+		}, getMachine},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -110,10 +110,7 @@ func TestClientNeverPrintsTheKey(t *testing.T) {
 
 func TestSecretsPrintRedacted(t *testing.T) {
 	secret := "whsec_" + strings.Repeat("s", 24)
-	registry := &struct {
-		Password *string `json:"password,omitempty"`
-		Username *string `json:"username,omitempty"`
-	}{Password: Ptr(secret), Username: Ptr("robot")}
+	registry := &RegistryAuth{Password: Ptr(secret), Username: Ptr("robot")}
 	values := map[string]any{
 		"CreatedKey":            CreatedKey{Key: Key{ID: "key_0000000000000000000000k1"}, Secret: Ptr(secret)},
 		"RotatedKey":            RotatedKey{Key: Key{ID: "key_0000000000000000000000k1"}, Secret: Ptr(secret)},
@@ -121,7 +118,7 @@ func TestSecretsPrintRedacted(t *testing.T) {
 		"SSHAccess":             SSHAccess{Host: "ssh.example", PrivateKey: Ptr(secret)},
 		"ProviderKeyWrite":      ProviderKeyWrite{Credentials: &map[string]any{"api_key": secret}},
 		"NamedProviderKeyWrite": NamedProviderKeyWrite{Credentials: &map[string]any{"api_key": secret}},
-		"SandboxCreate":         SandboxCreate{Image: Ptr("private.example/app"), RegistryAuth: registry},
+		"MachineCreate":         MachineCreate{Image: Ptr("private.example/app"), RegistryAuth: registry},
 		"ImageCreate":           ImageCreate{Dockerfile: Ptr("FROM private.example/app"), RegistryAuth: registry},
 	}
 	for name, v := range values {
@@ -201,7 +198,7 @@ func TestErrorMessageIsSanitized(t *testing.T) {
 	msg := fmt.Sprintf("bad: %s %s %s %s %s %s Bearer abc.def ", testKey, anthropic, openai, github, aws, other) + strings.Repeat("x", 2000)
 	body, _ := json.Marshal(map[string]any{"error": map[string]any{"type": "invalid_request", "code": "bad", "message": msg}})
 	_, c := newFakeAPI(t, reply(400, string(body)))
-	err := getSandbox(c)
+	err := getMachine(c)
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
 		t.Fatalf("got %v", err)
@@ -222,7 +219,7 @@ func TestErrorMessageIsSanitized(t *testing.T) {
 func TestStreamErrorIsSanitized(t *testing.T) {
 	body := "event: error\ndata: {\"error\":{\"type\":\"internal\",\"code\":\"x\",\"message\":\"key " + testKey + " failed\"}}\n\n"
 	_, c := newFakeAPI(t, reply(200, body))
-	st, err := c.Sandboxes.ExecStream(context.Background(), "sbx_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
+	st, err := c.Machines.ExecStream(context.Background(), "mch_0000000000000000000000a1", ExecRequest{Command: Shell("x")})
 	if err != nil {
 		t.Fatal(err)
 	}

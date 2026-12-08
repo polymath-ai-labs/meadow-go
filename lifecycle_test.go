@@ -11,27 +11,27 @@ import (
 	"time"
 )
 
-// The fixtures sandbox_paused.json, sandbox_resumed.json,
+// The fixtures machine_paused.json, machine_resumed.json,
 // snapshot_creating.json, snapshot_ready.json, error_paused.json,
 // error_no_eligible_provider.json and error_no_provider_key.json are answers
 // recorded from the live API on 2026-12-03, with the ids made up.
 
-const failedSandbox = `{"id":"sbx_0000000000000000000000f1","project_id":"prj_0000000000000000000000p1",
+const failedMachine = `{"id":"mch_0000000000000000000000f1","project_id":"prj_0000000000000000000000p1",
 	"created_at":"2026-01-01T00:00:00Z","status":"failed","failure_reason":"image_pull_failed",
 	"attempts":[{"provider":"daytona","outcome":"error","reason":"error","detail":"the image was not found","duration_ms":900}]}`
 
-func TestCreateReturnsSandboxFailedError(t *testing.T) {
-	f, c := newFakeAPI(t, reply(202, failedSandbox, "X-Request-Id", "req_0000000000000000000000f1"))
-	sb, err := c.Sandboxes.Create(context.Background(), SandboxCreate{Image: Ptr("ghcr.io/example/none:none")}, &CreateSandboxParams{Wait: Ptr(true)})
-	var failed *SandboxFailedError
+func TestCreateReturnsMachineFailedError(t *testing.T) {
+	f, c := newFakeAPI(t, reply(202, failedMachine, "X-Request-Id", "req_0000000000000000000000f1"))
+	sb, err := c.Machines.Create(context.Background(), MachineCreate{Image: Ptr("ghcr.io/example/none:none")}, &CreateMachineParams{Wait: Ptr(true)})
+	var failed *MachineFailedError
 	if sb != nil || !errors.As(err, &failed) {
 		t.Fatalf("got %v, %v", sb, err)
 	}
-	if failed.SandboxID != "sbx_0000000000000000000000f1" || failed.Code != "image_pull_failed" ||
+	if failed.MachineID != "mch_0000000000000000000000f1" || failed.Code != "image_pull_failed" ||
 		failed.RequestID != "req_0000000000000000000000f1" || len(failed.Attempts) != 1 || failed.Failed != 1 {
 		t.Fatalf("fields %#v", failed)
 	}
-	want := "meadow: sandbox sbx_0000000000000000000000f1 failed: image_pull_failed (request id req_0000000000000000000000f1): daytona: the image was not found"
+	want := "meadow: machine mch_0000000000000000000000f1 failed: image_pull_failed (request id req_0000000000000000000000f1): daytona: the image was not found"
 	if err.Error() != want {
 		t.Fatalf("message %q\nwant    %q", err.Error(), want)
 	}
@@ -41,24 +41,24 @@ func TestCreateReturnsSandboxFailedError(t *testing.T) {
 }
 
 func TestCreateWithNoImageAndEveryRoutingField(t *testing.T) {
-	f, c := newFakeAPI(t, reply(202, string(fixture(t, "sandbox_running.json"))))
-	body := SandboxCreate{
+	f, c := newFakeAPI(t, reply(202, string(fixture(t, "machine_running.json"))))
+	body := MachineCreate{
 		Capabilities: &[]string{"pause"},
 		SnapshotID:   Ptr("snap_0000000000000000000000s1"),
-		Agent:        Ptr(SandboxCreateAgentClaudeCode),
+		Agent:        Ptr(MachineCreateAgentClaudeCode),
 		AgentSignIn:  Ptr("experts"),
 		Gpu:          GPU("H100"),
-		Isolation:    Ptr(SandboxCreateIsolationVM),
-		Os:           Ptr(SandboxCreateOsLinux),
-		Provider: &SandboxRouting{
-			Order:   &[]SandboxProviderRef{"modal", "daytona:ci"},
-			Only:    &[]SandboxProviderRef{"modal", "daytona"},
-			Ignore:  &[]SandboxRoutingIgnore{SandboxRoutingIgnoreE2B},
+		Isolation:    Ptr(MachineCreateIsolationVM),
+		Os:           Ptr(MachineCreateOsLinux),
+		Provider: &MachineRouting{
+			Order:   &[]MachineProviderRef{"modal", "daytona:ci"},
+			Only:    &[]MachineProviderRef{"modal", "daytona"},
+			Ignore:  &[]MachineRoutingIgnore{MachineRoutingIgnoreE2B},
 			Options: &map[string]map[string]any{"modal": {"runtime": "vm"}},
 		},
 		Volumes: &[]VolumeMount{{ID: "vol_0000000000000000000000v1", Path: "/data", ReadOnly: Ptr(true)}},
 	}
-	if _, err := c.Sandboxes.Create(context.Background(), body, nil); err != nil {
+	if _, err := c.Machines.Create(context.Background(), body, nil); err != nil {
 		t.Fatal(err)
 	}
 	want := `{"agent":"claude-code","agent_sign_in":"experts","capabilities":["pause"],"gpu":"H100","isolation":"vm","os":"linux",
@@ -67,11 +67,11 @@ func TestCreateWithNoImageAndEveryRoutingField(t *testing.T) {
 	if !reflect.DeepEqual(sentJSON(t, f.calls[0].Body), sentJSON(t, want)) {
 		t.Fatalf("sent %s", f.calls[0].Body)
 	}
-	raw, _ := json.Marshal(SandboxCreate{Gpu: GPUs(2, "H100", "A100")})
+	raw, _ := json.Marshal(MachineCreate{Gpu: GPUs(2, "H100", "A100")})
 	if string(raw) != `{"gpu":{"count":2,"type":["H100","A100"]}}` {
 		t.Fatalf("GPUs: %s", raw)
 	}
-	raw, _ = json.Marshal(SandboxCreate{})
+	raw, _ = json.Marshal(MachineCreate{})
 	if string(raw) != `{}` {
 		t.Fatalf("a create with no image sends no image: %s", raw)
 	}
@@ -79,53 +79,53 @@ func TestCreateWithNoImageAndEveryRoutingField(t *testing.T) {
 
 func TestCreateRefusesACount(t *testing.T) {
 	f, c := newFakeAPI(t)
-	if _, err := c.Sandboxes.Create(context.Background(), SandboxCreate{Count: Ptr(3)}, nil); !errors.Is(err, ErrInvalidParam) || len(f.calls) != 0 {
+	if _, err := c.Machines.Create(context.Background(), MachineCreate{Count: Ptr(3)}, nil); !errors.Is(err, ErrInvalidParam) || len(f.calls) != 0 {
 		t.Fatalf("got %v after %d calls", err, len(f.calls))
 	}
 }
 
 func TestCreateBatch(t *testing.T) {
 	ctx := context.Background()
-	running := string(fixture(t, "sandbox_running.json"))
-	batch := `{"object":"list","data":[{"index":0,"sandbox":` + running + `},{"index":1,"sandbox":` +
-		strings.Replace(running, "sbx_0000000000000000000000a1", "sbx_0000000000000000000000a2", 1) + `}]}`
+	running := string(fixture(t, "machine_running.json"))
+	batch := `{"object":"list","data":[{"index":0,"machine":` + running + `},{"index":1,"machine":` +
+		strings.Replace(running, "mch_0000000000000000000000a1", "mch_0000000000000000000000a2", 1) + `}]}`
 	f, c := newFakeAPI(t, reply(202, batch, "X-Request-Id", "req_0000000000000000000000b1"))
-	got, err := c.Sandboxes.CreateBatch(ctx, 2, SandboxCreate{Labels: &map[string]string{"run": "a"}}, &CreateSandboxParams{Wait: Ptr(true)})
-	if err != nil || len(got) != 2 || got[1].ID != "sbx_0000000000000000000000a2" {
+	got, err := c.Machines.CreateBatch(ctx, 2, MachineCreate{Labels: &map[string]string{"run": "a"}}, &CreateMachineParams{Wait: Ptr(true)})
+	if err != nil || len(got) != 2 || got[1].ID != "mch_0000000000000000000000a2" {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	if sentJSON(t, f.calls[0].Body)["count"] != float64(2) || f.calls[0].Header.Get("Idempotency-Key") == "" {
 		t.Fatalf("sent %s with headers %v", f.calls[0].Body, f.calls[0].Header)
 	}
 
-	// A count of 1 answers one sandbox, not a batch.
+	// A count of 1 answers one machine, not a batch.
 	_, c = newFakeAPI(t, reply(202, running))
-	if got, err := c.Sandboxes.CreateBatch(ctx, 1, SandboxCreate{}, nil); err != nil || len(got) != 1 || got[0].ID != "sbx_0000000000000000000000a1" {
+	if got, err := c.Machines.CreateBatch(ctx, 1, MachineCreate{}, nil); err != nil || len(got) != 1 || got[0].ID != "mch_0000000000000000000000a1" {
 		t.Fatalf("count 1: %v, %v", got, err)
 	}
 
 	// One copy runs, one failed, one was never created.
-	mixed := `{"object":"list","data":[{"index":0,"sandbox":` + running + `},{"index":1,"sandbox":` + failedSandbox +
+	mixed := `{"object":"list","data":[{"index":0,"machine":` + running + `},{"index":1,"machine":` + failedMachine +
 		`},{"index":2,"error":{"type":"invalid_request","code":"provider_capacity","message":"no capacity"}}]}`
 	_, c = newFakeAPI(t, reply(202, mixed, "X-Request-Id", "req_0000000000000000000000b2"))
-	got, err = c.Sandboxes.CreateBatch(ctx, 3, SandboxCreate{}, &CreateSandboxParams{Wait: Ptr(true)})
-	var failed *SandboxFailedError
+	got, err = c.Machines.CreateBatch(ctx, 3, MachineCreate{}, &CreateMachineParams{Wait: Ptr(true)})
+	var failed *MachineFailedError
 	if got != nil || !errors.As(err, &failed) {
 		t.Fatalf("mixed: %v, %v", got, err)
 	}
-	if failed.Failed != 2 || failed.SandboxID != "sbx_0000000000000000000000f1" || failed.Code != "image_pull_failed" ||
-		failed.RequestID != "req_0000000000000000000000b2" || !reflect.DeepEqual(failed.StartedIDs, []string{"sbx_0000000000000000000000a1"}) {
+	if failed.Failed != 2 || failed.MachineID != "mch_0000000000000000000000f1" || failed.Code != "image_pull_failed" ||
+		failed.RequestID != "req_0000000000000000000000b2" || !reflect.DeepEqual(failed.StartedIDs, []string{"mch_0000000000000000000000a1"}) {
 		t.Fatalf("mixed fields %#v", failed)
 	}
-	if !strings.Contains(err.Error(), "2 sandboxes of the batch failed") || !strings.Contains(err.Error(), "other copies started: sbx_0000000000000000000000a1") {
+	if !strings.Contains(err.Error(), "2 machines of the batch failed") || !strings.Contains(err.Error(), "other copies started: mch_0000000000000000000000a1") {
 		t.Fatalf("mixed message %q", err.Error())
 	}
 
 	// Only the per-copy error.
 	onlyErr := `{"object":"list","data":[{"index":0,"error":{"type":"invalid_request","code":"provider_capacity","message":"no capacity"}}]}`
 	_, c = newFakeAPI(t, reply(202, onlyErr))
-	_, err = c.Sandboxes.CreateBatch(ctx, 1, SandboxCreate{}, nil)
-	if !errors.As(err, &failed) || failed.Code != "provider_capacity" || failed.Message != "no capacity" || failed.SandboxID != "" {
+	_, err = c.Machines.CreateBatch(ctx, 1, MachineCreate{}, nil)
+	if !errors.As(err, &failed) || failed.Code != "provider_capacity" || failed.Message != "no capacity" || failed.MachineID != "" {
 		t.Fatalf("item error: %#v", err)
 	}
 }
@@ -133,7 +133,7 @@ func TestCreateBatch(t *testing.T) {
 func TestCreateErrorsCarryCodeDetailsAndRequestID(t *testing.T) {
 	ctx := context.Background()
 	_, c := newFakeAPI(t, reply(400, string(fixture(t, "error_no_eligible_provider.json")), "X-Request-Id", "req_000000000000000000000002"))
-	_, err := c.Sandboxes.Create(ctx, SandboxCreate{Isolation: Ptr(SandboxCreateIsolationVM)}, nil)
+	_, err := c.Machines.Create(ctx, MachineCreate{Isolation: Ptr(MachineCreateIsolationVM)}, nil)
 	var apiErr *Error
 	if !errors.As(err, &apiErr) || !IsBadRequest(err) || apiErr.Code != "no_eligible_provider" || apiErr.RequestID != "req_000000000000000000000002" {
 		t.Fatalf("got %#v", err)
@@ -154,7 +154,7 @@ func TestCreateErrorsCarryCodeDetailsAndRequestID(t *testing.T) {
 	}
 
 	_, c = newFakeAPI(t, reply(422, string(fixture(t, "error_no_provider_key.json")), "X-Request-Id", "req_000000000000000000000003"))
-	_, err = c.Sandboxes.CreateBatch(ctx, 2, SandboxCreate{Provider: &SandboxRouting{Only: &[]SandboxProviderRef{"e2b"}}}, nil)
+	_, err = c.Machines.CreateBatch(ctx, 2, MachineCreate{Provider: &MachineRouting{Only: &[]MachineProviderRef{"e2b"}}}, nil)
 	if !errors.As(err, &apiErr) || !IsUnprocessable(err) || apiErr.Code != "no_provider_key" || apiErr.RequestID != "req_000000000000000000000003" ||
 		!strings.Contains(err.Error(), "422 no_provider_key: ") || !strings.Contains(err.Error(), "(request_id: req_000000000000000000000003)") {
 		t.Fatalf("got %#v", err)
@@ -164,23 +164,23 @@ func TestCreateErrorsCarryCodeDetailsAndRequestID(t *testing.T) {
 func TestPauseExecResume(t *testing.T) {
 	ctx := context.Background()
 	f, c := newFakeAPI(t,
-		reply(200, string(fixture(t, "sandbox_paused.json"))),
+		reply(200, string(fixture(t, "machine_paused.json"))),
 		reply(409, string(fixture(t, "error_paused.json"))),
-		reply(200, string(fixture(t, "sandbox_resumed.json"))),
+		reply(200, string(fixture(t, "machine_resumed.json"))),
 	)
-	h := c.Sandboxes.handle(SandboxObject{ID: "sbx_000000000000000000000001", Status: SandboxStatusRunning})
-	if err := h.Pause(ctx); err != nil || h.Status != SandboxStatusPaused || h.PausedAt == nil {
+	h := c.Machines.handle(MachineObject{ID: "mch_000000000000000000000001", Status: MachineStatusRunning})
+	if err := h.Pause(ctx); err != nil || h.Status != MachineStatusPaused || h.PausedAt == nil {
 		t.Fatalf("pause: %v %v", h, err)
 	}
 	_, err := h.Exec(ctx, ExecRequest{Command: Shell("true")})
-	if !IsConflict(err) || !strings.Contains(err.Error(), "sandbox is paused; resume it first") {
+	if !IsConflict(err) || !strings.Contains(err.Error(), "machine is paused; resume it first") {
 		t.Fatalf("exec while paused: %v", err)
 	}
-	if err := h.Resume(ctx); err != nil || h.Status != SandboxStatusRunning || h.PausedAt != nil {
+	if err := h.Resume(ctx); err != nil || h.Status != MachineStatusRunning || h.PausedAt != nil {
 		t.Fatalf("resume: %v %v", h, err)
 	}
 	paths := []string{f.calls[0].Method + " " + f.calls[0].Path, f.calls[2].Method + " " + f.calls[2].Path}
-	if paths[0] != "POST /v1/sandboxes/sbx_000000000000000000000001/pause" || paths[1] != "POST /v1/sandboxes/sbx_000000000000000000000001/resume" {
+	if paths[0] != "POST /v1/machines/mch_000000000000000000000001/pause" || paths[1] != "POST /v1/machines/mch_000000000000000000000001/resume" {
 		t.Fatalf("paths %q", paths)
 	}
 }
@@ -193,11 +193,11 @@ func TestSnapshotAndWaitReady(t *testing.T) {
 		reply(200, string(fixture(t, "snapshot_ready.json"))),
 		reply(204, ""),
 	)
-	snap, err := c.Sandboxes.Snapshot(ctx, "sbx_000000000000000000000001", SnapshotCreate{Name: Ptr("sdk-probe"), TTLSeconds: Ptr(3600)}, nil)
+	snap, err := c.Machines.Snapshot(ctx, "mch_000000000000000000000001", SnapshotCreate{Name: Ptr("sdk-probe"), TTLSeconds: Ptr(3600)}, nil)
 	if err != nil || snap.Status != "creating" || snap.ID != "snap_000000000000000000000001" {
 		t.Fatalf("snapshot: %v %v", snap, err)
 	}
-	if f.calls[0].Path != "/v1/sandboxes/sbx_000000000000000000000001/snapshot" || f.calls[0].Header.Get("Idempotency-Key") == "" ||
+	if f.calls[0].Path != "/v1/machines/mch_000000000000000000000001/snapshot" || f.calls[0].Header.Get("Idempotency-Key") == "" ||
 		!reflect.DeepEqual(sentJSON(t, f.calls[0].Body), sentJSON(t, `{"name":"sdk-probe","ttl_seconds":3600}`)) {
 		t.Fatalf("sent %s %s", f.calls[0].Path, f.calls[0].Body)
 	}
@@ -216,7 +216,7 @@ func TestVolumes(t *testing.T) {
 	vol := `{"id":"vol_0000000000000000000000v1","name":"cache","status":"unbound","created_at":"2026-01-01T00:00:00Z"}`
 	f, c := newFakeAPI(t,
 		reply(201, vol),
-		reply(409, `{"error":{"type":"conflict","code":"conflict","message":"a sandbox mounts this volume"}}`),
+		reply(409, `{"error":{"type":"conflict","code":"conflict","message":"a machine mounts this volume"}}`),
 		reply(202, strings.Replace(vol, "unbound", "deleting", 1)),
 		reply(204, ""),
 	)
@@ -245,12 +245,12 @@ func TestDesktop(t *testing.T) {
 		},
 		reply(500, errBody),
 	)
-	got, err := c.Sandboxes.GetDesktopScreen(ctx, "sbx_0000000000000000000000a1")
-	if err != nil || string(got) != png || f.calls[0].Header.Get("Accept") != "image/png" || f.calls[0].Path != "/v1/sandboxes/sbx_0000000000000000000000a1/desktop/screen" {
+	got, err := c.Machines.GetDesktopScreen(ctx, "mch_0000000000000000000000a1")
+	if err != nil || string(got) != png || f.calls[0].Header.Get("Accept") != "image/png" || f.calls[0].Path != "/v1/machines/mch_0000000000000000000000a1/desktop/screen" {
 		t.Fatalf("screen: %q %v", got, err)
 	}
 	// A 500 is not retried: a click must never be sent twice.
-	err = c.Sandboxes.SendDesktopInput(ctx, "sbx_0000000000000000000000a1", DesktopInput{Type: DesktopInputTypeClick, X: Ptr(10), Y: Ptr(20)})
+	err = c.Machines.SendDesktopInput(ctx, "mch_0000000000000000000000a1", DesktopInput{Type: DesktopInputTypeClick, X: Ptr(10), Y: Ptr(20)})
 	if !IsInternalServer(err) || len(f.calls) != 2 || f.calls[1].Body != `{"type":"click","x":10,"y":20}` {
 		t.Fatalf("input: %v after %d calls, sent %s", err, len(f.calls), f.calls[1].Body)
 	}
@@ -299,27 +299,24 @@ func TestDefaultOutputCapCanBeCleared(t *testing.T) {
 	}
 }
 
-// TestSandboxFailedErrorHidesWhatTheCreateSent checks that a provider that
+// TestMachineFailedErrorHidesWhatTheCreateSent checks that a provider that
 // echoes an env value, the registry password or the client's key in the
 // failure reason, an attempt detail or a batch copy's message does not put
 // it in the error's text or fields.
-func TestSandboxFailedErrorHidesWhatTheCreateSent(t *testing.T) {
+func TestMachineFailedErrorHidesWhatTheCreateSent(t *testing.T) {
 	ctx := context.Background()
 	const envValue, password = "env-value-plain-0001", "registry-pass-0002"
-	body := SandboxCreate{
-		Image: Ptr("ghcr.io/example/app:1"),
-		Env:   &map[string]string{"TOKEN": envValue},
-		RegistryAuth: &struct {
-			Password *string `json:"password,omitempty"`
-			Username *string `json:"username,omitempty"`
-		}{Password: Ptr(password), Username: Ptr("me")},
+	body := MachineCreate{
+		Image:        Ptr("ghcr.io/example/app:1"),
+		Env:          &map[string]string{"TOKEN": envValue},
+		RegistryAuth: &RegistryAuth{Password: Ptr(password), Username: Ptr("me")},
 	}
-	echoed := `{"id":"sbx_0000000000000000000000f2","project_id":"prj_0000000000000000000000p1","created_at":"2026-01-01T00:00:00Z",
+	echoed := `{"id":"mch_0000000000000000000000f2","project_id":"prj_0000000000000000000000p1","created_at":"2026-01-01T00:00:00Z",
 		"status":"failed","failure_reason":"bad_` + envValue + `",
 		"attempts":[{"provider":"daytona","outcome":"error","detail":"pull with ` + password + ` and ` + envValue + ` and mdw_test_0000000000000000 failed"}]}`
 	check := func(name string, err error) {
 		t.Helper()
-		var failed *SandboxFailedError
+		var failed *MachineFailedError
 		if !errors.As(err, &failed) {
 			t.Fatalf("%s: got %v", name, err)
 		}
@@ -341,24 +338,24 @@ func TestSandboxFailedErrorHidesWhatTheCreateSent(t *testing.T) {
 	}
 
 	_, c := newFakeAPI(t, reply(202, echoed))
-	_, err := c.Sandboxes.Create(ctx, body, &CreateSandboxParams{Wait: Ptr(true)})
+	_, err := c.Machines.Create(ctx, body, &CreateMachineParams{Wait: Ptr(true)})
 	check("Create", err)
 
-	batch := `{"object":"list","data":[{"index":0,"sandbox":` + echoed + `},{"index":1,"error":{"type":"invalid_request","code":"x","message":"saw ` + envValue + `"}}]}`
+	batch := `{"object":"list","data":[{"index":0,"machine":` + echoed + `},{"index":1,"error":{"type":"invalid_request","code":"x","message":"saw ` + envValue + `"}}]}`
 	_, c = newFakeAPI(t, reply(202, batch))
-	_, err = c.Sandboxes.CreateBatch(ctx, 2, body, nil)
+	_, err = c.Machines.CreateBatch(ctx, 2, body, nil)
 	check("CreateBatch", err)
 	onlyItem := `{"object":"list","data":[{"index":0,"error":{"type":"invalid_request","code":"x","message":"saw ` + envValue + `"}}]}`
 	_, c = newFakeAPI(t, reply(202, onlyItem))
-	_, err = c.Sandboxes.CreateBatch(ctx, 1, body, nil)
+	_, err = c.Machines.CreateBatch(ctx, 1, body, nil)
 	check("CreateBatch item", err)
 
 	// The handle a create returns remembers what it sent, for its own wait.
 	creating := strings.Replace(strings.Replace(echoed, `"status":"failed"`, `"status":"creating"`, 1), `"failure_reason":"bad_`+envValue+`"`, `"failure_reason":null`, 1)
 	_, c = newFakeAPI(t, reply(202, creating), reply(200, echoed))
-	sb, err := c.Sandboxes.Create(ctx, body, nil)
+	sb, err := c.Machines.Create(ctx, body, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	check("Sandbox.WaitRunning", sb.WaitRunning(ctx, &WaitRunningParams{Interval: time.Millisecond}))
+	check("Machine.WaitRunning", sb.WaitRunning(ctx, &WaitRunningParams{Interval: time.Millisecond}))
 }

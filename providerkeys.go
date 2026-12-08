@@ -46,7 +46,7 @@ func (s *ProviderKeysService) Set(ctx context.Context, provider ProviderSlug, bo
 
 // Delete removes the key at position 1 of a provider (deleteProviderKey). The
 // provider's other keys move up. A daytona or modal key that still has
-// sandboxes starting, running or stopping on it is not deleted: the call
+// machines starting, running or stopping on it is not deleted: the call
 // returns 409 provider_key_in_use. Disable it with
 // [ProviderKeysService.UpdateKey] instead, and delete it once they end.
 func (s *ProviderKeysService) Delete(ctx context.Context, provider ProviderSlug, opts ...RequestOption) error {
@@ -106,7 +106,7 @@ func (s *ProviderKeysService) UpdateKey(ctx context.Context, provider ProviderSl
 
 // DeleteKey removes the key called name of a provider
 // (deleteNamedProviderKey). The keys after it move up. A daytona or modal
-// key with sandboxes still on it returns 409 provider_key_in_use, as
+// key with machines still on it returns 409 provider_key_in_use, as
 // [ProviderKeysService.Delete] does.
 func (s *ProviderKeysService) DeleteKey(ctx context.Context, provider ProviderSlug, name string, opts ...RequestOption) error {
 	if err := pathIDs("provider", string(provider), "name", name); err != nil {
@@ -146,7 +146,7 @@ func (s *ProviderKeysService) Reorder(ctx context.Context, provider ProviderSlug
 // ListModalEnvironments asks Modal for the environments a Modal token can
 // see, so you can pick the environment of a modal key before you store it
 // (listModalEnvironments). Default is true for the workspace's default
-// environment, and Role is the token's role there; creating sandboxes needs
+// environment, and Role is the token's role there; creating machines needs
 // "contributor". Meadow stores nothing. A token Modal refuses returns 400
 // provider_credentials_rejected. It needs the admin scope, or an owner or
 // admin with x-meadow-project, as [ProviderKeysService.Set] does.

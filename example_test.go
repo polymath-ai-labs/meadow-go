@@ -71,17 +71,17 @@ func ExamplePage_All() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	page, err := client.Sandboxes.List(ctx, &meadow.ListSandboxesParams{
-		Status: meadow.Ptr(meadow.SandboxStatusRunning),
+	page, err := client.Machines.List(ctx, &meadow.ListMachinesParams{
+		Status: meadow.Ptr(meadow.MachineStatusRunning),
 	})
 	if err != nil {
 		log.Fatal(err)
 	}
-	for sandbox, err := range page.All(ctx) {
+	for machine, err := range page.All(ctx) {
 		if err != nil {
 			log.Fatal(err)
 		}
-		fmt.Println(sandbox.ID, sandbox.Status)
+		fmt.Println(machine.ID, machine.Status)
 	}
 }
 
@@ -91,21 +91,21 @@ func ExampleError() {
 	// err stands for an error that a method returned.
 	err := fmt.Errorf("run tests: %w", &meadow.Error{
 		StatusCode: 409,
-		Code:       "sandbox_not_running",
-		Message:    "sandbox is not running",
+		Code:       "machine_not_running",
+		Message:    "machine is not running",
 		RequestID:  "req_123",
 	})
 
 	var apiErr *meadow.Error
-	if errors.As(err, &apiErr) && apiErr.Code == "sandbox_not_running" {
-		fmt.Println("the sandbox ended; request", apiErr.RequestID)
+	if errors.As(err, &apiErr) && apiErr.Code == "machine_not_running" {
+		fmt.Println("the machine ended; request", apiErr.RequestID)
 	}
 	fmt.Println(meadow.IsConflict(err))
 	fmt.Println(err)
 	// Output:
-	// the sandbox ended; request req_123
+	// the machine ended; request req_123
 	// true
-	// run tests: 409 sandbox_not_running: sandbox is not running (request_id: req_123)
+	// run tests: 409 machine_not_running: machine is not running (request_id: req_123)
 }
 
 // A Nullable field is left out of the request until you set it, so an update

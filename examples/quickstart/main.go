@@ -1,5 +1,5 @@
-// Command quickstart creates a sandbox, runs a command in it, copies a file
-// in and out, then deletes the sandbox.
+// Command quickstart creates a machine, runs a command in it, copies a file
+// in and out, then deletes the machine.
 package main
 
 import (
@@ -24,34 +24,34 @@ func run(ctx context.Context) error {
 		return err
 	}
 
-	sandbox, err := client.Sandboxes.Create(ctx, meadow.SandboxCreate{
-		Name:  meadow.Ptr("my-first-sandbox"),
+	machine, err := client.Machines.Create(ctx, meadow.MachineCreate{
+		Name:  meadow.Ptr("my-first-machine"),
 		Image: meadow.Ptr("python:3.12-slim"),
 		// The smallest size: 1 CPU and 1024 MB. The default is 2 CPU and 4096 MB.
 		Resources:      &meadow.Resources{CPU: meadow.Ptr(1.0), MemoryMb: meadow.Ptr(1024)},
 		TimeoutSeconds: meadow.Ptr(600),
-	}, &meadow.CreateSandboxParams{Wait: meadow.Ptr(true)})
+	}, &meadow.CreateMachineParams{Wait: meadow.Ptr(true)})
 	if err != nil {
 		return err
 	}
-	defer sandbox.Close() // deletes the sandbox
-	if sandbox.Status != meadow.SandboxStatusRunning {
-		return fmt.Errorf("sandbox %s is %s", sandbox.ID, sandbox.Status)
+	defer machine.Close() // deletes the machine
+	if machine.Status != meadow.MachineStatusRunning {
+		return fmt.Errorf("machine %s is %s", machine.ID, machine.Status)
 	}
-	fmt.Println("sandbox", sandbox.ID, "is running")
+	fmt.Println("machine", machine.ID, "is running")
 
-	result, err := sandbox.Exec(ctx, meadow.ExecRequest{
-		Command: meadow.Shell("python --version && echo hello from the sandbox"),
+	result, err := machine.Exec(ctx, meadow.ExecRequest{
+		Command: meadow.Shell("python --version && echo hello from the machine"),
 	})
 	if err != nil {
 		return err
 	}
 	fmt.Print("exit code ", result.ExitCode, "\n", result.Stdout)
 
-	if err := sandbox.UploadFile(ctx, "/tmp/greeting.txt", []byte("hello from my machine\n")); err != nil {
+	if err := machine.UploadFile(ctx, "/tmp/greeting.txt", []byte("hello from my machine\n")); err != nil {
 		return err
 	}
-	file, err := sandbox.DownloadFile(ctx, "/tmp/greeting.txt")
+	file, err := machine.DownloadFile(ctx, "/tmp/greeting.txt")
 	if err != nil {
 		return err
 	}
