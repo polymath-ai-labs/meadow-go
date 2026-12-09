@@ -255,9 +255,11 @@ func (s *MachinesService) PreviewRoute(ctx context.Context, body MachineCreate, 
 	}})
 }
 
-// Update changes a running machine (updateMachine): its network rules, the
-// env of future commands, its labels, its size or its lifetime. A field left
-// unset keeps its value. An empty [NetworkRules] opens outbound traffic.
+// Update changes a machine (updateMachine): its network rules, the env of
+// future commands, its labels, its size, its lifetime, its idle timeout or
+// its provider secrets. Send one field per call. A field left unset keeps
+// its value; set IdleTimeoutSeconds to [Null] to turn the idle timeout off.
+// An empty [NetworkRules] opens outbound traffic.
 func (s *MachinesService) Update(ctx context.Context, machineID string, body MachineUpdate, opts ...RequestOption) (*Machine, error) {
 	if err := pathIDs("machineID", machineID); err != nil {
 		return nil, err
@@ -655,15 +657,18 @@ func (s *MachinesService) GetDesktopScreen(ctx context.Context, machineID string
 
 // GetDesktopStream returns a short-lived link to the machine's live
 // desktop, which a person or an agent can watch and drive in a browser or
-// a VNC client (getDesktopStream). Kind says how: "novnc_page" with URL, or
-// "vnc_websocket" with only WebsocketURL. Set params.TTLSeconds for how long
-// the link works (60 to 14400 seconds, 900 by default) and params.ViewOnly
-// for a link that sends no input.
+// a VNC client (getDesktopStream). Kind says how: "meadow_proxy" gives a
+// viewer URL for a browser, plus WebsocketURL and single-use Ticket for a
+// custom VNC client; "novnc_page" gives a direct URL; "vnc_websocket" gives
+// WebsocketURL only. Set params.TTLSeconds for how long the link works (60
+// to 14400 seconds, 900 by default) and params.ViewOnly for a link that
+// sends no input.
 //
-// The link is a bearer credential: anyone who holds URL or WebsocketURL can
-// use the desktop until ExpiresAt, with no Meadow key. fmt prints both
-// hidden; do not log them. While the desktop-stream feature is off for the
-// account, the call returns a [*FeatureDisabledError].
+// The link and Ticket are bearer credentials: anyone who holds URL, Ticket,
+// or a non-proxy WebsocketURL can use the desktop until ExpiresAt, with no
+// Meadow key. fmt prints URL, WebsocketURL and Ticket hidden; do not log
+// them. While the desktop-stream feature is off for the account, the call
+// returns a [*FeatureDisabledError].
 func (s *MachinesService) GetDesktopStream(ctx context.Context, machineID string, params *GetDesktopStreamParams, opts ...RequestOption) (*DesktopStream, error) {
 	if err := pathIDs("machineID", machineID); err != nil {
 		return nil, err
@@ -733,6 +738,23 @@ func (s *MachinesService) AttachAgentSignIn(ctx context.Context, machineID strin
 	}
 	obj, err := callJSON[MachineObject](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
 		return apigen.NewAttachMachineAgentSignInRequest(server, machineID, body)
+	}})
+	if err != nil {
+		return nil, err
+	}
+	return s.handle(*obj), nil
+}
+
+// AttachMachineSecret writes a stored project machine secret into a running
+// machine without recreating it (attachMachineSecret), and returns the
+// machine. A secret that is already attached returns 409. The machine can
+// no longer be snapshotted or forked. It is sent once.
+func (s *MachinesService) AttachMachineSecret(ctx context.Context, machineID string, body AttachMachineSecretRequest, opts ...RequestOption) (*Machine, error) {
+	if err := pathIDs("machineID", machineID); err != nil {
+		return nil, err
+	}
+	obj, err := callJSON[MachineObject](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
+		return apigen.NewAttachMachineSecretRequest(server, machineID, body)
 	}})
 	if err != nil {
 		return nil, err

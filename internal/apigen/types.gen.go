@@ -1503,6 +1503,7 @@ func (e KeyMachineScope) Valid() bool {
 const (
 	KeyScopesAdmin            KeyScopes = "admin"
 	KeyScopesEgressSecrets    KeyScopes = "egress_secrets"
+	KeyScopesMachineSecrets   KeyScopes = "machine_secrets"
 	KeyScopesMachines         KeyScopes = "machines"
 	KeyScopesModels           KeyScopes = "models"
 	KeyScopesWorkloadIdentity KeyScopes = "workload_identity"
@@ -1514,6 +1515,8 @@ func (e KeyScopes) Valid() bool {
 	case KeyScopesAdmin:
 		return true
 	case KeyScopesEgressSecrets:
+		return true
+	case KeyScopesMachineSecrets:
 		return true
 	case KeyScopesMachines:
 		return true
@@ -1785,6 +1788,7 @@ func (e KeyCreateMachineScope) Valid() bool {
 const (
 	KeyCreateScopesAdmin            KeyCreateScopes = "admin"
 	KeyCreateScopesEgressSecrets    KeyCreateScopes = "egress_secrets"
+	KeyCreateScopesMachineSecrets   KeyCreateScopes = "machine_secrets"
 	KeyCreateScopesMachines         KeyCreateScopes = "machines"
 	KeyCreateScopesModels           KeyCreateScopes = "models"
 	KeyCreateScopesWorkloadIdentity KeyCreateScopes = "workload_identity"
@@ -1796,6 +1800,8 @@ func (e KeyCreateScopes) Valid() bool {
 	case KeyCreateScopesAdmin:
 		return true
 	case KeyCreateScopesEgressSecrets:
+		return true
+	case KeyCreateScopesMachineSecrets:
 		return true
 	case KeyCreateScopesMachines:
 		return true
@@ -2906,6 +2912,39 @@ func (e MachineRoutingSort) Valid() bool {
 	case MachineRoutingSortLatency:
 		return true
 	case MachineRoutingSortPrice:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineSecretObject.
+const (
+	MachineSecretObjectMachineSecret MachineSecretObject = "machine_secret"
+)
+
+// Valid indicates whether the value is a known member of the MachineSecretObject enum.
+func (e MachineSecretObject) Valid() bool {
+	switch e {
+	case MachineSecretObjectMachineSecret:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineSecretKind.
+const (
+	MachineSecretKindEnv  MachineSecretKind = "env"
+	MachineSecretKindFile MachineSecretKind = "file"
+)
+
+// Valid indicates whether the value is a known member of the MachineSecretKind enum.
+func (e MachineSecretKind) Valid() bool {
+	switch e {
+	case MachineSecretKindEnv:
+		return true
+	case MachineSecretKindFile:
 		return true
 	default:
 		return false
@@ -4245,6 +4284,7 @@ func (e CreateKey201JSONResponseBodyMachineScope) Valid() bool {
 const (
 	CreateKey201JSONResponseBodyScopesAdmin            CreateKey201JSONResponseBodyScopes = "admin"
 	CreateKey201JSONResponseBodyScopesEgressSecrets    CreateKey201JSONResponseBodyScopes = "egress_secrets"
+	CreateKey201JSONResponseBodyScopesMachineSecrets   CreateKey201JSONResponseBodyScopes = "machine_secrets"
 	CreateKey201JSONResponseBodyScopesMachines         CreateKey201JSONResponseBodyScopes = "machines"
 	CreateKey201JSONResponseBodyScopesModels           CreateKey201JSONResponseBodyScopes = "models"
 	CreateKey201JSONResponseBodyScopesWorkloadIdentity CreateKey201JSONResponseBodyScopes = "workload_identity"
@@ -4256,6 +4296,8 @@ func (e CreateKey201JSONResponseBodyScopes) Valid() bool {
 	case CreateKey201JSONResponseBodyScopesAdmin:
 		return true
 	case CreateKey201JSONResponseBodyScopesEgressSecrets:
+		return true
+	case CreateKey201JSONResponseBodyScopesMachineSecrets:
 		return true
 	case CreateKey201JSONResponseBodyScopesMachines:
 		return true
@@ -4527,6 +4569,7 @@ func (e RotateKey200JSONResponseBodyMachineScope) Valid() bool {
 const (
 	RotateKey200JSONResponseBodyScopesAdmin            RotateKey200JSONResponseBodyScopes = "admin"
 	RotateKey200JSONResponseBodyScopesEgressSecrets    RotateKey200JSONResponseBodyScopes = "egress_secrets"
+	RotateKey200JSONResponseBodyScopesMachineSecrets   RotateKey200JSONResponseBodyScopes = "machine_secrets"
 	RotateKey200JSONResponseBodyScopesMachines         RotateKey200JSONResponseBodyScopes = "machines"
 	RotateKey200JSONResponseBodyScopesModels           RotateKey200JSONResponseBodyScopes = "models"
 	RotateKey200JSONResponseBodyScopesWorkloadIdentity RotateKey200JSONResponseBodyScopes = "workload_identity"
@@ -4538,6 +4581,8 @@ func (e RotateKey200JSONResponseBodyScopes) Valid() bool {
 	case RotateKey200JSONResponseBodyScopesAdmin:
 		return true
 	case RotateKey200JSONResponseBodyScopesEgressSecrets:
+		return true
+	case RotateKey200JSONResponseBodyScopesMachineSecrets:
 		return true
 	case RotateKey200JSONResponseBodyScopesMachines:
 		return true
@@ -4580,6 +4625,21 @@ func (e RotateKey200JSONResponseBodyToolHold) Valid() bool {
 	case RotateKey200JSONResponseBodyToolHoldEstimated:
 		return true
 	case RotateKey200JSONResponseBodyToolHoldStrict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListMachineSecrets200JSONResponseBodyObject.
+const (
+	ListMachineSecrets200JSONResponseBodyObjectList ListMachineSecrets200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ListMachineSecrets200JSONResponseBodyObject enum.
+func (e ListMachineSecrets200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case ListMachineSecrets200JSONResponseBodyObjectList:
 		return true
 	default:
 		return false
@@ -4946,6 +5006,14 @@ type AttachMachineAgentSignInRequest struct {
 
 	// SignIn Name of the stored sign-in to attach. Left out, Meadow picks the caller's least-recently-used sign-in for that agent (or `default` for `codex`).
 	SignIn *string `json:"sign_in,omitempty"`
+}
+
+// AttachMachineSecretRequest Request body for `POST /v1/machines/{machine_id}/machine-secrets`.
+type AttachMachineSecretRequest struct {
+	// Name The name of the project's machine secret to write into the machine.
+	//
+	// Examples: github
+	Name string `json:"name"`
 }
 
 // Attempt One try at one provider, for a model call or a machine create.
@@ -7465,11 +7533,12 @@ type Key struct {
 	// Scopes What the key may do. `models` covers model calls. `machines` covers
 	// machines, images, and build contexts. `admin` covers projects, keys, and
 	// provider keys. `egress_secrets` lets the key name the project's egress
-	// secrets in a machine create. `workload_identity` lets the key ask for a
+	// secrets in a machine create. `machine_secrets` lets the key name or attach
+	// the project's machine secrets. `workload_identity` lets the key ask for a
 	// workload identity token in a machine create. When left out, the new key gets
 	// the minting key's scopes among `models` and `machines`. It gets `admin`,
-	// `egress_secrets` or `workload_identity` only when this names it. Must not be
-	// empty.
+	// `egress_secrets`, `machine_secrets` or `workload_identity` only when this
+	// names it. Must not be empty.
 	Scopes *[]KeyScopes `json:"scopes,omitempty"`
 
 	// Source How the key was minted: `api` for keys created through `POST /v1/keys` or
@@ -8004,11 +8073,12 @@ type KeyCreate struct {
 	// Scopes What the key may do. `models` covers model calls. `machines` covers
 	// machines, images, and build contexts. `admin` covers projects, keys, and
 	// provider keys. `egress_secrets` lets the key name the project's egress
-	// secrets in a machine create. `workload_identity` lets the key ask for a
+	// secrets in a machine create. `machine_secrets` lets the key name or attach
+	// the project's machine secrets. `workload_identity` lets the key ask for a
 	// workload identity token in a machine create. When left out, the new key gets
 	// the minting key's scopes among `models` and `machines`. It gets `admin`,
-	// `egress_secrets` or `workload_identity` only when this names it. Must not be
-	// empty.
+	// `egress_secrets`, `machine_secrets` or `workload_identity` only when this
+	// names it. Must not be empty.
 	Scopes *[]KeyCreateScopes `json:"scopes,omitempty"`
 
 	// SpendHeaders When true, served model responses made with this key (including specialized
@@ -8411,7 +8481,7 @@ type Machine struct {
 	// Examples: mch_0000be20
 	ID string `json:"id"`
 
-	// IdleTimeoutSeconds The `idle_timeout_seconds` sent at create. Null when none was sent: the machine then ends at `timeout_seconds` or on delete. For an always-on machine, also null when it was sent as 0.
+	// IdleTimeoutSeconds The idle timeout in seconds: the `idle_timeout_seconds` sent at create, or the last one set with `PATCH /v1/machines/{machine_id}`. Null when there is none: the machine then ends at `timeout_seconds` or on delete. For an always-on machine, also null when it was sent as 0.
 	IdleTimeoutSeconds *int `json:"idle_timeout_seconds,omitempty"`
 
 	// Image The `image` or `image_id` sent at create. For a create that named neither, the provider's default image once a provider serves it, and null before that. Null for a machine created before 2026-12-03, and for one started from a snapshot.
@@ -8422,6 +8492,9 @@ type Machine struct {
 
 	// Labels The labels given at create. Empty when none were given.
 	Labels *map[string]string `json:"labels,omitempty"`
+
+	// MachineSecrets The names of the machine secrets written into the machine, at create or attached later. Names only, never a value. Left out when none.
+	MachineSecrets *[]string `json:"machine_secrets,omitempty"`
 
 	// McpServers The names of the MCP servers the create configured with `provider.options.e2b.mcp`, sorted. Names only, never a key or the gateway token. Left out when none.
 	McpServers *[]string `json:"mcp_servers,omitempty"`
@@ -9002,6 +9075,19 @@ type MachineCreate struct {
 
 	// Labels Your own key and value pairs, returned with the machine and usable as a filter on `GET /v1/machines`. At most 50 labels. A key is 1 to 63 letters, digits, underscores, dots and hyphens, starting with a letter or digit. A value is at most 256 bytes of UTF-8 with no control characters. A provider may take fewer.
 	Labels *map[string]string `json:"labels,omitempty"`
+
+	// MachineSecrets Names of the project's machine secrets (`PUT /v1/machine-secrets/{name}`) to
+	// write into the machine: `env` secrets in its environment at create, `file`
+	// secrets under `$HOME` with mode 0600 before it is `running`. The values enter
+	// the machine. Needs the `machine_secrets` scope, which a key gets only when its
+	// mint names it; an API key may name only a secret stored with
+	// `keys_may_use: true`. Returns 400 when a name is not stored or is repeated, with
+	// `sidecars`, and when `env` or `model_access.env_aliases` sets a variable an
+	// `env` secret sets. The machine is marked as holding Meadow credentials, so
+	// snapshots, forks and persistent Mac copies are refused. Each provider attempt
+	// reads the secrets again and fails when one was replaced or deleted since the
+	// create.
+	MachineSecrets *[]string `json:"machine_secrets,omitempty"`
 
 	// MaxStorageDays Only with `persistent: true`. How many days after the create the disk may
 	// be kept. Meadow sends `machine.storage_expiring` 3 days and 1 day before
@@ -10309,6 +10395,61 @@ type MachineRoutingIgnore string
 // provider to the end as it does on the automatic route.
 type MachineRoutingSort string
 
+// MachineSecret One of a project's machine secrets, without its value.
+type MachineSecret struct {
+	// CreatedAt When a secret with this name was first stored in the project.
+	CreatedAt time.Time `json:"created_at"`
+
+	// KeysMayUse Whether an API key with the `machines` and `machine_secrets` scopes may name the secret.
+	KeysMayUse bool `json:"keys_may_use"`
+
+	// Kind `env` sets an environment variable; `file` writes a mode 0600 file under `$HOME`.
+	Kind MachineSecretKind `json:"kind"`
+
+	// Name The secret's name, as a create names it in `machine_secrets`.
+	//
+	// Examples: github
+	Name string `json:"name"`
+
+	// Object Always `machine_secret`.
+	Object MachineSecretObject `json:"object"`
+
+	// ProjectID The project the secret belongs to.
+	ProjectID string `json:"project_id"`
+
+	// Target The variable name, or the file path relative to `$HOME`.
+	//
+	// Examples: GH_TOKEN
+	Target string `json:"target"`
+
+	// UpdatedAt When the secret was last stored or replaced.
+	UpdatedAt time.Time `json:"updated_at"`
+
+	// Version 1 at the first store, and 1 more at every replace.
+	Version int64 `json:"version"`
+}
+
+// MachineSecretObject Always `machine_secret`.
+type MachineSecretObject string
+
+// MachineSecretKind `env` sets an environment variable; `file` writes a mode 0600 file under `$HOME`.
+type MachineSecretKind string
+
+// MachineSecretPut Unknown fields return 400.
+type MachineSecretPut struct {
+	// KeysMayUse Let an API key with the `machines` and `machine_secrets` scopes name the secret. Default false.
+	KeysMayUse *bool `json:"keys_may_use,omitempty"`
+
+	// Kind `env` sets an environment variable; `file` writes a mode 0600 file under `$HOME`.
+	Kind MachineSecretKind `json:"kind"`
+
+	// Target For `env`, the variable name, such as `GH_TOKEN`. For `file`, a path relative to `$HOME`, such as `.config/bk.yaml`.
+	Target string `json:"target"`
+
+	// Value The value Meadow writes into the machine. Never returned.
+	Value *string `json:"value,omitempty"`
+}
+
 // MachineSidecarCreate defines model for MachineSidecarCreate.
 type MachineSidecarCreate struct {
 	// Command The command the sidecar runs. Left out runs the image's own. Meadow keeps it only until the sidecar starts.
@@ -10411,12 +10552,19 @@ type MachineSidecars struct {
 //     `failure_reason`.
 type MachineStatus string
 
-// MachineUpdate Send exactly one of `network`, `timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
+// MachineUpdate Send exactly one of `network`, `timeout_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
 type MachineUpdate struct {
 	// Env Updates the default environment inherited by future commands in a running
 	// machine. Send `set`, `unset`, or both. Names must be valid shell variable
 	// names and cannot start with `MEADOW_`.
 	Env *MachineEnvUpdate `json:"env,omitempty"`
+
+	// IdleTimeoutSeconds The machine's new idle timeout in seconds. Send `null` to turn the idle
+	// timeout off. A running or paused machine can change it. It changes no
+	// hold, charge or `expires_at`. Setting a timeout on a running machine
+	// restarts its idle count from the change. A key minted into a machine
+	// cannot send it (403).
+	IdleTimeoutSeconds nullable.Nullable[int] `json:"idle_timeout_seconds,omitempty"`
 
 	// Labels Replaces the caller's labels on a running machine at both Meadow and
 	// the provider. Send `{}` to clear caller labels. Guarded by the
@@ -10496,6 +10644,12 @@ type Me struct {
 
 	// OpenInvites The open invites to the person's email, oldest first. Empty when the person belongs to an account or the email is not verified.
 	OpenInvites []OpenInvite `json:"open_invites"`
+
+	// SetupNeeded True when the person is an owner or admin, has not skipped dashboard setup,
+	// and the account has no provider key or active Meadow API key across all projects.
+	// An active key is enabled, unrevoked, and unexpired. False when key listing
+	// or dashboard preferences are turned off.
+	SetupNeeded bool `json:"setup_needed"`
 	User        struct {
 		// Email The email in the session token, lowercased.
 		Email string `json:"email"`
@@ -12984,7 +13138,7 @@ type SkippedProviderProvider string
 // Snapshot A saved copy of a machine's files, and its memory when `memory` is true. It stays
 // on its provider and key: a machine started from it runs there.
 //
-// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T01:03:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
+// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T01:04:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
 type Snapshot struct {
 	// CreatedAt When the snapshot was asked for.
 	CreatedAt time.Time `json:"created_at"`
@@ -14679,6 +14833,9 @@ type RotateKey200JSONResponseBodySource string
 // RotateKey200JSONResponseBodyToolHold defines model for RotateKey200JSONResponseBody.ToolHold.
 type RotateKey200JSONResponseBodyToolHold string
 
+// ListMachineSecrets200JSONResponseBodyObject defines model for ListMachineSecrets200JSONResponseBody.Object.
+type ListMachineSecrets200JSONResponseBodyObject string
+
 // ListMachinesParams defines parameters for ListMachines.
 type ListMachinesParams struct {
 	// Status Return only machines with this status. An unknown value returns 400.
@@ -15150,6 +15307,9 @@ type UpdateKeyJSONRequestBody = KeyUpdate
 // RotateKeyJSONRequestBody defines body for RotateKey for application/json ContentType.
 type RotateKeyJSONRequestBody = KeyRotate
 
+// PutMachineSecretJSONRequestBody defines body for PutMachineSecret for application/json ContentType.
+type PutMachineSecretJSONRequestBody = MachineSecretPut
+
 // CreateMachineJSONRequestBody defines body for CreateMachine for application/json ContentType.
 type CreateMachineJSONRequestBody = MachineCreate
 
@@ -15182,6 +15342,9 @@ type CopyFileJSONRequestBody = FileCopyRequest
 
 // ForkMachineJSONRequestBody defines body for ForkMachine for application/json ContentType.
 type ForkMachineJSONRequestBody = MachineForkCreate
+
+// AttachMachineSecretJSONRequestBody defines body for AttachMachineSecret for application/json ContentType.
+type AttachMachineSecretJSONRequestBody = AttachMachineSecretRequest
 
 // PauseMachineJSONRequestBody defines body for PauseMachine for application/json ContentType.
 type PauseMachineJSONRequestBody = MachinePauseRequest

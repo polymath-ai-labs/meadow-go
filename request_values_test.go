@@ -14,7 +14,7 @@ import (
 
 // Made-up secrets of plain words, so no scanner reads them as real ones.
 const (
-	vendorSecret   = "vendor-value-plain-words"
+	providerSecret = "provider-value-plain-words"
 	registrySecret = "registry-plain-words"
 	shortSecret    = "pass-ab"
 	cursorValue    = "cursor-plain-words"
@@ -51,13 +51,13 @@ func TestServerErrorsHideWhatTheRequestSent(t *testing.T) {
 		shows string
 	}{
 		{
-			name: "an opaque vendor key in the credentials",
+			name: "an opaque provider key in the credentials",
 			echo: func(_ *http.Request, body string) string { return body },
 			call: func(c *Client) error {
-				_, err := c.ProviderKeys.Set(ctx, ProviderSlug("modal"), ProviderKeyWrite{Credentials: &map[string]any{"token": vendorSecret}})
+				_, err := c.ProviderKeys.Set(ctx, ProviderSlug("modal"), ProviderKeyWrite{Credentials: &map[string]any{"token": providerSecret}})
 				return err
 			},
-			hide: []string{vendorSecret},
+			hide: []string{providerSecret},
 		},
 		{
 			name: "a registry password, and a short one under a secret field",

@@ -81,6 +81,9 @@ type Client struct {
 	// EgressSecrets stores the header values a provider adds to a machine's
 	// outbound requests, so the machine never holds them.
 	EgressSecrets *EgressSecretsService
+	// MachineSecrets stores the values Meadow writes into machines as
+	// environment variables or mode 0600 files under $HOME.
+	MachineSecrets *MachineSecretsService
 
 	// credential is what the client sends as its bearer token: the API key, or
 	// the session token of [WithSessionToken].
@@ -306,6 +309,7 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.AccessRequests = &AccessRequestsService{c: c}
 	c.Networks = &NetworksService{c: c}
 	c.EgressSecrets = &EgressSecretsService{c: c}
+	c.MachineSecrets = &MachineSecretsService{c: c}
 	return c, nil
 }
 

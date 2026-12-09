@@ -16,7 +16,7 @@ const apigenStatus = `package apigen
 // MachineStatus - ` + "`creating`" + `: accepted.
 //   - ` + "`running`" + `: ready for exec.
 //   - ` + "`terminated`" + `: ended by delete, by the idle timeout, or by
-//     the vendor.
+//     the provider.
 type MachineStatus string
 `
 

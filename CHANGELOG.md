@@ -4,6 +4,22 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+Generated from the Meadow API spec at commit `445ad5ad5510d81c4804839d185c441df3742f7f`.
+
+### Added
+
+- `client.MachineSecrets` (`List`, `Put`, `Delete`), `MachineSecrets` on `MachineCreate` and `MachineObject`, and `Machines.AttachMachineSecret` (also on `Machine`) to store and attach project machine secrets as environment variables or mode 0600 files under `$HOME`. `Value` on `MachineSecretPut` prints hidden.
+- `MachineUpdate.IdleTimeoutSeconds` (`Nullable[int]`) on `Machines.Update` to change or clear (`meadow.Null[int]()`) a machine's idle timeout.
+- `KeyCreateScopesMachineSecrets` and `KeyScopesMachineSecrets` (`"machine_secrets"`) for API keys that use machine secrets.
+- `Me.SetupNeeded` on `GET /v1/me`.
+
+### Fixed
+
+- `DesktopStream.Format`, `String`, and `GoString` now hide `Ticket` along with `URL` and `WebsocketURL`.
+- `CodeRunResult.Format`, `String`, and `GoString` now hide `Error`. `CodeError` and `CodeResult` also format their sensitive fields hidden when printed directly.
+- `MachineCreate` and `MachineRouting` formatting now hides Daytona `outbound_proxy_url` and inline E2B `mcp` credentials.
+- Error sanitization now covers short secret values in `MachineSecretPut`, `EgressSecretPut`, registry cloud keys, proxy URLs, and inline MCP configs.
+
 ## [0.4.0] - 2026-12-08
 
 Generated from the Meadow API spec at commit `066adac9f9da180a14254d11c8923a0e2bb4aeb5`.

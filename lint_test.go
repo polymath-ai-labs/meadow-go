@@ -144,7 +144,7 @@ var serviceTypes = map[string]bool{
 	"ProviderKeysService": true, "UsageService": true, "BudgetsService": true, "AuditLogsService": true,
 	"MembersService": true, "InvitesService": true, "MeService": true, "AccessRequestsService": true,
 	"SnapshotsService": true, "ProvidersService": true, "AgentCredentialsService": true, "VolumesService": true,
-	"NetworksService": true, "EgressSecretsService": true,
+	"NetworksService": true, "EgressSecretsService": true, "MachineSecretsService": true,
 }
 
 // redactTypes are the generated types whose formatters, in redact.go, all go
@@ -159,8 +159,8 @@ var redactTypes = map[string]bool{
 	"Snapshot": true, "Provider": true, "ProviderList": true, "AgentCredential": true, "AgentCredentialPut": true,
 	"ModalEnvironment": true, "ModalEnvironmentsRequest": true, "DesktopInput": true, "SnapshotCreate": true,
 	"Volume": true, "MachineCreateGPU": true, "DesktopStream": true, "MachineUpdate": true, "EgressSecretPut": true,
-	"CodeRunResult": true, "MachineLogEntry": true, "MachineLogPage": true, "MachineNetwork": true, "EgressSecret": true,
-	"FileEntry": true, "MachineMetrics": true, "DesktopActionsResult": true,
+	"CodeRunResult": true, "CodeError": true, "CodeResult": true, "MachineRouting": true, "MachineLogEntry": true, "MachineLogPage": true, "MachineNetwork": true, "EgressSecret": true,
+	"FileEntry": true, "MachineMetrics": true, "DesktopActionsResult": true, "MachineSecret": true, "MachineSecretPut": true,
 }
 
 // unformattedResults are the named types an exported function may return

@@ -25,7 +25,7 @@ import (
 //	MEADOW_CONTRACT_TEST=1 MEADOW_API_KEY=mdw_... go test -tags contract -run 'TestQuickstart|TestLive' -v .
 //
 // The key needs the admin and machines scopes, and its account needs a
-// machine vendor key. Everything they make is named meadow-test-sdk-go and
+// machine provider key. Everything they make is named meadow-test-sdk-go and
 // is deleted on every path, a failure included. Each test keeps at most one
 // machine alive, at 1 CPU and 1024 MB. MEADOW_CONTRACT_LEDGER, when set,
 // names a file that gets one line per id the tests make.

@@ -65,3 +65,8 @@ func (NetworksService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meado
 func (EgressSecretsService) Format(f fmt.State, _ rune) {
 	_, _ = fmt.Fprint(f, "meadow.EgressSecretsService")
 }
+
+// Format prints "meadow.MachineSecretsService".
+func (MachineSecretsService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.MachineSecretsService")
+}

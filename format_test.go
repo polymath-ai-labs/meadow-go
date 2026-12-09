@@ -115,7 +115,7 @@ func publicCalls() []publicCall {
 	return []publicCall{
 		{covers: []string{"NewClient", "Client.BaseURL"}, local: true, run: func(_ context.Context, c *Client) ([]any, error) {
 			return []any{c, c.BaseURL(), c.Machines, c.Images, c.Projects, c.Keys, c.ProviderKeys, c.Usage, c.Budgets, c.AuditLogs, c.Members, c.Invites, c.Me, c.AccessRequests,
-				c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials, c.Networks, c.EgressSecrets}, nil
+				c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials, c.Networks, c.EgressSecrets, c.MachineSecrets}, nil
 		}},
 		{covers: []string{"Shell", "Argv", "GPU", "GPUs"}, local: true, run: func(context.Context, *Client) ([]any, error) {
 			return []any{Shell("echo hi"), Argv("echo", "hi"), GPU("H100"), GPUs(2, "H100", "A100")}, nil
@@ -479,6 +479,13 @@ func publicCalls() []publicCall {
 			h := handle(c)
 			return withHandle(h, h.AttachAgentSignIn(ctx, AttachMachineAgentSignInRequest{Agent: AgentCodex}))
 		}},
+		{covers: []string{"MachinesService.AttachMachineSecret"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.AttachMachineSecret(ctx, fmtID, AttachMachineSecretRequest{Name: "github"}))
+		}},
+		{covers: []string{"Machine.AttachMachineSecret"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			h := handle(c)
+			return withHandle(h, h.AttachMachineSecret(ctx, AttachMachineSecretRequest{Name: "github"}))
+		}},
 		{covers: []string{"MachinesService.Logs"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Machines.Logs(ctx, fmtID, nil))
 		}},
@@ -583,6 +590,15 @@ func publicCalls() []publicCall {
 		}},
 		{covers: []string{"EgressSecretsService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return none(c.EgressSecrets.Delete(ctx, "github"))
+		}},
+		{covers: []string{"MachineSecretsService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.MachineSecrets.List(ctx))
+		}},
+		{covers: []string{"MachineSecretsService.Put"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.MachineSecrets.Put(ctx, "github", MachineSecretPut{Kind: MachineSecretKindEnv, Target: "GH_TOKEN", Value: Ptr("mdw_test_00000000000000000000000000000000")}))
+		}},
+		{covers: []string{"MachineSecretsService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.MachineSecrets.Delete(ctx, "github"))
 		}},
 		{covers: []string{"Page.NextPage", "Page.All", "Page.Pages"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			page := &Page[*Machine]{Data: []*Machine{c.Machines.handle(MachineObject{ID: fmtID})}, HasMore: true, NextCursor: Ptr("cur_0000"),

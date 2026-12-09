@@ -25,12 +25,15 @@ const (
 )
 
 // secretFields are the JSON fields whose value, or whose object's values, is
-// a credential: provider key credentials, a registry password, environment
-// values, a webhook secret, an agent sign-in, a Modal token.
+// a credential: provider key credentials, a registry password or cloud key,
+// environment values, a webhook secret, a machine or egress secret value, an
+// agent sign-in, a Modal token, a proxy URL or inline MCP credentials.
 var secretFields = map[string]bool{
 	"credentials": true, "password": true, "env": true, "secret": true,
 	"private_key": true, "webhook_secret": true, "token": true, "api_key": true,
 	"credential": true, "token_id": true, "token_secret": true,
+	"value": true, "aws_secret_access_key": true, "gcp_service_account_json": true,
+	"outbound_proxy_url": true, "mcp": true,
 }
 
 // fixedHeaders are the request headers the SDK sets to public values, and

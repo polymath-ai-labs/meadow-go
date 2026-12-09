@@ -64,6 +64,11 @@ type ArgvCommand = apigen.ArgvCommand
 // Request body for `POST /v1/machines/{machine_id}/agent-sign-ins`.
 type AttachMachineAgentSignInRequest = apigen.AttachMachineAgentSignInRequest
 
+// AttachMachineSecretRequest is a Meadow API schema.
+//
+// Request body for `POST /v1/machines/{machine_id}/machine-secrets`.
+type AttachMachineSecretRequest = apigen.AttachMachineSecretRequest
+
 // Attempt is a Meadow API schema.
 //
 // One try at one provider, for a model call or a machine create.
@@ -1355,6 +1360,7 @@ type KeyCreateScopes = apigen.KeyCreateScopes
 const (
 	KeyCreateScopesAdmin            KeyCreateScopes = apigen.KeyCreateScopesAdmin
 	KeyCreateScopesEgressSecrets    KeyCreateScopes = apigen.KeyCreateScopesEgressSecrets
+	KeyCreateScopesMachineSecrets   KeyCreateScopes = apigen.KeyCreateScopesMachineSecrets
 	KeyCreateScopesMachines         KeyCreateScopes = apigen.KeyCreateScopesMachines
 	KeyCreateScopesModels           KeyCreateScopes = apigen.KeyCreateScopesModels
 	KeyCreateScopesWorkloadIdentity KeyCreateScopes = apigen.KeyCreateScopesWorkloadIdentity
@@ -1504,6 +1510,7 @@ type KeyScopes = apigen.KeyScopes
 const (
 	KeyScopesAdmin            KeyScopes = apigen.KeyScopesAdmin
 	KeyScopesEgressSecrets    KeyScopes = apigen.KeyScopesEgressSecrets
+	KeyScopesMachineSecrets   KeyScopes = apigen.KeyScopesMachineSecrets
 	KeyScopesMachines         KeyScopes = apigen.KeyScopesMachines
 	KeyScopesModels           KeyScopes = apigen.KeyScopesModels
 	KeyScopesWorkloadIdentity KeyScopes = apigen.KeyScopesWorkloadIdentity
@@ -2485,6 +2492,37 @@ const (
 	MachineRoutingSortPrice   MachineRoutingSort = apigen.MachineRoutingSortPrice
 )
 
+// MachineSecret is a Meadow API schema.
+//
+// One of a project's machine secrets, without its value.
+type MachineSecret = apigen.MachineSecret
+
+// MachineSecretKind is a Meadow API enum.
+//
+// `env` sets an environment variable; `file` writes a mode 0600 file under `$HOME`.
+type MachineSecretKind = apigen.MachineSecretKind
+
+// The values of MachineSecretKind.
+const (
+	MachineSecretKindEnv  MachineSecretKind = apigen.MachineSecretKindEnv
+	MachineSecretKindFile MachineSecretKind = apigen.MachineSecretKindFile
+)
+
+// MachineSecretObject is a Meadow API enum.
+//
+// Always `machine_secret`.
+type MachineSecretObject = apigen.MachineSecretObject
+
+// The values of MachineSecretObject.
+const (
+	MachineSecretObjectMachineSecret MachineSecretObject = apigen.MachineSecretObjectMachineSecret
+)
+
+// MachineSecretPut is a Meadow API schema.
+//
+// Unknown fields return 400.
+type MachineSecretPut = apigen.MachineSecretPut
+
 // MachineSidecarCreate is a Meadow API schema.
 type MachineSidecarCreate = apigen.MachineSidecarCreate
 
@@ -2577,7 +2615,7 @@ const (
 
 // MachineUpdate is a Meadow API schema.
 //
-// Send exactly one of `network`, `timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
+// Send exactly one of `network`, `timeout_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
 type MachineUpdate = apigen.MachineUpdate
 
 // MachineWorkloadIdentity is a Meadow API schema.
@@ -3443,7 +3481,7 @@ const (
 // A saved copy of a machine's files, and its memory when `memory` is true. It stays
 // on its provider and key: a machine started from it runs there.
 //
-// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T01:03:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
+// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T01:04:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
 type Snapshot = apigen.Snapshot
 
 // SnapshotCreate is a Meadow API schema.

@@ -115,6 +115,7 @@ var operationMethods = map[string]string{
 	"unpublishPort":              "Machines.UnpublishPort",
 	"revokeSshAccess":            "Machines.RevokeSSHAccess",
 	"attachMachineAgentSignIn":   "Machines.AttachAgentSignIn",
+	"attachMachineSecret":        "Machines.AttachMachineSecret",
 	"listFiles":                  "Machines.ListFiles",
 	"statFile":                   "Machines.StatFile",
 	"deleteFile":                 "Machines.DeleteFile",
@@ -130,6 +131,9 @@ var operationMethods = map[string]string{
 	"listEgressSecrets":          "EgressSecrets.List",
 	"putEgressSecret":            "EgressSecrets.Put",
 	"deleteEgressSecret":         "EgressSecrets.Delete",
+	"listMachineSecrets":         "MachineSecrets.List",
+	"putMachineSecret":           "MachineSecrets.Put",
+	"deleteMachineSecret":        "MachineSecrets.Delete",
 }
 
 // TestEveryOperationHasAMethod reads every operation id in openapi.yaml and
@@ -182,7 +186,7 @@ func TestEveryOperationHasAMethod(t *testing.T) {
 			t.Errorf("%s is in operationMethods but not in openapi.yaml", id)
 		}
 	}
-	if len(inSpec) != 113 {
+	if len(inSpec) != 117 {
 		t.Errorf("openapi.yaml has %d operations; update this count and operationMethods together", len(inSpec))
 	}
 }
