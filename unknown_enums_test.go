@@ -164,6 +164,9 @@ func enumCalls() []enumCall {
 		{"AccessRequests.Create", reflect.TypeFor[AccessRequestReceived](), false, func(ctx context.Context, c *Client) (any, error) {
 			return c.AccessRequests.Create(ctx, AccessRequestCreate{})
 		}},
+		{"MachineSecrets.List", reflect.TypeFor[MachineSecret](), true, func(ctx context.Context, c *Client) (any, error) {
+			return c.MachineSecrets.List(ctx)
+		}},
 	}
 }
 

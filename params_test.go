@@ -81,6 +81,13 @@ func pathMethods() []pathMethod {
 		one("Machines.SendDesktopInput", func(c *Client, a string) error {
 			return c.Machines.SendDesktopInput(ctx, a, DesktopInput{Type: DesktopInputTypeText, Text: Ptr("x")})
 		}),
+		one("Machines.AttachMachineSecret", func(c *Client, a string) error {
+			return ignore(c.Machines.AttachMachineSecret(ctx, a, AttachMachineSecretRequest{Name: "github"}))
+		}),
+		one("MachineSecrets.Put", func(c *Client, a string) error {
+			return ignore(c.MachineSecrets.Put(ctx, a, MachineSecretPut{Kind: MachineSecretKindEnv, Target: "GH_TOKEN", Value: Ptr("mdw_test_00000000000000000000000000000000")}))
+		}),
+		one("MachineSecrets.Delete", func(c *Client, a string) error { return c.MachineSecrets.Delete(ctx, a) }),
 		one("Snapshots.Get", func(c *Client, a string) error { return ignore(c.Snapshots.Get(ctx, a)) }),
 		one("Snapshots.Delete", func(c *Client, a string) error { return ignore(c.Snapshots.Delete(ctx, a)) }),
 		one("Snapshots.WaitReady", func(c *Client, a string) error {

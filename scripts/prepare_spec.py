@@ -87,7 +87,7 @@ RULES = (
         "time-sortable id",
         re.compile(r"\b(?P<pre>(?:mch|prj|key|img|req|msg|toolu)_)(?P<val>01[0-9A-Za-z]{4,})\b"),
     ),
-    Rule("vendor id", re.compile(r"\b(?P<pre>(?:chatcmpl|gen|resp)-)(?P<val>[0-9A-Za-z]{8,})\b"), True, looks_made_up),
+    Rule("provider id", re.compile(r"\b(?P<pre>(?:chatcmpl|gen|resp)-)(?P<val>[0-9A-Za-z]{8,})\b"), True, looks_made_up),
     Rule(
         "uuid",
         re.compile(

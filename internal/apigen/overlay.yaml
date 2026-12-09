@@ -191,3 +191,8 @@ actions:
   - target: $.components.schemas.Machine.properties.object
     update:
       x-go-type-name: MachineObjectKind
+  # MachineSecretKind already carries x-enum-varnames prefixed with the type
+  # name, which always-prefix-enum-values doubles into
+  # MachineSecretKindMachineSecretKindEnv.
+  - target: "$.components.schemas.MachineSecretKind['x-enum-varnames']"
+    remove: true

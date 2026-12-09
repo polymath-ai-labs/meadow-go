@@ -1417,6 +1417,88 @@ type ClientInterface interface {
 	// Corresponds with POST /v1/keys/{key_id}/rotate (the `RotateKey` operationId).
 	RotateKey(ctx context.Context, keyID string, params *RotateKeyParams, body RotateKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListMachineSecrets List the project's machine secrets
+	//
+	// Returns the project's machine secrets, sorted by name, without their values.
+	// No route returns a value or any part of one.
+	//
+	// Scope: `admin`.
+	//
+	// Corresponds with GET /v1/machine-secrets (the `ListMachineSecrets` operationId).
+	ListMachineSecrets(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteMachineSecret Delete a machine secret
+	//
+	// Deletes the secret. New creates that name it return 400. A machine still
+	// starting fails its next provider attempt. A machine that already holds it keeps
+	// its copy until it ends: to stop that value working everywhere, revoke it at the
+	// service that issued it.
+	//
+	// Scope: `admin`.
+	//
+	// Corresponds with DELETE /v1/machine-secrets/{name} (the `DeleteMachineSecret` operationId).
+	DeleteMachineSecret(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutMachineSecretWithBody Store or replace a machine secret
+	//
+	// Stores the value, encrypted, with where Meadow writes it, in place of any earlier
+	// secret with this name. Meadow never returns the value. Every store adds 1 to
+	// `version`. A machine still starting with the earlier version fails its next
+	// provider attempt; a machine that already started keeps the copy it holds.
+	//
+	// `kind: env` sets `target` as an environment variable in the machine. It is 1 to
+	// 128 of letters, digits and `_`, not starting with a digit or `MEADOW_`, and not a
+	// variable that would override a coding agent sign-in (such as `ANTHROPIC_API_KEY`,
+	// `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_API_KEY` or `GEMINI_API_KEY`).
+	//
+	// `kind: file` writes the value to `target`, a path relative to `$HOME` such as
+	// `.config/bk.yaml`, with mode 0600 and any new parent folders with mode 0700. It is
+	// 1 to 512 bytes, with no leading `/`, no `..` segment and no control character, and
+	// not under `.claude`, `.codex` or `.gemini`, where Meadow writes agent sign-ins.
+	//
+	// `value` is 1 to 65,536 bytes; an env value holds no NUL byte. Two secrets of a
+	// project cannot write the same variable or file: that returns 409.
+	// `keys_may_use` lets an API key with the `machines` and `machine_secrets` scopes
+	// name the secret; left out, it is false and only owners and admins signed in to
+	// the dashboard can. A project stores up to 50.
+	//
+	// Scope: `admin`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/machine-secrets/{name} (the `PutMachineSecret` operationId).
+	PutMachineSecretWithBody(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutMachineSecret Store or replace a machine secret
+	//
+	// Stores the value, encrypted, with where Meadow writes it, in place of any earlier
+	// secret with this name. Meadow never returns the value. Every store adds 1 to
+	// `version`. A machine still starting with the earlier version fails its next
+	// provider attempt; a machine that already started keeps the copy it holds.
+	//
+	// `kind: env` sets `target` as an environment variable in the machine. It is 1 to
+	// 128 of letters, digits and `_`, not starting with a digit or `MEADOW_`, and not a
+	// variable that would override a coding agent sign-in (such as `ANTHROPIC_API_KEY`,
+	// `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_API_KEY` or `GEMINI_API_KEY`).
+	//
+	// `kind: file` writes the value to `target`, a path relative to `$HOME` such as
+	// `.config/bk.yaml`, with mode 0600 and any new parent folders with mode 0700. It is
+	// 1 to 512 bytes, with no leading `/`, no `..` segment and no control character, and
+	// not under `.claude`, `.codex` or `.gemini`, where Meadow writes agent sign-ins.
+	//
+	// `value` is 1 to 65,536 bytes; an env value holds no NUL byte. Two secrets of a
+	// project cannot write the same variable or file: that returns 409.
+	// `keys_may_use` lets an API key with the `machines` and `machine_secrets` scopes
+	// name the secret; left out, it is false and only owners and admins signed in to
+	// the dashboard can. A project stores up to 50.
+	//
+	// Scope: `admin`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/machine-secrets/{name} (the `PutMachineSecret` operationId).
+	PutMachineSecret(ctx context.Context, name string, body PutMachineSecretJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListMachines List machines
 	//
 	// Returns the machines of the key's project, newest first, including ones that
@@ -1667,13 +1749,14 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/machines/{machine_id} (the `GetMachine` operationId).
 	GetMachine(ctx context.Context, machineID MachineID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// UpdateMachineWithBody Change a machine's network rules, lifetime, labels, default environment, or size
+	// UpdateMachineWithBody Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 	//
 	// Changes one thing about a machine: its outbound network rules
-	// (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-	// its default environment (`env`), or its size (`resources`). Send exactly
-	// one of the five. Sending more than one in a single body returns 400 and
-	// changes nothing.
+	// (`network`), its lifetime (`timeout_seconds`), its idle timeout
+	// (`idle_timeout_seconds`), its labels (`labels`), its default environment
+	// (`env`), its size (`resources`), or its Daytona secrets
+	// (`provider_secrets`). Send exactly one. Sending more than one in a single
+	// body returns 400 `body_invalid` and changes nothing.
 	//
 	// ### Size
 	//
@@ -1741,6 +1824,39 @@ type ClientInterface interface {
 	// or both. Names must be valid shell variable names and cannot start with
 	// `MEADOW_`. Supported on Daytona Linux; other providers return 400
 	// `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+	//
+	// ### Idle timeout
+	//
+	// `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+	// it off. Leaving it out changes nothing.
+	//
+	// - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+	//   any other value returns 400 `parameter_invalid`.
+	// - The machine must be `running` or `paused`. Any other status returns 409.
+	//   A running machine whose old idle deadline has passed but that Meadow
+	//   has not ended yet can still change it, so turning the timeout off can
+	//   keep the machine.
+	// - It works for always-on and standard machines. It changes no hold,
+	//   charge, `timeout_seconds` or `expires_at`.
+	// - Setting a timeout on a running machine restarts its idle count from
+	//   the change. A paused machine's count restarts when it resumes.
+	// - A command, stream or file transfer that is running keeps the machine
+	//   active, and checks the new timeout within 15 seconds.
+	// - Sending the value the machine already has changes nothing and returns
+	//   200.
+	// - A key minted into a machine (`machine_access`, `model_access`, or an
+	//   `agent`'s key) returns 403: code in a machine cannot change any
+	//   machine's idle timeout, its own included.
+	// - Each change writes the audit event `machine.idle_timeout_updated` with
+	//   `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+	//   event is sent.
+	//
+	// ```bash
+	// curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"idle_timeout_seconds": null}'
+	// ```
 	//
 	// ### Lifetime
 	//
@@ -1862,13 +1978,14 @@ type ClientInterface interface {
 	// Corresponds with PATCH /v1/machines/{machine_id} (the `UpdateMachine` operationId).
 	UpdateMachineWithBody(ctx context.Context, machineID MachineID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// UpdateMachine Change a machine's network rules, lifetime, labels, default environment, or size
+	// UpdateMachine Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 	//
 	// Changes one thing about a machine: its outbound network rules
-	// (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-	// its default environment (`env`), or its size (`resources`). Send exactly
-	// one of the five. Sending more than one in a single body returns 400 and
-	// changes nothing.
+	// (`network`), its lifetime (`timeout_seconds`), its idle timeout
+	// (`idle_timeout_seconds`), its labels (`labels`), its default environment
+	// (`env`), its size (`resources`), or its Daytona secrets
+	// (`provider_secrets`). Send exactly one. Sending more than one in a single
+	// body returns 400 `body_invalid` and changes nothing.
 	//
 	// ### Size
 	//
@@ -1936,6 +2053,39 @@ type ClientInterface interface {
 	// or both. Names must be valid shell variable names and cannot start with
 	// `MEADOW_`. Supported on Daytona Linux; other providers return 400
 	// `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+	//
+	// ### Idle timeout
+	//
+	// `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+	// it off. Leaving it out changes nothing.
+	//
+	// - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+	//   any other value returns 400 `parameter_invalid`.
+	// - The machine must be `running` or `paused`. Any other status returns 409.
+	//   A running machine whose old idle deadline has passed but that Meadow
+	//   has not ended yet can still change it, so turning the timeout off can
+	//   keep the machine.
+	// - It works for always-on and standard machines. It changes no hold,
+	//   charge, `timeout_seconds` or `expires_at`.
+	// - Setting a timeout on a running machine restarts its idle count from
+	//   the change. A paused machine's count restarts when it resumes.
+	// - A command, stream or file transfer that is running keeps the machine
+	//   active, and checks the new timeout within 15 seconds.
+	// - Sending the value the machine already has changes nothing and returns
+	//   200.
+	// - A key minted into a machine (`machine_access`, `model_access`, or an
+	//   `agent`'s key) returns 403: code in a machine cannot change any
+	//   machine's idle timeout, its own included.
+	// - Each change writes the audit event `machine.idle_timeout_updated` with
+	//   `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+	//   event is sent.
+	//
+	// ```bash
+	// curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"idle_timeout_seconds": null}'
+	// ```
 	//
 	// ### Lifetime
 	//
@@ -3193,6 +3343,56 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/machines/{machine_id}/logs (the `GetMachineLogs` operationId).
 	GetMachineLogs(ctx context.Context, machineID MachineID, params *GetMachineLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// AttachMachineSecretWithBody Attach a machine secret to a running machine
+	//
+	// Writes one of the project's machine secrets into a `running` machine without
+	// recreating it. Before writing, Meadow marks the machine as holding Meadow
+	// credentials, so snapshots, forks and persistent Mac copies are refused from then
+	// on, even when the write fails.
+	//
+	// A `file` secret is uploaded to its path under `$HOME` with mode 0600. An `env`
+	// secret is set in the machine's default environment on providers that support
+	// runtime env updates (Daytona); on other providers it returns 400 `unsupported`:
+	// name it in `machine_secrets` at create, or store it as a `file` secret.
+	//
+	// Returns 409 `conflict` if the machine is not `running` or already holds the
+	// secret, and 400 if the machine has sidecars or its create `env` sets the same
+	// variable. Records a `machine_secret.used` audit log entry.
+	//
+	// Scope: `machines` and `machine_secrets`, and for an API key the secret must have
+	// `keys_may_use: true`; or a signed-in owner or admin in the dashboard (with
+	// `x-meadow-project`).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/machines/{machine_id}/machine-secrets (the `AttachMachineSecret` operationId).
+	AttachMachineSecretWithBody(ctx context.Context, machineID MachineID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AttachMachineSecret Attach a machine secret to a running machine
+	//
+	// Writes one of the project's machine secrets into a `running` machine without
+	// recreating it. Before writing, Meadow marks the machine as holding Meadow
+	// credentials, so snapshots, forks and persistent Mac copies are refused from then
+	// on, even when the write fails.
+	//
+	// A `file` secret is uploaded to its path under `$HOME` with mode 0600. An `env`
+	// secret is set in the machine's default environment on providers that support
+	// runtime env updates (Daytona); on other providers it returns 400 `unsupported`:
+	// name it in `machine_secrets` at create, or store it as a `file` secret.
+	//
+	// Returns 409 `conflict` if the machine is not `running` or already holds the
+	// secret, and 400 if the machine has sidecars or its create `env` sets the same
+	// variable. Records a `machine_secret.used` audit log entry.
+	//
+	// Scope: `machines` and `machine_secrets`, and for an API key the secret must have
+	// `keys_may_use: true`; or a signed-in owner or admin in the dashboard (with
+	// `x-meadow-project`).
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/machines/{machine_id}/machine-secrets (the `AttachMachineSecret` operationId).
+	AttachMachineSecret(ctx context.Context, machineID MachineID, body AttachMachineSecretJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetMachineMetrics Read a running machine's CPU, memory and disk use
 	//
 	// Returns one current sample of the machine's CPU, memory and disk use. `source`
@@ -3789,9 +3989,10 @@ type ClientInterface interface {
 	//
 	// Returns the person the session token names, their memberships, each with the
 	// account name and the person's role, the invites they can accept, and which
-	// features are on for them (`features`). Any
-	// signed-in person gets 200, also one who belongs to no account yet: then
-	// `memberships` is empty and `open_invites` lists the open invites to their email.
+	// features are on for them (`features`). `setup_needed` tells the dashboard
+	// whether to offer setup. A signed-in person who belongs to no account also
+	// gets 200. Their `memberships` is empty and `open_invites` lists the open
+	// invites to their email.
 	// Every other route except `POST /v1/me/sign-out` and
 	// `POST /v1/invites/{invite_id}/accept` answers a person in no account with
 	// 403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
@@ -7045,6 +7246,128 @@ func (c *Client) RotateKey(ctx context.Context, keyID string, params *RotateKeyP
 	return c.Client.Do(req)
 }
 
+// ListMachineSecrets List the project's machine secrets
+//
+// Returns the project's machine secrets, sorted by name, without their values.
+// No route returns a value or any part of one.
+//
+// Scope: `admin`.
+//
+// Corresponds with GET /v1/machine-secrets (the `ListMachineSecrets` operationId).
+func (c *Client) ListMachineSecrets(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMachineSecretsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteMachineSecret Delete a machine secret
+//
+// Deletes the secret. New creates that name it return 400. A machine still
+// starting fails its next provider attempt. A machine that already holds it keeps
+// its copy until it ends: to stop that value working everywhere, revoke it at the
+// service that issued it.
+//
+// Scope: `admin`.
+//
+// Corresponds with DELETE /v1/machine-secrets/{name} (the `DeleteMachineSecret` operationId).
+func (c *Client) DeleteMachineSecret(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteMachineSecretRequest(c.Server, name)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutMachineSecretWithBody Store or replace a machine secret
+//
+// Stores the value, encrypted, with where Meadow writes it, in place of any earlier
+// secret with this name. Meadow never returns the value. Every store adds 1 to
+// `version`. A machine still starting with the earlier version fails its next
+// provider attempt; a machine that already started keeps the copy it holds.
+//
+// `kind: env` sets `target` as an environment variable in the machine. It is 1 to
+// 128 of letters, digits and `_`, not starting with a digit or `MEADOW_`, and not a
+// variable that would override a coding agent sign-in (such as `ANTHROPIC_API_KEY`,
+// `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_API_KEY` or `GEMINI_API_KEY`).
+//
+// `kind: file` writes the value to `target`, a path relative to `$HOME` such as
+// `.config/bk.yaml`, with mode 0600 and any new parent folders with mode 0700. It is
+// 1 to 512 bytes, with no leading `/`, no `..` segment and no control character, and
+// not under `.claude`, `.codex` or `.gemini`, where Meadow writes agent sign-ins.
+//
+// `value` is 1 to 65,536 bytes; an env value holds no NUL byte. Two secrets of a
+// project cannot write the same variable or file: that returns 409.
+// `keys_may_use` lets an API key with the `machines` and `machine_secrets` scopes
+// name the secret; left out, it is false and only owners and admins signed in to
+// the dashboard can. A project stores up to 50.
+//
+// Scope: `admin`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/machine-secrets/{name} (the `PutMachineSecret` operationId).
+func (c *Client) PutMachineSecretWithBody(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutMachineSecretRequestWithBody(c.Server, name, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutMachineSecret Store or replace a machine secret
+//
+// Stores the value, encrypted, with where Meadow writes it, in place of any earlier
+// secret with this name. Meadow never returns the value. Every store adds 1 to
+// `version`. A machine still starting with the earlier version fails its next
+// provider attempt; a machine that already started keeps the copy it holds.
+//
+// `kind: env` sets `target` as an environment variable in the machine. It is 1 to
+// 128 of letters, digits and `_`, not starting with a digit or `MEADOW_`, and not a
+// variable that would override a coding agent sign-in (such as `ANTHROPIC_API_KEY`,
+// `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_API_KEY` or `GEMINI_API_KEY`).
+//
+// `kind: file` writes the value to `target`, a path relative to `$HOME` such as
+// `.config/bk.yaml`, with mode 0600 and any new parent folders with mode 0700. It is
+// 1 to 512 bytes, with no leading `/`, no `..` segment and no control character, and
+// not under `.claude`, `.codex` or `.gemini`, where Meadow writes agent sign-ins.
+//
+// `value` is 1 to 65,536 bytes; an env value holds no NUL byte. Two secrets of a
+// project cannot write the same variable or file: that returns 409.
+// `keys_may_use` lets an API key with the `machines` and `machine_secrets` scopes
+// name the secret; left out, it is false and only owners and admins signed in to
+// the dashboard can. A project stores up to 50.
+//
+// Scope: `admin`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/machine-secrets/{name} (the `PutMachineSecret` operationId).
+func (c *Client) PutMachineSecret(ctx context.Context, name string, body PutMachineSecretJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutMachineSecretRequest(c.Server, name, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListMachines List machines
 //
 // Returns the machines of the key's project, newest first, including ones that
@@ -7369,13 +7692,14 @@ func (c *Client) GetMachine(ctx context.Context, machineID MachineID, reqEditors
 	return c.Client.Do(req)
 }
 
-// UpdateMachineWithBody Change a machine's network rules, lifetime, labels, default environment, or size
+// UpdateMachineWithBody Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 //
 // Changes one thing about a machine: its outbound network rules
-// (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-// its default environment (`env`), or its size (`resources`). Send exactly
-// one of the five. Sending more than one in a single body returns 400 and
-// changes nothing.
+// (`network`), its lifetime (`timeout_seconds`), its idle timeout
+// (`idle_timeout_seconds`), its labels (`labels`), its default environment
+// (`env`), its size (`resources`), or its Daytona secrets
+// (`provider_secrets`). Send exactly one. Sending more than one in a single
+// body returns 400 `body_invalid` and changes nothing.
 //
 // ### Size
 //
@@ -7445,6 +7769,41 @@ func (c *Client) GetMachine(ctx context.Context, machineID MachineID, reqEditors
 // or both. Names must be valid shell variable names and cannot start with
 // `MEADOW_`. Supported on Daytona Linux; other providers return 400
 // `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+//
+// ### Idle timeout
+//
+// `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+// it off. Leaving it out changes nothing.
+//
+//   - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+//     any other value returns 400 `parameter_invalid`.
+//   - The machine must be `running` or `paused`. Any other status returns 409.
+//     A running machine whose old idle deadline has passed but that Meadow
+//     has not ended yet can still change it, so turning the timeout off can
+//     keep the machine.
+//   - It works for always-on and standard machines. It changes no hold,
+//     charge, `timeout_seconds` or `expires_at`.
+//   - Setting a timeout on a running machine restarts its idle count from
+//     the change. A paused machine's count restarts when it resumes.
+//   - A command, stream or file transfer that is running keeps the machine
+//     active, and checks the new timeout within 15 seconds.
+//   - Sending the value the machine already has changes nothing and returns
+//     200.
+//   - A key minted into a machine (`machine_access`, `model_access`, or an
+//     `agent`'s key) returns 403: code in a machine cannot change any
+//     machine's idle timeout, its own included.
+//   - Each change writes the audit event `machine.idle_timeout_updated` with
+//     `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+//     event is sent.
+//
+// ```bash
+//
+//	curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"idle_timeout_seconds": null}'
+//
+// ```
 //
 // ### Lifetime
 //
@@ -7580,13 +7939,14 @@ func (c *Client) UpdateMachineWithBody(ctx context.Context, machineID MachineID,
 	return c.Client.Do(req)
 }
 
-// UpdateMachine Change a machine's network rules, lifetime, labels, default environment, or size
+// UpdateMachine Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 //
 // Changes one thing about a machine: its outbound network rules
-// (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-// its default environment (`env`), or its size (`resources`). Send exactly
-// one of the five. Sending more than one in a single body returns 400 and
-// changes nothing.
+// (`network`), its lifetime (`timeout_seconds`), its idle timeout
+// (`idle_timeout_seconds`), its labels (`labels`), its default environment
+// (`env`), its size (`resources`), or its Daytona secrets
+// (`provider_secrets`). Send exactly one. Sending more than one in a single
+// body returns 400 `body_invalid` and changes nothing.
 //
 // ### Size
 //
@@ -7656,6 +8016,41 @@ func (c *Client) UpdateMachineWithBody(ctx context.Context, machineID MachineID,
 // or both. Names must be valid shell variable names and cannot start with
 // `MEADOW_`. Supported on Daytona Linux; other providers return 400
 // `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+//
+// ### Idle timeout
+//
+// `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+// it off. Leaving it out changes nothing.
+//
+//   - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+//     any other value returns 400 `parameter_invalid`.
+//   - The machine must be `running` or `paused`. Any other status returns 409.
+//     A running machine whose old idle deadline has passed but that Meadow
+//     has not ended yet can still change it, so turning the timeout off can
+//     keep the machine.
+//   - It works for always-on and standard machines. It changes no hold,
+//     charge, `timeout_seconds` or `expires_at`.
+//   - Setting a timeout on a running machine restarts its idle count from
+//     the change. A paused machine's count restarts when it resumes.
+//   - A command, stream or file transfer that is running keeps the machine
+//     active, and checks the new timeout within 15 seconds.
+//   - Sending the value the machine already has changes nothing and returns
+//     200.
+//   - A key minted into a machine (`machine_access`, `model_access`, or an
+//     `agent`'s key) returns 403: code in a machine cannot change any
+//     machine's idle timeout, its own included.
+//   - Each change writes the audit event `machine.idle_timeout_updated` with
+//     `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+//     event is sent.
+//
+// ```bash
+//
+//	curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"idle_timeout_seconds": null}'
+//
+// ```
 //
 // ### Lifetime
 //
@@ -9225,6 +9620,76 @@ func (c *Client) GetMachineLogs(ctx context.Context, machineID MachineID, params
 	return c.Client.Do(req)
 }
 
+// AttachMachineSecretWithBody Attach a machine secret to a running machine
+//
+// Writes one of the project's machine secrets into a `running` machine without
+// recreating it. Before writing, Meadow marks the machine as holding Meadow
+// credentials, so snapshots, forks and persistent Mac copies are refused from then
+// on, even when the write fails.
+//
+// A `file` secret is uploaded to its path under `$HOME` with mode 0600. An `env`
+// secret is set in the machine's default environment on providers that support
+// runtime env updates (Daytona); on other providers it returns 400 `unsupported`:
+// name it in `machine_secrets` at create, or store it as a `file` secret.
+//
+// Returns 409 `conflict` if the machine is not `running` or already holds the
+// secret, and 400 if the machine has sidecars or its create `env` sets the same
+// variable. Records a `machine_secret.used` audit log entry.
+//
+// Scope: `machines` and `machine_secrets`, and for an API key the secret must have
+// `keys_may_use: true`; or a signed-in owner or admin in the dashboard (with
+// `x-meadow-project`).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/machines/{machine_id}/machine-secrets (the `AttachMachineSecret` operationId).
+func (c *Client) AttachMachineSecretWithBody(ctx context.Context, machineID MachineID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAttachMachineSecretRequestWithBody(c.Server, machineID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AttachMachineSecret Attach a machine secret to a running machine
+//
+// Writes one of the project's machine secrets into a `running` machine without
+// recreating it. Before writing, Meadow marks the machine as holding Meadow
+// credentials, so snapshots, forks and persistent Mac copies are refused from then
+// on, even when the write fails.
+//
+// A `file` secret is uploaded to its path under `$HOME` with mode 0600. An `env`
+// secret is set in the machine's default environment on providers that support
+// runtime env updates (Daytona); on other providers it returns 400 `unsupported`:
+// name it in `machine_secrets` at create, or store it as a `file` secret.
+//
+// Returns 409 `conflict` if the machine is not `running` or already holds the
+// secret, and 400 if the machine has sidecars or its create `env` sets the same
+// variable. Records a `machine_secret.used` audit log entry.
+//
+// Scope: `machines` and `machine_secrets`, and for an API key the secret must have
+// `keys_may_use: true`; or a signed-in owner or admin in the dashboard (with
+// `x-meadow-project`).
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/machines/{machine_id}/machine-secrets (the `AttachMachineSecret` operationId).
+func (c *Client) AttachMachineSecret(ctx context.Context, machineID MachineID, body AttachMachineSecretJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAttachMachineSecretRequest(c.Server, machineID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetMachineMetrics Read a running machine's CPU, memory and disk use
 //
 // Returns one current sample of the machine's CPU, memory and disk use. `source`
@@ -9995,9 +10460,10 @@ func (c *Client) ReloadMachineVolumes(ctx context.Context, machineID MachineID, 
 //
 // Returns the person the session token names, their memberships, each with the
 // account name and the person's role, the invites they can accept, and which
-// features are on for them (`features`). Any
-// signed-in person gets 200, also one who belongs to no account yet: then
-// `memberships` is empty and `open_invites` lists the open invites to their email.
+// features are on for them (`features`). `setup_needed` tells the dashboard
+// whether to offer setup. A signed-in person who belongs to no account also
+// gets 200. Their `memberships` is empty and `open_invites` lists the open
+// invites to their email.
 // Every other route except `POST /v1/me/sign-out` and
 // `POST /v1/invites/{invite_id}/accept` answers a person in no account with
 // 403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
@@ -13531,6 +13997,114 @@ func NewRotateKeyRequestWithBody(server string, keyID string, params *RotateKeyP
 	return req, nil
 }
 
+// NewListMachineSecretsRequest constructs an http.Request for the ListMachineSecrets method
+func NewListMachineSecretsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/machine-secrets"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteMachineSecretRequest constructs an http.Request for the DeleteMachineSecret method
+func NewDeleteMachineSecretRequest(server string, name string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/machine-secrets/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutMachineSecretRequest calls the generic PutMachineSecret builder with application/json body
+func NewPutMachineSecretRequest(server string, name string, body PutMachineSecretJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutMachineSecretRequestWithBody(server, name, "application/json", bodyReader)
+}
+
+// NewPutMachineSecretRequestWithBody constructs an http.Request for the PutMachineSecret method, with any body, and a specified content type
+func NewPutMachineSecretRequestWithBody(server string, name string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/machine-secrets/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListMachinesRequest constructs an http.Request for the ListMachines method
 func NewListMachinesRequest(server string, params *ListMachinesParams) (*http.Request, error) {
 	var err error
@@ -15283,6 +15857,53 @@ func NewGetMachineLogsRequest(server string, machineID MachineID, params *GetMac
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewAttachMachineSecretRequest calls the generic AttachMachineSecret builder with application/json body
+func NewAttachMachineSecretRequest(server string, machineID MachineID, body AttachMachineSecretJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAttachMachineSecretRequestWithBody(server, machineID, "application/json", bodyReader)
+}
+
+// NewAttachMachineSecretRequestWithBody constructs an http.Request for the AttachMachineSecret method, with any body, and a specified content type
+func NewAttachMachineSecretRequestWithBody(server string, machineID MachineID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "machine_id", machineID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/machines/" + pathParam0 + "/machine-secrets"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -19211,6 +19832,92 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/keys/{key_id}/rotate (the `RotateKey` operationId).
 	RotateKeyWithResponse(ctx context.Context, keyID string, params *RotateKeyParams, body RotateKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*RotateKeyResponse, error)
 
+	// ListMachineSecretsWithResponse List the project's machine secrets
+	//
+	// Returns the project's machine secrets, sorted by name, without their values.
+	// No route returns a value or any part of one.
+	//
+	// Scope: `admin`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/machine-secrets (the `ListMachineSecrets` operationId).
+	ListMachineSecretsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMachineSecretsResponse, error)
+
+	// DeleteMachineSecretWithResponse Delete a machine secret
+	//
+	// Deletes the secret. New creates that name it return 400. A machine still
+	// starting fails its next provider attempt. A machine that already holds it keeps
+	// its copy until it ends: to stop that value working everywhere, revoke it at the
+	// service that issued it.
+	//
+	// Scope: `admin`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1/machine-secrets/{name} (the `DeleteMachineSecret` operationId).
+	DeleteMachineSecretWithResponse(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*DeleteMachineSecretResponse, error)
+
+	// PutMachineSecretWithBodyWithResponse Store or replace a machine secret
+	//
+	// Stores the value, encrypted, with where Meadow writes it, in place of any earlier
+	// secret with this name. Meadow never returns the value. Every store adds 1 to
+	// `version`. A machine still starting with the earlier version fails its next
+	// provider attempt; a machine that already started keeps the copy it holds.
+	//
+	// `kind: env` sets `target` as an environment variable in the machine. It is 1 to
+	// 128 of letters, digits and `_`, not starting with a digit or `MEADOW_`, and not a
+	// variable that would override a coding agent sign-in (such as `ANTHROPIC_API_KEY`,
+	// `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_API_KEY` or `GEMINI_API_KEY`).
+	//
+	// `kind: file` writes the value to `target`, a path relative to `$HOME` such as
+	// `.config/bk.yaml`, with mode 0600 and any new parent folders with mode 0700. It is
+	// 1 to 512 bytes, with no leading `/`, no `..` segment and no control character, and
+	// not under `.claude`, `.codex` or `.gemini`, where Meadow writes agent sign-ins.
+	//
+	// `value` is 1 to 65,536 bytes; an env value holds no NUL byte. Two secrets of a
+	// project cannot write the same variable or file: that returns 409.
+	// `keys_may_use` lets an API key with the `machines` and `machine_secrets` scopes
+	// name the secret; left out, it is false and only owners and admins signed in to
+	// the dashboard can. A project stores up to 50.
+	//
+	// Scope: `admin`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/machine-secrets/{name} (the `PutMachineSecret` operationId).
+	PutMachineSecretWithBodyWithResponse(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutMachineSecretResponse, error)
+
+	// PutMachineSecretWithResponse Store or replace a machine secret
+	//
+	// Stores the value, encrypted, with where Meadow writes it, in place of any earlier
+	// secret with this name. Meadow never returns the value. Every store adds 1 to
+	// `version`. A machine still starting with the earlier version fails its next
+	// provider attempt; a machine that already started keeps the copy it holds.
+	//
+	// `kind: env` sets `target` as an environment variable in the machine. It is 1 to
+	// 128 of letters, digits and `_`, not starting with a digit or `MEADOW_`, and not a
+	// variable that would override a coding agent sign-in (such as `ANTHROPIC_API_KEY`,
+	// `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_API_KEY` or `GEMINI_API_KEY`).
+	//
+	// `kind: file` writes the value to `target`, a path relative to `$HOME` such as
+	// `.config/bk.yaml`, with mode 0600 and any new parent folders with mode 0700. It is
+	// 1 to 512 bytes, with no leading `/`, no `..` segment and no control character, and
+	// not under `.claude`, `.codex` or `.gemini`, where Meadow writes agent sign-ins.
+	//
+	// `value` is 1 to 65,536 bytes; an env value holds no NUL byte. Two secrets of a
+	// project cannot write the same variable or file: that returns 409.
+	// `keys_may_use` lets an API key with the `machines` and `machine_secrets` scopes
+	// name the secret; left out, it is false and only owners and admins signed in to
+	// the dashboard can. A project stores up to 50.
+	//
+	// Scope: `admin`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/machine-secrets/{name} (the `PutMachineSecret` operationId).
+	PutMachineSecretWithResponse(ctx context.Context, name string, body PutMachineSecretJSONRequestBody, reqEditors ...RequestEditorFn) (*PutMachineSecretResponse, error)
+
 	// ListMachinesWithResponse List machines
 	//
 	// Returns the machines of the key's project, newest first, including ones that
@@ -19467,13 +20174,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/machines/{machine_id} (the `GetMachine` operationId).
 	GetMachineWithResponse(ctx context.Context, machineID MachineID, reqEditors ...RequestEditorFn) (*GetMachineResponse, error)
 
-	// UpdateMachineWithBodyWithResponse Change a machine's network rules, lifetime, labels, default environment, or size
+	// UpdateMachineWithBodyWithResponse Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 	//
 	// Changes one thing about a machine: its outbound network rules
-	// (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-	// its default environment (`env`), or its size (`resources`). Send exactly
-	// one of the five. Sending more than one in a single body returns 400 and
-	// changes nothing.
+	// (`network`), its lifetime (`timeout_seconds`), its idle timeout
+	// (`idle_timeout_seconds`), its labels (`labels`), its default environment
+	// (`env`), its size (`resources`), or its Daytona secrets
+	// (`provider_secrets`). Send exactly one. Sending more than one in a single
+	// body returns 400 `body_invalid` and changes nothing.
 	//
 	// ### Size
 	//
@@ -19541,6 +20249,39 @@ type ClientWithResponsesInterface interface {
 	// or both. Names must be valid shell variable names and cannot start with
 	// `MEADOW_`. Supported on Daytona Linux; other providers return 400
 	// `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+	//
+	// ### Idle timeout
+	//
+	// `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+	// it off. Leaving it out changes nothing.
+	//
+	// - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+	//   any other value returns 400 `parameter_invalid`.
+	// - The machine must be `running` or `paused`. Any other status returns 409.
+	//   A running machine whose old idle deadline has passed but that Meadow
+	//   has not ended yet can still change it, so turning the timeout off can
+	//   keep the machine.
+	// - It works for always-on and standard machines. It changes no hold,
+	//   charge, `timeout_seconds` or `expires_at`.
+	// - Setting a timeout on a running machine restarts its idle count from
+	//   the change. A paused machine's count restarts when it resumes.
+	// - A command, stream or file transfer that is running keeps the machine
+	//   active, and checks the new timeout within 15 seconds.
+	// - Sending the value the machine already has changes nothing and returns
+	//   200.
+	// - A key minted into a machine (`machine_access`, `model_access`, or an
+	//   `agent`'s key) returns 403: code in a machine cannot change any
+	//   machine's idle timeout, its own included.
+	// - Each change writes the audit event `machine.idle_timeout_updated` with
+	//   `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+	//   event is sent.
+	//
+	// ```bash
+	// curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"idle_timeout_seconds": null}'
+	// ```
 	//
 	// ### Lifetime
 	//
@@ -19662,13 +20403,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PATCH /v1/machines/{machine_id} (the `UpdateMachine` operationId).
 	UpdateMachineWithBodyWithResponse(ctx context.Context, machineID MachineID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMachineResponse, error)
 
-	// UpdateMachineWithResponse Change a machine's network rules, lifetime, labels, default environment, or size
+	// UpdateMachineWithResponse Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 	//
 	// Changes one thing about a machine: its outbound network rules
-	// (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-	// its default environment (`env`), or its size (`resources`). Send exactly
-	// one of the five. Sending more than one in a single body returns 400 and
-	// changes nothing.
+	// (`network`), its lifetime (`timeout_seconds`), its idle timeout
+	// (`idle_timeout_seconds`), its labels (`labels`), its default environment
+	// (`env`), its size (`resources`), or its Daytona secrets
+	// (`provider_secrets`). Send exactly one. Sending more than one in a single
+	// body returns 400 `body_invalid` and changes nothing.
 	//
 	// ### Size
 	//
@@ -19736,6 +20478,39 @@ type ClientWithResponsesInterface interface {
 	// or both. Names must be valid shell variable names and cannot start with
 	// `MEADOW_`. Supported on Daytona Linux; other providers return 400
 	// `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+	//
+	// ### Idle timeout
+	//
+	// `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+	// it off. Leaving it out changes nothing.
+	//
+	// - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+	//   any other value returns 400 `parameter_invalid`.
+	// - The machine must be `running` or `paused`. Any other status returns 409.
+	//   A running machine whose old idle deadline has passed but that Meadow
+	//   has not ended yet can still change it, so turning the timeout off can
+	//   keep the machine.
+	// - It works for always-on and standard machines. It changes no hold,
+	//   charge, `timeout_seconds` or `expires_at`.
+	// - Setting a timeout on a running machine restarts its idle count from
+	//   the change. A paused machine's count restarts when it resumes.
+	// - A command, stream or file transfer that is running keeps the machine
+	//   active, and checks the new timeout within 15 seconds.
+	// - Sending the value the machine already has changes nothing and returns
+	//   200.
+	// - A key minted into a machine (`machine_access`, `model_access`, or an
+	//   `agent`'s key) returns 403: code in a machine cannot change any
+	//   machine's idle timeout, its own included.
+	// - Each change writes the audit event `machine.idle_timeout_updated` with
+	//   `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+	//   event is sent.
+	//
+	// ```bash
+	// curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \
+	//   -H "Authorization: Bearer $MEADOW_API_KEY" \
+	//   -H "Content-Type: application/json" \
+	//   -d '{"idle_timeout_seconds": null}'
+	// ```
 	//
 	// ### Lifetime
 	//
@@ -21015,6 +21790,56 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/machines/{machine_id}/logs (the `GetMachineLogs` operationId).
 	GetMachineLogsWithResponse(ctx context.Context, machineID MachineID, params *GetMachineLogsParams, reqEditors ...RequestEditorFn) (*GetMachineLogsResponse, error)
 
+	// AttachMachineSecretWithBodyWithResponse Attach a machine secret to a running machine
+	//
+	// Writes one of the project's machine secrets into a `running` machine without
+	// recreating it. Before writing, Meadow marks the machine as holding Meadow
+	// credentials, so snapshots, forks and persistent Mac copies are refused from then
+	// on, even when the write fails.
+	//
+	// A `file` secret is uploaded to its path under `$HOME` with mode 0600. An `env`
+	// secret is set in the machine's default environment on providers that support
+	// runtime env updates (Daytona); on other providers it returns 400 `unsupported`:
+	// name it in `machine_secrets` at create, or store it as a `file` secret.
+	//
+	// Returns 409 `conflict` if the machine is not `running` or already holds the
+	// secret, and 400 if the machine has sidecars or its create `env` sets the same
+	// variable. Records a `machine_secret.used` audit log entry.
+	//
+	// Scope: `machines` and `machine_secrets`, and for an API key the secret must have
+	// `keys_may_use: true`; or a signed-in owner or admin in the dashboard (with
+	// `x-meadow-project`).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/machines/{machine_id}/machine-secrets (the `AttachMachineSecret` operationId).
+	AttachMachineSecretWithBodyWithResponse(ctx context.Context, machineID MachineID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AttachMachineSecretResponse, error)
+
+	// AttachMachineSecretWithResponse Attach a machine secret to a running machine
+	//
+	// Writes one of the project's machine secrets into a `running` machine without
+	// recreating it. Before writing, Meadow marks the machine as holding Meadow
+	// credentials, so snapshots, forks and persistent Mac copies are refused from then
+	// on, even when the write fails.
+	//
+	// A `file` secret is uploaded to its path under `$HOME` with mode 0600. An `env`
+	// secret is set in the machine's default environment on providers that support
+	// runtime env updates (Daytona); on other providers it returns 400 `unsupported`:
+	// name it in `machine_secrets` at create, or store it as a `file` secret.
+	//
+	// Returns 409 `conflict` if the machine is not `running` or already holds the
+	// secret, and 400 if the machine has sidecars or its create `env` sets the same
+	// variable. Records a `machine_secret.used` audit log entry.
+	//
+	// Scope: `machines` and `machine_secrets`, and for an API key the secret must have
+	// `keys_may_use: true`; or a signed-in owner or admin in the dashboard (with
+	// `x-meadow-project`).
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/machines/{machine_id}/machine-secrets (the `AttachMachineSecret` operationId).
+	AttachMachineSecretWithResponse(ctx context.Context, machineID MachineID, body AttachMachineSecretJSONRequestBody, reqEditors ...RequestEditorFn) (*AttachMachineSecretResponse, error)
+
 	// GetMachineMetricsWithResponse Read a running machine's CPU, memory and disk use
 	//
 	// Returns one current sample of the machine's CPU, memory and disk use. `source`
@@ -21623,9 +22448,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns the person the session token names, their memberships, each with the
 	// account name and the person's role, the invites they can accept, and which
-	// features are on for them (`features`). Any
-	// signed-in person gets 200, also one who belongs to no account yet: then
-	// `memberships` is empty and `open_invites` lists the open invites to their email.
+	// features are on for them (`features`). `setup_needed` tells the dashboard
+	// whether to offer setup. A signed-in person who belongs to no account also
+	// gets 200. Their `memberships` is empty and `open_invites` lists the open
+	// invites to their email.
 	// Every other route except `POST /v1/me/sign-out` and
 	// `POST /v1/invites/{invite_id}/accept` answers a person in no account with
 	// 403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
@@ -27533,11 +28359,12 @@ type CreateKeyResponse struct {
 		// Scopes What the key may do. `models` covers model calls. `machines` covers
 		// machines, images, and build contexts. `admin` covers projects, keys, and
 		// provider keys. `egress_secrets` lets the key name the project's egress
-		// secrets in a machine create. `workload_identity` lets the key ask for a
+		// secrets in a machine create. `machine_secrets` lets the key name or attach
+		// the project's machine secrets. `workload_identity` lets the key ask for a
 		// workload identity token in a machine create. When left out, the new key gets
 		// the minting key's scopes among `models` and `machines`. It gets `admin`,
-		// `egress_secrets` or `workload_identity` only when this names it. Must not be
-		// empty.
+		// `egress_secrets`, `machine_secrets` or `workload_identity` only when this
+		// names it. Must not be empty.
 		Scopes *[]CreateKey201JSONResponseBodyScopes `json:"scopes,omitempty"`
 
 		// Secret The key itself, starting with `mdw_`. Shown once.
@@ -28168,11 +28995,12 @@ func (r CreateKeyResponse) GetJSON201() *struct {
 	// Scopes What the key may do. `models` covers model calls. `machines` covers
 	// machines, images, and build contexts. `admin` covers projects, keys, and
 	// provider keys. `egress_secrets` lets the key name the project's egress
-	// secrets in a machine create. `workload_identity` lets the key ask for a
+	// secrets in a machine create. `machine_secrets` lets the key name or attach
+	// the project's machine secrets. `workload_identity` lets the key ask for a
 	// workload identity token in a machine create. When left out, the new key gets
 	// the minting key's scopes among `models` and `machines`. It gets `admin`,
-	// `egress_secrets` or `workload_identity` only when this names it. Must not be
-	// empty.
+	// `egress_secrets`, `machine_secrets` or `workload_identity` only when this
+	// names it. Must not be empty.
 	Scopes *[]CreateKey201JSONResponseBodyScopes `json:"scopes,omitempty"`
 
 	// Secret The key itself, starting with `mdw_`. Shown once.
@@ -29342,11 +30170,12 @@ type RotateKeyResponse struct {
 		// Scopes What the key may do. `models` covers model calls. `machines` covers
 		// machines, images, and build contexts. `admin` covers projects, keys, and
 		// provider keys. `egress_secrets` lets the key name the project's egress
-		// secrets in a machine create. `workload_identity` lets the key ask for a
+		// secrets in a machine create. `machine_secrets` lets the key name or attach
+		// the project's machine secrets. `workload_identity` lets the key ask for a
 		// workload identity token in a machine create. When left out, the new key gets
 		// the minting key's scopes among `models` and `machines`. It gets `admin`,
-		// `egress_secrets` or `workload_identity` only when this names it. Must not be
-		// empty.
+		// `egress_secrets`, `machine_secrets` or `workload_identity` only when this
+		// names it. Must not be empty.
 		Scopes *[]RotateKey200JSONResponseBodyScopes `json:"scopes,omitempty"`
 
 		// Secret The new secret, starting with `mdw_`. Shown once.
@@ -29973,11 +30802,12 @@ func (r RotateKeyResponse) GetJSON200() *struct {
 	// Scopes What the key may do. `models` covers model calls. `machines` covers
 	// machines, images, and build contexts. `admin` covers projects, keys, and
 	// provider keys. `egress_secrets` lets the key name the project's egress
-	// secrets in a machine create. `workload_identity` lets the key ask for a
+	// secrets in a machine create. `machine_secrets` lets the key name or attach
+	// the project's machine secrets. `workload_identity` lets the key ask for a
 	// workload identity token in a machine create. When left out, the new key gets
 	// the minting key's scopes among `models` and `machines`. It gets `admin`,
-	// `egress_secrets` or `workload_identity` only when this names it. Must not be
-	// empty.
+	// `egress_secrets`, `machine_secrets` or `workload_identity` only when this
+	// names it. Must not be empty.
 	Scopes *[]RotateKey200JSONResponseBodyScopes `json:"scopes,omitempty"`
 
 	// Secret The new secret, starting with `mdw_`. Shown once.
@@ -30160,6 +30990,461 @@ func (r RotateKeyResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RotateKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListMachineSecretsResponse200Headers the declared response headers of an HTTP 200 response for ListMachineSecrets
+type ListMachineSecretsResponse200Headers struct {
+	XRequestID *string
+}
+
+// ListMachineSecretsResponse400Headers the declared response headers of an HTTP 400 response for ListMachineSecrets
+type ListMachineSecretsResponse400Headers struct {
+	XRequestID *string
+}
+
+// ListMachineSecretsResponse401Headers the declared response headers of an HTTP 401 response for ListMachineSecrets
+type ListMachineSecretsResponse401Headers struct {
+	XRequestID *string
+}
+
+// ListMachineSecretsResponse403Headers the declared response headers of an HTTP 403 response for ListMachineSecrets
+type ListMachineSecretsResponse403Headers struct {
+	XRequestID *string
+}
+
+// ListMachineSecretsResponse429Headers the declared response headers of an HTTP 429 response for ListMachineSecrets
+type ListMachineSecretsResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ListMachineSecretsResponse500Headers the declared response headers of an HTTP 500 response for ListMachineSecrets
+type ListMachineSecretsResponse500Headers struct {
+	XRequestID *string
+}
+
+// ListMachineSecretsResponseDefaultHeaders the declared response headers of an HTTP default response for ListMachineSecrets
+type ListMachineSecretsResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type ListMachineSecretsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// Data One entry per secret.
+		Data []MachineSecret `json:"data"`
+
+		// HasMore Always false. This list is not paged.
+		HasMore bool `json:"has_more"`
+
+		// Object Always `list`.
+		Object ListMachineSecrets200JSONResponseBodyObject `json:"object"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListMachineSecretsResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *ListMachineSecretsResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ListMachineSecretsResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ListMachineSecretsResponse403Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListMachineSecretsResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ListMachineSecretsResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ListMachineSecretsResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListMachineSecretsResponse) GetJSON200() *struct {
+	// Data One entry per secret.
+	Data []MachineSecret `json:"data"`
+
+	// HasMore Always false. This list is not paged.
+	HasMore bool `json:"has_more"`
+
+	// Object Always `list`.
+	Object ListMachineSecrets200JSONResponseBodyObject `json:"object"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListMachineSecretsResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListMachineSecretsResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListMachineSecretsResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListMachineSecretsResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListMachineSecretsResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListMachineSecretsResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListMachineSecretsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMachineSecretsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMachineSecretsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListMachineSecretsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteMachineSecretResponse204Headers the declared response headers of an HTTP 204 response for DeleteMachineSecret
+type DeleteMachineSecretResponse204Headers struct {
+	XRequestID *string
+}
+
+// DeleteMachineSecretResponse400Headers the declared response headers of an HTTP 400 response for DeleteMachineSecret
+type DeleteMachineSecretResponse400Headers struct {
+	XRequestID *string
+}
+
+// DeleteMachineSecretResponse401Headers the declared response headers of an HTTP 401 response for DeleteMachineSecret
+type DeleteMachineSecretResponse401Headers struct {
+	XRequestID *string
+}
+
+// DeleteMachineSecretResponse403Headers the declared response headers of an HTTP 403 response for DeleteMachineSecret
+type DeleteMachineSecretResponse403Headers struct {
+	XRequestID *string
+}
+
+// DeleteMachineSecretResponse404Headers the declared response headers of an HTTP 404 response for DeleteMachineSecret
+type DeleteMachineSecretResponse404Headers struct {
+	XRequestID *string
+}
+
+// DeleteMachineSecretResponse429Headers the declared response headers of an HTTP 429 response for DeleteMachineSecret
+type DeleteMachineSecretResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteMachineSecretResponse500Headers the declared response headers of an HTTP 500 response for DeleteMachineSecret
+type DeleteMachineSecretResponse500Headers struct {
+	XRequestID *string
+}
+
+// DeleteMachineSecretResponseDefaultHeaders the declared response headers of an HTTP default response for DeleteMachineSecret
+type DeleteMachineSecretResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type DeleteMachineSecretResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *DeleteMachineSecretResponse204Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *DeleteMachineSecretResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DeleteMachineSecretResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *DeleteMachineSecretResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *DeleteMachineSecretResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *DeleteMachineSecretResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *DeleteMachineSecretResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DeleteMachineSecretResponseDefaultHeaders
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteMachineSecretResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteMachineSecretResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteMachineSecretResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteMachineSecretResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r DeleteMachineSecretResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteMachineSecretResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DeleteMachineSecretResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteMachineSecretResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteMachineSecretResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteMachineSecretResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteMachineSecretResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PutMachineSecretResponse200Headers the declared response headers of an HTTP 200 response for PutMachineSecret
+type PutMachineSecretResponse200Headers struct {
+	XRequestID *string
+}
+
+// PutMachineSecretResponse400Headers the declared response headers of an HTTP 400 response for PutMachineSecret
+type PutMachineSecretResponse400Headers struct {
+	XRequestID *string
+}
+
+// PutMachineSecretResponse401Headers the declared response headers of an HTTP 401 response for PutMachineSecret
+type PutMachineSecretResponse401Headers struct {
+	XRequestID *string
+}
+
+// PutMachineSecretResponse403Headers the declared response headers of an HTTP 403 response for PutMachineSecret
+type PutMachineSecretResponse403Headers struct {
+	XRequestID *string
+}
+
+// PutMachineSecretResponse404Headers the declared response headers of an HTTP 404 response for PutMachineSecret
+type PutMachineSecretResponse404Headers struct {
+	XRequestID *string
+}
+
+// PutMachineSecretResponse409Headers the declared response headers of an HTTP 409 response for PutMachineSecret
+type PutMachineSecretResponse409Headers struct {
+	XRequestID *string
+}
+
+// PutMachineSecretResponse429Headers the declared response headers of an HTTP 429 response for PutMachineSecret
+type PutMachineSecretResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PutMachineSecretResponse500Headers the declared response headers of an HTTP 500 response for PutMachineSecret
+type PutMachineSecretResponse500Headers struct {
+	XRequestID *string
+}
+
+// PutMachineSecretResponseDefaultHeaders the declared response headers of an HTTP default response for PutMachineSecret
+type PutMachineSecretResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type PutMachineSecretResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MachineSecret
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ProjectNotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *PutMachineSecretResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *PutMachineSecretResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PutMachineSecretResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *PutMachineSecretResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *PutMachineSecretResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *PutMachineSecretResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PutMachineSecretResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *PutMachineSecretResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *PutMachineSecretResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutMachineSecretResponse) GetJSON200() *MachineSecret {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PutMachineSecretResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PutMachineSecretResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PutMachineSecretResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PutMachineSecretResponse) GetJSON404() *ProjectNotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PutMachineSecretResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r PutMachineSecretResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PutMachineSecretResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r PutMachineSecretResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r PutMachineSecretResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutMachineSecretResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutMachineSecretResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutMachineSecretResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -34737,6 +36022,197 @@ func (r GetMachineLogsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetMachineLogsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// AttachMachineSecretResponse200Headers the declared response headers of an HTTP 200 response for AttachMachineSecret
+type AttachMachineSecretResponse200Headers struct {
+	XRequestID *string
+}
+
+// AttachMachineSecretResponse400Headers the declared response headers of an HTTP 400 response for AttachMachineSecret
+type AttachMachineSecretResponse400Headers struct {
+	XRequestID *string
+}
+
+// AttachMachineSecretResponse401Headers the declared response headers of an HTTP 401 response for AttachMachineSecret
+type AttachMachineSecretResponse401Headers struct {
+	XRequestID *string
+}
+
+// AttachMachineSecretResponse403Headers the declared response headers of an HTTP 403 response for AttachMachineSecret
+type AttachMachineSecretResponse403Headers struct {
+	XRequestID *string
+}
+
+// AttachMachineSecretResponse404Headers the declared response headers of an HTTP 404 response for AttachMachineSecret
+type AttachMachineSecretResponse404Headers struct {
+	XRequestID *string
+}
+
+// AttachMachineSecretResponse409Headers the declared response headers of an HTTP 409 response for AttachMachineSecret
+type AttachMachineSecretResponse409Headers struct {
+	XRequestID *string
+}
+
+// AttachMachineSecretResponse413Headers the declared response headers of an HTTP 413 response for AttachMachineSecret
+type AttachMachineSecretResponse413Headers struct {
+	XRequestID *string
+}
+
+// AttachMachineSecretResponse429Headers the declared response headers of an HTTP 429 response for AttachMachineSecret
+type AttachMachineSecretResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// AttachMachineSecretResponse500Headers the declared response headers of an HTTP 500 response for AttachMachineSecret
+type AttachMachineSecretResponse500Headers struct {
+	XRequestID *string
+}
+
+// AttachMachineSecretResponse502Headers the declared response headers of an HTTP 502 response for AttachMachineSecret
+type AttachMachineSecretResponse502Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// AttachMachineSecretResponseDefaultHeaders the declared response headers of an HTTP default response for AttachMachineSecret
+type AttachMachineSecretResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type AttachMachineSecretResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Machine
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenMachines
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *MachineNotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *MachineNotRunning
+	// JSON413 the response for an HTTP 413 `application/json` response
+	JSON413 *PayloadTooLarge
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *MachineRateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *MachineProviderError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *AttachMachineSecretResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *AttachMachineSecretResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *AttachMachineSecretResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *AttachMachineSecretResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *AttachMachineSecretResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *AttachMachineSecretResponse409Headers
+	// Headers413 the parsed response headers for an HTTP 413 response
+	Headers413 *AttachMachineSecretResponse413Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *AttachMachineSecretResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *AttachMachineSecretResponse500Headers
+	// Headers502 the parsed response headers for an HTTP 502 response
+	Headers502 *AttachMachineSecretResponse502Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *AttachMachineSecretResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AttachMachineSecretResponse) GetJSON200() *Machine {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r AttachMachineSecretResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r AttachMachineSecretResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r AttachMachineSecretResponse) GetJSON403() *ForbiddenMachines {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r AttachMachineSecretResponse) GetJSON404() *MachineNotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r AttachMachineSecretResponse) GetJSON409() *MachineNotRunning {
+	return r.JSON409
+}
+
+// GetJSON413 returns the response for an HTTP 413 `application/json` response
+func (r AttachMachineSecretResponse) GetJSON413() *PayloadTooLarge {
+	return r.JSON413
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r AttachMachineSecretResponse) GetJSON429() *MachineRateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r AttachMachineSecretResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r AttachMachineSecretResponse) GetJSON502() *MachineProviderError {
+	return r.JSON502
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r AttachMachineSecretResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r AttachMachineSecretResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AttachMachineSecretResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AttachMachineSecretResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AttachMachineSecretResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -44612,6 +46088,116 @@ func (c *ClientWithResponses) RotateKeyWithResponse(ctx context.Context, keyID s
 	return ParseRotateKeyResponse(rsp)
 }
 
+// ListMachineSecretsWithResponse List the project's machine secrets
+//
+// Returns the project's machine secrets, sorted by name, without their values.
+// No route returns a value or any part of one.
+//
+// Scope: `admin`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/machine-secrets (the `ListMachineSecrets` operationId).
+func (c *ClientWithResponses) ListMachineSecretsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMachineSecretsResponse, error) {
+	rsp, err := c.ListMachineSecrets(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMachineSecretsResponse(rsp)
+}
+
+// DeleteMachineSecretWithResponse Delete a machine secret
+//
+// Deletes the secret. New creates that name it return 400. A machine still
+// starting fails its next provider attempt. A machine that already holds it keeps
+// its copy until it ends: to stop that value working everywhere, revoke it at the
+// service that issued it.
+//
+// Scope: `admin`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1/machine-secrets/{name} (the `DeleteMachineSecret` operationId).
+func (c *ClientWithResponses) DeleteMachineSecretWithResponse(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*DeleteMachineSecretResponse, error) {
+	rsp, err := c.DeleteMachineSecret(ctx, name, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteMachineSecretResponse(rsp)
+}
+
+// PutMachineSecretWithBodyWithResponse Store or replace a machine secret
+//
+// Stores the value, encrypted, with where Meadow writes it, in place of any earlier
+// secret with this name. Meadow never returns the value. Every store adds 1 to
+// `version`. A machine still starting with the earlier version fails its next
+// provider attempt; a machine that already started keeps the copy it holds.
+//
+// `kind: env` sets `target` as an environment variable in the machine. It is 1 to
+// 128 of letters, digits and `_`, not starting with a digit or `MEADOW_`, and not a
+// variable that would override a coding agent sign-in (such as `ANTHROPIC_API_KEY`,
+// `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_API_KEY` or `GEMINI_API_KEY`).
+//
+// `kind: file` writes the value to `target`, a path relative to `$HOME` such as
+// `.config/bk.yaml`, with mode 0600 and any new parent folders with mode 0700. It is
+// 1 to 512 bytes, with no leading `/`, no `..` segment and no control character, and
+// not under `.claude`, `.codex` or `.gemini`, where Meadow writes agent sign-ins.
+//
+// `value` is 1 to 65,536 bytes; an env value holds no NUL byte. Two secrets of a
+// project cannot write the same variable or file: that returns 409.
+// `keys_may_use` lets an API key with the `machines` and `machine_secrets` scopes
+// name the secret; left out, it is false and only owners and admins signed in to
+// the dashboard can. A project stores up to 50.
+//
+// Scope: `admin`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/machine-secrets/{name} (the `PutMachineSecret` operationId).
+func (c *ClientWithResponses) PutMachineSecretWithBodyWithResponse(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutMachineSecretResponse, error) {
+	rsp, err := c.PutMachineSecretWithBody(ctx, name, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutMachineSecretResponse(rsp)
+}
+
+// PutMachineSecretWithResponse Store or replace a machine secret
+//
+// Stores the value, encrypted, with where Meadow writes it, in place of any earlier
+// secret with this name. Meadow never returns the value. Every store adds 1 to
+// `version`. A machine still starting with the earlier version fails its next
+// provider attempt; a machine that already started keeps the copy it holds.
+//
+// `kind: env` sets `target` as an environment variable in the machine. It is 1 to
+// 128 of letters, digits and `_`, not starting with a digit or `MEADOW_`, and not a
+// variable that would override a coding agent sign-in (such as `ANTHROPIC_API_KEY`,
+// `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_API_KEY` or `GEMINI_API_KEY`).
+//
+// `kind: file` writes the value to `target`, a path relative to `$HOME` such as
+// `.config/bk.yaml`, with mode 0600 and any new parent folders with mode 0700. It is
+// 1 to 512 bytes, with no leading `/`, no `..` segment and no control character, and
+// not under `.claude`, `.codex` or `.gemini`, where Meadow writes agent sign-ins.
+//
+// `value` is 1 to 65,536 bytes; an env value holds no NUL byte. Two secrets of a
+// project cannot write the same variable or file: that returns 409.
+// `keys_may_use` lets an API key with the `machines` and `machine_secrets` scopes
+// name the secret; left out, it is false and only owners and admins signed in to
+// the dashboard can. A project stores up to 50.
+//
+// Scope: `admin`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/machine-secrets/{name} (the `PutMachineSecret` operationId).
+func (c *ClientWithResponses) PutMachineSecretWithResponse(ctx context.Context, name string, body PutMachineSecretJSONRequestBody, reqEditors ...RequestEditorFn) (*PutMachineSecretResponse, error) {
+	rsp, err := c.PutMachineSecret(ctx, name, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutMachineSecretResponse(rsp)
+}
+
 // ListMachinesWithResponse List machines
 //
 // Returns the machines of the key's project, newest first, including ones that
@@ -44914,13 +46500,14 @@ func (c *ClientWithResponses) GetMachineWithResponse(ctx context.Context, machin
 	return ParseGetMachineResponse(rsp)
 }
 
-// UpdateMachineWithBodyWithResponse Change a machine's network rules, lifetime, labels, default environment, or size
+// UpdateMachineWithBodyWithResponse Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 //
 // Changes one thing about a machine: its outbound network rules
-// (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-// its default environment (`env`), or its size (`resources`). Send exactly
-// one of the five. Sending more than one in a single body returns 400 and
-// changes nothing.
+// (`network`), its lifetime (`timeout_seconds`), its idle timeout
+// (`idle_timeout_seconds`), its labels (`labels`), its default environment
+// (`env`), its size (`resources`), or its Daytona secrets
+// (`provider_secrets`). Send exactly one. Sending more than one in a single
+// body returns 400 `body_invalid` and changes nothing.
 //
 // ### Size
 //
@@ -44990,6 +46577,41 @@ func (c *ClientWithResponses) GetMachineWithResponse(ctx context.Context, machin
 // or both. Names must be valid shell variable names and cannot start with
 // `MEADOW_`. Supported on Daytona Linux; other providers return 400
 // `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+//
+// ### Idle timeout
+//
+// `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+// it off. Leaving it out changes nothing.
+//
+//   - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+//     any other value returns 400 `parameter_invalid`.
+//   - The machine must be `running` or `paused`. Any other status returns 409.
+//     A running machine whose old idle deadline has passed but that Meadow
+//     has not ended yet can still change it, so turning the timeout off can
+//     keep the machine.
+//   - It works for always-on and standard machines. It changes no hold,
+//     charge, `timeout_seconds` or `expires_at`.
+//   - Setting a timeout on a running machine restarts its idle count from
+//     the change. A paused machine's count restarts when it resumes.
+//   - A command, stream or file transfer that is running keeps the machine
+//     active, and checks the new timeout within 15 seconds.
+//   - Sending the value the machine already has changes nothing and returns
+//     200.
+//   - A key minted into a machine (`machine_access`, `model_access`, or an
+//     `agent`'s key) returns 403: code in a machine cannot change any
+//     machine's idle timeout, its own included.
+//   - Each change writes the audit event `machine.idle_timeout_updated` with
+//     `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+//     event is sent.
+//
+// ```bash
+//
+//	curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"idle_timeout_seconds": null}'
+//
+// ```
 //
 // ### Lifetime
 //
@@ -45121,13 +46743,14 @@ func (c *ClientWithResponses) UpdateMachineWithBodyWithResponse(ctx context.Cont
 	return ParseUpdateMachineResponse(rsp)
 }
 
-// UpdateMachineWithResponse Change a machine's network rules, lifetime, labels, default environment, or size
+// UpdateMachineWithResponse Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 //
 // Changes one thing about a machine: its outbound network rules
-// (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-// its default environment (`env`), or its size (`resources`). Send exactly
-// one of the five. Sending more than one in a single body returns 400 and
-// changes nothing.
+// (`network`), its lifetime (`timeout_seconds`), its idle timeout
+// (`idle_timeout_seconds`), its labels (`labels`), its default environment
+// (`env`), its size (`resources`), or its Daytona secrets
+// (`provider_secrets`). Send exactly one. Sending more than one in a single
+// body returns 400 `body_invalid` and changes nothing.
 //
 // ### Size
 //
@@ -45197,6 +46820,41 @@ func (c *ClientWithResponses) UpdateMachineWithBodyWithResponse(ctx context.Cont
 // or both. Names must be valid shell variable names and cannot start with
 // `MEADOW_`. Supported on Daytona Linux; other providers return 400
 // `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+//
+// ### Idle timeout
+//
+// `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+// it off. Leaving it out changes nothing.
+//
+//   - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+//     any other value returns 400 `parameter_invalid`.
+//   - The machine must be `running` or `paused`. Any other status returns 409.
+//     A running machine whose old idle deadline has passed but that Meadow
+//     has not ended yet can still change it, so turning the timeout off can
+//     keep the machine.
+//   - It works for always-on and standard machines. It changes no hold,
+//     charge, `timeout_seconds` or `expires_at`.
+//   - Setting a timeout on a running machine restarts its idle count from
+//     the change. A paused machine's count restarts when it resumes.
+//   - A command, stream or file transfer that is running keeps the machine
+//     active, and checks the new timeout within 15 seconds.
+//   - Sending the value the machine already has changes nothing and returns
+//     200.
+//   - A key minted into a machine (`machine_access`, `model_access`, or an
+//     `agent`'s key) returns 403: code in a machine cannot change any
+//     machine's idle timeout, its own included.
+//   - Each change writes the audit event `machine.idle_timeout_updated` with
+//     `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+//     event is sent.
+//
+// ```bash
+//
+//	curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \
+//	  -H "Authorization: Bearer $MEADOW_API_KEY" \
+//	  -H "Content-Type: application/json" \
+//	  -d '{"idle_timeout_seconds": null}'
+//
+// ```
 //
 // ### Lifetime
 //
@@ -46672,6 +48330,68 @@ func (c *ClientWithResponses) GetMachineLogsWithResponse(ctx context.Context, ma
 	return ParseGetMachineLogsResponse(rsp)
 }
 
+// AttachMachineSecretWithBodyWithResponse Attach a machine secret to a running machine
+//
+// Writes one of the project's machine secrets into a `running` machine without
+// recreating it. Before writing, Meadow marks the machine as holding Meadow
+// credentials, so snapshots, forks and persistent Mac copies are refused from then
+// on, even when the write fails.
+//
+// A `file` secret is uploaded to its path under `$HOME` with mode 0600. An `env`
+// secret is set in the machine's default environment on providers that support
+// runtime env updates (Daytona); on other providers it returns 400 `unsupported`:
+// name it in `machine_secrets` at create, or store it as a `file` secret.
+//
+// Returns 409 `conflict` if the machine is not `running` or already holds the
+// secret, and 400 if the machine has sidecars or its create `env` sets the same
+// variable. Records a `machine_secret.used` audit log entry.
+//
+// Scope: `machines` and `machine_secrets`, and for an API key the secret must have
+// `keys_may_use: true`; or a signed-in owner or admin in the dashboard (with
+// `x-meadow-project`).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/machines/{machine_id}/machine-secrets (the `AttachMachineSecret` operationId).
+func (c *ClientWithResponses) AttachMachineSecretWithBodyWithResponse(ctx context.Context, machineID MachineID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AttachMachineSecretResponse, error) {
+	rsp, err := c.AttachMachineSecretWithBody(ctx, machineID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAttachMachineSecretResponse(rsp)
+}
+
+// AttachMachineSecretWithResponse Attach a machine secret to a running machine
+//
+// Writes one of the project's machine secrets into a `running` machine without
+// recreating it. Before writing, Meadow marks the machine as holding Meadow
+// credentials, so snapshots, forks and persistent Mac copies are refused from then
+// on, even when the write fails.
+//
+// A `file` secret is uploaded to its path under `$HOME` with mode 0600. An `env`
+// secret is set in the machine's default environment on providers that support
+// runtime env updates (Daytona); on other providers it returns 400 `unsupported`:
+// name it in `machine_secrets` at create, or store it as a `file` secret.
+//
+// Returns 409 `conflict` if the machine is not `running` or already holds the
+// secret, and 400 if the machine has sidecars or its create `env` sets the same
+// variable. Records a `machine_secret.used` audit log entry.
+//
+// Scope: `machines` and `machine_secrets`, and for an API key the secret must have
+// `keys_may_use: true`; or a signed-in owner or admin in the dashboard (with
+// `x-meadow-project`).
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/machines/{machine_id}/machine-secrets (the `AttachMachineSecret` operationId).
+func (c *ClientWithResponses) AttachMachineSecretWithResponse(ctx context.Context, machineID MachineID, body AttachMachineSecretJSONRequestBody, reqEditors ...RequestEditorFn) (*AttachMachineSecretResponse, error) {
+	rsp, err := c.AttachMachineSecret(ctx, machineID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAttachMachineSecretResponse(rsp)
+}
+
 // GetMachineMetricsWithResponse Read a running machine's CPU, memory and disk use
 //
 // Returns one current sample of the machine's CPU, memory and disk use. `source`
@@ -47390,9 +49110,10 @@ func (c *ClientWithResponses) ReloadMachineVolumesWithResponse(ctx context.Conte
 //
 // Returns the person the session token names, their memberships, each with the
 // account name and the person's role, the invites they can accept, and which
-// features are on for them (`features`). Any
-// signed-in person gets 200, also one who belongs to no account yet: then
-// `memberships` is empty and `open_invites` lists the open invites to their email.
+// features are on for them (`features`). `setup_needed` tells the dashboard
+// whether to offer setup. A signed-in person who belongs to no account also
+// gets 200. Their `memberships` is empty and `open_invites` lists the open
+// invites to their email.
 // Every other route except `POST /v1/me/sign-out` and
 // `POST /v1/invites/{invite_id}/accept` answers a person in no account with
 // 403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
@@ -54234,11 +55955,12 @@ func ParseCreateKeyResponse(rsp *http.Response) (*CreateKeyResponse, error) {
 			// Scopes What the key may do. `models` covers model calls. `machines` covers
 			// machines, images, and build contexts. `admin` covers projects, keys, and
 			// provider keys. `egress_secrets` lets the key name the project's egress
-			// secrets in a machine create. `workload_identity` lets the key ask for a
+			// secrets in a machine create. `machine_secrets` lets the key name or attach
+			// the project's machine secrets. `workload_identity` lets the key ask for a
 			// workload identity token in a machine create. When left out, the new key gets
 			// the minting key's scopes among `models` and `machines`. It gets `admin`,
-			// `egress_secrets` or `workload_identity` only when this names it. Must not be
-			// empty.
+			// `egress_secrets`, `machine_secrets` or `workload_identity` only when this
+			// names it. Must not be empty.
 			Scopes *[]CreateKey201JSONResponseBodyScopes `json:"scopes,omitempty"`
 
 			// Secret The key itself, starting with `mdw_`. Shown once.
@@ -55569,11 +57291,12 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 			// Scopes What the key may do. `models` covers model calls. `machines` covers
 			// machines, images, and build contexts. `admin` covers projects, keys, and
 			// provider keys. `egress_secrets` lets the key name the project's egress
-			// secrets in a machine create. `workload_identity` lets the key ask for a
+			// secrets in a machine create. `machine_secrets` lets the key name or attach
+			// the project's machine secrets. `workload_identity` lets the key ask for a
 			// workload identity token in a machine create. When left out, the new key gets
 			// the minting key's scopes among `models` and `machines`. It gets `admin`,
-			// `egress_secrets` or `workload_identity` only when this names it. Must not be
-			// empty.
+			// `egress_secrets`, `machine_secrets` or `workload_identity` only when this
+			// names it. Must not be empty.
 			Scopes *[]RotateKey200JSONResponseBodyScopes `json:"scopes,omitempty"`
 
 			// Secret The new secret, starting with `mdw_`. Shown once.
@@ -55850,6 +57573,527 @@ func ParseRotateKeyResponse(rsp *http.Response) (*RotateKeyResponse, error) {
 		response.Headers500 = &headers
 	case true:
 		var headers RotateKeyResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListMachineSecretsResponse parses an HTTP response from a ListMachineSecretsWithResponse call
+func ParseListMachineSecretsResponse(rsp *http.Response) (*ListMachineSecretsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMachineSecretsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Data One entry per secret.
+			Data []MachineSecret `json:"data"`
+
+			// HasMore Always false. This list is not paged.
+			HasMore bool `json:"has_more"`
+
+			// Object Always `list`.
+			Object ListMachineSecrets200JSONResponseBodyObject `json:"object"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ListMachineSecretsResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers ListMachineSecretsResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers ListMachineSecretsResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ListMachineSecretsResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 429:
+		var headers ListMachineSecretsResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers ListMachineSecretsResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers ListMachineSecretsResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteMachineSecretResponse parses an HTTP response from a DeleteMachineSecretWithResponse call
+func ParseDeleteMachineSecretResponse(rsp *http.Response) (*DeleteMachineSecretResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteMachineSecretResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		var headers DeleteMachineSecretResponse204Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 400:
+		var headers DeleteMachineSecretResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers DeleteMachineSecretResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers DeleteMachineSecretResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers DeleteMachineSecretResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers DeleteMachineSecretResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers DeleteMachineSecretResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers DeleteMachineSecretResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParsePutMachineSecretResponse parses an HTTP response from a PutMachineSecretWithResponse call
+func ParsePutMachineSecretResponse(rsp *http.Response) (*PutMachineSecretResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutMachineSecretResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MachineSecret
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ProjectNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers PutMachineSecretResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers PutMachineSecretResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers PutMachineSecretResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers PutMachineSecretResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers PutMachineSecretResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers PutMachineSecretResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers PutMachineSecretResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers PutMachineSecretResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers PutMachineSecretResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
@@ -61426,6 +63670,236 @@ func ParseGetMachineLogsResponse(rsp *http.Response) (*GetMachineLogsResponse, e
 		response.Headers502 = &headers
 	case true:
 		var headers GetMachineLogsResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseAttachMachineSecretResponse parses an HTTP response from a AttachMachineSecretWithResponse call
+func ParseAttachMachineSecretResponse(rsp *http.Response) (*AttachMachineSecretResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AttachMachineSecretResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Machine
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenMachines
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest MachineNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest MachineNotRunning
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest PayloadTooLarge
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest MachineRateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest MachineProviderError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers AttachMachineSecretResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers AttachMachineSecretResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers AttachMachineSecretResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers AttachMachineSecretResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers AttachMachineSecretResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers AttachMachineSecretResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 413:
+		var headers AttachMachineSecretResponse413Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers413 = &headers
+	case rsp.StatusCode == 429:
+		var headers AttachMachineSecretResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers AttachMachineSecretResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 502:
+		var headers AttachMachineSecretResponse502Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers502 = &headers
+	case true:
+		var headers AttachMachineSecretResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

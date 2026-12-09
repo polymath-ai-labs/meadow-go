@@ -98,7 +98,7 @@ func (p Project) String() string { return fmt.Sprint(p) }
 func (p Project) GoString() string { return fmt.Sprint(p) }
 
 // Format prints the SSH access with the username and private_key hidden: on
-// some vendors the username is the credential.
+// some providers the username is the credential.
 func (a SSHAccess) Format(f fmt.State, _ rune) {
 	type plain SSHAccess
 	FormatRedacted(f, "meadow.SSHAccess", plain(a), "username", "private_key")
@@ -162,11 +162,18 @@ func (c ImageCreate) String() string { return fmt.Sprint(c) }
 // GoString prints the image create with the registry secrets hidden.
 func (c ImageCreate) GoString() string { return fmt.Sprint(c) }
 
-// Format prints the machine create with the env values and the registry
-// secrets hidden.
+// Format prints the machine create with the env values, registry secrets,
+// Daytona proxy URL and E2B MCP server credentials hidden.
 func (c MachineCreate) Format(f fmt.State, _ rune) {
 	type plain MachineCreate
-	FormatRedacted(f, "meadow.MachineCreate", plain(c), "env", "registry_auth.password", "registry_auth.aws_secret_access_key", "registry_auth.gcp_service_account_json")
+	FormatRedacted(f, "meadow.MachineCreate", plain(c),
+		"env",
+		"registry_auth.password",
+		"registry_auth.aws_secret_access_key",
+		"registry_auth.gcp_service_account_json",
+		"provider.options.daytona.outbound_proxy_url",
+		"provider.options.e2b.mcp",
+	)
 }
 
 // String prints the machine create with the env values and the registry
@@ -626,17 +633,17 @@ func (g MachineCreateGPU) String() string { return fmt.Sprint(g) }
 // GoString prints the GPU request as its JSON.
 func (g MachineCreateGPU) GoString() string { return fmt.Sprint(g) }
 
-// Format prints the desktop link with url and websocket_url hidden: each
-// is a bearer credential to the desktop.
+// Format prints the desktop link with url, websocket_url and ticket hidden:
+// each is a bearer credential to the desktop.
 func (d DesktopStream) Format(f fmt.State, _ rune) {
 	type plain DesktopStream
-	FormatRedacted(f, "meadow.DesktopStream", plain(d), "url", "websocket_url")
+	FormatRedacted(f, "meadow.DesktopStream", plain(d), "url", "websocket_url", "ticket")
 }
 
-// String prints the desktop link with its URLs hidden.
+// String prints the desktop link with its URLs and ticket hidden.
 func (d DesktopStream) String() string { return fmt.Sprint(d) }
 
-// GoString prints the desktop link with its URLs hidden.
+// GoString prints the desktop link with its URLs and ticket hidden.
 func (d DesktopStream) GoString() string { return fmt.Sprint(d) }
 
 // The types below came with the machine cutover: updates, egress secrets,
@@ -667,17 +674,44 @@ func (p EgressSecretPut) String() string { return fmt.Sprint(p) }
 func (p EgressSecretPut) GoString() string { return fmt.Sprint(p) }
 
 // Format prints the code result with the length of stdout and stderr in
-// place of the output, and its results hidden.
+// place of the output, and its results and error hidden.
 func (r CodeRunResult) Format(f fmt.State, _ rune) {
 	type plain CodeRunResult
-	FormatRedacted(f, "meadow.CodeRunResult", plain(r), lengthPrefix+"stdout", lengthPrefix+"stderr", "results")
+	FormatRedacted(f, "meadow.CodeRunResult", plain(r), lengthPrefix+"stdout", lengthPrefix+"stderr", "results", "error")
 }
 
-// String prints the code result with the length of the output.
+// String prints the code result with its output and error hidden.
 func (r CodeRunResult) String() string { return fmt.Sprint(r) }
 
-// GoString prints the code result with the length of the output.
+// GoString prints the code result with its output and error hidden.
 func (r CodeRunResult) GoString() string { return fmt.Sprint(r) }
+
+// Format prints the code error with its name, value and traceback hidden:
+// exception text raised by code can hold secrets.
+func (e CodeError) Format(f fmt.State, _ rune) {
+	type plain CodeError
+	FormatRedacted(f, "meadow.CodeError", plain(e), "name", "value", "traceback")
+}
+
+// String prints the code error with its fields hidden.
+func (e CodeError) String() string { return fmt.Sprint(e) }
+
+// GoString prints the code error with its fields hidden.
+func (e CodeError) GoString() string { return fmt.Sprint(e) }
+
+// Format prints the machine routing with Daytona proxy URLs and E2B MCP
+// server credentials hidden.
+func (r MachineRouting) Format(f fmt.State, _ rune) {
+	type plain MachineRouting
+	FormatRedacted(f, "meadow.MachineRouting", plain(r), "options.daytona.outbound_proxy_url", "options.e2b.mcp")
+}
+
+// String prints the machine routing with provider option credentials hidden.
+func (r MachineRouting) String() string { return fmt.Sprint(r) }
+
+// GoString prints the machine routing with provider option credentials
+// hidden.
+func (r MachineRouting) GoString() string { return fmt.Sprint(r) }
 
 // Format prints the log line with the length of its message in place of the
 // message, and its fields hidden: a line can hold a secret.
@@ -764,3 +798,27 @@ func (v DesktopActionsResult) String() string { return fmt.Sprint(v) }
 
 // GoString prints the desktop actions result.
 func (v DesktopActionsResult) GoString() string { return fmt.Sprint(v) }
+
+// Format prints the machine secret write with the value hidden.
+func (p MachineSecretPut) Format(f fmt.State, _ rune) {
+	type plain MachineSecretPut
+	FormatRedacted(f, "meadow.MachineSecretPut", plain(p), "value")
+}
+
+// String prints the machine secret write with the value hidden.
+func (p MachineSecretPut) String() string { return fmt.Sprint(p) }
+
+// GoString prints the machine secret write with the value hidden.
+func (p MachineSecretPut) GoString() string { return fmt.Sprint(p) }
+
+// Format prints the machine secret, which holds no value.
+func (v MachineSecret) Format(f fmt.State, _ rune) {
+	type plain MachineSecret
+	FormatRedacted(f, "meadow.MachineSecret", plain(v))
+}
+
+// String prints the machine secret.
+func (v MachineSecret) String() string { return fmt.Sprint(v) }
+
+// GoString prints the machine secret.
+func (v MachineSecret) GoString() string { return fmt.Sprint(v) }

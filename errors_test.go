@@ -12,7 +12,7 @@ import (
 )
 
 func TestDereferencedErrorPrintsSafely(t *testing.T) {
-	detail := "vendor said Authorization: Bearer " + testKey
+	detail := "provider said Authorization: Bearer " + testKey
 	body := `{"error":{"type":"all_providers_failed","code":"x","message":"failed","attempts":[{"provider":"modal","outcome":"error","detail":"` + detail + `"}]},"raw":"raw-body-0000"}`
 	_, c := newFakeAPI(t, reply(502, body, "X-Raw", "raw-header-0000"))
 	c.maxRetries = 0

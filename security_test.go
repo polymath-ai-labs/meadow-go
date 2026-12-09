@@ -31,7 +31,7 @@ func TestRedirectsAreNotFollowed(t *testing.T) {
 	}{
 		{"307 on a call with the bearer key", http.StatusTemporaryRedirect, nil, getMachine},
 		{"308 on a provider credential body", http.StatusPermanentRedirect, nil, func(c *Client) error {
-			_, err := c.ProviderKeys.Set(context.Background(), ProviderSlugDaytona, ProviderKeyWrite{Credentials: &map[string]any{"api_key": "vendor-secret-0000"}})
+			_, err := c.ProviderKeys.Set(context.Background(), ProviderSlugDaytona, ProviderKeyWrite{Credentials: &map[string]any{"api_key": "provider-secret-0000"}})
 			return err
 		}},
 		{"307 with the caller's client and a custom header", http.StatusTemporaryRedirect, func(string) *http.Client {

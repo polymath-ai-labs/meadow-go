@@ -140,6 +140,17 @@ func (s *Machine) AttachAgentSignIn(ctx context.Context, body AttachMachineAgent
 	return nil
 }
 
+// AttachMachineSecret writes a stored machine secret into the machine, and
+// updates its fields. See [MachinesService.AttachMachineSecret].
+func (s *Machine) AttachMachineSecret(ctx context.Context, body AttachMachineSecretRequest, opts ...RequestOption) error {
+	fresh, err := s.service.AttachMachineSecret(ctx, s.ID, body, opts...)
+	if err != nil {
+		return err
+	}
+	s.MachineObject = fresh.MachineObject
+	return nil
+}
+
 // Recover asks the provider to recover the machine, and updates its fields.
 // See [MachinesService.Recover].
 func (s *Machine) Recover(ctx context.Context, opts ...RequestOption) error {
