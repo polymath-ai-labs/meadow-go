@@ -16,8 +16,9 @@ Generated from the Meadow API spec at commit `445ad5ad5510d81c4804839d185c441df3
 ### Fixed
 
 - `DesktopStream.Format`, `String`, and `GoString` now hide `Ticket` along with `URL` and `WebsocketURL`.
-- `CodeRunResult.Format`, `String`, and `GoString` now hide `Error`, and `CodeError` formats its fields hidden when printed directly.
-- `MachineCreate` and `MachineRouting` formatting now hides Daytona `outbound_proxy_url` and inline E2B `mcp` credentials, and error sanitization covers short secret values in `MachineSecretPut`, `EgressSecretPut`, registry cloud keys, proxy URLs, and inline MCP configs.
+- `CodeRunResult.Format`, `String`, and `GoString` now hide `Error`. `CodeError` and `CodeResult` also format their sensitive fields hidden when printed directly.
+- `MachineCreate` and `MachineRouting` formatting now hides Daytona `outbound_proxy_url` and inline E2B `mcp` credentials.
+- Error sanitization now covers short secret values in `MachineSecretPut`, `EgressSecretPut`, registry cloud keys, proxy URLs, and inline MCP configs.
 
 ## [0.4.0] - 2026-12-08
 

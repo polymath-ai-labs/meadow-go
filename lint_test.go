@@ -159,7 +159,7 @@ var redactTypes = map[string]bool{
 	"Snapshot": true, "Provider": true, "ProviderList": true, "AgentCredential": true, "AgentCredentialPut": true,
 	"ModalEnvironment": true, "ModalEnvironmentsRequest": true, "DesktopInput": true, "SnapshotCreate": true,
 	"Volume": true, "MachineCreateGPU": true, "DesktopStream": true, "MachineUpdate": true, "EgressSecretPut": true,
-	"CodeRunResult": true, "CodeError": true, "MachineRouting": true, "MachineLogEntry": true, "MachineLogPage": true, "MachineNetwork": true, "EgressSecret": true,
+	"CodeRunResult": true, "CodeError": true, "CodeResult": true, "MachineRouting": true, "MachineLogEntry": true, "MachineLogPage": true, "MachineNetwork": true, "EgressSecret": true,
 	"FileEntry": true, "MachineMetrics": true, "DesktopActionsResult": true, "MachineSecret": true, "MachineSecretPut": true,
 }
 

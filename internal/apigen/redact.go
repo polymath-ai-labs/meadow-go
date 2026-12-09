@@ -176,12 +176,10 @@ func (c MachineCreate) Format(f fmt.State, _ rune) {
 	)
 }
 
-// String prints the machine create with the env values and the registry
-// secrets hidden.
+// String prints the machine create with its sensitive fields hidden.
 func (c MachineCreate) String() string { return fmt.Sprint(c) }
 
-// GoString prints the machine create with the env values and the registry
-// secrets hidden.
+// GoString prints the machine create with its sensitive fields hidden.
 func (c MachineCreate) GoString() string { return fmt.Sprint(c) }
 
 // Format prints the exec request with the env values hidden.
@@ -698,6 +696,21 @@ func (e CodeError) String() string { return fmt.Sprint(e) }
 
 // GoString prints the code error with its fields hidden.
 func (e CodeError) GoString() string { return fmt.Sprint(e) }
+
+// Format prints the code result item with its output payloads hidden.
+func (r CodeResult) Format(f fmt.State, _ rune) {
+	type plain CodeResult
+	FormatRedacted(f, "meadow.CodeResult", plain(r),
+		"text", "html", "markdown", "latex", "svg",
+		"png", "jpeg", "json", "javascript", "chart",
+	)
+}
+
+// String prints the code result item with its output payloads hidden.
+func (r CodeResult) String() string { return fmt.Sprint(r) }
+
+// GoString prints the code result item with its output payloads hidden.
+func (r CodeResult) GoString() string { return fmt.Sprint(r) }
 
 // Format prints the machine routing with Daytona proxy URLs and E2B MCP
 // server credentials hidden.

@@ -35,6 +35,10 @@ func TestMachinesUpdateIdleTimeoutSeconds(t *testing.T) {
 		raw, _ := io.ReadAll(r.Body)
 		idx := len(got)
 		got = append(got, call{r.Method, r.URL.Path, strings.TrimSpace(string(raw))})
+		if idx >= len(responses) {
+			http.Error(w, "unexpected request", http.StatusInternalServerError)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, responses[idx])
 	}))
@@ -270,10 +274,15 @@ func TestSensitiveFormattingRedaction(t *testing.T) {
 		Value:     "secret=" + testFakeSecret,
 		Traceback: "Traceback: " + testFakeSecret,
 	}
+	codeRes := CodeResult{
+		Main: true,
+		Text: Ptr("text=" + testFakeSecret),
+		JSON: Ptr[any](map[string]any{"token": testFakeSecret}),
+	}
 	codeRun := CodeRunResult{
 		Stdout:  "out " + testFakeSecret,
 		Stderr:  "err " + testFakeSecret,
-		Results: []CodeResult{{Text: Ptr(testFakeSecret)}},
+		Results: []CodeResult{codeRes},
 		Error:   &codeErr,
 	}
 	stream := DesktopStream{
@@ -328,6 +337,14 @@ func TestSensitiveFormattingRedaction(t *testing.T) {
 			str:       codeErr.String(),
 			goStr:     codeErr.GoString(),
 			wantParts: []string{`"name":"[redacted]"`, `"value":"[redacted]"`, `"traceback":"[redacted]"`},
+		},
+		{
+			name:      "CodeResult",
+			val:       codeRes,
+			ptr:       &codeRes,
+			str:       codeRes.String(),
+			goStr:     codeRes.GoString(),
+			wantParts: []string{`"main":true`, `"text":"[redacted]"`, `"json":{"token":"[redacted]"}`},
 		},
 		{
 			name:      "DesktopStream",
@@ -391,37 +408,129 @@ func TestSensitiveFormattingRedaction(t *testing.T) {
 }
 
 // TestErrorRedactionForMachineSecretAndDesktopTicket verifies that echoed
-// machine secret values (including short 4-7 byte values) and desktop ticket
-// credentials are scrubbed from API errors.
+// short secret values across all new secretFields keys, desktop tickets, and
+// failed machine errors are scrubbed.
 func TestErrorRedactionForMachineSecretAndDesktopTicket(t *testing.T) {
-	const shortValue = "s1234"
 	const desktopTicket = "mdw_dsk_000000000000000000000000"
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		raw, _ := io.ReadAll(r.Body)
-		msg, _ := json.Marshal("invalid body " + string(raw) + " ticket " + desktopTicket + " key " + testFakeSecret)
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		_, _ = io.WriteString(w, `{"error":{"type":"invalid_request","code":"bad_request","message":`+string(msg)+`}}`)
-	}))
-	defer srv.Close()
+	ctx := context.Background()
 
-	c, err := NewClient(WithAPIKey(testFakeSecret), WithBaseURL(srv.URL), WithMaxRetries(0))
-	if err != nil {
-		t.Fatal(err)
+	cases := []struct {
+		name  string
+		short string
+		call  func(c *Client) error
+	}{
+		{
+			name:  "MachineSecretPut value",
+			short: "s1234",
+			call: func(c *Client) error {
+				_, err := c.MachineSecrets.Put(ctx, "short", MachineSecretPut{
+					Kind:   MachineSecretKindEnv,
+					Target: "SHORT_SECRET",
+					Value:  Ptr("s1234"),
+				})
+				return err
+			},
+		},
+		{
+			name:  "RegistryAuth aws_secret_access_key",
+			short: "a1234",
+			call: func(c *Client) error {
+				_, err := c.Machines.Create(ctx, MachineCreate{
+					RegistryAuth: &RegistryAuth{AwsSecretAccessKey: Ptr("a1234")},
+				}, nil)
+				return err
+			},
+		},
+		{
+			name:  "RegistryAuth gcp_service_account_json",
+			short: "g1234",
+			call: func(c *Client) error {
+				_, err := c.Machines.Create(ctx, MachineCreate{
+					RegistryAuth: &RegistryAuth{GcpServiceAccountJSON: Ptr("g1234")},
+				}, nil)
+				return err
+			},
+		},
+		{
+			name:  "Daytona outbound_proxy_url",
+			short: "p1234",
+			call: func(c *Client) error {
+				_, err := c.Machines.Create(ctx, MachineCreate{
+					Provider: &MachineRouting{Options: &map[string]map[string]any{
+						"daytona": {"outbound_proxy_url": "p1234"},
+					}},
+				}, nil)
+				return err
+			},
+		},
+		{
+			name:  "E2B nested mcp inline credential",
+			short: "m1234",
+			call: func(c *Client) error {
+				_, err := c.Machines.Create(ctx, MachineCreate{
+					Provider: &MachineRouting{Options: &map[string]map[string]any{
+						"e2b": {"mcp": map[string]any{"exa": map[string]any{"apiKey": "m1234"}}},
+					}},
+				}, nil)
+				return err
+			},
+		},
 	}
-	_, err = c.MachineSecrets.Put(context.Background(), "short", MachineSecretPut{
-		Kind:   MachineSecretKindEnv,
-		Target: "SHORT_SECRET",
-		Value:  Ptr(shortValue),
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				raw, _ := io.ReadAll(r.Body)
+				msg, _ := json.Marshal("invalid body " + string(raw) + " ticket " + desktopTicket + " key " + testFakeSecret)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = io.WriteString(w, `{"error":{"type":"invalid_request","code":"bad_request","message":`+string(msg)+`}}`)
+			}))
+			defer srv.Close()
+
+			c, err := NewClient(WithAPIKey(testFakeSecret), WithBaseURL(srv.URL), WithMaxRetries(0))
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = tc.call(c)
+			var apiErr *Error
+			if !errors.As(err, &apiErr) {
+				t.Fatalf("got %T %v, want *Error", err, err)
+			}
+			forms := append(printedForms(apiErr), printedForms(*apiErr)...)
+			forms = append(forms, apiErr.Error(), apiErr.String(), apiErr.GoString(), apiErr.Message)
+			assertNoLeak(t, tc.name, forms, tc.short, desktopTicket, testFakeSecret)
+			if !strings.Contains(apiErr.Message, "[redacted]") {
+				t.Fatalf("expected [redacted] in message: %q", apiErr.Message)
+			}
+		})
+	}
+
+	t.Run("MachineFailedError scrubs short nested mcp credential", func(t *testing.T) {
+		const shortMCP = "m5678"
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("X-Request-Id", "req_0000000000000000000000f9")
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = io.WriteString(w, `{"id":"mch_0000000000000000000000f9","project_id":"prj_0000a1b2","created_at":"2026-01-01T00:00:00Z","status":"failed","failure_reason":"all_providers_failed","attempts":[{"provider":"e2b","outcome":"error","detail":"failed with `+shortMCP+` and `+testFakeSecret+`"}]}`)
+		}))
+		defer srv.Close()
+
+		c, err := NewClient(WithAPIKey(testFakeSecret), WithBaseURL(srv.URL), WithMaxRetries(0))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = c.Machines.Create(ctx, MachineCreate{
+			Provider: &MachineRouting{Options: &map[string]map[string]any{
+				"e2b": {"mcp": map[string]any{"exa": map[string]any{"apiKey": shortMCP}}},
+			}},
+		}, &CreateMachineParams{Wait: Ptr(true)})
+		var mfe *MachineFailedError
+		if !errors.As(err, &mfe) {
+			t.Fatalf("got %T %v, want *MachineFailedError", err, err)
+		}
+		forms := append(printedForms(mfe), printedForms(*mfe)...)
+		forms = append(forms, mfe.Error())
+		assertNoLeak(t, "MachineFailedError", forms, shortMCP, testFakeSecret)
 	})
-	var apiErr *Error
-	if !errors.As(err, &apiErr) {
-		t.Fatalf("got %T %v, want *Error", err, err)
-	}
-	forms := append(printedForms(apiErr), printedForms(*apiErr)...)
-	forms = append(forms, apiErr.Error(), apiErr.String(), apiErr.GoString(), apiErr.Message)
-	assertNoLeak(t, "machine secret error", forms, shortValue, desktopTicket, testFakeSecret)
-	if !strings.Contains(apiErr.Message, "[redacted]") {
-		t.Fatalf("expected [redacted] in message: %q", apiErr.Message)
-	}
 }
