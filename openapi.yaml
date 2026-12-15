@@ -1,4 +1,4 @@
-# Source: api/openapi.yaml of the Meadow API at commit dff5ba81ad4c361a1d92233921e4acbc6779bed4.
+# Source: api/openapi.yaml of the Meadow API at commit ec5e510f190d660ddbbfa12ed918f31eee8c3a29.
 # The part of the Meadow API's OpenAPI spec that this SDK covers: every
 # operation it has a method for, and the components they use. Model
 # calls use the official OpenAI and Anthropic SDKs with Meadow's base URL.
@@ -672,7 +672,7 @@ paths:
                   summary: Returned at once, without wait
                   value:
                     attempts: []
-                    created_at: '2026-01-01T00:12:00Z'
+                    created_at: '2026-01-01T00:13:00Z'
                     expires_at: null
                     failure_reason: null
                     object: machine
@@ -700,8 +700,8 @@ paths:
                     - duration_ms: 300
                       outcome: served
                       provider: modal
-                    created_at: '2026-01-01T00:21:00Z'
-                    expires_at: '2026-01-01T00:24:00Z'
+                    created_at: '2026-01-01T00:22:00Z'
+                    expires_at: '2026-01-01T00:25:00Z'
                     failure_reason: null
                     object: machine
                     id: mch_0000c335
@@ -716,7 +716,7 @@ paths:
                       cpu: 2
                       memory_mb: 4000
                     ssh: false
-                    started_at: '2026-01-01T00:22:00Z'
+                    started_at: '2026-01-01T00:23:00Z'
                     status: running
                     terminated_at: null
                 failed:
@@ -731,7 +731,7 @@ paths:
                       duration_ms: 1000
                       outcome: error
                       provider: modal
-                    created_at: '2026-01-01T00:23:00Z'
+                    created_at: '2026-01-01T00:24:00Z'
                     expires_at: null
                     failure_reason: all_providers_failed
                     object: machine
@@ -1004,8 +1004,8 @@ paths:
                       - duration_ms: 1000
                         outcome: served
                         provider: daytona
-                      created_at: '2026-01-01T00:12:00Z'
-                      expires_at: '2026-01-01T00:26:00Z'
+                      created_at: '2026-01-01T00:13:00Z'
+                      expires_at: '2026-01-01T00:27:00Z'
                       failure_reason: null
                       object: machine
                       id: mch_000038c2
@@ -1022,7 +1022,7 @@ paths:
                         cpu: 1
                         memory_mb: 1000
                       ssh: true
-                      started_at: '2026-01-01T00:13:00Z'
+                      started_at: '2026-01-01T00:14:00Z'
                       status: running
                       terminated_at: null
                     next_cursor: null
@@ -1164,9 +1164,9 @@ paths:
                         state: open
                         consecutive_failures: 1
                         last_failure_reason: quota_exceeded
-                        last_failure_at: '2026-01-01T00:35:00Z'
-                        opened_at: '2026-01-01T00:35:00Z'
-                        retry_at: '2026-01-01T00:36:00Z'
+                        last_failure_at: '2026-01-01T00:36:00Z'
+                        opened_at: '2026-01-01T00:36:00Z'
+                        retry_at: '2026-01-01T00:37:00Z'
                         last_success_at: null
                     excluded: []
         '400':
@@ -1284,8 +1284,8 @@ paths:
                     - duration_ms: 1000
                       outcome: served
                       provider: daytona
-                    created_at: '2026-01-01T00:12:00Z'
-                    expires_at: '2026-01-01T00:26:00Z'
+                    created_at: '2026-01-01T00:13:00Z'
+                    expires_at: '2026-01-01T00:27:00Z'
                     failure_reason: null
                     object: machine
                     id: mch_000038c2
@@ -1302,7 +1302,7 @@ paths:
                       cpu: 1
                       memory_mb: 1000
                     ssh: true
-                    started_at: '2026-01-01T00:13:00Z'
+                    started_at: '2026-01-01T00:14:00Z'
                     status: running
                     terminated_at: null
                 with_cost:
@@ -1312,7 +1312,7 @@ paths:
                     id: mch_000038c2
                     project_id: prj_000057e9
                     status: running
-                    created_at: '2026-01-01T00:12:00Z'
+                    created_at: '2026-01-01T00:13:00Z'
                     cost:
                       cost: null
                       currency: USD
@@ -1328,8 +1328,8 @@ paths:
                     - duration_ms: 1000
                       outcome: served
                       provider: daytona
-                    created_at: '2026-01-01T00:12:00Z'
-                    expires_at: '2026-01-01T00:26:00Z'
+                    created_at: '2026-01-01T00:13:00Z'
+                    expires_at: '2026-01-01T00:27:00Z'
                     failure_reason: null
                     object: machine
                     id: mch_000038c2
@@ -1346,9 +1346,9 @@ paths:
                       cpu: 1
                       memory_mb: 1000
                     ssh: true
-                    started_at: '2026-01-01T00:13:00Z'
+                    started_at: '2026-01-01T00:14:00Z'
                     status: terminated
-                    terminated_at: '2026-01-01T00:20:00Z'
+                    terminated_at: '2026-01-01T00:21:00Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1651,8 +1651,8 @@ paths:
                     - duration_ms: 1000
                       outcome: served
                       provider: daytona
-                    created_at: '2026-01-01T00:12:00Z'
-                    expires_at: '2026-01-01T00:26:00Z'
+                    created_at: '2026-01-01T00:13:00Z'
+                    expires_at: '2026-01-01T00:27:00Z'
                     failure_reason: null
                     object: machine
                     id: mch_000038c2
@@ -1674,7 +1674,7 @@ paths:
                       cpu: 1
                       memory_mb: 1000
                     ssh: true
-                    started_at: '2026-01-01T00:13:00Z'
+                    started_at: '2026-01-01T00:14:00Z'
                     status: running
                     terminated_at: null
         '400':
@@ -1779,8 +1779,8 @@ paths:
                     - duration_ms: 300
                       outcome: served
                       provider: modal
-                    created_at: '2026-01-01T00:21:00Z'
-                    expires_at: '2026-01-01T00:24:00Z'
+                    created_at: '2026-01-01T00:22:00Z'
+                    expires_at: '2026-01-01T00:25:00Z'
                     failure_reason: null
                     object: machine
                     id: mch_0000c335
@@ -1795,7 +1795,7 @@ paths:
                       cpu: 2
                       memory_mb: 4000
                     ssh: false
-                    started_at: '2026-01-01T00:22:00Z'
+                    started_at: '2026-01-01T00:23:00Z'
                     status: terminating
                     terminated_at: null
         '204':
@@ -1858,9 +1858,9 @@ paths:
                     id: mch_000038c2
                     status: running
                     provider: daytona
-                    created_at: '2026-01-01T00:12:00Z'
-                    updated_at: '2026-01-01T00:13:00Z'
-                    expires_at: '2026-01-01T00:26:00Z'
+                    created_at: '2026-01-01T00:13:00Z'
+                    updated_at: '2026-01-01T00:14:00Z'
+                    expires_at: '2026-01-01T00:27:00Z'
                     terminated_at: null
                     failure_reason: null
                     status_reason: null
@@ -2177,7 +2177,7 @@ paths:
                     exit_code: null
                     finished_at: null
                     id: exec_0000e1b1
-                    started_at: '2026-01-01T00:16:00Z'
+                    started_at: '2026-01-01T00:17:00Z'
                     status: running
                     stderr: ''
                     stderr_offset: 0
@@ -2437,7 +2437,7 @@ paths:
                     exit_code: null
                     finished_at: null
                     id: exec_0000e1b1
-                    started_at: '2026-01-01T00:16:00Z'
+                    started_at: '2026-01-01T00:17:00Z'
                     status: running
                     stderr: ''
                     stderr_offset: 0
@@ -2448,9 +2448,9 @@ paths:
                   summary: Finished, read with stdout_offset=0
                   value:
                     exit_code: 0
-                    finished_at: '2026-01-01T00:17:00Z'
+                    finished_at: '2026-01-01T00:18:00Z'
                     id: exec_0000e1b1
-                    started_at: '2026-01-01T00:16:00Z'
+                    started_at: '2026-01-01T00:17:00Z'
                     status: exited
                     stderr: ''
                     stderr_offset: 0
@@ -2567,9 +2567,9 @@ paths:
                   summary: A running `sleep 600` that was killed
                   value:
                     exit_code: 143
-                    finished_at: '2026-01-01T00:19:00Z'
+                    finished_at: '2026-01-01T00:20:00Z'
                     id: exec_00001f02
-                    started_at: '2026-01-01T00:18:00Z'
+                    started_at: '2026-01-01T00:19:00Z'
                     status: killed
                     stderr: ''
                     stderr_offset: 0
@@ -2787,14 +2787,14 @@ paths:
                 daytona:
                   summary: On Daytona
                   value:
-                    expires_at: '2026-01-01T00:47:00Z'
+                    expires_at: '2026-01-01T00:48:00Z'
                     headers: {}
                     port: 8000
                     url: https://8000-EXAMPLETOKEN.proxy.provider.example
                 modal:
                   summary: On Modal
                   value:
-                    expires_at: '2026-01-01T00:33:00Z'
+                    expires_at: '2026-01-01T00:34:00Z'
                     headers:
                       Authorization: Bearer EXAMPLE_CONNECT_TOKEN
                     port: 8000
@@ -2913,7 +2913,7 @@ paths:
                 blaxel:
                   summary: On Blaxel
                   value:
-                    expires_at: '2026-01-01T00:58:00Z'
+                    expires_at: '2026-01-01T00:59:00Z'
                     headers: {}
                     port: 3000
                     public: true
@@ -3123,7 +3123,7 @@ paths:
                 daytona:
                   summary: On Daytona
                   value:
-                    expires_at: '2026-01-01T00:27:00Z'
+                    expires_at: '2026-01-01T00:28:00Z'
                     host: ssh.provider.example
                     host_key: null
                     host_key_fingerprint: null
@@ -3133,7 +3133,7 @@ paths:
                 modal:
                   summary: On Modal
                   value:
-                    expires_at: '2026-01-01T00:25:00Z'
+                    expires_at: '2026-01-01T00:26:00Z'
                     host: host.provider.example
                     host_key: ssh-ed25519 EXAMPLE_HOST_PUBLIC_KEY
                     host_key_fingerprint: null
@@ -3143,7 +3143,7 @@ paths:
                 instabox:
                   summary: On InstaBox with sandbox-ssh-providers
                   value:
-                    expires_at: '2026-01-01T00:57:00Z'
+                    expires_at: '2026-01-01T00:58:00Z'
                     host: ssh.provider.example
                     host_key: null
                     host_key_fingerprint: SHA256:EXAMPLE_FINGERPRINT
@@ -3654,7 +3654,7 @@ paths:
                       type: file
                       size: 100
                       mode: '0600'
-                      modified_at: '2026-01-01T00:53:00Z'
+                      modified_at: '2026-01-01T00:54:00Z'
                       link_target: null
                     - object: file_entry
                       name: current
@@ -3662,7 +3662,7 @@ paths:
                       type: symlink
                       size: 9
                       mode: '0777'
-                      modified_at: '2026-01-01T00:53:00Z'
+                      modified_at: '2026-01-01T00:54:00Z'
                       link_target: releases/4
                     next_cursor: 00009a
         '400':
@@ -3734,7 +3734,7 @@ paths:
                     type: file
                     size: 2000
                     mode: '0644'
-                    modified_at: '2026-01-01T00:53:00Z'
+                    modified_at: '2026-01-01T00:54:00Z'
                     link_target: null
         '400':
           $ref: '#/components/responses/FileOpRefused'
@@ -4871,8 +4871,10 @@ paths:
         link never outlives its machine, and a `meadow_proxy` session to 3300 seconds (55
         minutes); `expires_at` says when it ends.
 
-        `view_only: true` returns a link that shows the desktop and sends no input,
-        enforced by Meadow's proxy. Editing the page cannot turn input on.
+        `view_only: true` returns a link that shows the desktop and sends no input:
+        enforced by Meadow's proxy for `meadow_proxy` sessions (editing the page cannot
+        turn input on) and by Kernel for `novnc_page` sessions. Munito rejects
+        `view_only: true` with 400 `unsupported`.
         To let a teammate watch, send them the machine's dashboard page instead of the
         link: they sign in, and the dashboard asks for its own link.
 
@@ -4939,7 +4941,7 @@ paths:
                     url: https://desktop.usemeadow.ai/desktop/viewer#machine=mch_00000000000000000000003053&ticket=mdw_dsk_TICKET
                     websocket_url: wss://desktop.usemeadow.ai/v1/machines/mch_00000000000000000000003053/desktop/ws
                     ticket: mdw_dsk_TICKET
-                    expires_at: '2026-01-01T00:53:00Z'
+                    expires_at: '2026-01-01T00:54:00Z'
                     view_only: false
                 meadow_proxy:
                   summary: A view-only desktop link through Meadow's proxy
@@ -4952,7 +4954,7 @@ paths:
                     url: https://desktop.usemeadow.ai/desktop/viewer#machine=mch_00000000000000000000003054&ticket=mdw_dsk_TICKET&view_only=1
                     websocket_url: wss://desktop.usemeadow.ai/v1/machines/mch_00000000000000000000003054/desktop/ws
                     ticket: mdw_dsk_TICKET
-                    expires_at: '2026-01-01T00:53:00Z'
+                    expires_at: '2026-01-01T00:54:00Z'
                     view_only: true
         '400':
           $ref: '#/components/responses/Unsupported'
@@ -4963,7 +4965,30 @@ paths:
         '404':
           $ref: '#/components/responses/MachineNotFound'
         '409':
-          $ref: '#/components/responses/MachineNotRunning'
+          description: |
+            The machine is not `running` (still creating, paused, or ended), or its
+            remaining lifetime is too short to issue a live desktop stream (for example
+            at expiry or below Munito's 60-second minimum signed stream duration).
+          headers:
+            x-request-id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_running:
+                  summary: Machine is not running
+                  value:
+                    error:
+                      message: machine is not running
+                      type: conflict
+                near_expiry:
+                  summary: Remaining lifetime below provider minimum
+                  value:
+                    error:
+                      message: machine remaining lifetime (20s) is below munito's 60-second minimum desktop stream duration
+                      type: conflict
         '429':
           $ref: '#/components/responses/RateLimited'
         '500':
@@ -6038,18 +6063,18 @@ paths:
                   value:
                     builds:
                     - error: null
-                      finished_at: '2026-01-01T00:15:00Z'
+                      finished_at: '2026-01-01T00:16:00Z'
                       provider: daytona
                       provider_image_ref: 00000000-48ab
-                      started_at: '2026-01-01T00:11:00Z'
+                      started_at: '2026-01-01T00:12:00Z'
                       status: ready
                     - error: null
-                      finished_at: '2026-01-01T00:14:00Z'
+                      finished_at: '2026-01-01T00:15:00Z'
                       provider: modal
                       provider_image_ref: im-000000EB0D
-                      started_at: '2026-01-01T00:11:00Z'
+                      started_at: '2026-01-01T00:12:00Z'
                       status: ready
-                    created_at: '2026-01-01T00:11:00Z'
+                    created_at: '2026-01-01T00:12:00Z'
                     id: img_0000a8c8
                     name: tools-example
                     sha256: 00000000000000000000000000000000000000000000000000000000000045f7
@@ -6074,15 +6099,15 @@ paths:
                       finished_at: null
                       provider: daytona
                       provider_image_ref: null
-                      started_at: '2026-01-01T00:11:00Z'
+                      started_at: '2026-01-01T00:12:00Z'
                       status: building
                     - error: null
                       finished_at: null
                       provider: modal
                       provider_image_ref: null
-                      started_at: '2026-01-01T00:11:00Z'
+                      started_at: '2026-01-01T00:12:00Z'
                       status: building
-                    created_at: '2026-01-01T00:11:00Z'
+                    created_at: '2026-01-01T00:12:00Z'
                     id: img_0000a8c8
                     name: tools-example
                     sha256: 00000000000000000000000000000000000000000000000000000000000045f7
@@ -6275,15 +6300,15 @@ paths:
                         finished_at: null
                         provider: daytona
                         provider_image_ref: 00000000-48ab
-                        started_at: '2026-01-01T00:11:00Z'
+                        started_at: '2026-01-01T00:12:00Z'
                         status: building
                       - error: null
                         finished_at: null
                         provider: modal
                         provider_image_ref: im-000000EB0D
-                        started_at: '2026-01-01T00:11:00Z'
+                        started_at: '2026-01-01T00:12:00Z'
                         status: building
-                      created_at: '2026-01-01T00:11:00Z'
+                      created_at: '2026-01-01T00:12:00Z'
                       id: img_0000a8c8
                       name: tools-example
                       sha256: 00000000000000000000000000000000000000000000000000000000000045f7
@@ -6337,18 +6362,18 @@ paths:
                   value:
                     builds:
                     - error: null
-                      finished_at: '2026-01-01T00:15:00Z'
+                      finished_at: '2026-01-01T00:16:00Z'
                       provider: daytona
                       provider_image_ref: 00000000-48ab
-                      started_at: '2026-01-01T00:11:00Z'
+                      started_at: '2026-01-01T00:12:00Z'
                       status: ready
                     - error: null
-                      finished_at: '2026-01-01T00:14:00Z'
+                      finished_at: '2026-01-01T00:15:00Z'
                       provider: modal
                       provider_image_ref: im-000000EB0D
-                      started_at: '2026-01-01T00:11:00Z'
+                      started_at: '2026-01-01T00:12:00Z'
                       status: ready
-                    created_at: '2026-01-01T00:11:00Z'
+                    created_at: '2026-01-01T00:12:00Z'
                     id: img_0000a8c8
                     name: tools-example
                     sha256: 00000000000000000000000000000000000000000000000000000000000045f7
@@ -6425,18 +6450,18 @@ paths:
                   value:
                     builds:
                     - error: null
-                      finished_at: '2026-01-01T00:15:00Z'
+                      finished_at: '2026-01-01T00:16:00Z'
                       provider: daytona
                       provider_image_ref: 00000000-48ab
-                      started_at: '2026-01-01T00:11:00Z'
+                      started_at: '2026-01-01T00:12:00Z'
                       status: ready
                     - error: null
-                      finished_at: '2026-01-01T00:14:00Z'
+                      finished_at: '2026-01-01T00:15:00Z'
                       provider: modal
                       provider_image_ref: im-000000EB0D
-                      started_at: '2026-01-01T00:11:00Z'
+                      started_at: '2026-01-01T00:12:00Z'
                       status: ready
-                    created_at: '2026-01-01T00:11:00Z'
+                    created_at: '2026-01-01T00:12:00Z'
                     id: img_0000a8c8
                     name: tools-example
                     sha256: 00000000000000000000000000000000000000000000000000000000000045f7
@@ -6458,18 +6483,18 @@ paths:
                   value:
                     builds:
                     - error: null
-                      finished_at: '2026-01-01T00:15:00Z'
+                      finished_at: '2026-01-01T00:16:00Z'
                       provider: daytona
                       provider_image_ref: 00000000-48ab
-                      started_at: '2026-01-01T00:11:00Z'
+                      started_at: '2026-01-01T00:12:00Z'
                       status: ready
                     - error: null
-                      finished_at: '2026-01-01T00:14:00Z'
+                      finished_at: '2026-01-01T00:15:00Z'
                       provider: modal
                       provider_image_ref: im-000000EB0D
-                      started_at: '2026-01-01T00:11:00Z'
+                      started_at: '2026-01-01T00:12:00Z'
                       status: ready
-                    created_at: '2026-01-01T00:11:00Z'
+                    created_at: '2026-01-01T00:12:00Z'
                     id: img_0000a8c8
                     name: tools-example
                     sha256: 00000000000000000000000000000000000000000000000000000000000045f7
@@ -6559,7 +6584,7 @@ paths:
                 stored:
                   summary: A 457 byte archive holding one file
                   value:
-                    expires_at: '2026-01-01T00:32:00Z'
+                    expires_at: '2026-01-01T00:33:00Z'
                     id: ctx_0000f39e
                     sha256: 000000000000000000000000000000000000000000000000000000000000f18c
                     size_bytes: 500
@@ -6684,7 +6709,7 @@ paths:
                 created:
                   summary: Example
                   value:
-                    created_at: '2026-01-01T00:07:00Z'
+                    created_at: '2026-01-01T00:08:00Z'
                     id: prj_000057e9
                     name: evals
                     restricted: false
@@ -6789,12 +6814,12 @@ paths:
                     object: list
                     has_more: false
                     data:
-                    - created_at: '2026-01-01T00:02:00Z'
+                    - created_at: '2026-01-01T00:03:00Z'
                       id: prj_0000223e
                       name: default
                       restricted: false
                       webhook_url: null
-                    - created_at: '2026-01-01T00:07:00Z'
+                    - created_at: '2026-01-01T00:08:00Z'
                       id: prj_000057e9
                       name: evals
                       restricted: false
@@ -6851,7 +6876,7 @@ paths:
               examples:
                 project:
                   value:
-                    created_at: '2026-01-01T00:07:00Z'
+                    created_at: '2026-01-01T00:08:00Z'
                     id: prj_000057e9
                     name: evals
                     routing:
@@ -6966,7 +6991,7 @@ paths:
                 updated:
                   summary: After the routing example
                   value:
-                    created_at: '2026-01-01T00:07:00Z'
+                    created_at: '2026-01-01T00:08:00Z'
                     id: prj_000057e9
                     name: evals
                     restricted: false
@@ -6989,7 +7014,7 @@ paths:
                 rotated:
                   summary: After the rotate example
                   value:
-                    created_at: '2026-01-01T00:07:00Z'
+                    created_at: '2026-01-01T00:08:00Z'
                     id: prj_000057e9
                     name: evals
                     restricted: false
@@ -7207,16 +7232,16 @@ paths:
             schema:
               $ref: '#/components/schemas/ProjectAlertPreferencesWrite'
             examples:
-              enable_cleanup_silence_running:
-                summary: Enable cleanup failure alerts and silence machine running webhooks
+              silence_running_and_budget_email:
+                summary: Silence machine running webhooks and disable budget emails
                 value:
                   revision: r0.c1
                   channels:
                     email: true
                     webhook: true
                   overrides:
-                  - event_type: machine.cleanup_failed
-                    email: true
+                  - event_type: budget.threshold_crossed
+                    email: false
                     webhook: true
                   - event_type: machine.running
                     email: false
@@ -7392,6 +7417,78 @@ paths:
           $ref: '#/components/responses/InternalError'
         default:
           $ref: '#/components/responses/Error'
+  /v1/projects/{project_id}/budget/notification-channel:
+    parameters:
+    - name: project_id
+      in: path
+      required: true
+      description: The project id.
+      schema:
+        type: string
+    patch:
+      tags:
+      - Budgets
+      operationId: patchProjectBudgetNotificationChannel
+      summary: Update the budget email recipients of one project
+      description: |
+        Replaces only `notification_channel` on an existing project budget
+        without changing `limit_usd`, `hard_limit`, `alert_thresholds`,
+        `reset_interval`, or the hard-limit spend counter.
+
+        Requires `expected_updated_at` matching the budget's current
+        `updated_at` timestamp. Returns 409 `conflict` with
+        `param: "expected_updated_at"` if the budget changed concurrently, and
+        404 `budget_not_found` when no budget is set.
+
+        Scope: `admin`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetNotificationChannelPatch'
+            examples:
+              update_recipients:
+                summary: Update project budget email recipients
+                value:
+                  expected_updated_at: '2026-01-01T00:02:00Z'
+                  notification_channel:
+                    type: email
+                    recipients:
+                    - ops@example.com
+      responses:
+        '200':
+          description: The updated project budget, with its spend.
+          headers:
+            x-request-id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Budget'
+        '400':
+          description: A field is missing, unknown, or invalid. `param` names it.
+          headers:
+            x-request-id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenAdmin'
+        '404':
+          $ref: '#/components/responses/BudgetNotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        default:
+          $ref: '#/components/responses/Error'
   /v1/projects/{project_id}/members:
     parameters:
     - name: project_id
@@ -7442,7 +7539,7 @@ paths:
                     data:
                     - user_id: 00000000-0000-0000-0000-00000000f32d
                       email: grace@example.com
-                      added_at: '2026-01-01T00:41:00Z'
+                      added_at: '2026-01-01T00:42:00Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -7622,7 +7719,7 @@ paths:
                   - gemini-3.1-flash-lite-preview
                   max_requests: 1000
                   max_tokens: 200000
-                  expires_at: '2026-01-01T00:46:00Z'
+                  expires_at: '2026-01-01T00:47:00Z'
               daily_budget:
                 summary: A key whose limits reset every day at midnight UTC
                 value:
@@ -7657,7 +7754,7 @@ paths:
                 worker:
                   summary: The `worker` key from the request example.
                   value:
-                    created_at: '2026-01-01T00:08:00Z'
+                    created_at: '2026-01-01T00:09:00Z'
                     disabled: false
                     expires_at: null
                     id: key_00003a89
@@ -7684,9 +7781,9 @@ paths:
                   value:
                     allowed_models:
                     - gemini-3.1-flash-lite-preview
-                    created_at: '2026-01-01T00:08:00Z'
+                    created_at: '2026-01-01T00:09:00Z'
                     disabled: false
-                    expires_at: '2026-01-01T00:46:00Z'
+                    expires_at: '2026-01-01T00:47:00Z'
                     id: key_00007916
                     last4: '0000'
                     last_used_at: null
@@ -7708,14 +7805,14 @@ paths:
                 daily_budget:
                   summary: A key with a daily reset
                   value:
-                    created_at: '2026-01-01T00:29:00Z'
+                    created_at: '2026-01-01T00:30:00Z'
                     disabled: false
                     expires_at: null
                     id: key_0000507b
                     last4: '0000'
                     last_used_at: null
                     limit_reset: daily
-                    limit_reset_at: '2026-01-01T00:34:00Z'
+                    limit_reset_at: '2026-01-01T00:35:00Z'
                     max_requests: 500
                     max_tokens: 1000000
                     name: nightly-eval
@@ -7813,7 +7910,7 @@ paths:
                   summary: An expiry after the calling key's
                   value:
                     error:
-                      message: expires_at is later than the calling key's expiry, 2026-01-01T00:48:00Z
+                      message: expires_at is later than the calling key's expiry, 2026-01-01T00:49:00Z
                       type: forbidden
                       code: key_grant_exceeds_parent
                       param: expires_at
@@ -7926,12 +8023,12 @@ paths:
                   value:
                     object: list
                     data:
-                    - created_at: '2026-01-01T00:02:00Z'
+                    - created_at: '2026-01-01T00:03:00Z'
                       disabled: false
                       expires_at: null
                       id: key_0000b694
                       last4: '0000'
-                      last_used_at: '2026-01-01T00:06:00Z'
+                      last_used_at: '2026-01-01T00:07:00Z'
                       limit_reset: null
                       limit_reset_at: null
                       max_requests: null
@@ -7950,12 +8047,12 @@ paths:
                       tokens_used: 3000
                     - allowed_models:
                       - gemini-3.1-flash-lite-preview
-                      created_at: '2026-01-01T00:03:00Z'
+                      created_at: '2026-01-01T00:04:00Z'
                       disabled: false
-                      expires_at: '2026-01-01T01:03:00Z'
+                      expires_at: '2026-01-01T01:04:00Z'
                       id: key_00009946
                       last4: '0000'
-                      last_used_at: '2026-01-01T00:06:00Z'
+                      last_used_at: '2026-01-01T00:07:00Z'
                       limit_reset: null
                       limit_reset_at: null
                       max_requests: 1000
@@ -8026,12 +8123,12 @@ paths:
                   value:
                     allowed_models:
                     - gemini-3.1-flash-lite-preview
-                    created_at: '2026-01-01T00:03:00Z'
+                    created_at: '2026-01-01T00:04:00Z'
                     disabled: false
-                    expires_at: '2026-01-01T01:03:00Z'
+                    expires_at: '2026-01-01T01:04:00Z'
                     id: key_00009946
                     last4: '0000'
-                    last_used_at: '2026-01-01T00:06:00Z'
+                    last_used_at: '2026-01-01T00:07:00Z'
                     limit_reset: null
                     limit_reset_at: null
                     max_requests: 1000
@@ -8098,14 +8195,14 @@ paths:
                 daily:
                   summary: A key with a daily reset, part used
                   value:
-                    created_at: '2026-01-01T00:29:00Z'
+                    created_at: '2026-01-01T00:30:00Z'
                     disabled: false
                     expires_at: null
                     id: key_0000507b
                     last4: '0000'
-                    last_used_at: '2026-01-01T00:30:00Z'
+                    last_used_at: '2026-01-01T00:31:00Z'
                     limit_reset: daily
-                    limit_reset_at: '2026-01-01T00:34:00Z'
+                    limit_reset_at: '2026-01-01T00:35:00Z'
                     max_requests: 500
                     max_tokens: 1000000
                     name: nightly-eval
@@ -8232,14 +8329,14 @@ paths:
                 limits:
                   summary: After the limits example
                   value:
-                    created_at: '2026-01-01T00:29:00Z'
+                    created_at: '2026-01-01T00:30:00Z'
                     disabled: false
                     expires_at: null
                     id: key_0000507b
                     last4: '0000'
-                    last_used_at: '2026-01-01T00:30:00Z'
+                    last_used_at: '2026-01-01T00:31:00Z'
                     limit_reset: monthly
-                    limit_reset_at: '2026-01-01T00:48:00Z'
+                    limit_reset_at: '2026-01-01T00:49:00Z'
                     max_requests: 500
                     max_tokens: 500000
                     name: nightly-eval
@@ -8574,19 +8671,19 @@ paths:
                 rotated:
                   summary: Example
                   value:
-                    created_at: '2026-01-01T00:08:00Z'
+                    created_at: '2026-01-01T00:09:00Z'
                     disabled: false
                     expires_at: null
                     id: key_00003a89
                     last4: '0000'
-                    last_used_at: '2026-01-01T00:38:00Z'
+                    last_used_at: '2026-01-01T00:39:00Z'
                     limit_reset: null
                     limit_reset_at: null
                     max_requests: null
                     max_tokens: null
                     name: worker
                     parent_key_id: key_0000b694
-                    previous_secret_expires_at: '2026-01-01T00:45:00Z'
+                    previous_secret_expires_at: '2026-01-01T00:46:00Z'
                     project_id: prj_000057e9
                     requests_remaining: null
                     requests_used: 40
@@ -8734,16 +8831,16 @@ paths:
                     object: list
                     has_more: false
                     data:
-                    - created_at: '2026-01-01T00:04:00Z'
-                      last4: '0000'
-                      project_ids: null
-                      provider: anthropic
-                      verified_at: '2026-01-01T00:09:00Z'
                     - created_at: '2026-01-01T00:05:00Z'
                       last4: '0000'
                       project_ids: null
-                      provider: daytona
+                      provider: anthropic
                       verified_at: '2026-01-01T00:10:00Z'
+                    - created_at: '2026-01-01T00:06:00Z'
+                      last4: '0000'
+                      project_ids: null
+                      provider: daytona
+                      verified_at: '2026-01-01T00:11:00Z'
                       machine_health:
                         state: closed
                         consecutive_failures: 0
@@ -8758,18 +8855,18 @@ paths:
                     object: list
                     has_more: false
                     data:
-                    - created_at: '2026-01-01T00:05:00Z'
+                    - created_at: '2026-01-01T00:06:00Z'
                       last4: '0000'
                       project_ids: null
                       provider: daytona
-                      verified_at: '2026-01-01T00:10:00Z'
+                      verified_at: '2026-01-01T00:11:00Z'
                       machine_health:
                         state: open
                         consecutive_failures: 1
                         last_failure_reason: quota_exceeded
-                        last_failure_at: '2026-01-01T00:35:00Z'
-                        opened_at: '2026-01-01T00:35:00Z'
-                        retry_at: '2026-01-01T00:36:00Z'
+                        last_failure_at: '2026-01-01T00:36:00Z'
+                        opened_at: '2026-01-01T00:36:00Z'
+                        retry_at: '2026-01-01T00:37:00Z'
                         last_success_at: null
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -9057,11 +9154,11 @@ paths:
                 stored:
                   summary: A replaced credential keeps its created_at
                   value:
-                    created_at: '2026-01-01T00:04:00Z'
+                    created_at: '2026-01-01T00:05:00Z'
                     last4: '0000'
                     project_ids: null
                     provider: anthropic
-                    verified_at: '2026-01-01T00:09:00Z'
+                    verified_at: '2026-01-01T00:10:00Z'
         '400':
           description: |
             A field is missing or not allowed, the provider name is unknown, or the
@@ -9465,8 +9562,8 @@ paths:
                       hosts:
                       - api.github.com
                       keys_may_use: true
-                      created_at: '2026-01-01T00:54:00Z'
-                      updated_at: '2026-01-01T00:54:00Z'
+                      created_at: '2026-01-01T00:55:00Z'
+                      updated_at: '2026-01-01T00:55:00Z'
         '400':
           description: A signed-in person sent no `x-meadow-project`.
           headers:
@@ -9567,8 +9664,8 @@ paths:
                     hosts:
                     - api.github.com
                     keys_may_use: true
-                    created_at: '2026-01-01T00:54:00Z'
-                    updated_at: '2026-01-01T00:54:00Z'
+                    created_at: '2026-01-01T00:55:00Z'
+                    updated_at: '2026-01-01T00:55:00Z'
         '400':
           description: A field is missing or invalid, the project already stores 50 secrets, or a signed-in person sent no `x-meadow-project`. The message never quotes the value.
           headers:
@@ -9706,8 +9803,8 @@ paths:
                       target: GH_TOKEN
                       keys_may_use: true
                       version: 1
-                      created_at: '2026-01-01T01:02:00Z'
-                      updated_at: '2026-01-01T01:02:00Z'
+                      created_at: '2026-01-01T01:03:00Z'
+                      updated_at: '2026-01-01T01:03:00Z'
         '400':
           description: A signed-in person sent no `x-meadow-project`.
           headers:
@@ -9806,8 +9903,8 @@ paths:
                     target: GH_TOKEN
                     keys_may_use: true
                     version: 1
-                    created_at: '2026-01-01T01:02:00Z'
-                    updated_at: '2026-01-01T01:02:00Z'
+                    created_at: '2026-01-01T01:03:00Z'
+                    updated_at: '2026-01-01T01:03:00Z'
         '400':
           description: A field is missing or invalid, the project already stores 50 secrets, or a signed-in person sent no `x-meadow-project`. The message never quotes the value.
           headers:
@@ -9945,26 +10042,26 @@ paths:
                       name: default
                       project_id: prj_0000a1b2
                       last4: '0000'
-                      last_used_at: '2026-01-01T00:52:00Z'
+                      last_used_at: '2026-01-01T00:53:00Z'
                       created_by_user_id: 00000000-0000-0000-0000-000000000dd1
-                      created_at: '2026-01-01T00:50:00Z'
-                      updated_at: '2026-01-01T00:50:00Z'
+                      created_at: '2026-01-01T00:51:00Z'
+                      updated_at: '2026-01-01T00:51:00Z'
                     - agent: claude-code
                       name: experts
                       project_id: prj_0000a1b2
                       last4: '0000'
                       last_used_at: null
                       created_by_user_id: 00000000-0000-0000-0000-000000000dd1
-                      created_at: '2026-01-01T00:51:00Z'
-                      updated_at: '2026-01-01T00:51:00Z'
+                      created_at: '2026-01-01T00:52:00Z'
+                      updated_at: '2026-01-01T00:52:00Z'
                     - agent: codex
                       name: default
                       project_id: prj_0000a1b2
                       last4: '0000'
                       last_used_at: null
                       created_by_user_id: null
-                      created_at: '2026-01-01T00:49:00Z'
-                      updated_at: '2026-01-01T00:49:00Z'
+                      created_at: '2026-01-01T00:50:00Z'
+                      updated_at: '2026-01-01T00:50:00Z'
         '400':
           description: A signed-in person sent no `x-meadow-project`.
           headers:
@@ -10057,7 +10154,7 @@ paths:
               codex:
                 summary: A Codex sign-in
                 value:
-                  credential: '{"auth_mode":"chatgpt","tokens":{"id_token":"eyJ...","access_token":"eyJ...","refresh_token":"rt_...x9Yz","account_id":"..."},"last_refresh":"2026-01-01T00:49:00Z"}'
+                  credential: '{"auth_mode":"chatgpt","tokens":{"id_token":"eyJ...","access_token":"eyJ...","refresh_token":"rt_...x9Yz","account_id":"..."},"last_refresh":"2026-01-01T00:50:00Z"}'
               claude_code:
                 summary: A Claude Code token
                 value:
@@ -10065,7 +10162,7 @@ paths:
               antigravity:
                 summary: An Antigravity sign-in
                 value:
-                  credential: '{"token":{"access_token":"ya29...","token_type":"Bearer","refresh_token":"1//04...k8Mn","expiry":"2026-01-01T01:01:00Z"},"auth_method":"consumer"}'
+                  credential: '{"token":{"access_token":"ya29...","token_type":"Bearer","refresh_token":"1//04...k8Mn","expiry":"2026-01-01T01:02:00Z"},"auth_method":"consumer"}'
       responses:
         '200':
           description: Stored.
@@ -10086,8 +10183,8 @@ paths:
                     last4: '0000'
                     last_used_at: null
                     created_by_user_id: null
-                    created_at: '2026-01-01T00:49:00Z'
-                    updated_at: '2026-01-01T00:49:00Z'
+                    created_at: '2026-01-01T00:50:00Z'
+                    updated_at: '2026-01-01T00:50:00Z'
         '400':
           description: The agent is unknown, `credential` is missing or is not a sign-in for that agent, the project or person reached the sign-in cap for that agent (`agent_sign_in_limit_reached`), or a signed-in person sent no `x-meadow-project`.
           headers:
@@ -10262,8 +10359,8 @@ paths:
                     last4: '0000'
                     last_used_at: null
                     created_by_user_id: 00000000-0000-0000-0000-000000000dd1
-                    created_at: '2026-01-01T00:51:00Z'
-                    updated_at: '2026-01-01T00:51:00Z'
+                    created_at: '2026-01-01T00:52:00Z'
+                    updated_at: '2026-01-01T00:52:00Z'
         '400':
           description: The agent or name is not valid, `credential` is missing or is not a sign-in for that agent, the project already has 20 sign-ins for the agent, or a signed-in person sent no `x-meadow-project`.
           headers:
@@ -10609,7 +10706,7 @@ paths:
                     - id: aud_0000d3bf
                       object: audit_log
                       type: api_key.updated
-                      effective_at: '2026-01-01T00:39:00Z'
+                      effective_at: '2026-01-01T00:40:00Z'
                       actor:
                         type: api_key
                         api_key:
@@ -10750,7 +10847,7 @@ paths:
                     account_name: Analytical Engines
                     role: owner
                     email: a***@example.com
-                    expires_at: '2026-01-01T01:00:00Z'
+                    expires_at: '2026-01-01T01:01:00Z'
         '404':
           $ref: '#/components/responses/Error'
         '429':
@@ -10891,7 +10988,7 @@ paths:
                       account_name: Analytical
                       role: admin
                       invited_by_email: ada@example.com
-                      expires_at: '2026-01-01T00:59:00Z'
+                      expires_at: '2026-01-01T01:00:00Z'
                     setup_needed: false
                     self_serve_eligible: false
                     features:
@@ -10945,7 +11042,7 @@ paths:
                         y: 0
                         w: 6
                         h: 4
-                    updated_at: '2026-01-01T00:37:00Z'
+                    updated_at: '2026-01-01T00:38:00Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -11057,15 +11154,15 @@ paths:
                     - user_id: 00000000-0000-0000-0000-000000000202
                       email: ada@example.com
                       role: owner
-                      created_at: '2026-01-01T00:37:00Z'
+                      created_at: '2026-01-01T00:38:00Z'
                       invited_by: null
-                      last_seen_at: '2026-01-01T00:40:00Z'
+                      last_seen_at: '2026-01-01T00:41:00Z'
                     - user_id: 00000000-0000-0000-0000-00000000f32d
                       email: grace@example.com
                       role: member
-                      created_at: '2026-01-01T00:41:00Z'
+                      created_at: '2026-01-01T00:42:00Z'
                       invited_by: 00000000-0000-0000-0000-000000000202
-                      last_seen_at: '2026-01-01T00:43:00Z'
+                      last_seen_at: '2026-01-01T00:44:00Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -11292,10 +11389,10 @@ paths:
                     email: grace@example.com
                     role: member
                     invited_by: 00000000-0000-0000-0000-000000000202
-                    created_at: '2026-01-01T00:41:00Z'
-                    expires_at: '2026-01-01T01:00:00Z'
+                    created_at: '2026-01-01T00:42:00Z'
+                    expires_at: '2026-01-01T01:01:00Z'
                     email_status: sent
-                    email_sent_at: '2026-01-01T00:42:00Z'
+                    email_sent_at: '2026-01-01T00:43:00Z'
                     email_error: null
         '400':
           $ref: '#/components/responses/Error'
@@ -11405,10 +11502,10 @@ paths:
                     email: grace@example.com
                     role: member
                     invited_by: 00000000-0000-0000-0000-000000000202
-                    created_at: '2026-01-01T00:41:00Z'
-                    expires_at: '2026-01-01T01:00:00Z'
+                    created_at: '2026-01-01T00:42:00Z'
+                    expires_at: '2026-01-01T01:01:00Z'
                     email_status: sent
-                    email_sent_at: '2026-01-01T00:44:00Z'
+                    email_sent_at: '2026-01-01T00:45:00Z'
                     email_error: null
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -12166,8 +12263,8 @@ paths:
                   summary: GET /v1/usage?from=2026-11-24&to=2026-11-25&group_by=provider.
                   value:
                     object: usage
-                    from: '2026-01-01T00:28:00Z'
-                    to: '2026-01-01T00:34:00Z'
+                    from: '2026-01-01T00:29:00Z'
+                    to: '2026-01-01T00:35:00Z'
                     bucket: day
                     group_by: provider
                     currency: USD
@@ -12196,7 +12293,7 @@ paths:
                       cost: 0.4
                       unknown_cost_records: 2
                     series:
-                    - start: '2026-01-01T00:28:00Z'
+                    - start: '2026-01-01T00:29:00Z'
                       group: anthropic
                       requests: 40
                       requests_served: 40
@@ -12220,7 +12317,7 @@ paths:
                       machine_cost: 0
                       cost: 0.1
                       unknown_cost_records: 2
-                    - start: '2026-01-01T00:28:00Z'
+                    - start: '2026-01-01T00:29:00Z'
                       group: daytona
                       requests: 0
                       requests_served: 0
@@ -12367,13 +12464,13 @@ paths:
         description: Start of the range, included. A UTC date or an RFC 3339 time, in UTC years 0000 to 9999. Defaults to 24 hours before `to`; when that falls before year 0000 the call returns 400 on `to`.
         schema:
           type: string
-        example: '2026-01-01T00:28:00Z'
+        example: '2026-01-01T00:29:00Z'
       - name: to
         in: query
         description: End of the range, excluded. A UTC date or an RFC 3339 time, in UTC years 0000 to 9999. Defaults to now.
         schema:
           type: string
-        example: '2026-01-01T00:34:00Z'
+        example: '2026-01-01T00:35:00Z'
       - name: limit
         in: query
         description: Page size, from 1 to 200. A value outside that range returns 400.
@@ -12480,7 +12577,7 @@ paths:
                     object: list
                     data:
                     - id: req_000000000000000000000138
-                      occurred_at: '2026-01-01T00:31:00Z'
+                      occurred_at: '2026-01-01T00:32:00Z'
                       project_id: prj_0000223e
                       key_id: key_00009946
                       kind: call
@@ -12598,7 +12695,7 @@ paths:
                       total_cost: 0.002
                       cache_discount: null
                       upstream_inference_cost: 0.002
-                      created_at: '2026-01-01T00:31:00Z'
+                      created_at: '2026-01-01T00:32:00Z'
                       model: claude-haiku-4-5-20251001
                       app_id: null
                       streamed: true
@@ -12782,14 +12879,14 @@ webhooks:
                 value:
                   id: evt_0000c0f6
                   type: machine.running
-                  created_at: '2026-01-01T00:13:00Z'
+                  created_at: '2026-01-01T00:14:00Z'
                   machine:
                     attempts:
                     - duration_ms: 1000
                       outcome: served
                       provider: daytona
-                    created_at: '2026-01-01T00:12:00Z'
-                    expires_at: '2026-01-01T00:26:00Z'
+                    created_at: '2026-01-01T00:13:00Z'
+                    expires_at: '2026-01-01T00:27:00Z'
                     failure_reason: null
                     object: machine
                     id: mch_000038c2
@@ -12806,7 +12903,7 @@ webhooks:
                       cpu: 1
                       memory_mb: 1000
                     ssh: true
-                    started_at: '2026-01-01T00:13:00Z'
+                    started_at: '2026-01-01T00:14:00Z'
                     status: running
                     terminated_at: null
       responses:
@@ -14085,7 +14182,7 @@ components:
             type: string
             format: date-time
             description: Start of the bucket, UTC.
-            example: '2026-01-01T00:28:00Z'
+            example: '2026-01-01T00:29:00Z'
           group:
             type: string
             description: 'The value of the `group_by` field for this point: a project id, key id, provider or model. Empty when `group_by` is `none`.'
@@ -14321,7 +14418,7 @@ components:
           type: string
           format: date-time
           description: End of the range, excluded.
-          example: '2026-01-01T00:34:00Z'
+          example: '2026-01-01T00:35:00Z'
         bucket:
           type: string
           enum:
@@ -14477,7 +14574,7 @@ components:
           type: string
           format: date-time
           description: When Meadow received the call.
-          example: '2026-01-01T00:31:00Z'
+          example: '2026-01-01T00:32:00Z'
         model:
           type: string
           description: The model the request named, as Meadow resolved it. `provider_model_id` is the id sent to the provider.
@@ -14843,7 +14940,7 @@ components:
           type: string
           format: date-time
           description: When Meadow received the call.
-          example: '2026-01-01T00:31:00Z'
+          example: '2026-01-01T00:32:00Z'
         project_id:
           type: string
           example: prj_0000223e
@@ -17032,15 +17129,18 @@ components:
             plain Linux CPU creates use `daytona` then `modal`, GPU creates also
             consider configured managed GPU providers (`instabox`, `munito`,
             `primeintellect`, and owner-authorized `byoc` with `isolation: "host"`)
-            while excluding opt-in cloud VM providers (`aws`, `boxd`, `digitalocean`,
-            `gcp`, `runpod`), and `os: "macos"` prefers per-second macOS providers
-            (`hyperbrowser`, `offstage`, and owner-authorized `byoc` with
-            `isolation: "host"`) ahead of 24-hour lease providers (`daytona`,
-            `instabox`), which require `reservation.accept_minimum_charge: true` or
-            `allow_reserved_lease: true`. When `order` is set, providers not named
-            are never tried, with or without `allow_fallbacks`. A named provider
-            with no usable key is skipped. When no named provider has one, the
-            create returns 422 `no_provider_key`.
+            while excluding opt-in cloud VM and GPU providers (`aws`, `beam`, `boxd`,
+            `digitalocean`, `gcp`, `lambda`, `runpod`), and `os: "macos"` prefers
+            per-second macOS providers (`hyperbrowser`, `offstage`, and
+            owner-authorized `byoc` with `isolation: "host"`) ahead of 24-hour
+            lease providers (`daytona`, `instabox`), which require
+            `reservation.accept_minimum_charge: true` or
+            `allow_reserved_lease: true`. Setting `sort` alone does not opt into
+            explicit-only providers; use `only`, `order`, project
+            `routing.machines`, or `all_enabled: true`. When `order` is set,
+            providers not named are never tried, with or without `allow_fallbacks`.
+            A named provider with no usable key is skipped. When no named provider
+            has one, the create returns 422 `no_provider_key`.
         only:
           type: array
           items:
@@ -17054,15 +17154,16 @@ components:
           description: |
             When true and neither `order` nor `only` restricts the route, Meadow
             considers every enabled, checked machine provider key in the project
-            (including opt-in cloud VM providers `aws`, `boxd`, `digitalocean`,
-            `gcp`, and `runpod`) that meets the request's capabilities, OS,
-            isolation, GPU, region and resource requirements. When no `order` or
-            `sort` is set, candidates sort by `price`. Leaving this out or setting
-            it to `false` keeps the automatic route (`daytona` then `modal` for
-            Linux CPU, plus configured managed GPU providers for GPU creates and
-            per-second macOS providers first for `os: "macos"`). An explicit `only`
-            set is never widened by newly saved keys, and a locked project rejects
-            a request override with 403.
+            (including opt-in cloud VM and GPU providers `aws`, `beam`, `boxd`,
+            `digitalocean`, `gcp`, `lambda`, and `runpod`) that meets the request's
+            capabilities, OS, isolation, GPU, region and resource requirements.
+            When no `order` or `sort` is set, candidates sort by `price`. Leaving
+            this out or setting it to `false` keeps the automatic route (`daytona`
+            then `modal` for Linux CPU, plus configured managed GPU providers for
+            GPU creates and per-second macOS providers first for `os: "macos"`),
+            even when `sort` is set. An explicit `only` set is never widened by
+            newly saved keys, and a locked project rejects a request override with
+            403.
         allow_fallbacks:
           type: boolean
           default: true
@@ -18073,8 +18174,8 @@ components:
         image: python:3.12-slim
         error: null
         machine_ended: false
-        created_at: '2026-01-01T00:49:00Z'
-        expires_at: '2026-01-01T01:04:00Z'
+        created_at: '2026-01-01T00:50:00Z'
+        expires_at: '2026-01-01T01:05:00Z'
     SnapshotCreate:
       type: object
       description: The body of `POST /v1/machines/{machine_id}/snapshot`. Every field is optional. Unknown fields return 400.
@@ -18203,7 +18304,7 @@ components:
         provider_key: null
         status: unbound
         bound_at: null
-        created_at: '2026-01-01T00:49:00Z'
+        created_at: '2026-01-01T00:50:00Z'
     VolumeCreate:
       type: object
       required:
@@ -18346,8 +18447,8 @@ components:
         mesh_scope: network
         members:
         - machine_id: mch_0000a7b8
-          joined_at: '2026-01-01T00:56:00Z'
-        created_at: '2026-01-01T00:55:00Z'
+          joined_at: '2026-01-01T00:57:00Z'
+        created_at: '2026-01-01T00:56:00Z'
     MachineNetworkList:
       type: object
       required:
@@ -21695,24 +21796,25 @@ components:
               InstaBox Firecracker, Blaxel, Boat, and Agent 37 KVM VM). `url` opens
               Meadow's viewer page; `websocket_url` and `ticket` serve a client of your own.
               Active control sessions (`view_only: false`) fence agent desktop mutations
-              with 409 `desktop_human_in_control`.
+              with 409 `desktop_human_in_control` across all API replicas until the
+              control session ends and the caller takes a fresh screenshot.
             - `novnc_page`: returned by Kernel and Munito. `url` opens the provider's
               signed viewer page directly and does not redeem a Meadow proxy takeover lease.
             - `vnc_websocket`: returned by no provider now; `url` would be null and
               `websocket_url` a provider's VNC WebSocket.
         bearer:
           type: boolean
-          description: Always true. Anyone who holds `url`, or with `novnc_page` `websocket_url`, can watch and drive the desktop until `expires_at`, with no Meadow key. A `meadow_proxy` link opens one session only.
+          description: Always true. Anyone who holds `url`, or with `meadow_proxy` `ticket`, can watch and drive the desktop until `expires_at`, with no Meadow key. A `meadow_proxy` link opens one session only.
         url:
           type:
           - string
           - 'null'
           format: uri
-          description: Open it in a browser. With `novnc_page` the provider's noVNC page; with `meadow_proxy` Meadow's viewer page, whose fragment holds the ticket. Both connect at once and scale the screen to the window.
+          description: Open it in a browser. With `novnc_page` the provider's hosted viewer page; with `meadow_proxy` Meadow's viewer page, whose fragment holds the ticket and expiry. Both connect at once and scale the screen to the window.
         websocket_url:
           type: string
           format: uri
-          description: 'The VNC protocol (RFB) over a WebSocket, for a VNC client of your own. With `novnc_page` the provider asks for no password. With `meadow_proxy` it holds no secret: send `ticket` as the first message, then speak RFB 3.8 with security type None.'
+          description: 'The VNC protocol (RFB) over a WebSocket, for a custom RFB client. With `meadow_proxy` it holds no secret: send `ticket` as the first message, then speak RFB 3.8 with security type None. With `novnc_page` (Kernel and Munito), this field may be empty because the provider serves a hosted viewer page at `url`.'
         ticket:
           type:
           - string
@@ -22893,6 +22995,11 @@ components:
           $ref: '#/components/schemas/AlertDeliveryState'
         webhook_state:
           $ref: '#/components/schemas/AlertDeliveryState'
+        unavailable_reason:
+          type:
+          - string
+          - 'null'
+          description: Reason why an unavailable channel cannot deliver yet, or null when delivery is available.
     ProjectAlertPreferences:
       type: object
       required:
@@ -22975,6 +23082,39 @@ components:
           items:
             $ref: '#/components/schemas/AlertOverride'
           description: Complete sparse list of per-event overrides. Omitted events revert to catalog defaults.
+    BudgetNotificationChannelPatch:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_updated_at
+      - notification_channel
+      properties:
+        expected_updated_at:
+          type: string
+          format: date-time
+          description: The `updated_at` timestamp from the last budget read. Returns 409 if the budget changed since then.
+        notification_channel:
+          type:
+          - object
+          - 'null'
+          additionalProperties: false
+          description: Where alert emails go. Null removes all email recipients.
+          required:
+          - type
+          - recipients
+          properties:
+            type:
+              type: string
+              enum:
+              - email
+              description: Always `email`.
+            recipients:
+              type: array
+              items:
+                type: string
+                format: email
+              maxItems: 20
+              description: Addresses that get the alert. At most 20.
     BudgetWrite:
       type: object
       required:

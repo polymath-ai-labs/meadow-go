@@ -4,6 +4,16 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-15
+
+Generated from the Meadow API spec at commit `ec5e510f190d660ddbbfa12ed918f31eee8c3a29`.
+
+### Added
+
+- Project budget notification channel updates: `client.Budgets.UpdateProjectNotificationChannel(ctx, projectID, body)` calls `PATCH /v1/projects/{project_id}/budget/notification-channel` with `BudgetNotificationChannelPatch` and returns `*Budget`.
+- `AlertEventPreference.UnavailableReason` alongside `AlertDeliveryStateAlertDeliveryStateUnavailable` to explain why an alert channel cannot deliver yet.
+- Updated spec and generated documentation for `DesktopStream` multi-replica takeover and `view_only` behavior and `MachineRouting` explicit-only provider guidance.
+
 ## [0.5.2] - 2026-12-15
 
 Generated from the Meadow API spec at commit `dff5ba81ad4c361a1d92233921e4acbc6779bed4`.

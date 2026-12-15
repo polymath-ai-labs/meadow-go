@@ -398,3 +398,63 @@ func TestV052AlertPreferencesCachedOnlyAndProviders(t *testing.T) {
 		}
 	}
 }
+
+func TestV053BudgetNotificationChannelAndAlertUnavailable(t *testing.T) {
+	ctx := context.Background()
+	budgetJSON := string(fixture(t, "budget.json"))
+	prefs := `{"object":"project_alert_preferences","project_id":"prj_1","revision":"r1.c1","updated_at":"2026-01-01T00:00:00Z","can_edit":true,
+		"channels":{"email":true,"webhook":true},"destinations":{"email_ready":true,"webhook_configured":false,"budget_email_configured":true},
+		"events":[{"event_type":"budget.threshold_crossed","category":"budgets","stage":"live","label":"Budget threshold reached",
+		"description":"Triggers when spend crosses a threshold.","defaults":{"email":true,"webhook":true},"email":true,"webhook":true,
+		"email_state":"unavailable","webhook_state":"missing_destination","unavailable_reason":"Email delivery is not configured on this deployment."}]}`
+
+	srv, c := newFakeAPI(t, reply(200, budgetJSON), reply(200, budgetJSON), reply(200, prefs))
+	ts := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	updated, err := c.Budgets.UpdateProjectNotificationChannel(ctx, "prj_1", BudgetNotificationChannelPatch{
+		ExpectedUpdatedAt: ts,
+		NotificationChannel: NullableValue(struct {
+			Recipients []string                                              `json:"recipients"`
+			Type       BudgetNotificationChannelPatchNotificationChannelType `json:"type"`
+		}{
+			Type:       BudgetNotificationChannelPatchNotificationChannelTypeEmail,
+			Recipients: []string{"ops@example.com"},
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.LimitUsd != 100 || srv.calls[0].Method != "PATCH" || srv.calls[0].Path != "/v1/projects/prj_1/budget/notification-channel" {
+		t.Fatalf("unexpected patch call %+v budget=%+v", srv.calls[0], updated)
+	}
+	for _, want := range []string{`"expected_updated_at":"2026-01-01T00:00:00Z"`, `"ops@example.com"`} {
+		if !strings.Contains(srv.calls[0].Body, want) {
+			t.Errorf("patch body missing %s: %s", want, srv.calls[0].Body)
+		}
+	}
+
+	_, err = c.Budgets.UpdateProjectNotificationChannel(ctx, "prj_1", BudgetNotificationChannelPatch{
+		ExpectedUpdatedAt: ts,
+		NotificationChannel: Null[struct {
+			Recipients []string                                              `json:"recipients"`
+			Type       BudgetNotificationChannelPatchNotificationChannelType `json:"type"`
+		}](),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(srv.calls[1].Body, `"notification_channel":null`) {
+		t.Errorf("expected null notification_channel, got %s", srv.calls[1].Body)
+	}
+
+	gotPrefs, err := c.Projects.GetAlertPreferences(ctx, "prj_1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(gotPrefs.Events) != 1 ||
+		gotPrefs.Events[0].EmailState != AlertDeliveryStateAlertDeliveryStateUnavailable ||
+		gotPrefs.Events[0].UnavailableReason == nil ||
+		*gotPrefs.Events[0].UnavailableReason != "Email delivery is not configured on this deployment." {
+		t.Fatalf("unexpected alert preferences %+v", gotPrefs)
+	}
+}

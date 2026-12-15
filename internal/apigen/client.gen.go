@@ -2526,8 +2526,10 @@ type ClientInterface interface {
 	// link never outlives its machine, and a `meadow_proxy` session to 3300 seconds (55
 	// minutes); `expires_at` says when it ends.
 	//
-	// `view_only: true` returns a link that shows the desktop and sends no input,
-	// enforced by Meadow's proxy. Editing the page cannot turn input on.
+	// `view_only: true` returns a link that shows the desktop and sends no input:
+	// enforced by Meadow's proxy for `meadow_proxy` sessions (editing the page cannot
+	// turn input on) and by Kernel for `novnc_page` sessions. Munito rejects
+	// `view_only: true` with 400 `unsupported`.
 	// To let a teammate watch, send them the machine's dashboard page instead of the
 	// link: they sign in, and the dashboard asks for its own link.
 	//
@@ -4645,6 +4647,42 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /v1/projects/{project_id}/budget (the `PutProjectBudget` operationId).
 	PutProjectBudget(ctx context.Context, projectID string, body PutProjectBudgetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PatchProjectBudgetNotificationChannelWithBody Update the budget email recipients of one project
+	//
+	// Replaces only `notification_channel` on an existing project budget
+	// without changing `limit_usd`, `hard_limit`, `alert_thresholds`,
+	// `reset_interval`, or the hard-limit spend counter.
+	//
+	// Requires `expected_updated_at` matching the budget's current
+	// `updated_at` timestamp. Returns 409 `conflict` with
+	// `param: "expected_updated_at"` if the budget changed concurrently, and
+	// 404 `budget_not_found` when no budget is set.
+	//
+	// Scope: `admin`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /v1/projects/{project_id}/budget/notification-channel (the `PatchProjectBudgetNotificationChannel` operationId).
+	PatchProjectBudgetNotificationChannelWithBody(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PatchProjectBudgetNotificationChannel Update the budget email recipients of one project
+	//
+	// Replaces only `notification_channel` on an existing project budget
+	// without changing `limit_usd`, `hard_limit`, `alert_thresholds`,
+	// `reset_interval`, or the hard-limit spend counter.
+	//
+	// Requires `expected_updated_at` matching the budget's current
+	// `updated_at` timestamp. Returns 409 `conflict` with
+	// `param: "expected_updated_at"` if the budget changed concurrently, and
+	// 404 `budget_not_found` when no budget is set.
+	//
+	// Scope: `admin`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /v1/projects/{project_id}/budget/notification-channel (the `PatchProjectBudgetNotificationChannel` operationId).
+	PatchProjectBudgetNotificationChannel(ctx context.Context, projectID string, body PatchProjectBudgetNotificationChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListProjectMembers List the people added to a project
 	//
@@ -8732,8 +8770,10 @@ func (c *Client) GetDesktopScreen(ctx context.Context, machineID MachineID, para
 // link never outlives its machine, and a `meadow_proxy` session to 3300 seconds (55
 // minutes); `expires_at` says when it ends.
 //
-// `view_only: true` returns a link that shows the desktop and sends no input,
-// enforced by Meadow's proxy. Editing the page cannot turn input on.
+// `view_only: true` returns a link that shows the desktop and sends no input:
+// enforced by Meadow's proxy for `meadow_proxy` sessions (editing the page cannot
+// turn input on) and by Kernel for `novnc_page` sessions. Munito rejects
+// `view_only: true` with 400 `unsupported`.
 // To let a teammate watch, send them the machine's dashboard page instead of the
 // link: they sign in, and the dashboard asks for its own link.
 //
@@ -11542,6 +11582,62 @@ func (c *Client) PutProjectBudgetWithBody(ctx context.Context, projectID string,
 // Corresponds with PUT /v1/projects/{project_id}/budget (the `PutProjectBudget` operationId).
 func (c *Client) PutProjectBudget(ctx context.Context, projectID string, body PutProjectBudgetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPutProjectBudgetRequest(c.Server, projectID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PatchProjectBudgetNotificationChannelWithBody Update the budget email recipients of one project
+//
+// Replaces only `notification_channel` on an existing project budget
+// without changing `limit_usd`, `hard_limit`, `alert_thresholds`,
+// `reset_interval`, or the hard-limit spend counter.
+//
+// Requires `expected_updated_at` matching the budget's current
+// `updated_at` timestamp. Returns 409 `conflict` with
+// `param: "expected_updated_at"` if the budget changed concurrently, and
+// 404 `budget_not_found` when no budget is set.
+//
+// Scope: `admin`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /v1/projects/{project_id}/budget/notification-channel (the `PatchProjectBudgetNotificationChannel` operationId).
+func (c *Client) PatchProjectBudgetNotificationChannelWithBody(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchProjectBudgetNotificationChannelRequestWithBody(c.Server, projectID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PatchProjectBudgetNotificationChannel Update the budget email recipients of one project
+//
+// Replaces only `notification_channel` on an existing project budget
+// without changing `limit_usd`, `hard_limit`, `alert_thresholds`,
+// `reset_interval`, or the hard-limit spend counter.
+//
+// Requires `expected_updated_at` matching the budget's current
+// `updated_at` timestamp. Returns 409 `conflict` with
+// `param: "expected_updated_at"` if the budget changed concurrently, and
+// 404 `budget_not_found` when no budget is set.
+//
+// Scope: `admin`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /v1/projects/{project_id}/budget/notification-channel (the `PatchProjectBudgetNotificationChannel` operationId).
+func (c *Client) PatchProjectBudgetNotificationChannel(ctx context.Context, projectID string, body PatchProjectBudgetNotificationChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchProjectBudgetNotificationChannelRequest(c.Server, projectID, body)
 	if err != nil {
 		return nil, err
 	}
@@ -17578,6 +17674,53 @@ func NewPutProjectBudgetRequestWithBody(server string, projectID string, content
 	return req, nil
 }
 
+// NewPatchProjectBudgetNotificationChannelRequest calls the generic PatchProjectBudgetNotificationChannel builder with application/json body
+func NewPatchProjectBudgetNotificationChannelRequest(server string, projectID string, body PatchProjectBudgetNotificationChannelJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPatchProjectBudgetNotificationChannelRequestWithBody(server, projectID, "application/json", bodyReader)
+}
+
+// NewPatchProjectBudgetNotificationChannelRequestWithBody constructs an http.Request for the PatchProjectBudgetNotificationChannel method, with any body, and a specified content type
+func NewPatchProjectBudgetNotificationChannelRequestWithBody(server string, projectID string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project_id", projectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/budget/notification-channel"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListProjectMembersRequest constructs an http.Request for the ListProjectMembers method
 func NewListProjectMembersRequest(server string, projectID string) (*http.Request, error) {
 	var err error
@@ -21394,8 +21537,10 @@ type ClientWithResponsesInterface interface {
 	// link never outlives its machine, and a `meadow_proxy` session to 3300 seconds (55
 	// minutes); `expires_at` says when it ends.
 	//
-	// `view_only: true` returns a link that shows the desktop and sends no input,
-	// enforced by Meadow's proxy. Editing the page cannot turn input on.
+	// `view_only: true` returns a link that shows the desktop and sends no input:
+	// enforced by Meadow's proxy for `meadow_proxy` sessions (editing the page cannot
+	// turn input on) and by Kernel for `novnc_page` sessions. Munito rejects
+	// `view_only: true` with 400 `unsupported`.
 	// To let a teammate watch, send them the machine's dashboard page instead of the
 	// link: they sign in, and the dashboard asks for its own link.
 	//
@@ -23575,6 +23720,42 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /v1/projects/{project_id}/budget (the `PutProjectBudget` operationId).
 	PutProjectBudgetWithResponse(ctx context.Context, projectID string, body PutProjectBudgetJSONRequestBody, reqEditors ...RequestEditorFn) (*PutProjectBudgetResponse, error)
+
+	// PatchProjectBudgetNotificationChannelWithBodyWithResponse Update the budget email recipients of one project
+	//
+	// Replaces only `notification_channel` on an existing project budget
+	// without changing `limit_usd`, `hard_limit`, `alert_thresholds`,
+	// `reset_interval`, or the hard-limit spend counter.
+	//
+	// Requires `expected_updated_at` matching the budget's current
+	// `updated_at` timestamp. Returns 409 `conflict` with
+	// `param: "expected_updated_at"` if the budget changed concurrently, and
+	// 404 `budget_not_found` when no budget is set.
+	//
+	// Scope: `admin`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /v1/projects/{project_id}/budget/notification-channel (the `PatchProjectBudgetNotificationChannel` operationId).
+	PatchProjectBudgetNotificationChannelWithBodyWithResponse(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchProjectBudgetNotificationChannelResponse, error)
+
+	// PatchProjectBudgetNotificationChannelWithResponse Update the budget email recipients of one project
+	//
+	// Replaces only `notification_channel` on an existing project budget
+	// without changing `limit_usd`, `hard_limit`, `alert_thresholds`,
+	// `reset_interval`, or the hard-limit spend counter.
+	//
+	// Requires `expected_updated_at` matching the budget's current
+	// `updated_at` timestamp. Returns 409 `conflict` with
+	// `param: "expected_updated_at"` if the budget changed concurrently, and
+	// 404 `budget_not_found` when no budget is set.
+	//
+	// Scope: `admin`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /v1/projects/{project_id}/budget/notification-channel (the `PatchProjectBudgetNotificationChannel` operationId).
+	PatchProjectBudgetNotificationChannelWithResponse(ctx context.Context, projectID string, body PatchProjectBudgetNotificationChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchProjectBudgetNotificationChannelResponse, error)
 
 	// ListProjectMembersWithResponse List the people added to a project
 	//
@@ -33976,7 +34157,7 @@ type GetDesktopStreamResponse struct {
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *MachineNotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *MachineNotRunning
+	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *RateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -34033,7 +34214,7 @@ func (r GetDesktopStreamResponse) GetJSON404() *MachineNotFound {
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r GetDesktopStreamResponse) GetJSON409() *MachineNotRunning {
+func (r GetDesktopStreamResponse) GetJSON409() *Error {
 	return r.JSON409
 }
 
@@ -41793,6 +41974,168 @@ func (r PutProjectBudgetResponse) ContentType() string {
 	return ""
 }
 
+// PatchProjectBudgetNotificationChannelResponse200Headers the declared response headers of an HTTP 200 response for PatchProjectBudgetNotificationChannel
+type PatchProjectBudgetNotificationChannelResponse200Headers struct {
+	XRequestID *string
+}
+
+// PatchProjectBudgetNotificationChannelResponse400Headers the declared response headers of an HTTP 400 response for PatchProjectBudgetNotificationChannel
+type PatchProjectBudgetNotificationChannelResponse400Headers struct {
+	XRequestID *string
+}
+
+// PatchProjectBudgetNotificationChannelResponse401Headers the declared response headers of an HTTP 401 response for PatchProjectBudgetNotificationChannel
+type PatchProjectBudgetNotificationChannelResponse401Headers struct {
+	XRequestID *string
+}
+
+// PatchProjectBudgetNotificationChannelResponse403Headers the declared response headers of an HTTP 403 response for PatchProjectBudgetNotificationChannel
+type PatchProjectBudgetNotificationChannelResponse403Headers struct {
+	XRequestID *string
+}
+
+// PatchProjectBudgetNotificationChannelResponse404Headers the declared response headers of an HTTP 404 response for PatchProjectBudgetNotificationChannel
+type PatchProjectBudgetNotificationChannelResponse404Headers struct {
+	XRequestID *string
+}
+
+// PatchProjectBudgetNotificationChannelResponse409Headers the declared response headers of an HTTP 409 response for PatchProjectBudgetNotificationChannel
+type PatchProjectBudgetNotificationChannelResponse409Headers struct {
+	XRequestID *string
+}
+
+// PatchProjectBudgetNotificationChannelResponse429Headers the declared response headers of an HTTP 429 response for PatchProjectBudgetNotificationChannel
+type PatchProjectBudgetNotificationChannelResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PatchProjectBudgetNotificationChannelResponse500Headers the declared response headers of an HTTP 500 response for PatchProjectBudgetNotificationChannel
+type PatchProjectBudgetNotificationChannelResponse500Headers struct {
+	XRequestID *string
+}
+
+// PatchProjectBudgetNotificationChannelResponseDefaultHeaders the declared response headers of an HTTP default response for PatchProjectBudgetNotificationChannel
+type PatchProjectBudgetNotificationChannelResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type PatchProjectBudgetNotificationChannelResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Budget
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *BudgetNotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *PatchProjectBudgetNotificationChannelResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *PatchProjectBudgetNotificationChannelResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PatchProjectBudgetNotificationChannelResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *PatchProjectBudgetNotificationChannelResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *PatchProjectBudgetNotificationChannelResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *PatchProjectBudgetNotificationChannelResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PatchProjectBudgetNotificationChannelResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *PatchProjectBudgetNotificationChannelResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *PatchProjectBudgetNotificationChannelResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PatchProjectBudgetNotificationChannelResponse) GetJSON200() *Budget {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PatchProjectBudgetNotificationChannelResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PatchProjectBudgetNotificationChannelResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PatchProjectBudgetNotificationChannelResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PatchProjectBudgetNotificationChannelResponse) GetJSON404() *BudgetNotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PatchProjectBudgetNotificationChannelResponse) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r PatchProjectBudgetNotificationChannelResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PatchProjectBudgetNotificationChannelResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r PatchProjectBudgetNotificationChannelResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r PatchProjectBudgetNotificationChannelResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PatchProjectBudgetNotificationChannelResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PatchProjectBudgetNotificationChannelResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PatchProjectBudgetNotificationChannelResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListProjectMembersResponse200Headers the declared response headers of an HTTP 200 response for ListProjectMembers
 type ListProjectMembersResponse200Headers struct {
 	XRequestID *string
@@ -48391,8 +48734,10 @@ func (c *ClientWithResponses) GetDesktopScreenWithResponse(ctx context.Context, 
 // link never outlives its machine, and a `meadow_proxy` session to 3300 seconds (55
 // minutes); `expires_at` says when it ends.
 //
-// `view_only: true` returns a link that shows the desktop and sends no input,
-// enforced by Meadow's proxy. Editing the page cannot turn input on.
+// `view_only: true` returns a link that shows the desktop and sends no input:
+// enforced by Meadow's proxy for `meadow_proxy` sessions (editing the page cannot
+// turn input on) and by Kernel for `novnc_page` sessions. Munito rejects
+// `view_only: true` with 400 `unsupported`.
 // To let a teammate watch, send them the machine's dashboard page instead of the
 // link: they sign in, and the dashboard asks for its own link.
 //
@@ -51007,6 +51352,54 @@ func (c *ClientWithResponses) PutProjectBudgetWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParsePutProjectBudgetResponse(rsp)
+}
+
+// PatchProjectBudgetNotificationChannelWithBodyWithResponse Update the budget email recipients of one project
+//
+// Replaces only `notification_channel` on an existing project budget
+// without changing `limit_usd`, `hard_limit`, `alert_thresholds`,
+// `reset_interval`, or the hard-limit spend counter.
+//
+// Requires `expected_updated_at` matching the budget's current
+// `updated_at` timestamp. Returns 409 `conflict` with
+// `param: "expected_updated_at"` if the budget changed concurrently, and
+// 404 `budget_not_found` when no budget is set.
+//
+// Scope: `admin`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /v1/projects/{project_id}/budget/notification-channel (the `PatchProjectBudgetNotificationChannel` operationId).
+func (c *ClientWithResponses) PatchProjectBudgetNotificationChannelWithBodyWithResponse(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchProjectBudgetNotificationChannelResponse, error) {
+	rsp, err := c.PatchProjectBudgetNotificationChannelWithBody(ctx, projectID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchProjectBudgetNotificationChannelResponse(rsp)
+}
+
+// PatchProjectBudgetNotificationChannelWithResponse Update the budget email recipients of one project
+//
+// Replaces only `notification_channel` on an existing project budget
+// without changing `limit_usd`, `hard_limit`, `alert_thresholds`,
+// `reset_interval`, or the hard-limit spend counter.
+//
+// Requires `expected_updated_at` matching the budget's current
+// `updated_at` timestamp. Returns 409 `conflict` with
+// `param: "expected_updated_at"` if the budget changed concurrently, and
+// 404 `budget_not_found` when no budget is set.
+//
+// Scope: `admin`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /v1/projects/{project_id}/budget/notification-channel (the `PatchProjectBudgetNotificationChannel` operationId).
+func (c *ClientWithResponses) PatchProjectBudgetNotificationChannelWithResponse(ctx context.Context, projectID string, body PatchProjectBudgetNotificationChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchProjectBudgetNotificationChannelResponse, error) {
+	rsp, err := c.PatchProjectBudgetNotificationChannel(ctx, projectID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchProjectBudgetNotificationChannelResponse(rsp)
 }
 
 // ListProjectMembersWithResponse List the people added to a project
@@ -61582,7 +61975,7 @@ func ParseGetDesktopStreamResponse(rsp *http.Response) (*GetDesktopStreamRespons
 		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest MachineNotRunning
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -71038,6 +71431,195 @@ func ParsePutProjectBudgetResponse(rsp *http.Response) (*PutProjectBudgetRespons
 		response.Headers500 = &headers
 	case true:
 		var headers PutProjectBudgetResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParsePatchProjectBudgetNotificationChannelResponse parses an HTTP response from a PatchProjectBudgetNotificationChannelWithResponse call
+func ParsePatchProjectBudgetNotificationChannelResponse(rsp *http.Response) (*PatchProjectBudgetNotificationChannelResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PatchProjectBudgetNotificationChannelResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Budget
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest BudgetNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers PatchProjectBudgetNotificationChannelResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers PatchProjectBudgetNotificationChannelResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers PatchProjectBudgetNotificationChannelResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers PatchProjectBudgetNotificationChannelResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers PatchProjectBudgetNotificationChannelResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers PatchProjectBudgetNotificationChannelResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers PatchProjectBudgetNotificationChannelResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers PatchProjectBudgetNotificationChannelResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers PatchProjectBudgetNotificationChannelResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

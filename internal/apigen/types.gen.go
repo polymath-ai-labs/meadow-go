@@ -536,6 +536,21 @@ func (e BudgetEventType) Valid() bool {
 	}
 }
 
+// Defines values for BudgetNotificationChannelPatchNotificationChannelType.
+const (
+	BudgetNotificationChannelPatchNotificationChannelTypeEmail BudgetNotificationChannelPatchNotificationChannelType = "email"
+)
+
+// Valid indicates whether the value is a known member of the BudgetNotificationChannelPatchNotificationChannelType enum.
+func (e BudgetNotificationChannelPatchNotificationChannelType) Valid() bool {
+	switch e {
+	case BudgetNotificationChannelPatchNotificationChannelTypeEmail:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BudgetWriteNotificationChannelType.
 const (
 	BudgetWriteNotificationChannelTypeEmail BudgetWriteNotificationChannelType = "email"
@@ -5889,6 +5904,9 @@ type AlertEventPreference struct {
 	// Stage Release stage of the alert event.
 	Stage AlertStage `json:"stage"`
 
+	// UnavailableReason Reason why an unavailable channel cannot deliver yet, or null when delivery is available.
+	UnavailableReason *string `json:"unavailable_reason,omitempty"`
+
 	// Webhook Resolved webhook selection before applying channel masters.
 	Webhook bool `json:"webhook"`
 
@@ -6491,6 +6509,24 @@ type BudgetEvent struct {
 // BudgetEventType Always `budget.threshold_crossed`.
 type BudgetEventType string
 
+// BudgetNotificationChannelPatch defines model for BudgetNotificationChannelPatch.
+type BudgetNotificationChannelPatch struct {
+	// ExpectedUpdatedAt The `updated_at` timestamp from the last budget read. Returns 409 if the budget changed since then.
+	ExpectedUpdatedAt time.Time `json:"expected_updated_at"`
+
+	// NotificationChannel Where alert emails go. Null removes all email recipients.
+	NotificationChannel nullable.Nullable[struct {
+		// Recipients Addresses that get the alert. At most 20.
+		Recipients []string `json:"recipients"`
+
+		// Type Always `email`.
+		Type BudgetNotificationChannelPatchNotificationChannelType `json:"type"`
+	}] `json:"notification_channel"`
+}
+
+// BudgetNotificationChannelPatchNotificationChannelType Always `email`.
+type BudgetNotificationChannelPatchNotificationChannelType string
+
 // BudgetWrite defines model for BudgetWrite.
 type BudgetWrite struct {
 	// AlertThresholds Percentages of `limit_usd` that send an alert when spend first reaches them. Whole numbers from 1 to 100, no repeats. Left out, `[50, 75, 100]`. An empty list sends no alerts.
@@ -6778,7 +6814,7 @@ type DesktopInputType string
 // says how the link reaches the desktop; Meadow may add kinds later, so read
 // `kind` before using the other fields.
 type DesktopStream struct {
-	// Bearer Always true. Anyone who holds `url`, or with `novnc_page` `websocket_url`, can watch and drive the desktop until `expires_at`, with no Meadow key. A `meadow_proxy` link opens one session only.
+	// Bearer Always true. Anyone who holds `url`, or with `meadow_proxy` `ticket`, can watch and drive the desktop until `expires_at`, with no Meadow key. A `meadow_proxy` link opens one session only.
 	Bearer bool `json:"bearer"`
 
 	// ExpiresAt When the session ends. The provider (`novnc_page`) or Meadow (`meadow_proxy`) closes an open session then.
@@ -6790,7 +6826,8 @@ type DesktopStream struct {
 	//   InstaBox Firecracker, Blaxel, Boat, and Agent 37 KVM VM). `url` opens
 	//   Meadow's viewer page; `websocket_url` and `ticket` serve a client of your own.
 	//   Active control sessions (`view_only: false`) fence agent desktop mutations
-	//   with 409 `desktop_human_in_control`.
+	//   with 409 `desktop_human_in_control` across all API replicas until the
+	//   control session ends and the caller takes a fresh screenshot.
 	// - `novnc_page`: returned by Kernel and Munito. `url` opens the provider's
 	//   signed viewer page directly and does not redeem a Meadow proxy takeover lease.
 	// - `vnc_websocket`: returned by no provider now; `url` would be null and
@@ -6807,13 +6844,13 @@ type DesktopStream struct {
 	// answer. Null with other kinds. Meadow stores only its hash.
 	Ticket *string `json:"ticket,omitempty"`
 
-	// URL Open it in a browser. With `novnc_page` the provider's noVNC page; with `meadow_proxy` Meadow's viewer page, whose fragment holds the ticket. Both connect at once and scale the screen to the window.
+	// URL Open it in a browser. With `novnc_page` the provider's hosted viewer page; with `meadow_proxy` Meadow's viewer page, whose fragment holds the ticket and expiry. Both connect at once and scale the screen to the window.
 	URL *string `json:"url"`
 
 	// ViewOnly True when the link shows the desktop and sends no input. Enforced by the server, not by the page.
 	ViewOnly bool `json:"view_only"`
 
-	// WebsocketURL The VNC protocol (RFB) over a WebSocket, for a VNC client of your own. With `novnc_page` the provider asks for no password. With `meadow_proxy` it holds no secret: send `ticket` as the first message, then speak RFB 3.8 with security type None.
+	// WebsocketURL The VNC protocol (RFB) over a WebSocket, for a custom RFB client. With `meadow_proxy` it holds no secret: send `ticket` as the first message, then speak RFB 3.8 with security type None. With `novnc_page` (Kernel and Munito), this field may be empty because the provider serves a hosted viewer page at `url`.
 	WebsocketURL string `json:"websocket_url"`
 }
 
@@ -6823,7 +6860,8 @@ type DesktopStream struct {
 //     InstaBox Firecracker, Blaxel, Boat, and Agent 37 KVM VM). `url` opens
 //     Meadow's viewer page; `websocket_url` and `ticket` serve a client of your own.
 //     Active control sessions (`view_only: false`) fence agent desktop mutations
-//     with 409 `desktop_human_in_control`.
+//     with 409 `desktop_human_in_control` across all API replicas until the
+//     control session ends and the caller takes a fresh screenshot.
 //   - `novnc_page`: returned by Kernel and Munito. `url` opens the provider's
 //     signed viewer page directly and does not redeem a Meadow proxy takeover lease.
 //   - `vnc_websocket`: returned by no provider now; `url` would be null and
@@ -7446,7 +7484,7 @@ type Generation struct {
 
 	// CreatedAt When Meadow received the call.
 	//
-	// Example: 2026-01-01T00:31:00Z
+	// Example: 2026-01-01T00:32:00Z
 	CreatedAt time.Time `json:"created_at"`
 
 	// DataRegion Always `global`. Meadow has no regional routing.
@@ -10802,7 +10840,7 @@ type MachineModelAccessAllowedProviders string
 
 // MachineNetwork A private network between machines of one project, one provider and one provider key.
 //
-// Examples: {"created_at":"2026-01-01T00:55:00Z","id":"net_0000c3d4","members":[{"joined_at":"2026-01-01T00:56:00Z","machine_id":"mch_0000a7b8"}],"mesh_scope":"network","name":"workers","object":"machine_network","project_id":"prj_0000a1b2","provider":"primeintellect","provider_key_id":"pk_0000e5f6"}
+// Examples: {"created_at":"2026-01-01T00:56:00Z","id":"net_0000c3d4","members":[{"joined_at":"2026-01-01T00:57:00Z","machine_id":"mch_0000a7b8"}],"mesh_scope":"network","name":"workers","object":"machine_network","project_id":"prj_0000a1b2","provider":"primeintellect","provider_key_id":"pk_0000e5f6"}
 type MachineNetwork struct {
 	// CreatedAt When the network was created.
 	CreatedAt time.Time `json:"created_at"`
@@ -11267,15 +11305,16 @@ type MachineRouteGPU struct {
 type MachineRouting struct {
 	// AllEnabled When true and neither `order` nor `only` restricts the route, Meadow
 	// considers every enabled, checked machine provider key in the project
-	// (including opt-in cloud VM providers `aws`, `boxd`, `digitalocean`,
-	// `gcp`, and `runpod`) that meets the request's capabilities, OS,
-	// isolation, GPU, region and resource requirements. When no `order` or
-	// `sort` is set, candidates sort by `price`. Leaving this out or setting
-	// it to `false` keeps the automatic route (`daytona` then `modal` for
-	// Linux CPU, plus configured managed GPU providers for GPU creates and
-	// per-second macOS providers first for `os: "macos"`). An explicit `only`
-	// set is never widened by newly saved keys, and a locked project rejects
-	// a request override with 403.
+	// (including opt-in cloud VM and GPU providers `aws`, `beam`, `boxd`,
+	// `digitalocean`, `gcp`, `lambda`, and `runpod`) that meets the request's
+	// capabilities, OS, isolation, GPU, region and resource requirements.
+	// When no `order` or `sort` is set, candidates sort by `price`. Leaving
+	// this out or setting it to `false` keeps the automatic route (`daytona`
+	// then `modal` for Linux CPU, plus configured managed GPU providers for
+	// GPU creates and per-second macOS providers first for `os: "macos"`),
+	// even when `sort` is set. An explicit `only` set is never widened by
+	// newly saved keys, and a locked project rejects a request override with
+	// 403.
 	AllEnabled *bool `json:"all_enabled,omitempty"`
 
 	// AllowFallbacks When false, only the first provider in the route that has a usable key is tried.
@@ -11611,15 +11650,18 @@ type MachineRouting struct {
 	// plain Linux CPU creates use `daytona` then `modal`, GPU creates also
 	// consider configured managed GPU providers (`instabox`, `munito`,
 	// `primeintellect`, and owner-authorized `byoc` with `isolation: "host"`)
-	// while excluding opt-in cloud VM providers (`aws`, `boxd`, `digitalocean`,
-	// `gcp`, `runpod`), and `os: "macos"` prefers per-second macOS providers
-	// (`hyperbrowser`, `offstage`, and owner-authorized `byoc` with
-	// `isolation: "host"`) ahead of 24-hour lease providers (`daytona`,
-	// `instabox`), which require `reservation.accept_minimum_charge: true` or
-	// `allow_reserved_lease: true`. When `order` is set, providers not named
-	// are never tried, with or without `allow_fallbacks`. A named provider
-	// with no usable key is skipped. When no named provider has one, the
-	// create returns 422 `no_provider_key`.
+	// while excluding opt-in cloud VM and GPU providers (`aws`, `beam`, `boxd`,
+	// `digitalocean`, `gcp`, `lambda`, `runpod`), and `os: "macos"` prefers
+	// per-second macOS providers (`hyperbrowser`, `offstage`, and
+	// owner-authorized `byoc` with `isolation: "host"`) ahead of 24-hour
+	// lease providers (`daytona`, `instabox`), which require
+	// `reservation.accept_minimum_charge: true` or
+	// `allow_reserved_lease: true`. Setting `sort` alone does not opt into
+	// explicit-only providers; use `only`, `order`, project
+	// `routing.machines`, or `all_enabled: true`. When `order` is set,
+	// providers not named are never tried, with or without `allow_fallbacks`.
+	// A named provider with no usable key is skipped. When no named provider
+	// has one, the create returns 422 `no_provider_key`.
 	Order *[]MachineProviderRef `json:"order,omitempty"`
 
 	// Sort Order the providers by a measure instead of by `order`. The values are
@@ -14552,7 +14594,7 @@ type SkippedProviderProvider string
 // Snapshot A saved copy of a machine's files, and its memory when `memory` is true. It stays
 // on its provider and key: a machine started from it runs there.
 //
-// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T01:04:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
+// Examples: {"created_at":"2026-01-01T00:50:00Z","error":null,"expires_at":"2026-01-01T01:05:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
 type Snapshot struct {
 	// CreatedAt When the snapshot was asked for.
 	CreatedAt time.Time `json:"created_at"`
@@ -15237,7 +15279,7 @@ type UsagePoint struct {
 
 	// Start Start of the bucket, UTC.
 	//
-	// Example: 2026-01-01T00:28:00Z
+	// Example: 2026-01-01T00:29:00Z
 	Start time.Time `json:"start"`
 
 	// UnknownCostRecords Records with no cost: model calls that succeeded, or that a provider answered with tokens before they ended, with no price or no measured tokens; unmeasured attempts; and machines that ended inside the range with no cost from the provider (a machine whose figure Meadow has not read yet). When this is above 0, `cost` is lower than what you were billed.
@@ -15291,7 +15333,7 @@ type UsageReport struct {
 
 	// To End of the range, excluded.
 	//
-	// Example: 2026-01-01T00:34:00Z
+	// Example: 2026-01-01T00:35:00Z
 	To time.Time `json:"to"`
 
 	// Totals Counts and cost for one group of records. Token sums count measured calls only. Cost fields are US dollars and leave out every record whose cost is unknown.
@@ -15416,7 +15458,7 @@ type UsageRequest struct {
 
 	// OccurredAt When Meadow received the call.
 	//
-	// Example: 2026-01-01T00:31:00Z
+	// Example: 2026-01-01T00:32:00Z
 	OccurredAt time.Time `json:"occurred_at"`
 
 	// Outcome How the call ended. Read this, never the HTTP status, to learn whether a call
@@ -15670,7 +15712,7 @@ type UserPreferencesWrite struct {
 
 // Volume Named storage that outlives a machine. It mounts on one provider and key, chosen by the first create that mounts it.
 //
-// Examples: {"bound_at":null,"created_at":"2026-01-01T00:49:00Z","id":"vol_0000d2f7","name":"pip-cache","project_id":"prj_0000a1b2","provider":null,"provider_key":null,"status":"unbound"}
+// Examples: {"bound_at":null,"created_at":"2026-01-01T00:50:00Z","id":"vol_0000d2f7","name":"pip-cache","project_id":"prj_0000a1b2","provider":null,"provider_key":null,"status":"unbound"}
 type Volume struct {
 	// BoundAt When a create chose its provider. Null until then.
 	BoundAt *time.Time `json:"bound_at,omitempty"`
@@ -16806,6 +16848,9 @@ type PutProjectAlertPreferencesJSONRequestBody = ProjectAlertPreferencesWrite
 
 // PutProjectBudgetJSONRequestBody defines body for PutProjectBudget for application/json ContentType.
 type PutProjectBudgetJSONRequestBody = BudgetWrite
+
+// PatchProjectBudgetNotificationChannelJSONRequestBody defines body for PatchProjectBudgetNotificationChannel for application/json ContentType.
+type PatchProjectBudgetNotificationChannelJSONRequestBody = BudgetNotificationChannelPatch
 
 // ListModalEnvironmentsJSONRequestBody defines body for ListModalEnvironments for application/json ContentType.
 type ListModalEnvironmentsJSONRequestBody = ModalEnvironmentsRequest

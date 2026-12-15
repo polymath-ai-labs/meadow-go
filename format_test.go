@@ -393,6 +393,9 @@ func publicCalls() []publicCall {
 		{covers: []string{"BudgetsService.DeleteProject"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return none(c.Budgets.DeleteProject(ctx, fmtID))
 		}},
+		{covers: []string{"BudgetsService.UpdateProjectNotificationChannel"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Budgets.UpdateProjectNotificationChannel(ctx, fmtID, BudgetNotificationChannelPatch{}))
+		}},
 		{covers: []string{"AuditLogsService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.AuditLogs.List(ctx, nil))
 		}},
