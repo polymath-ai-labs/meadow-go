@@ -938,8 +938,11 @@ const (
 	ImageVendorCopiesMayRemainBlacksmith     ImageVendorCopiesMayRemain = "blacksmith"
 	ImageVendorCopiesMayRemainBlaxel         ImageVendorCopiesMayRemain = "blaxel"
 	ImageVendorCopiesMayRemainBoat           ImageVendorCopiesMayRemain = "boat"
+	ImageVendorCopiesMayRemainBoxd           ImageVendorCopiesMayRemain = "boxd"
 	ImageVendorCopiesMayRemainBoxesdev       ImageVendorCopiesMayRemain = "boxesdev"
+	ImageVendorCopiesMayRemainByoc           ImageVendorCopiesMayRemain = "byoc"
 	ImageVendorCopiesMayRemainDaytona        ImageVendorCopiesMayRemain = "daytona"
+	ImageVendorCopiesMayRemainDigitalocean   ImageVendorCopiesMayRemain = "digitalocean"
 	ImageVendorCopiesMayRemainE2B            ImageVendorCopiesMayRemain = "e2b"
 	ImageVendorCopiesMayRemainHyperbrowser   ImageVendorCopiesMayRemain = "hyperbrowser"
 	ImageVendorCopiesMayRemainInstabox       ImageVendorCopiesMayRemain = "instabox"
@@ -965,9 +968,15 @@ func (e ImageVendorCopiesMayRemain) Valid() bool {
 		return true
 	case ImageVendorCopiesMayRemainBoat:
 		return true
+	case ImageVendorCopiesMayRemainBoxd:
+		return true
 	case ImageVendorCopiesMayRemainBoxesdev:
 		return true
+	case ImageVendorCopiesMayRemainByoc:
+		return true
 	case ImageVendorCopiesMayRemainDaytona:
+		return true
+	case ImageVendorCopiesMayRemainDigitalocean:
 		return true
 	case ImageVendorCopiesMayRemainE2B:
 		return true
@@ -1004,8 +1013,11 @@ const (
 	ImageBuildProviderBlacksmith     ImageBuildProvider = "blacksmith"
 	ImageBuildProviderBlaxel         ImageBuildProvider = "blaxel"
 	ImageBuildProviderBoat           ImageBuildProvider = "boat"
+	ImageBuildProviderBoxd           ImageBuildProvider = "boxd"
 	ImageBuildProviderBoxesdev       ImageBuildProvider = "boxesdev"
+	ImageBuildProviderByoc           ImageBuildProvider = "byoc"
 	ImageBuildProviderDaytona        ImageBuildProvider = "daytona"
+	ImageBuildProviderDigitalocean   ImageBuildProvider = "digitalocean"
 	ImageBuildProviderE2B            ImageBuildProvider = "e2b"
 	ImageBuildProviderHyperbrowser   ImageBuildProvider = "hyperbrowser"
 	ImageBuildProviderInstabox       ImageBuildProvider = "instabox"
@@ -1031,9 +1043,15 @@ func (e ImageBuildProvider) Valid() bool {
 		return true
 	case ImageBuildProviderBoat:
 		return true
+	case ImageBuildProviderBoxd:
+		return true
 	case ImageBuildProviderBoxesdev:
 		return true
+	case ImageBuildProviderByoc:
+		return true
 	case ImageBuildProviderDaytona:
+		return true
+	case ImageBuildProviderDigitalocean:
 		return true
 	case ImageBuildProviderE2B:
 		return true
@@ -1091,8 +1109,11 @@ const (
 	ImageCreateBuildOnBlacksmith     ImageCreateBuildOn = "blacksmith"
 	ImageCreateBuildOnBlaxel         ImageCreateBuildOn = "blaxel"
 	ImageCreateBuildOnBoat           ImageCreateBuildOn = "boat"
+	ImageCreateBuildOnBoxd           ImageCreateBuildOn = "boxd"
 	ImageCreateBuildOnBoxesdev       ImageCreateBuildOn = "boxesdev"
+	ImageCreateBuildOnByoc           ImageCreateBuildOn = "byoc"
 	ImageCreateBuildOnDaytona        ImageCreateBuildOn = "daytona"
+	ImageCreateBuildOnDigitalocean   ImageCreateBuildOn = "digitalocean"
 	ImageCreateBuildOnE2B            ImageCreateBuildOn = "e2b"
 	ImageCreateBuildOnHyperbrowser   ImageCreateBuildOn = "hyperbrowser"
 	ImageCreateBuildOnInstabox       ImageCreateBuildOn = "instabox"
@@ -1118,9 +1139,15 @@ func (e ImageCreateBuildOn) Valid() bool {
 		return true
 	case ImageCreateBuildOnBoat:
 		return true
+	case ImageCreateBuildOnBoxd:
+		return true
 	case ImageCreateBuildOnBoxesdev:
 		return true
+	case ImageCreateBuildOnByoc:
+		return true
 	case ImageCreateBuildOnDaytona:
+		return true
+	case ImageCreateBuildOnDigitalocean:
 		return true
 	case ImageCreateBuildOnE2B:
 		return true
@@ -1157,8 +1184,11 @@ const (
 	ImageRegistrationProviderBlacksmith     ImageRegistrationProvider = "blacksmith"
 	ImageRegistrationProviderBlaxel         ImageRegistrationProvider = "blaxel"
 	ImageRegistrationProviderBoat           ImageRegistrationProvider = "boat"
+	ImageRegistrationProviderBoxd           ImageRegistrationProvider = "boxd"
 	ImageRegistrationProviderBoxesdev       ImageRegistrationProvider = "boxesdev"
+	ImageRegistrationProviderByoc           ImageRegistrationProvider = "byoc"
 	ImageRegistrationProviderDaytona        ImageRegistrationProvider = "daytona"
+	ImageRegistrationProviderDigitalocean   ImageRegistrationProvider = "digitalocean"
 	ImageRegistrationProviderE2B            ImageRegistrationProvider = "e2b"
 	ImageRegistrationProviderHyperbrowser   ImageRegistrationProvider = "hyperbrowser"
 	ImageRegistrationProviderInstabox       ImageRegistrationProvider = "instabox"
@@ -1184,9 +1214,15 @@ func (e ImageRegistrationProvider) Valid() bool {
 		return true
 	case ImageRegistrationProviderBoat:
 		return true
+	case ImageRegistrationProviderBoxd:
+		return true
 	case ImageRegistrationProviderBoxesdev:
 		return true
+	case ImageRegistrationProviderByoc:
+		return true
 	case ImageRegistrationProviderDaytona:
+		return true
+	case ImageRegistrationProviderDigitalocean:
 		return true
 	case ImageRegistrationProviderE2B:
 		return true
@@ -1286,8 +1322,11 @@ const (
 	KeyAllowedMachineProvidersBlacksmith     KeyAllowedMachineProviders = "blacksmith"
 	KeyAllowedMachineProvidersBlaxel         KeyAllowedMachineProviders = "blaxel"
 	KeyAllowedMachineProvidersBoat           KeyAllowedMachineProviders = "boat"
+	KeyAllowedMachineProvidersBoxd           KeyAllowedMachineProviders = "boxd"
 	KeyAllowedMachineProvidersBoxesdev       KeyAllowedMachineProviders = "boxesdev"
+	KeyAllowedMachineProvidersByoc           KeyAllowedMachineProviders = "byoc"
 	KeyAllowedMachineProvidersDaytona        KeyAllowedMachineProviders = "daytona"
+	KeyAllowedMachineProvidersDigitalocean   KeyAllowedMachineProviders = "digitalocean"
 	KeyAllowedMachineProvidersE2B            KeyAllowedMachineProviders = "e2b"
 	KeyAllowedMachineProvidersHyperbrowser   KeyAllowedMachineProviders = "hyperbrowser"
 	KeyAllowedMachineProvidersInstabox       KeyAllowedMachineProviders = "instabox"
@@ -1313,9 +1352,15 @@ func (e KeyAllowedMachineProviders) Valid() bool {
 		return true
 	case KeyAllowedMachineProvidersBoat:
 		return true
+	case KeyAllowedMachineProvidersBoxd:
+		return true
 	case KeyAllowedMachineProvidersBoxesdev:
 		return true
+	case KeyAllowedMachineProvidersByoc:
+		return true
 	case KeyAllowedMachineProvidersDaytona:
+		return true
+	case KeyAllowedMachineProvidersDigitalocean:
 		return true
 	case KeyAllowedMachineProvidersE2B:
 		return true
@@ -1571,8 +1616,11 @@ const (
 	KeyCreateAllowedMachineProvidersBlacksmith     KeyCreateAllowedMachineProviders = "blacksmith"
 	KeyCreateAllowedMachineProvidersBlaxel         KeyCreateAllowedMachineProviders = "blaxel"
 	KeyCreateAllowedMachineProvidersBoat           KeyCreateAllowedMachineProviders = "boat"
+	KeyCreateAllowedMachineProvidersBoxd           KeyCreateAllowedMachineProviders = "boxd"
 	KeyCreateAllowedMachineProvidersBoxesdev       KeyCreateAllowedMachineProviders = "boxesdev"
+	KeyCreateAllowedMachineProvidersByoc           KeyCreateAllowedMachineProviders = "byoc"
 	KeyCreateAllowedMachineProvidersDaytona        KeyCreateAllowedMachineProviders = "daytona"
+	KeyCreateAllowedMachineProvidersDigitalocean   KeyCreateAllowedMachineProviders = "digitalocean"
 	KeyCreateAllowedMachineProvidersE2B            KeyCreateAllowedMachineProviders = "e2b"
 	KeyCreateAllowedMachineProvidersHyperbrowser   KeyCreateAllowedMachineProviders = "hyperbrowser"
 	KeyCreateAllowedMachineProvidersInstabox       KeyCreateAllowedMachineProviders = "instabox"
@@ -1598,9 +1646,15 @@ func (e KeyCreateAllowedMachineProviders) Valid() bool {
 		return true
 	case KeyCreateAllowedMachineProvidersBoat:
 		return true
+	case KeyCreateAllowedMachineProvidersBoxd:
+		return true
 	case KeyCreateAllowedMachineProvidersBoxesdev:
 		return true
+	case KeyCreateAllowedMachineProvidersByoc:
+		return true
 	case KeyCreateAllowedMachineProvidersDaytona:
+		return true
+	case KeyCreateAllowedMachineProvidersDigitalocean:
 		return true
 	case KeyCreateAllowedMachineProvidersE2B:
 		return true
@@ -1874,8 +1928,11 @@ const (
 	KeyUpdateAllowedMachineProvidersBlacksmith     KeyUpdateAllowedMachineProviders = "blacksmith"
 	KeyUpdateAllowedMachineProvidersBlaxel         KeyUpdateAllowedMachineProviders = "blaxel"
 	KeyUpdateAllowedMachineProvidersBoat           KeyUpdateAllowedMachineProviders = "boat"
+	KeyUpdateAllowedMachineProvidersBoxd           KeyUpdateAllowedMachineProviders = "boxd"
 	KeyUpdateAllowedMachineProvidersBoxesdev       KeyUpdateAllowedMachineProviders = "boxesdev"
+	KeyUpdateAllowedMachineProvidersByoc           KeyUpdateAllowedMachineProviders = "byoc"
 	KeyUpdateAllowedMachineProvidersDaytona        KeyUpdateAllowedMachineProviders = "daytona"
+	KeyUpdateAllowedMachineProvidersDigitalocean   KeyUpdateAllowedMachineProviders = "digitalocean"
 	KeyUpdateAllowedMachineProvidersE2B            KeyUpdateAllowedMachineProviders = "e2b"
 	KeyUpdateAllowedMachineProvidersHyperbrowser   KeyUpdateAllowedMachineProviders = "hyperbrowser"
 	KeyUpdateAllowedMachineProvidersInstabox       KeyUpdateAllowedMachineProviders = "instabox"
@@ -1901,9 +1958,15 @@ func (e KeyUpdateAllowedMachineProviders) Valid() bool {
 		return true
 	case KeyUpdateAllowedMachineProvidersBoat:
 		return true
+	case KeyUpdateAllowedMachineProvidersBoxd:
+		return true
 	case KeyUpdateAllowedMachineProvidersBoxesdev:
 		return true
+	case KeyUpdateAllowedMachineProvidersByoc:
+		return true
 	case KeyUpdateAllowedMachineProvidersDaytona:
+		return true
+	case KeyUpdateAllowedMachineProvidersDigitalocean:
 		return true
 	case KeyUpdateAllowedMachineProvidersE2B:
 		return true
@@ -2113,12 +2176,14 @@ func (e MachineAgent) Valid() bool {
 
 // Defines values for MachineFailureReason.
 const (
-	MachineFailureReasonAllProvidersFailed MachineFailureReason = "all_providers_failed"
-	MachineFailureReasonBuildFailed        MachineFailureReason = "build_failed"
-	MachineFailureReasonImagePullFailed    MachineFailureReason = "image_pull_failed"
-	MachineFailureReasonInternal           MachineFailureReason = "internal"
-	MachineFailureReasonProviderLost       MachineFailureReason = "provider_lost"
-	MachineFailureReasonTimeout            MachineFailureReason = "timeout"
+	MachineFailureReasonAllProvidersFailed    MachineFailureReason = "all_providers_failed"
+	MachineFailureReasonBuildFailed           MachineFailureReason = "build_failed"
+	MachineFailureReasonImagePullFailed       MachineFailureReason = "image_pull_failed"
+	MachineFailureReasonInternal              MachineFailureReason = "internal"
+	MachineFailureReasonProviderLost          MachineFailureReason = "provider_lost"
+	MachineFailureReasonQueueAdmissionRefused MachineFailureReason = "queue_admission_refused"
+	MachineFailureReasonQueueTimeout          MachineFailureReason = "queue_timeout"
+	MachineFailureReasonTimeout               MachineFailureReason = "timeout"
 )
 
 // Valid indicates whether the value is a known member of the MachineFailureReason enum.
@@ -2133,6 +2198,10 @@ func (e MachineFailureReason) Valid() bool {
 	case MachineFailureReasonInternal:
 		return true
 	case MachineFailureReasonProviderLost:
+		return true
+	case MachineFailureReasonQueueAdmissionRefused:
+		return true
+	case MachineFailureReasonQueueTimeout:
 		return true
 	case MachineFailureReasonTimeout:
 		return true
@@ -2162,8 +2231,11 @@ const (
 	MachineProviderBlacksmith     MachineProvider = "blacksmith"
 	MachineProviderBlaxel         MachineProvider = "blaxel"
 	MachineProviderBoat           MachineProvider = "boat"
+	MachineProviderBoxd           MachineProvider = "boxd"
 	MachineProviderBoxesdev       MachineProvider = "boxesdev"
+	MachineProviderByoc           MachineProvider = "byoc"
 	MachineProviderDaytona        MachineProvider = "daytona"
+	MachineProviderDigitalocean   MachineProvider = "digitalocean"
 	MachineProviderE2B            MachineProvider = "e2b"
 	MachineProviderHyperbrowser   MachineProvider = "hyperbrowser"
 	MachineProviderInstabox       MachineProvider = "instabox"
@@ -2189,9 +2261,15 @@ func (e MachineProvider) Valid() bool {
 		return true
 	case MachineProviderBoat:
 		return true
+	case MachineProviderBoxd:
+		return true
 	case MachineProviderBoxesdev:
 		return true
+	case MachineProviderByoc:
+		return true
 	case MachineProviderDaytona:
+		return true
+	case MachineProviderDigitalocean:
 		return true
 	case MachineProviderE2B:
 		return true
@@ -2230,6 +2308,7 @@ const (
 	MachineStatusReasonAlwaysOnKeyExpired      MachineStatusReason = "always_on_key_expired"
 	MachineStatusReasonAlwaysOnKeyRevoked      MachineStatusReason = "always_on_key_revoked"
 	MachineStatusReasonAlwaysOnSpendLimit      MachineStatusReason = "always_on_spend_limit"
+	MachineStatusReasonCancelledWhileQueued    MachineStatusReason = "cancelled_while_queued"
 	MachineStatusReasonIdle                    MachineStatusReason = "idle"
 	MachineStatusReasonSpendLimit              MachineStatusReason = "spend_limit"
 )
@@ -2248,6 +2327,8 @@ func (e MachineStatusReason) Valid() bool {
 	case MachineStatusReasonAlwaysOnKeyRevoked:
 		return true
 	case MachineStatusReasonAlwaysOnSpendLimit:
+		return true
+	case MachineStatusReasonCancelledWhileQueued:
 		return true
 	case MachineStatusReasonIdle:
 		return true
@@ -2334,6 +2415,7 @@ func (e MachineCreateArchitecture) Valid() bool {
 const (
 	MachineCreateIsolationContainer MachineCreateIsolation = "container"
 	MachineCreateIsolationGvisor    MachineCreateIsolation = "gvisor"
+	MachineCreateIsolationHost      MachineCreateIsolation = "host"
 	MachineCreateIsolationVM        MachineCreateIsolation = "vm"
 )
 
@@ -2343,6 +2425,8 @@ func (e MachineCreateIsolation) Valid() bool {
 	case MachineCreateIsolationContainer:
 		return true
 	case MachineCreateIsolationGvisor:
+		return true
+	case MachineCreateIsolationHost:
 		return true
 	case MachineCreateIsolationVM:
 		return true
@@ -2489,6 +2573,105 @@ func (e MachineMetricsSource) Valid() bool {
 	case MachineMetricsSourceGuest:
 		return true
 	case MachineMetricsSourceProvider:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineModelAccessAllowedProviders.
+const (
+	MachineModelAccessAllowedProvidersAnthropic        MachineModelAccessAllowedProviders = "anthropic"
+	MachineModelAccessAllowedProvidersArcee            MachineModelAccessAllowedProviders = "arcee"
+	MachineModelAccessAllowedProvidersAzure            MachineModelAccessAllowedProviders = "azure"
+	MachineModelAccessAllowedProvidersBedrock          MachineModelAccessAllowedProviders = "bedrock"
+	MachineModelAccessAllowedProvidersDeepseek         MachineModelAccessAllowedProviders = "deepseek"
+	MachineModelAccessAllowedProvidersDotwave          MachineModelAccessAllowedProviders = "dotwave"
+	MachineModelAccessAllowedProvidersExperientiallabs MachineModelAccessAllowedProviders = "experientiallabs"
+	MachineModelAccessAllowedProvidersFal              MachineModelAccessAllowedProviders = "fal"
+	MachineModelAccessAllowedProvidersFireworks        MachineModelAccessAllowedProviders = "fireworks"
+	MachineModelAccessAllowedProvidersGoogle           MachineModelAccessAllowedProviders = "google"
+	MachineModelAccessAllowedProvidersIsoquant         MachineModelAccessAllowedProviders = "isoquant"
+	MachineModelAccessAllowedProvidersLuma             MachineModelAccessAllowedProviders = "luma"
+	MachineModelAccessAllowedProvidersMeshapi          MachineModelAccessAllowedProviders = "meshapi"
+	MachineModelAccessAllowedProvidersMistral          MachineModelAccessAllowedProviders = "mistral"
+	MachineModelAccessAllowedProvidersMorph            MachineModelAccessAllowedProviders = "morph"
+	MachineModelAccessAllowedProvidersMorse            MachineModelAccessAllowedProviders = "morse"
+	MachineModelAccessAllowedProvidersMunito           MachineModelAccessAllowedProviders = "munito"
+	MachineModelAccessAllowedProvidersOpenai           MachineModelAccessAllowedProviders = "openai"
+	MachineModelAccessAllowedProvidersOpenlake         MachineModelAccessAllowedProviders = "openlake"
+	MachineModelAccessAllowedProvidersOpenrelay        MachineModelAccessAllowedProviders = "openrelay"
+	MachineModelAccessAllowedProvidersOpenrouter       MachineModelAccessAllowedProviders = "openrouter"
+	MachineModelAccessAllowedProvidersReplicate        MachineModelAccessAllowedProviders = "replicate"
+	MachineModelAccessAllowedProvidersRunanywhere      MachineModelAccessAllowedProviders = "runanywhere"
+	MachineModelAccessAllowedProvidersSail             MachineModelAccessAllowedProviders = "sail"
+	MachineModelAccessAllowedProvidersTinfoil          MachineModelAccessAllowedProviders = "tinfoil"
+	MachineModelAccessAllowedProvidersTruefoundry      MachineModelAccessAllowedProviders = "truefoundry"
+	MachineModelAccessAllowedProvidersVertex           MachineModelAccessAllowedProviders = "vertex"
+	MachineModelAccessAllowedProvidersWafer            MachineModelAccessAllowedProviders = "wafer"
+	MachineModelAccessAllowedProvidersXai              MachineModelAccessAllowedProviders = "xai"
+)
+
+// Valid indicates whether the value is a known member of the MachineModelAccessAllowedProviders enum.
+func (e MachineModelAccessAllowedProviders) Valid() bool {
+	switch e {
+	case MachineModelAccessAllowedProvidersAnthropic:
+		return true
+	case MachineModelAccessAllowedProvidersArcee:
+		return true
+	case MachineModelAccessAllowedProvidersAzure:
+		return true
+	case MachineModelAccessAllowedProvidersBedrock:
+		return true
+	case MachineModelAccessAllowedProvidersDeepseek:
+		return true
+	case MachineModelAccessAllowedProvidersDotwave:
+		return true
+	case MachineModelAccessAllowedProvidersExperientiallabs:
+		return true
+	case MachineModelAccessAllowedProvidersFal:
+		return true
+	case MachineModelAccessAllowedProvidersFireworks:
+		return true
+	case MachineModelAccessAllowedProvidersGoogle:
+		return true
+	case MachineModelAccessAllowedProvidersIsoquant:
+		return true
+	case MachineModelAccessAllowedProvidersLuma:
+		return true
+	case MachineModelAccessAllowedProvidersMeshapi:
+		return true
+	case MachineModelAccessAllowedProvidersMistral:
+		return true
+	case MachineModelAccessAllowedProvidersMorph:
+		return true
+	case MachineModelAccessAllowedProvidersMorse:
+		return true
+	case MachineModelAccessAllowedProvidersMunito:
+		return true
+	case MachineModelAccessAllowedProvidersOpenai:
+		return true
+	case MachineModelAccessAllowedProvidersOpenlake:
+		return true
+	case MachineModelAccessAllowedProvidersOpenrelay:
+		return true
+	case MachineModelAccessAllowedProvidersOpenrouter:
+		return true
+	case MachineModelAccessAllowedProvidersReplicate:
+		return true
+	case MachineModelAccessAllowedProvidersRunanywhere:
+		return true
+	case MachineModelAccessAllowedProvidersSail:
+		return true
+	case MachineModelAccessAllowedProvidersTinfoil:
+		return true
+	case MachineModelAccessAllowedProvidersTruefoundry:
+		return true
+	case MachineModelAccessAllowedProvidersVertex:
+		return true
+	case MachineModelAccessAllowedProvidersWafer:
+		return true
+	case MachineModelAccessAllowedProvidersXai:
 		return true
 	default:
 		return false
@@ -2702,14 +2885,41 @@ func (e MachineRouteSort) Valid() bool {
 	}
 }
 
+// Defines values for MachineRouteCandidateIsolation.
+const (
+	MachineRouteCandidateIsolationContainer MachineRouteCandidateIsolation = "container"
+	MachineRouteCandidateIsolationGvisor    MachineRouteCandidateIsolation = "gvisor"
+	MachineRouteCandidateIsolationHost      MachineRouteCandidateIsolation = "host"
+	MachineRouteCandidateIsolationVM        MachineRouteCandidateIsolation = "vm"
+)
+
+// Valid indicates whether the value is a known member of the MachineRouteCandidateIsolation enum.
+func (e MachineRouteCandidateIsolation) Valid() bool {
+	switch e {
+	case MachineRouteCandidateIsolationContainer:
+		return true
+	case MachineRouteCandidateIsolationGvisor:
+		return true
+	case MachineRouteCandidateIsolationHost:
+		return true
+	case MachineRouteCandidateIsolationVM:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MachineRouteCandidateProvider.
 const (
 	MachineRouteCandidateProviderAgent37        MachineRouteCandidateProvider = "agent37"
 	MachineRouteCandidateProviderBlacksmith     MachineRouteCandidateProvider = "blacksmith"
 	MachineRouteCandidateProviderBlaxel         MachineRouteCandidateProvider = "blaxel"
 	MachineRouteCandidateProviderBoat           MachineRouteCandidateProvider = "boat"
+	MachineRouteCandidateProviderBoxd           MachineRouteCandidateProvider = "boxd"
 	MachineRouteCandidateProviderBoxesdev       MachineRouteCandidateProvider = "boxesdev"
+	MachineRouteCandidateProviderByoc           MachineRouteCandidateProvider = "byoc"
 	MachineRouteCandidateProviderDaytona        MachineRouteCandidateProvider = "daytona"
+	MachineRouteCandidateProviderDigitalocean   MachineRouteCandidateProvider = "digitalocean"
 	MachineRouteCandidateProviderE2B            MachineRouteCandidateProvider = "e2b"
 	MachineRouteCandidateProviderHyperbrowser   MachineRouteCandidateProvider = "hyperbrowser"
 	MachineRouteCandidateProviderInstabox       MachineRouteCandidateProvider = "instabox"
@@ -2735,9 +2945,15 @@ func (e MachineRouteCandidateProvider) Valid() bool {
 		return true
 	case MachineRouteCandidateProviderBoat:
 		return true
+	case MachineRouteCandidateProviderBoxd:
+		return true
 	case MachineRouteCandidateProviderBoxesdev:
 		return true
+	case MachineRouteCandidateProviderByoc:
+		return true
 	case MachineRouteCandidateProviderDaytona:
+		return true
+	case MachineRouteCandidateProviderDigitalocean:
 		return true
 	case MachineRouteCandidateProviderE2B:
 		return true
@@ -2774,8 +2990,11 @@ const (
 	MachineRouteExclusionProviderBlacksmith     MachineRouteExclusionProvider = "blacksmith"
 	MachineRouteExclusionProviderBlaxel         MachineRouteExclusionProvider = "blaxel"
 	MachineRouteExclusionProviderBoat           MachineRouteExclusionProvider = "boat"
+	MachineRouteExclusionProviderBoxd           MachineRouteExclusionProvider = "boxd"
 	MachineRouteExclusionProviderBoxesdev       MachineRouteExclusionProvider = "boxesdev"
+	MachineRouteExclusionProviderByoc           MachineRouteExclusionProvider = "byoc"
 	MachineRouteExclusionProviderDaytona        MachineRouteExclusionProvider = "daytona"
+	MachineRouteExclusionProviderDigitalocean   MachineRouteExclusionProvider = "digitalocean"
 	MachineRouteExclusionProviderE2B            MachineRouteExclusionProvider = "e2b"
 	MachineRouteExclusionProviderHyperbrowser   MachineRouteExclusionProvider = "hyperbrowser"
 	MachineRouteExclusionProviderInstabox       MachineRouteExclusionProvider = "instabox"
@@ -2801,9 +3020,15 @@ func (e MachineRouteExclusionProvider) Valid() bool {
 		return true
 	case MachineRouteExclusionProviderBoat:
 		return true
+	case MachineRouteExclusionProviderBoxd:
+		return true
 	case MachineRouteExclusionProviderBoxesdev:
 		return true
+	case MachineRouteExclusionProviderByoc:
+		return true
 	case MachineRouteExclusionProviderDaytona:
+		return true
+	case MachineRouteExclusionProviderDigitalocean:
 		return true
 	case MachineRouteExclusionProviderE2B:
 		return true
@@ -2840,8 +3065,11 @@ const (
 	MachineRoutingIgnoreBlacksmith     MachineRoutingIgnore = "blacksmith"
 	MachineRoutingIgnoreBlaxel         MachineRoutingIgnore = "blaxel"
 	MachineRoutingIgnoreBoat           MachineRoutingIgnore = "boat"
+	MachineRoutingIgnoreBoxd           MachineRoutingIgnore = "boxd"
 	MachineRoutingIgnoreBoxesdev       MachineRoutingIgnore = "boxesdev"
+	MachineRoutingIgnoreByoc           MachineRoutingIgnore = "byoc"
 	MachineRoutingIgnoreDaytona        MachineRoutingIgnore = "daytona"
+	MachineRoutingIgnoreDigitalocean   MachineRoutingIgnore = "digitalocean"
 	MachineRoutingIgnoreE2B            MachineRoutingIgnore = "e2b"
 	MachineRoutingIgnoreHyperbrowser   MachineRoutingIgnore = "hyperbrowser"
 	MachineRoutingIgnoreInstabox       MachineRoutingIgnore = "instabox"
@@ -2867,9 +3095,15 @@ func (e MachineRoutingIgnore) Valid() bool {
 		return true
 	case MachineRoutingIgnoreBoat:
 		return true
+	case MachineRoutingIgnoreBoxd:
+		return true
 	case MachineRoutingIgnoreBoxesdev:
 		return true
+	case MachineRoutingIgnoreByoc:
+		return true
 	case MachineRoutingIgnoreDaytona:
+		return true
+	case MachineRoutingIgnoreDigitalocean:
 		return true
 	case MachineRoutingIgnoreE2B:
 		return true
@@ -2956,6 +3190,7 @@ const (
 	MachineStatusCreating    MachineStatus = "creating"
 	MachineStatusFailed      MachineStatus = "failed"
 	MachineStatusPaused      MachineStatus = "paused"
+	MachineStatusQueued      MachineStatus = "queued"
 	MachineStatusRunning     MachineStatus = "running"
 	MachineStatusTerminated  MachineStatus = "terminated"
 	MachineStatusTerminating MachineStatus = "terminating"
@@ -2969,6 +3204,8 @@ func (e MachineStatus) Valid() bool {
 	case MachineStatusFailed:
 		return true
 	case MachineStatusPaused:
+		return true
+	case MachineStatusQueued:
 		return true
 	case MachineStatusRunning:
 		return true
@@ -3474,9 +3711,12 @@ const (
 	ProviderSlugBlacksmith       ProviderSlug = "blacksmith"
 	ProviderSlugBlaxel           ProviderSlug = "blaxel"
 	ProviderSlugBoat             ProviderSlug = "boat"
+	ProviderSlugBoxd             ProviderSlug = "boxd"
 	ProviderSlugBoxesdev         ProviderSlug = "boxesdev"
+	ProviderSlugByoc             ProviderSlug = "byoc"
 	ProviderSlugDaytona          ProviderSlug = "daytona"
 	ProviderSlugDeepseek         ProviderSlug = "deepseek"
+	ProviderSlugDigitalocean     ProviderSlug = "digitalocean"
 	ProviderSlugDotwave          ProviderSlug = "dotwave"
 	ProviderSlugE2B              ProviderSlug = "e2b"
 	ProviderSlugExperientiallabs ProviderSlug = "experientiallabs"
@@ -3531,11 +3771,17 @@ func (e ProviderSlug) Valid() bool {
 		return true
 	case ProviderSlugBoat:
 		return true
+	case ProviderSlugBoxd:
+		return true
 	case ProviderSlugBoxesdev:
+		return true
+	case ProviderSlugByoc:
 		return true
 	case ProviderSlugDaytona:
 		return true
 	case ProviderSlugDeepseek:
+		return true
+	case ProviderSlugDigitalocean:
 		return true
 	case ProviderSlugDotwave:
 		return true
@@ -3629,6 +3875,66 @@ func (e RegistryAuthType) Valid() bool {
 	}
 }
 
+// Defines values for ResourcesSize.
+const (
+	ResourcesSizeL   ResourcesSize = "l"
+	ResourcesSizeM   ResourcesSize = "m"
+	ResourcesSizeS   ResourcesSize = "s"
+	ResourcesSizeXl  ResourcesSize = "xl"
+	ResourcesSizeXs  ResourcesSize = "xs"
+	ResourcesSizeXxl ResourcesSize = "xxl"
+)
+
+// Valid indicates whether the value is a known member of the ResourcesSize enum.
+func (e ResourcesSize) Valid() bool {
+	switch e {
+	case ResourcesSizeL:
+		return true
+	case ResourcesSizeM:
+		return true
+	case ResourcesSizeS:
+		return true
+	case ResourcesSizeXl:
+		return true
+	case ResourcesSizeXs:
+		return true
+	case ResourcesSizeXxl:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResourcesChangeSize.
+const (
+	ResourcesChangeSizeL   ResourcesChangeSize = "l"
+	ResourcesChangeSizeM   ResourcesChangeSize = "m"
+	ResourcesChangeSizeS   ResourcesChangeSize = "s"
+	ResourcesChangeSizeXl  ResourcesChangeSize = "xl"
+	ResourcesChangeSizeXs  ResourcesChangeSize = "xs"
+	ResourcesChangeSizeXxl ResourcesChangeSize = "xxl"
+)
+
+// Valid indicates whether the value is a known member of the ResourcesChangeSize enum.
+func (e ResourcesChangeSize) Valid() bool {
+	switch e {
+	case ResourcesChangeSizeL:
+		return true
+	case ResourcesChangeSizeM:
+		return true
+	case ResourcesChangeSizeS:
+		return true
+	case ResourcesChangeSizeXl:
+		return true
+	case ResourcesChangeSizeXs:
+		return true
+	case ResourcesChangeSizeXxl:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RetentionObject.
 const (
 	RetentionObjectRetention RetentionObject = "retention"
@@ -3674,8 +3980,11 @@ const (
 	SkippedProviderProviderBlacksmith     SkippedProviderProvider = "blacksmith"
 	SkippedProviderProviderBlaxel         SkippedProviderProvider = "blaxel"
 	SkippedProviderProviderBoat           SkippedProviderProvider = "boat"
+	SkippedProviderProviderBoxd           SkippedProviderProvider = "boxd"
 	SkippedProviderProviderBoxesdev       SkippedProviderProvider = "boxesdev"
+	SkippedProviderProviderByoc           SkippedProviderProvider = "byoc"
 	SkippedProviderProviderDaytona        SkippedProviderProvider = "daytona"
+	SkippedProviderProviderDigitalocean   SkippedProviderProvider = "digitalocean"
 	SkippedProviderProviderE2B            SkippedProviderProvider = "e2b"
 	SkippedProviderProviderHyperbrowser   SkippedProviderProvider = "hyperbrowser"
 	SkippedProviderProviderInstabox       SkippedProviderProvider = "instabox"
@@ -3701,9 +4010,15 @@ func (e SkippedProviderProvider) Valid() bool {
 		return true
 	case SkippedProviderProviderBoat:
 		return true
+	case SkippedProviderProviderBoxd:
+		return true
 	case SkippedProviderProviderBoxesdev:
 		return true
+	case SkippedProviderProviderByoc:
+		return true
 	case SkippedProviderProviderDaytona:
+		return true
+	case SkippedProviderProviderDigitalocean:
 		return true
 	case SkippedProviderProviderE2B:
 		return true
@@ -4067,8 +4382,11 @@ const (
 	CreateKey201JSONResponseBodyAllowedMachineProvidersBlacksmith     CreateKey201JSONResponseBodyAllowedMachineProviders = "blacksmith"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersBlaxel         CreateKey201JSONResponseBodyAllowedMachineProviders = "blaxel"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersBoat           CreateKey201JSONResponseBodyAllowedMachineProviders = "boat"
+	CreateKey201JSONResponseBodyAllowedMachineProvidersBoxd           CreateKey201JSONResponseBodyAllowedMachineProviders = "boxd"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersBoxesdev       CreateKey201JSONResponseBodyAllowedMachineProviders = "boxesdev"
+	CreateKey201JSONResponseBodyAllowedMachineProvidersByoc           CreateKey201JSONResponseBodyAllowedMachineProviders = "byoc"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersDaytona        CreateKey201JSONResponseBodyAllowedMachineProviders = "daytona"
+	CreateKey201JSONResponseBodyAllowedMachineProvidersDigitalocean   CreateKey201JSONResponseBodyAllowedMachineProviders = "digitalocean"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersE2B            CreateKey201JSONResponseBodyAllowedMachineProviders = "e2b"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersHyperbrowser   CreateKey201JSONResponseBodyAllowedMachineProviders = "hyperbrowser"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersInstabox       CreateKey201JSONResponseBodyAllowedMachineProviders = "instabox"
@@ -4094,9 +4412,15 @@ func (e CreateKey201JSONResponseBodyAllowedMachineProviders) Valid() bool {
 		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersBoat:
 		return true
+	case CreateKey201JSONResponseBodyAllowedMachineProvidersBoxd:
+		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersBoxesdev:
 		return true
+	case CreateKey201JSONResponseBodyAllowedMachineProvidersByoc:
+		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersDaytona:
+		return true
+	case CreateKey201JSONResponseBodyAllowedMachineProvidersDigitalocean:
 		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersE2B:
 		return true
@@ -4352,8 +4676,11 @@ const (
 	RotateKey200JSONResponseBodyAllowedMachineProvidersBlacksmith     RotateKey200JSONResponseBodyAllowedMachineProviders = "blacksmith"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersBlaxel         RotateKey200JSONResponseBodyAllowedMachineProviders = "blaxel"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersBoat           RotateKey200JSONResponseBodyAllowedMachineProviders = "boat"
+	RotateKey200JSONResponseBodyAllowedMachineProvidersBoxd           RotateKey200JSONResponseBodyAllowedMachineProviders = "boxd"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersBoxesdev       RotateKey200JSONResponseBodyAllowedMachineProviders = "boxesdev"
+	RotateKey200JSONResponseBodyAllowedMachineProvidersByoc           RotateKey200JSONResponseBodyAllowedMachineProviders = "byoc"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersDaytona        RotateKey200JSONResponseBodyAllowedMachineProviders = "daytona"
+	RotateKey200JSONResponseBodyAllowedMachineProvidersDigitalocean   RotateKey200JSONResponseBodyAllowedMachineProviders = "digitalocean"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersE2B            RotateKey200JSONResponseBodyAllowedMachineProviders = "e2b"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersHyperbrowser   RotateKey200JSONResponseBodyAllowedMachineProviders = "hyperbrowser"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersInstabox       RotateKey200JSONResponseBodyAllowedMachineProviders = "instabox"
@@ -4379,9 +4706,15 @@ func (e RotateKey200JSONResponseBodyAllowedMachineProviders) Valid() bool {
 		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersBoat:
 		return true
+	case RotateKey200JSONResponseBodyAllowedMachineProvidersBoxd:
+		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersBoxesdev:
 		return true
+	case RotateKey200JSONResponseBodyAllowedMachineProvidersByoc:
+		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersDaytona:
+		return true
+	case RotateKey200JSONResponseBodyAllowedMachineProvidersDigitalocean:
 		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersE2B:
 		return true
@@ -5067,7 +5400,7 @@ type Attempt struct {
 
 	// Provider The name of a provider. Model providers and machine providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
 	Provider ProviderSlug `json:"provider"`
 
 	// ProviderCode On a machine create try: the provider's own error code, such as Boat's
@@ -8422,6 +8755,9 @@ type Machine struct {
 	// Attempts Every try to create the machine, in order. Empty until the first try ends.
 	Attempts *[]Attempt `json:"attempts,omitempty"`
 
+	// AutoExtendOnPrompt True when active prompt turns may automatically extend this machine's finite lifetime within spend and TTL caps.
+	AutoExtendOnPrompt *bool `json:"auto_extend_on_prompt,omitempty"`
+
 	// Billing `direct`: the provider bills the account behind the project's provider key. Always `direct`.
 	Billing *string `json:"billing,omitempty"`
 
@@ -8458,6 +8794,9 @@ type Machine struct {
 	// CreatedAt When the create call was accepted.
 	CreatedAt time.Time `json:"created_at"`
 
+	// EnvironmentID The project machine environment preset id applied at create, if any. Null otherwise.
+	EnvironmentID *string `json:"environment_id,omitempty"`
+
 	// ExpiresAt When `timeout_seconds` ends the machine: `started_at` plus the timeout. Null until it is running. For an always-on machine, the end of the 24 hour window Meadow holds; Meadow moves it a window ahead at each renewal, and it never ends the machine.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 
@@ -8470,6 +8809,8 @@ type Machine struct {
 	// - `build_failed`: every attempt failed to build the image.
 	// - `provider_lost`: the machine was running and the provider lost it, for
 	//   example because the image's main command exited on Modal.
+	// - `queue_timeout`: the capacity queue deadline passed before a provider slot was admitted.
+	// - `queue_admission_refused`: re-authorization, policy, budget, or key checks refused the queued request at dispatch admission.
 	// - `internal`: Meadow failed.
 	FailureReason *MachineFailureReason `json:"failure_reason,omitempty"`
 
@@ -8499,6 +8840,9 @@ type Machine struct {
 	// McpServers The names of the MCP servers the create configured with `provider.options.e2b.mcp`, sorted. Names only, never a key or the gateway token. Left out when none.
 	McpServers *[]string `json:"mcp_servers,omitempty"`
 
+	// ModelAccessKeyID The id of the Meadow API key minted for this machine when `model_access` was requested and assigned to the winning attempt. Left out before assignment and when `model_access` was not requested. Never contains the key secret.
+	ModelAccessKeyID *string `json:"model_access_key_id,omitempty"`
+
 	// Name The label given at create. Null when none was given.
 	Name *string `json:"name,omitempty"`
 
@@ -8526,11 +8870,17 @@ type Machine struct {
 	//   Unknown never means none was sent.
 	NetworkUsage *MachineNetworkUsage `json:"network_usage,omitempty"`
 
+	// NoEnv True when the machine permanently withholds owner env vars, secret files, GitHub access, agent sign-ins, and repo setup scripts.
+	NoEnv *bool `json:"no_env,omitempty"`
+
 	// Object Always `machine`.
 	Object MachineObjectKind `json:"object"`
 
 	// Os The guest operating system of the configuration that served: `linux`, or `macos` for a Daytona macOS machine. Null until a provider serves the machine, and for a machine that started before Meadow recorded it (December 2026).
 	Os *string `json:"os,omitempty"`
+
+	// OwnerUserID The owning user ID for a private owner-only machine. Null when not owner-bound.
+	OwnerUserID *string `json:"owner_user_id,omitempty"`
 
 	// PausedAt When the machine was paused. Null unless it is `paused`.
 	PausedAt *time.Time `json:"paused_at,omitempty"`
@@ -8541,8 +8891,14 @@ type Machine struct {
 	// PersistentStorage The kept disk of a persistent macOS machine (`persistent` true at create). Left out for any other machine.
 	PersistentStorage *MachinePersistentStorage `json:"persistent_storage,omitempty"`
 
+	// PollAfterSeconds Suggested polling interval in seconds while `status` is `queued`. Null otherwise.
+	PollAfterSeconds *int `json:"poll_after_seconds,omitempty"`
+
 	// Ports The ports listed at create.
 	Ports *[]int `json:"ports,omitempty"`
+
+	// PrivateOwnerOnly True when access to this machine is restricted exclusively to `owner_user_id` and copies (snapshots and forks) are permanently blocked.
+	PrivateOwnerOnly *bool `json:"private_owner_only,omitempty"`
 
 	// ProjectID The project the machine belongs to.
 	ProjectID string `json:"project_id"`
@@ -8557,6 +8913,12 @@ type Machine struct {
 	// `{"modal": ["openai"]}`, with those a create from a snapshot took over from the
 	// snapshot's machine. Names only, never a value. Null when it named none.
 	ProviderSecrets map[string][]string `json:"provider_secrets,omitempty"`
+
+	// QueueExpiresAt Absolute UTC deadline when a `queued` machine expires if not admitted. Never extended on requeue. Null when not queued.
+	QueueExpiresAt *time.Time `json:"queue_expires_at,omitempty"`
+
+	// QueueReason Why the machine is waiting in the capacity queue, such as `capacity_unavailable` or `queued_behind_older_waiters`. Null when not queued.
+	QueueReason *string `json:"queue_reason,omitempty"`
 
 	// Region The region the machine runs in: Daytona's `target`, such as `us`, the Modal region when `region` or `provider.options.modal.regions` names exactly one, the Vercel region the machine ran in, such as `iad1`, or Blaxel's region code, such as `us-pdx-1`. Null otherwise, until a provider serves the machine, and for a machine that started before Meadow recorded it (December 2026).
 	Region *string `json:"region,omitempty"`
@@ -8590,7 +8952,9 @@ type Machine struct {
 	// StartedAt When the machine became `running`. Null before that.
 	StartedAt *time.Time `json:"started_at,omitempty"`
 
-	// Status - `creating`: accepted. Meadow is trying providers.
+	// Status - `queued`: accepted into the opt-in capacity queue with zero compute cost and zero
+	//   spend hold until dispatch admission.
+	// - `creating`: accepted. Meadow is trying providers.
 	// - `running`: ready for exec, file, port, and SSH calls.
 	// - `paused`: stopped by `POST /v1/machines/{machine_id}/pause`, with its files
 	//   kept. `POST /v1/machines/{machine_id}/resume` starts it again. Exec, file,
@@ -8599,8 +8963,8 @@ type Machine struct {
 	// - `terminating`: delete was asked for and the provider has not confirmed yet.
 	// - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
 	//   the provider at its own lifetime limit.
-	// - `failed`: no provider could create it, or the provider lost it while it ran. See
-	//   `failure_reason`.
+	// - `failed`: no provider could create it, the queue deadline expired, admission was
+	//   refused, or the provider lost it while it ran. See `failure_reason`.
 	Status MachineStatus `json:"status"`
 
 	// StatusReason Why Meadow paused or ended the machine on its own. Null otherwise, and after a
@@ -8614,6 +8978,7 @@ type Machine struct {
 	// - `always_on_key_expired`: that key has expired.
 	// - `always_on_key_disabled`: that key, or a key above it, is disabled.
 	// - `always_on_account_disabled`: the account is disabled.
+	// - `cancelled_while_queued`: cancelled by `DELETE /v1/machines/{machine_id}` before dispatch admission, at zero cost.
 	//
 	// For the `always_on_` reasons Meadow pauses the machine, or ends it on a
 	// provider that cannot pause. A paused one stays paused until it is resumed or
@@ -8649,6 +9014,8 @@ type MachineAgent string
 //   - `build_failed`: every attempt failed to build the image.
 //   - `provider_lost`: the machine was running and the provider lost it, for
 //     example because the image's main command exited on Modal.
+//   - `queue_timeout`: the capacity queue deadline passed before a provider slot was admitted.
+//   - `queue_admission_refused`: re-authorization, policy, budget, or key checks refused the queued request at dispatch admission.
 //   - `internal`: Meadow failed.
 type MachineFailureReason string
 
@@ -8669,6 +9036,7 @@ type MachineProvider string
 // - `always_on_key_expired`: that key has expired.
 // - `always_on_key_disabled`: that key, or a key above it, is disabled.
 // - `always_on_account_disabled`: the account is disabled.
+// - `cancelled_while_queued`: cancelled by `DELETE /v1/machines/{machine_id}` before dispatch admission, at zero cost.
 //
 // For the `always_on_` reasons Meadow pauses the machine, or ends it on a
 // provider that cannot pause. A paused one stays paused until it is resumed or
@@ -8888,6 +9256,15 @@ type MachineCreate struct {
 	// for `agent`.
 	Agents *[]MachineAgentSpec `json:"agents,omitempty"`
 
+	// AllowReservedLease Only with `os: "macos"` when `true`; sending `true` with any other `os`
+	// returns 400 `parameter_invalid`. `true` accepts buying a fixed-period
+	// reserved host lease (such as a 24-hour Mac lease on Daytona or InstaBox),
+	// equivalent to `reservation.accept_minimum_charge: true`. When omitted or
+	// `false`, Meadow routes `os: "macos"` only to per-second macOS providers
+	// (`reserved_period_seconds` null) and excludes reserved-lease providers with
+	// reason `reservation`.
+	AllowReservedLease *bool `json:"allow_reserved_lease,omitempty"`
+
 	// Architecture CPU architecture for the machine: `amd64` (default) or `arm64`. When
 	// `arm64` is requested, providers that do not support `arm64` are excluded
 	// from the route with reason `missing_capability`. On Vercel, `arm64` is in
@@ -8900,6 +9277,12 @@ type MachineCreate struct {
 	// billed past the deadline until you delete the machine, so no data is lost
 	// by surprise.
 	AutoDeleteOnStorageExpiry *bool `json:"auto_delete_on_storage_expiry,omitempty"`
+
+	// AutoExtendOnPrompt When true, allow active prompt turns to extend this machine's finite TTL
+	// by one step within spend limits and TTL caps. Overrides the environment
+	// preset's default when sent. Behind the `sandbox-machine-environments` feature
+	// flag.
+	AutoExtendOnPrompt *bool `json:"auto_extend_on_prompt,omitempty"`
 
 	// BucketMounts Cloud storage buckets (S3, R2 or Google Cloud Storage) to mount, at most 8.
 	// Each bucket must be in the `allowed_provider_buckets` of the provider key the
@@ -8960,8 +9343,8 @@ type MachineCreate struct {
 	// hard budgets, and renews the hold about every 22 hours, charging the time it
 	// ran. When the next 24 hours do not fit, or the key that created the machine
 	// is revoked, expired or disabled, Meadow pauses the machine (or ends it on a
-	// provider that cannot pause) and says why in `status_reason`. `model_access`
-	// and `machine_access` cannot be combined with it yet.
+	// provider that cannot pause) and says why in `status_reason`. `machine_access`
+	// cannot be combined with it yet.
 	//
 	// `egress_secrets` asks for a provider that adds a stored header value to
 	// outbound HTTPS outside the machine. A create that sends `egress_secrets` asks
@@ -9006,8 +9389,15 @@ type MachineCreate struct {
 	EgressSecrets *[]string `json:"egress_secrets,omitempty"`
 
 	// Env Environment variables for every command in the machine. Keys must not be empty. Values are never returned by the API.
-	// Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine: to let code in it call Meadow, mint a narrow key with `POST /v1/keys` and pass both here.
+	// Unless `model_access` is sent, Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine. When `model_access` is sent, setting any of its eight injected SDK variables in `env` returns 400.
 	Env *map[string]string `json:"env,omitempty"`
+
+	// Environment Name or id of a project machine environment preset to apply at create.
+	// When the environment has `safe_for_third_parties` enabled, the machine
+	// permanently withholds owner env vars, secret files, GitHub access,
+	// agent sign-ins, and repo setup scripts. Behind the
+	// `sandbox-machine-environments` feature flag.
+	Environment *string `json:"environment,omitempty"`
 
 	// Gpu The GPUs to attach. A string such as `H100` means one GPU of that type. An
 	// object is the same as `resources.gpu`, except that its `type` may also be one
@@ -9043,7 +9433,7 @@ type MachineCreate struct {
 	// `vcr.vercel.com/vercel/sandbox/universal:latest` on Vercel and
 	// `blaxel/base-image:latest` on Blaxel, `instabox/agent-browser:latest`
 	// (InstaBox's default template) on InstaBox, `offstage.cloud/base:macos-27`
-	// on Offstage and `e2b/base` (E2B's base template) on E2B. The machine's `image` says which image it got. An empty
+	// on Offstage, `boxd.sh/default:latest` on boxd and `e2b/base` (E2B's base template) on E2B. The machine's `image` says which image it got. An empty
 	// string returns 400.
 	//
 	//
@@ -9063,7 +9453,7 @@ type MachineCreate struct {
 	// Daytona with an `unsupported` attempt that carries Daytona's reason.
 	ImageID *string `json:"image_id,omitempty"`
 
-	// Isolation The weakest isolation the machine may get, ordered `container`, `gvisor`, `vm`.
+	// Isolation The weakest isolation the machine may get, ordered `host`, `container`, `gvisor`, `vm`.
 	// A provider configuration below it is left out, with reason `isolation`.
 	// Meadow's Daytona machines are `container`. Modal runs `gvisor` by default and
 	// `vm` with `provider.options.modal.runtime: "vm"`, so `isolation: "vm"` sends a
@@ -9096,6 +9486,22 @@ type MachineCreate struct {
 	// `machine.storage_expired`), or it is deleted when
 	// `auto_delete_on_storage_expiry` is `true`.
 	MaxStorageDays *int `json:"max_storage_days,omitempty"`
+
+	// ModelAccess Mint a machine-bound Meadow API key scoped strictly to `models` and inject standard
+	// SDK environment variables into the machine (`MEADOW_API_KEY`, `MEADOW_BASE_URL`,
+	// `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`,
+	// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). Pass `{}` to inherit the calling
+	// key's bounds without extra limits. The caller needs both `machines` and `models`
+	// scopes. Raw provider keys never enter the machine, the minted key is revoked when
+	// the machine ends, and snapshots, forks and persistent copies of the machine are
+	// refused.
+	//
+	// Returns 400 if any of the eight injected variables is also set in `env` or
+	// `machine_secrets`, if `agent` or `agents` is set, if `proxy_traffic_via_sidecar`
+	// is set, or if `network` blocks Meadow's configured public host. Off by default
+	// behind the feature `machine-model-access` (`features` on `GET /v1/key`): sending
+	// it while the feature is off returns 403 `feature_disabled`.
+	ModelAccess *MachineModelAccess `json:"model_access,omitempty"`
 
 	// Name A label for people. It need not be unique. Must not be empty when sent.
 	Name *string `json:"name,omitempty"`
@@ -9171,15 +9577,30 @@ type MachineCreate struct {
 		InboundAllowCidrs *[]string `json:"inbound_allow_cidrs,omitempty"`
 	} `json:"network,omitempty"`
 
+	// NoAutoStop When true, request an always-on machine with no auto-stop where allowed
+	// by spend limits and project policy. Mutually exclusive with
+	// `timeout_seconds` and `ttl_seconds`. Behind the `sandbox-machine-environments`
+	// feature flag.
+	NoAutoStop *bool `json:"no_auto_stop,omitempty"`
+
+	// NoEnv When true, permanently isolate this machine from owner env vars, secret
+	// files, GitHub access, agent sign-ins, and repo setup scripts. Explicit
+	// per-machine `env` values passed in this request still apply. Persists
+	// forever across resumes and forks. Behind the `sandbox-machine-environments`
+	// feature flag.
+	NoEnv *bool `json:"no_env,omitempty"`
+
 	// Os The guest operating system. `linux` is the default of every Linux provider.
-	// `macos` runs on Daytona where the `sandbox-macos` feature flag is on, on
-	// InstaBox where the `sandbox-macos-instabox` feature flag is on, and on
-	// Offstage where `provider-offstage` is on; with none of those it returns 403
-	// `feature_disabled`. Daytona and InstaBox require
-	// `reservation.accept_minimum_charge: true`, because each such create buys a
-	// Mac for at least 24 hours (see `reservation`). Offstage bills per second with
-	// no 24-hour reservation minimum. `windows` leaves no provider and returns 400
-	// `no_eligible_provider`.
+	// `macos` runs on per-second macOS providers (Offstage where `provider-offstage`
+	// is on, Hyperbrowser where `provider-hyperbrowser` and
+	// `sandbox-macos-hyperbrowser` are on) and on 24-hour dedicated-host lease
+	// providers (Daytona where `sandbox-macos` is on, InstaBox where
+	// `sandbox-macos-instabox` is on); with none of those enabled it returns 403
+	// `feature_disabled`. Daytona and InstaBox require `allow_reserved_lease: true`
+	// (or `reservation.accept_minimum_charge: true`), because each such create buys
+	// a Mac for at least 24 hours (see `reservation`). Offstage and Hyperbrowser
+	// bill per second with no 24-hour reservation minimum. `windows` leaves no
+	// provider and returns 400 `no_eligible_provider`.
 	Os *MachineCreateOs `json:"os,omitempty"`
 
 	// Persistent Only with `os: "macos"`, where the `sandbox-macos-persistent` feature flag is
@@ -9213,6 +9634,11 @@ type MachineCreate struct {
 	// feature flag: while it is off, sending it returns 403 `feature_disabled`.
 	PrivateNetworkID *string `json:"private_network_id,omitempty"`
 
+	// PrivateOwnerOnly Restrict this machine exclusively to the owning person and their own non-machine
+	// API keys. Other project members, unrelated API keys, machine keys, snapshots,
+	// and forks are blocked permanently. Requires a caller backed by a person.
+	PrivateOwnerOnly *bool `json:"private_owner_only,omitempty"`
+
 	// Provider Which machine providers may host a machine, and in what order. Send it as
 	// `provider` on `POST /v1/machines`, or store it on a project as
 	// `routing.machines`. A field set on the request replaces the same field from the
@@ -9228,6 +9654,15 @@ type MachineCreate struct {
 	// `machine_access`, `egress_secrets` and `network.block_all`. While the sidecar
 	// does not run, that traffic fails.
 	ProxyTrafficViaSidecar *MachineSidecarProxy `json:"proxy_traffic_via_sidecar,omitempty"`
+
+	// QueueTimeoutSeconds Opt-in capacity queue deadline, in seconds, from 1 to 86400 (24 hours). Left out
+	// or sent as `0` keeps immediate fail-fast behavior. Requires an `Idempotency-Key`
+	// header on `POST /v1/machines`, cannot be combined with `count` above 1 or with
+	// provider-specific wait options such as `provider.options.daytona.queue_timeout_minutes`.
+	// While queued, the machine holds zero spend and zero active machine slots.
+	// Behind the feature flag `sandbox-capacity-queue`, off by default: while it is off,
+	// sending a positive value returns 403 `feature_disabled`.
+	QueueTimeoutSeconds *int `json:"queue_timeout_seconds,omitempty"`
 
 	// Region Keep only providers whose configuration lists this region in `regions` of
 	// `GET /v1/providers`, and start the machine there. The name is the provider's
@@ -9366,6 +9801,11 @@ type MachineCreate struct {
 	// 400.
 	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
 
+	// TTLSeconds Longest lifetime in seconds, equivalent to `timeout_seconds`. Mutually
+	// exclusive with `timeout_seconds` and `no_auto_stop`. Behind the
+	// `sandbox-machine-environments` feature flag.
+	TTLSeconds *int `json:"ttl_seconds,omitempty"`
+
 	// Volumes Volumes to mount, at most 8. A volume bound to a provider keeps the create on
 	// that provider and key. Every unbound volume in the request is bound to one
 	// provider and key, the one the create picks, in one step before any machine
@@ -9447,7 +9887,7 @@ type MachineCreateGPU struct {
 	union json.RawMessage
 }
 
-// MachineCreateIsolation The weakest isolation the machine may get, ordered `container`, `gvisor`, `vm`.
+// MachineCreateIsolation The weakest isolation the machine may get, ordered `host`, `container`, `gvisor`, `vm`.
 // A provider configuration below it is left out, with reason `isolation`.
 // Meadow's Daytona machines are `container`. Modal runs `gvisor` by default and
 // `vm` with `provider.options.modal.runtime: "vm"`, so `isolation: "vm"` sends a
@@ -9458,14 +9898,16 @@ type MachineCreateGPU struct {
 type MachineCreateIsolation string
 
 // MachineCreateOs The guest operating system. `linux` is the default of every Linux provider.
-// `macos` runs on Daytona where the `sandbox-macos` feature flag is on, on
-// InstaBox where the `sandbox-macos-instabox` feature flag is on, and on
-// Offstage where `provider-offstage` is on; with none of those it returns 403
-// `feature_disabled`. Daytona and InstaBox require
-// `reservation.accept_minimum_charge: true`, because each such create buys a
-// Mac for at least 24 hours (see `reservation`). Offstage bills per second with
-// no 24-hour reservation minimum. `windows` leaves no provider and returns 400
-// `no_eligible_provider`.
+// `macos` runs on per-second macOS providers (Offstage where `provider-offstage`
+// is on, Hyperbrowser where `provider-hyperbrowser` and
+// `sandbox-macos-hyperbrowser` are on) and on 24-hour dedicated-host lease
+// providers (Daytona where `sandbox-macos` is on, InstaBox where
+// `sandbox-macos-instabox` is on); with none of those enabled it returns 403
+// `feature_disabled`. Daytona and InstaBox require `allow_reserved_lease: true`
+// (or `reservation.accept_minimum_charge: true`), because each such create buys
+// a Mac for at least 24 hours (see `reservation`). Offstage and Hyperbrowser
+// bill per second with no 24-hour reservation minimum. `windows` leaves no
+// provider and returns 400 `no_eligible_provider`.
 type MachineCreateOs string
 
 // MachineReservation Only with `os: "macos"`; with any other `os` the call returns 400
@@ -9558,12 +10000,29 @@ type MachineForkCreate struct {
 	// Name The name of every fork. Forks have no name when it is left out.
 	Name *string `json:"name,omitempty"`
 
+	// NoAutoStop When true, request an always-on fork where allowed by spend and project
+	// policy. Mutually exclusive with `ttl_seconds`. Behind the
+	// `sandbox-machine-environments` feature flag.
+	NoAutoStop *bool `json:"no_auto_stop,omitempty"`
+
+	// NoEnv When true, permanently isolate every fork from owner env vars, secret
+	// files, GitHub access, agent sign-ins, and repo setup scripts. Once true,
+	// this persists forever across later resumes and forks. Behind the
+	// `sandbox-machine-environments` feature flag.
+	NoEnv *bool `json:"no_env,omitempty"`
+
 	// Resources The size of every fork, in place of the source's (Boat only). A field left
 	// out keeps the source's value. The forks hold the new size's list rate, as a
 	// create does. A Boat type with a smaller disk than the source's returns 400
 	// `unsupported`, as does any other provider. Behind the `sandbox-resize`
 	// feature flag.
 	Resources *ResourcesChange `json:"resources,omitempty"`
+
+	// TTLSeconds Explicit lifetime in seconds for every fork. When `sandbox-machine-environments`
+	// is enabled and `ttl_seconds` is omitted, forks default to 3600 seconds
+	// (1 hour) and never copy `always_on` from the source. Behind the
+	// `sandbox-machine-environments` feature flag.
+	TTLSeconds *int `json:"ttl_seconds,omitempty"`
 
 	// Volumes Volumes to mount on every fork, as on `POST /v1/machines`. The source's volumes
 	// are not mounted unless you name them here. A volume the provider cannot mount on
@@ -9690,6 +10149,57 @@ type MachineMetricsSample struct {
 	// SampledAt When the sample was taken.
 	SampledAt time.Time `json:"sampled_at"`
 }
+
+// MachineModelAccess Mint a machine-bound Meadow API key scoped strictly to `models` and inject standard
+// SDK environment variables into the machine (`MEADOW_API_KEY`, `MEADOW_BASE_URL`,
+// `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`,
+// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). Pass `{}` to inherit the calling
+// key's bounds without extra limits. The caller needs both `machines` and `models`
+// scopes. Raw provider keys never enter the machine, the minted key is revoked when
+// the machine ends, and snapshots, forks and persistent copies of the machine are
+// refused.
+//
+// Returns 400 if any of the eight injected variables is also set in `env` or
+// `machine_secrets`, if `agent` or `agents` is set, if `proxy_traffic_via_sidecar`
+// is set, or if `network` blocks Meadow's configured public host. Off by default
+// behind the feature `machine-model-access` (`features` on `GET /v1/key`): sending
+// it while the feature is off returns 403 `feature_disabled`.
+type MachineModelAccess struct {
+	// AllowedModels Model ids the minted key may call. Left out, inherits the calling key's
+	// `allowed_models`. Must be within the calling key's bounds. An empty list
+	// returns 400.
+	AllowedModels *[]string `json:"allowed_models,omitempty"`
+
+	// AllowedProviders Model providers the minted key may route to. Left out, inherits the calling
+	// key's `allowed_providers`. Must be within the calling key's bounds. An empty
+	// list returns 400.
+	AllowedProviders *[]MachineModelAccessAllowedProviders `json:"allowed_providers,omitempty"`
+
+	// Limit Lifetime US dollar spend cap for this machine's minted key. Parsed from the
+	// raw JSON digits as exact decimal (never a binary float), matching `limit` on
+	// `POST /v1/keys`. Must not exceed the calling key's `limit` or `model_limit`.
+	// For `count > 1`, each machine gets its own key and its own `limit` cap, bounded
+	// by shared ancestor limits.
+	Limit *float64 `json:"limit,omitempty"`
+
+	// MaxRequests Maximum model requests the minted key may make over its life. Left out,
+	// inherits the calling key's `max_requests`. Must not exceed the calling key's
+	// cap.
+	MaxRequests *int `json:"max_requests,omitempty"`
+
+	// MaxTokens Maximum total model tokens the minted key may use over its life. Left out,
+	// inherits the calling key's `max_tokens`. Must not exceed the calling key's cap.
+	MaxTokens *int `json:"max_tokens,omitempty"`
+
+	// Zdr Enable zero data retention (ZDR) on the minted key. Left out, inherits ZDR
+	// from the calling key and project. Cannot be set to `false` when the calling
+	// key or project enforces ZDR. Requires the `zero-data-retention` feature when
+	// sent explicitly.
+	Zdr *bool `json:"zdr,omitempty"`
+}
+
+// MachineModelAccessAllowedProviders defines model for MachineModelAccess.AllowedProviders.
+type MachineModelAccessAllowedProviders string
 
 // MachineNetwork A private network between machines of one project, one provider and one provider key.
 //
@@ -9869,7 +10379,7 @@ type MachinePersistentStorage struct {
 type MachinePersistentStorageState string
 
 // MachineProviderHealth What Meadow remembers about recent machine creates on this provider with this
-// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`) only. It is a circuit breaker.
+// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`) only. It is a circuit breaker.
 // `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 // create with another provider in its route tries the other one first, until
 // `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -9929,6 +10439,12 @@ type MachineProviderRef = string
 
 // MachineResumeRequest Optional resume options.
 type MachineResumeRequest struct {
+	// NoEnv When true, permanently mark this machine as isolated from owner env vars,
+	// secret files, GitHub access, agent sign-ins, and repo setup scripts on
+	// resume and across all future resumes and forks. Behind the
+	// `sandbox-machine-environments` feature flag.
+	NoEnv *bool `json:"no_env,omitempty"`
+
 	// Reboot When true, discard the saved memory snapshot and boot the paused machine
 	// from disk instead (E2B). Memory, running processes and unflushed writes are
 	// lost, and open background commands are marked killed. Behind the
@@ -9954,6 +10470,11 @@ type MachineResumeRequest struct {
 	// with the machine still paused when it does not fit. Any other provider
 	// returns 400 `unsupported`. Behind the `sandbox-resize` feature flag.
 	Resources *ResourcesChange `json:"resources,omitempty"`
+
+	// TTLSeconds Optional override for the resumed machine's total lifetime in seconds.
+	// When omitted, the machine keeps its current TTL setting. Behind the
+	// `sandbox-machine-environments` feature flag.
+	TTLSeconds *int `json:"ttl_seconds,omitempty"`
 }
 
 // MachineRoute Where a create with the given body would go now. Returned by `POST /v1/machines/route`.
@@ -9993,6 +10514,11 @@ type MachineRouteCandidate struct {
 	// Examples: direct
 	Billing *string `json:"billing,omitempty"`
 
+	// Configuration The configuration ID selected for this candidate, such as `gvisor`, `gpu`, `headless`, `gui`, `macos`, or `vm`.
+	//
+	// Examples: gvisor
+	Configuration *string `json:"configuration,omitempty"`
+
 	// CostPerHour The list price of the size asked for at this provider, or of the size the provider always grants for the create, as for an E2B MCP gateway. Null when the price table has none.
 	//
 	// Examples: 0.07
@@ -10011,8 +10537,16 @@ type MachineRouteCandidate struct {
 	// CreateTimeoutSeconds How long the create would wait on this provider before it tries the next one.
 	CreateTimeoutSeconds int `json:"create_timeout_seconds"`
 
+	// EstimatedHoldUsd Estimated spend hold in USD for this candidate at the requested lifetime, or the whole-period lease charge plus running rate for reserved configurations. Null when the price is unknown.
+	//
+	// Examples: 0.07
+	EstimatedHoldUsd *float64 `json:"estimated_hold_usd,omitempty"`
+
+	// Gpu When the request asks for a GPU, the matched GPU model and count for this candidate. Null for CPU-only requests.
+	Gpu *MachineRouteGPU `json:"gpu,omitempty"`
+
 	// Health What Meadow remembers about recent machine creates on this provider with this
-	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`) only. It is a circuit breaker.
+	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`) only. It is a circuit breaker.
 	// `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 	// create with another provider in its route tries the other one first, until
 	// `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -10024,6 +10558,16 @@ type MachineRouteCandidate struct {
 	// route with one provider is never reordered. Storing the key again clears it.
 	Health MachineProviderHealth `json:"health"`
 
+	// Isolation The isolation boundary of the selected configuration.
+	//
+	// Examples: vm
+	Isolation *MachineRouteCandidateIsolation `json:"isolation,omitempty"`
+
+	// MaxHoldUsd Maximum USD spend hold Meadow would reserve for this candidate before calling the provider, computed from the create lifetime and hold rules without reserving anything. Null when the provider price is unknown or cannot be held.
+	//
+	// Examples: 0.06
+	MaxHoldUsd *float64 `json:"max_hold_usd,omitempty"`
+
 	// MedianCreateMs With `sort` `latency`: the median time from Meadow's create call to running over this account's last 20 creates this provider served in the past 24 hours. Left out when there were none, and with any other sort.
 	//
 	// Examples: 1000
@@ -10033,14 +10577,29 @@ type MachineRouteCandidate struct {
 	Probe    bool                          `json:"probe"`
 	Provider MachineRouteCandidateProvider `json:"provider"`
 
+	// ProviderKey Name of the stored provider key that a create on this provider would use, or null when none could be resolved.
+	//
+	// Examples: default
+	ProviderKey *string `json:"provider_key,omitempty"`
+
 	// Reason With `skipped`: the reason code that opened the breaker, as in `skipped_providers[].reason`. Null otherwise.
 	//
 	// Examples: quota_exceeded
 	Reason *string `json:"reason,omitempty"`
 
+	// ReservedPeriodSeconds Fixed minimum lease period in seconds when the selected configuration buys a whole machine for a fixed period (for example 86400 for a 24-hour Daytona or InstaBox Mac lease). Null for per-second billing.
+	//
+	// Examples: 90000
+	ReservedPeriodSeconds *int `json:"reserved_period_seconds,omitempty"`
+
 	// Skipped True when the circuit breaker moved this provider to the end. It is still tried if every provider before it fails.
 	Skipped bool `json:"skipped"`
 }
+
+// MachineRouteCandidateIsolation The isolation boundary of the selected configuration.
+//
+// Examples: vm
+type MachineRouteCandidateIsolation string
 
 // MachineRouteCandidateProvider defines model for MachineRouteCandidate.Provider.
 type MachineRouteCandidateProvider string
@@ -10051,7 +10610,7 @@ type MachineRouteExclusion struct {
 	Detail   *string                       `json:"detail,omitempty"`
 	Provider MachineRouteExclusionProvider `json:"provider"`
 
-	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `reservation` when the only configuration that runs `os` buys a machine for a fixed period and the create did not send `reservation.accept_minimum_charge: true` or asked for `count` above 1; `isolation` when no configuration at or above `isolation` also meets the rest of the request; `gpu` when no configuration offers a requested GPU alongside the rest of the request; `timeout_seconds` when no configuration allows the requested `timeout_seconds` alongside the rest of the request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key; `private_network_on_other_provider` when `private_network_id` names a network on another provider or key, or the provider has no private networks; `region` when the configuration does not list `region`, cannot place this create there, or a `provider.options` entry names another region.
+	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `reservation` when the only configuration that runs `os` buys a machine for a fixed period and the create did not send `allow_reserved_lease: true` or `reservation.accept_minimum_charge: true`, or asked for `count` above 1; `isolation` when no configuration at or above `isolation` also meets the rest of the request; `gpu` when no configuration offers a requested GPU alongside the rest of the request; `timeout_seconds` when no configuration allows the requested `timeout_seconds` alongside the rest of the request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key; `private_network_on_other_provider` when `private_network_id` names a network on another provider or key, or the provider has no private networks; `region` when the configuration does not list `region`, cannot place this create there, or a `provider.options` entry names another region.
 	//
 	// Examples: no_provider_key
 	Reason string `json:"reason"`
@@ -10065,6 +10624,19 @@ type MachineRouteExclusion struct {
 // MachineRouteExclusionProvider defines model for MachineRouteExclusion.Provider.
 type MachineRouteExclusionProvider string
 
+// MachineRouteGPU Matched GPU model and count for a route candidate.
+type MachineRouteGPU struct {
+	// Count Number of GPUs requested.
+	//
+	// Examples: 1
+	Count int `json:"count"`
+
+	// Type The matched GPU model name on this provider (preserving `!` when exact matching was requested).
+	//
+	// Examples: H100
+	Type string `json:"type"`
+}
+
 // MachineRouting Which machine providers may host a machine, and in what order. Send it as
 // `provider` on `POST /v1/machines`, or store it on a project as
 // `routing.machines`. A field set on the request replaces the same field from the
@@ -10073,6 +10645,16 @@ type MachineRouteExclusionProvider string
 //
 // Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
 type MachineRouting struct {
+	// AllEnabled When true and neither `order` nor `only` restricts the route, Meadow
+	// considers every enabled, checked machine provider key in the project
+	// that meets the request's capabilities, OS, isolation, GPU, region and
+	// resource requirements. When no `order` or `sort` is set, candidates
+	// sort by `price`. Leaving this out or setting it to `false` keeps the
+	// default order (`daytona` then `modal`). An explicit `only` set is never
+	// widened by newly saved keys, and a locked project rejects a request
+	// override with 403.
+	AllEnabled *bool `json:"all_enabled,omitempty"`
+
 	// AllowFallbacks When false, only the first provider in the route that has a usable key is tried.
 	AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
 
@@ -10207,6 +10789,18 @@ type MachineRouting struct {
 	//   screenshots for session review. `true` under zero data retention returns 400
 	//   `zdr_feature_refused`.
 	// - `starsling` takes no machine create options.
+	// - `digitalocean`: `vpc_uuid` (UUID of the dedicated isolated VPC; required unless pinned on the stored credential), `firewall_id` (optional UUID of a prebound deny-inbound firewall verified at preflight), `region` (DigitalOcean region slug such as `nyc3`, `sfo3`, `tor1`, `ams3`, `sgp1`, `lon1`, `fra1`, `blr1`, `syd1`, `atl1`), `size` (optional explicit Droplet size slug such as `s-2vcpu-4gb`, `s-4vcpu-8gb`, `s-8vcpu-16gb`, `gpu-h100x1-80gb`, `gpu-l40sx1-48gb`), and `image_id` (optional approved immutable DigitalOcean image ID or slug). Droplets always launch with `public_networking: false` and never fall back to public networking.
+	// - `boxd`: `region`, `fra` (Frankfurt, the default) or `nyc` (New York).
+	//   `auto_suspend_timeout_seconds` (integer >= 0, default 0 for off) sets
+	//   standby timeout in seconds. `auto_hibernate_timeout_seconds` (integer >= 0)
+	//   sets idle hibernation timeout in seconds (0 disables auto-hibernate).
+	//   `idle_ignore_outbound` (boolean) counts only inbound connections as activity
+	//   for idle timers.
+	// - `byoc`: `node_id` (pin one enrolled node owned by the caller), `tags`
+	//   (array of owner-pinned node tags required), `min_gpu_vram_gb` (integer
+	//   minimum GPU VRAM floor in GiB), and `mode` (`owned_only`, the default, or
+	//   `owned_first` for explicit pre-start overflow to later providers in
+	//   `provider.order`).
 	//
 	// These options are off for a new account. While one is off, a create whose
 	// route holds the provider it is set for returns 403 `feature_disabled`, also
@@ -10539,17 +11133,20 @@ type MachineSidecars struct {
 	Sidecars               []MachineSidecarCreate `json:"sidecars"`
 }
 
-// MachineStatus - `creating`: accepted. Meadow is trying providers.
-//   - `running`: ready for exec, file, port, and SSH calls.
-//   - `paused`: stopped by `POST /v1/machines/{machine_id}/pause`, with its files
-//     kept. `POST /v1/machines/{machine_id}/resume` starts it again. Exec, file,
-//     port, SSH and desktop calls return 409 while it is paused. Treat a status you
-//     do not know as a new value, not an error.
-//   - `terminating`: delete was asked for and the provider has not confirmed yet.
-//   - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
-//     the provider at its own lifetime limit.
-//   - `failed`: no provider could create it, or the provider lost it while it ran. See
-//     `failure_reason`.
+// MachineStatus - `queued`: accepted into the opt-in capacity queue with zero compute cost and zero
+//
+//		spend hold until dispatch admission.
+//	  - `creating`: accepted. Meadow is trying providers.
+//	  - `running`: ready for exec, file, port, and SSH calls.
+//	  - `paused`: stopped by `POST /v1/machines/{machine_id}/pause`, with its files
+//	    kept. `POST /v1/machines/{machine_id}/resume` starts it again. Exec, file,
+//	    port, SSH and desktop calls return 409 while it is paused. Treat a status you
+//	    do not know as a new value, not an error.
+//	  - `terminating`: delete was asked for and the provider has not confirmed yet.
+//	  - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
+//	    the provider at its own lifetime limit.
+//	  - `failed`: no provider could create it, the queue deadline expired, admission was
+//	    refused, or the provider lost it while it ran. See `failure_reason`.
 type MachineStatus string
 
 // MachineUpdate Send exactly one of `network`, `timeout_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
@@ -11171,6 +11768,9 @@ type PricingCPUTier struct {
 type PricingGpu struct {
 	Checked   Date `json:"checked"`
 	Confirmed bool `json:"confirmed"`
+
+	// MachineHourByCount Whole-machine hourly rate in USD keyed by GPU count, including CPU, memory, and boot disk.
+	MachineHourByCount *map[string]string `json:"machine_hour_by_count,omitempty"`
 
 	// OnDemandConfirmed Set when only the on-demand price is confirmed and `confirmed` is false for the spot price.
 	OnDemandConfirmed *bool `json:"on_demand_confirmed,omitempty"`
@@ -12539,7 +13139,7 @@ type Provider struct {
 	// account's other traffic.
 	Egress *ProviderEgressPrice `json:"egress,omitempty"`
 
-	// ID The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling`.
+	// ID The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd`.
 	//
 	// Examples: modal
 	ID string `json:"id"`
@@ -12575,9 +13175,10 @@ type ProviderConfiguration struct {
 	// Gpus The GPU types it offers.
 	Gpus []string `json:"gpus"`
 
-	// Isolation How the machine is kept apart from others on the host: `container` (a
-	// container on a shared kernel), `gvisor` (a container under gVisor's user-space
-	// kernel) or `vm` (a virtual machine).
+	// Isolation How the machine is kept apart from others on the host: `host` (owner-only
+	// host execution on an enrolled BYOC node), `container` (a container on a
+	// shared kernel), `gvisor` (a container under gVisor's user-space kernel) or
+	// `vm` (a virtual machine).
 	//
 	//
 	// Examples: gvisor
@@ -12702,7 +13303,7 @@ type ProviderKey struct {
 	Last4 *string `json:"last4,omitempty"`
 
 	// MachineHealth What Meadow remembers about recent machine creates on this provider with this
-	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`) only. It is a circuit breaker.
+	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`) only. It is a circuit breaker.
 	// `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 	// create with another provider in its route tries the other one first, until
 	// `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -12733,7 +13334,7 @@ type ProviderKey struct {
 
 	// Provider The name of a provider. Model providers and machine providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
 	Provider ProviderSlug `json:"provider"`
 
 	// VerifiedAt When Meadow last checked the credential against the provider.
@@ -12863,6 +13464,8 @@ type ProviderKeyWrite struct {
 	// - `kernel`: `{api_key}`, a Kernel API key.
 	// - `offstage`: `{api_key}`, an Offstage team API key (`sk_offstage_...`).
 	// - `starsling`: `{api_key}`, and optionally `org`, a StarSling bearer token and an optional GitHub organization login that pins org-scoped control-plane calls.
+	// - `digitalocean`: `{api_key, team_uuid}`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id`, a scoped DigitalOcean team personal access token bound to `team_uuid` via `GET /v2/account`.
+	// - `boxd`: `{api_key}`, a boxd API key (`bxd_...`).
 	//
 	// Any other field returns 400. A string field longer than 8192 bytes returns
 	// 400 `parameter_invalid` naming it, before any call to the provider.
@@ -12950,7 +13553,7 @@ type ProviderRef = string
 
 // ProviderSlug The name of a provider. Model providers and machine providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
 type ProviderSlug string
 
 // RegistryAuth Login for a private registry image. On `POST /v1/machines` it needs `image`, and
@@ -13060,7 +13663,25 @@ type Resources struct {
 	// the whole machine ends and reads `failed` with `provider_lost`. With
 	// `provider.options.modal.burst: true` it is only a floor on Modal.
 	MemoryMb *int `json:"memory_mb,omitempty"`
+
+	// Size A shorthand size preset that expands to `cpu` and `memory_mb` at 2 GiB per CPU
+	// with `disk_mb` left unset: `xs` (1 CPU, 2048 MB), `s` (2 CPU, 4096 MB, the
+	// default), `m` (4 CPU, 8192 MB), `l` (8 CPU, 16384 MB), `xl` (16 CPU, 32768 MB),
+	// and `xxl` (32 CPU, 65536 MB). You may override either `cpu` or `memory_mb`
+	// alongside `size` (and pass `disk_mb` or `gpu`), but sending both `cpu` and
+	// `memory_mb` with `size` returns 400. Input-only: responses return canonical
+	// `cpu`, `memory_mb`, `disk_mb` and `gpu`.
+	Size *ResourcesSize `json:"size,omitempty"`
 }
+
+// ResourcesSize A shorthand size preset that expands to `cpu` and `memory_mb` at 2 GiB per CPU
+// with `disk_mb` left unset: `xs` (1 CPU, 2048 MB), `s` (2 CPU, 4096 MB, the
+// default), `m` (4 CPU, 8192 MB), `l` (8 CPU, 16384 MB), `xl` (16 CPU, 32768 MB),
+// and `xxl` (32 CPU, 65536 MB). You may override either `cpu` or `memory_mb`
+// alongside `size` (and pass `disk_mb` or `gpu`), but sending both `cpu` and
+// `memory_mb` with `size` returns 400. Input-only: responses return canonical
+// `cpu`, `memory_mb`, `disk_mb` and `gpu`.
+type ResourcesSize string
 
 // ResourcesChange A new size for a machine. Send at least one field; a field left out keeps the
 // machine's value. The units are those of `Resources`. A GPU cannot change.
@@ -13073,7 +13694,21 @@ type ResourcesChange struct {
 
 	// MemoryMb The new memory limit in MB.
 	MemoryMb *int `json:"memory_mb,omitempty"`
+
+	// Size A shorthand size preset that sets both `cpu` and `memory_mb` at 2 GiB per CPU
+	// without changing `disk_mb`: `xs` (1 CPU, 2048 MB), `s` (2 CPU, 4096 MB), `m`
+	// (4 CPU, 8192 MB), `l` (8 CPU, 16384 MB), `xl` (16 CPU, 32768 MB), and `xxl`
+	// (32 CPU, 65536 MB). You may override either `cpu` or `memory_mb` alongside
+	// `size`, but sending both `cpu` and `memory_mb` with `size` returns 400.
+	Size *ResourcesChangeSize `json:"size,omitempty"`
 }
+
+// ResourcesChangeSize A shorthand size preset that sets both `cpu` and `memory_mb` at 2 GiB per CPU
+// without changing `disk_mb`: `xs` (1 CPU, 2048 MB), `s` (2 CPU, 4096 MB), `m`
+// (4 CPU, 8192 MB), `l` (8 CPU, 16384 MB), `xl` (16 CPU, 32768 MB), and `xxl`
+// (32 CPU, 65536 MB). You may override either `cpu` or `memory_mb` alongside
+// `size`, but sending both `cpu` and `memory_mb` with `size` returns 400.
+type ResourcesChangeSize string
 
 // Retention defines model for Retention.
 type Retention struct {
@@ -14491,12 +15126,6 @@ type BadUsageQuery = Error
 //
 // Examples: {"error":{"code":"parameter_missing","docs_url":"https://docs.usemeadow.ai/reference/errors#parameter_missing","hint":"Add the field that param names, then send the request again.","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"machine_not_found","message":"machine not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type BudgetNotFound = Error
-
-// Conflict The body of every error Meadow makes outside the model routes. Branch on the HTTP
-// status and on `error.type`. The model routes use `ModelRouteError`.
-//
-// Examples: {"error":{"code":"parameter_missing","docs_url":"https://docs.usemeadow.ai/reference/errors#parameter_missing","hint":"Add the field that param names, then send the request again.","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"machine_not_found","message":"machine not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
-type Conflict = Error
 
 // ExecNotFound The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.

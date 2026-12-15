@@ -1543,8 +1543,8 @@ type ClientInterface interface {
 	// its attempt at once, the next provider is tried, and the rejection does not count
 	// against the provider's health.
 	// On a project with `routing.lock`, a request that sends `provider.order`,
-	// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-	// or `provider.options` returns 403.
+	// `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+	// `provider.create_timeout_seconds` or `provider.options` returns 403.
 	//
 	// **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
 	// A retry with the same key and body returns 202 with the first machine and the
@@ -1555,8 +1555,8 @@ type ClientInterface interface {
 	// - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
 	//   provider starts its default image, as `image` describes.
 	// - Unknown fields return 400, and so does a known field set to `null`. The removed
-	//   fields `model_access`, `machine_access`, and `provider_options` return 400. To
-	//   let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+	//   fields `machine_access` and `provider_options` return 400. Use `model_access` to
+	//   mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
 	//   and pass it in `env`.
 	// - `provider.options` is checked for every provider in the route before any is
 	//   tried, so a bad option fails the request even when another provider could serve
@@ -1619,8 +1619,8 @@ type ClientInterface interface {
 	// its attempt at once, the next provider is tried, and the rejection does not count
 	// against the provider's health.
 	// On a project with `routing.lock`, a request that sends `provider.order`,
-	// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-	// or `provider.options` returns 403.
+	// `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+	// `provider.create_timeout_seconds` or `provider.options` returns 403.
 	//
 	// **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
 	// A retry with the same key and body returns 202 with the first machine and the
@@ -1631,8 +1631,8 @@ type ClientInterface interface {
 	// - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
 	//   provider starts its default image, as `image` describes.
 	// - Unknown fields return 400, and so does a known field set to `null`. The removed
-	//   fields `model_access`, `machine_access`, and `provider_options` return 400. To
-	//   let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+	//   fields `machine_access` and `provider_options` return 400. Use `model_access` to
+	//   mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
 	//   and pass it in `env`.
 	// - `provider.options` is checked for every provider in the route before any is
 	//   tried, so a bad option fails the request even when another provider could serve
@@ -1670,8 +1670,10 @@ type ClientInterface interface {
 	// changes between this call and the create.
 	//
 	// `candidates` lists the providers the create would try, in the order it would try
-	// them. A provider the circuit breaker moved to the end has `skipped: true` and the
-	// reason, as `skipped_providers` would show on the machine. `excluded` lists the
+	// them, together with each candidate's selected `provider_key`, `isolation`,
+	// hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+	// breaker moved to the end has `skipped: true` and the reason, as
+	// `skipped_providers` would show on the machine. `excluded` lists the
 	// providers of the route that a create would not try at all: no usable stored key
 	// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 	// `detail`).
@@ -1696,8 +1698,10 @@ type ClientInterface interface {
 	// changes between this call and the create.
 	//
 	// `candidates` lists the providers the create would try, in the order it would try
-	// them. A provider the circuit breaker moved to the end has `skipped: true` and the
-	// reason, as `skipped_providers` would show on the machine. `excluded` lists the
+	// them, together with each candidate's selected `provider_key`, `isolation`,
+	// hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+	// breaker moved to the end has `skipped: true` and the reason, as
+	// `skipped_providers` would show on the machine. `excluded` lists the
 	// providers of the route that a create would not try at all: no usable stored key
 	// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 	// `detail`).
@@ -4597,7 +4601,7 @@ type ClientInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` entry also carries `machine_health`: whether recent
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
 	// machine creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -4684,7 +4688,7 @@ type ClientInterface interface {
 	// keys stay and move up. Model calls and new machines stop using that key at
 	// once.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -4743,6 +4747,8 @@ type ClientInterface interface {
 	// | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
 	// | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
 	// | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
+	// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
+	// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 	//
 	// Rules:
 	//
@@ -4921,6 +4927,8 @@ type ClientInterface interface {
 	// | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
 	// | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
 	// | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
+	// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
+	// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 	//
 	// Rules:
 	//
@@ -5062,7 +5070,7 @@ type ClientInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -7422,8 +7430,8 @@ func (c *Client) ListMachines(ctx context.Context, params *ListMachinesParams, r
 // its attempt at once, the next provider is tried, and the rejection does not count
 // against the provider's health.
 // On a project with `routing.lock`, a request that sends `provider.order`,
-// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-// or `provider.options` returns 403.
+// `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+// `provider.create_timeout_seconds` or `provider.options` returns 403.
 //
 // **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
 // A retry with the same key and body returns 202 with the first machine and the
@@ -7434,8 +7442,8 @@ func (c *Client) ListMachines(ctx context.Context, params *ListMachinesParams, r
 //   - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
 //     provider starts its default image, as `image` describes.
 //   - Unknown fields return 400, and so does a known field set to `null`. The removed
-//     fields `model_access`, `machine_access`, and `provider_options` return 400. To
-//     let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+//     fields `machine_access` and `provider_options` return 400. Use `model_access` to
+//     mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
 //     and pass it in `env`.
 //   - `provider.options` is checked for every provider in the route before any is
 //     tried, so a bad option fails the request even when another provider could serve
@@ -7510,8 +7518,8 @@ func (c *Client) CreateMachineWithBody(ctx context.Context, params *CreateMachin
 // its attempt at once, the next provider is tried, and the rejection does not count
 // against the provider's health.
 // On a project with `routing.lock`, a request that sends `provider.order`,
-// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-// or `provider.options` returns 403.
+// `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+// `provider.create_timeout_seconds` or `provider.options` returns 403.
 //
 // **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
 // A retry with the same key and body returns 202 with the first machine and the
@@ -7522,8 +7530,8 @@ func (c *Client) CreateMachineWithBody(ctx context.Context, params *CreateMachin
 //   - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
 //     provider starts its default image, as `image` describes.
 //   - Unknown fields return 400, and so does a known field set to `null`. The removed
-//     fields `model_access`, `machine_access`, and `provider_options` return 400. To
-//     let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+//     fields `machine_access` and `provider_options` return 400. Use `model_access` to
+//     mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
 //     and pass it in `env`.
 //   - `provider.options` is checked for every provider in the route before any is
 //     tried, so a bad option fails the request even when another provider could serve
@@ -7573,8 +7581,10 @@ func (c *Client) CreateMachine(ctx context.Context, params *CreateMachineParams,
 // changes between this call and the create.
 //
 // `candidates` lists the providers the create would try, in the order it would try
-// them. A provider the circuit breaker moved to the end has `skipped: true` and the
-// reason, as `skipped_providers` would show on the machine. `excluded` lists the
+// them, together with each candidate's selected `provider_key`, `isolation`,
+// hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+// breaker moved to the end has `skipped: true` and the reason, as
+// `skipped_providers` would show on the machine. `excluded` lists the
 // providers of the route that a create would not try at all: no usable stored key
 // (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 // `detail`).
@@ -7609,8 +7619,10 @@ func (c *Client) RouteMachineWithBody(ctx context.Context, contentType string, b
 // changes between this call and the create.
 //
 // `candidates` lists the providers the create would try, in the order it would try
-// them. A provider the circuit breaker moved to the end has `skipped: true` and the
-// reason, as `skipped_providers` would show on the machine. `excluded` lists the
+// them, together with each candidate's selected `provider_key`, `isolation`,
+// hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+// breaker moved to the end has `skipped: true` and the reason, as
+// `skipped_providers` would show on the machine. `excluded` lists the
 // providers of the route that a create would not try at all: no usable stored key
 // (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 // `detail`).
@@ -11358,7 +11370,7 @@ func (c *Client) AddProjectMember(ctx context.Context, projectID string, userID 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` entry also carries `machine_health`: whether recent
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
 // machine creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -11479,7 +11491,7 @@ func (c *Client) ListModalEnvironments(ctx context.Context, body ListModalEnviro
 // keys stay and move up. Model calls and new machines stop using that key at
 // once.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -11548,6 +11560,8 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 // | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
 // | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
 // | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
+// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
+// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 //
 // Rules:
 //
@@ -11749,6 +11763,8 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 // | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
 // | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
 // | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
+// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
+// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 //
 // Rules:
 //
@@ -11913,7 +11929,7 @@ func (c *Client) PutProviderKey(ctx context.Context, provider ProviderSlug, body
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -19964,8 +19980,8 @@ type ClientWithResponsesInterface interface {
 	// its attempt at once, the next provider is tried, and the rejection does not count
 	// against the provider's health.
 	// On a project with `routing.lock`, a request that sends `provider.order`,
-	// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-	// or `provider.options` returns 403.
+	// `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+	// `provider.create_timeout_seconds` or `provider.options` returns 403.
 	//
 	// **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
 	// A retry with the same key and body returns 202 with the first machine and the
@@ -19976,8 +19992,8 @@ type ClientWithResponsesInterface interface {
 	// - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
 	//   provider starts its default image, as `image` describes.
 	// - Unknown fields return 400, and so does a known field set to `null`. The removed
-	//   fields `model_access`, `machine_access`, and `provider_options` return 400. To
-	//   let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+	//   fields `machine_access` and `provider_options` return 400. Use `model_access` to
+	//   mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
 	//   and pass it in `env`.
 	// - `provider.options` is checked for every provider in the route before any is
 	//   tried, so a bad option fails the request even when another provider could serve
@@ -20040,8 +20056,8 @@ type ClientWithResponsesInterface interface {
 	// its attempt at once, the next provider is tried, and the rejection does not count
 	// against the provider's health.
 	// On a project with `routing.lock`, a request that sends `provider.order`,
-	// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-	// or `provider.options` returns 403.
+	// `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+	// `provider.create_timeout_seconds` or `provider.options` returns 403.
 	//
 	// **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
 	// A retry with the same key and body returns 202 with the first machine and the
@@ -20052,8 +20068,8 @@ type ClientWithResponsesInterface interface {
 	// - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
 	//   provider starts its default image, as `image` describes.
 	// - Unknown fields return 400, and so does a known field set to `null`. The removed
-	//   fields `model_access`, `machine_access`, and `provider_options` return 400. To
-	//   let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+	//   fields `machine_access` and `provider_options` return 400. Use `model_access` to
+	//   mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
 	//   and pass it in `env`.
 	// - `provider.options` is checked for every provider in the route before any is
 	//   tried, so a bad option fails the request even when another provider could serve
@@ -20091,8 +20107,10 @@ type ClientWithResponsesInterface interface {
 	// changes between this call and the create.
 	//
 	// `candidates` lists the providers the create would try, in the order it would try
-	// them. A provider the circuit breaker moved to the end has `skipped: true` and the
-	// reason, as `skipped_providers` would show on the machine. `excluded` lists the
+	// them, together with each candidate's selected `provider_key`, `isolation`,
+	// hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+	// breaker moved to the end has `skipped: true` and the reason, as
+	// `skipped_providers` would show on the machine. `excluded` lists the
 	// providers of the route that a create would not try at all: no usable stored key
 	// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 	// `detail`).
@@ -20117,8 +20135,10 @@ type ClientWithResponsesInterface interface {
 	// changes between this call and the create.
 	//
 	// `candidates` lists the providers the create would try, in the order it would try
-	// them. A provider the circuit breaker moved to the end has `skipped: true` and the
-	// reason, as `skipped_providers` would show on the machine. `excluded` lists the
+	// them, together with each candidate's selected `provider_key`, `isolation`,
+	// hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+	// breaker moved to the end has `skipped: true` and the reason, as
+	// `skipped_providers` would show on the machine. `excluded` lists the
 	// providers of the route that a create would not try at all: no usable stored key
 	// (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 	// `detail`).
@@ -23088,7 +23108,7 @@ type ClientWithResponsesInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` entry also carries `machine_health`: whether recent
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
 	// machine creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -23177,7 +23197,7 @@ type ClientWithResponsesInterface interface {
 	// keys stay and move up. Model calls and new machines stop using that key at
 	// once.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -23238,6 +23258,8 @@ type ClientWithResponsesInterface interface {
 	// | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
 	// | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
 	// | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
+	// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
+	// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 	//
 	// Rules:
 	//
@@ -23416,6 +23438,8 @@ type ClientWithResponsesInterface interface {
 	// | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
 	// | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
 	// | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
+	// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
+	// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 	//
 	// Rules:
 	//
@@ -23557,7 +23581,7 @@ type ClientWithResponsesInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -39070,6 +39094,7 @@ type CreateMachineNetworkResponse404Headers struct {
 
 // CreateMachineNetworkResponse409Headers the declared response headers of an HTTP 409 response for CreateMachineNetwork
 type CreateMachineNetworkResponse409Headers struct {
+	RetryAfter *int
 	XRequestID *string
 }
 
@@ -39110,7 +39135,7 @@ type CreateMachineNetworkResponse struct {
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *ResourceNotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *Conflict
+	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *RateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -39167,7 +39192,7 @@ func (r CreateMachineNetworkResponse) GetJSON404() *ResourceNotFound {
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r CreateMachineNetworkResponse) GetJSON409() *Conflict {
+func (r CreateMachineNetworkResponse) GetJSON409() *Error {
 	return r.JSON409
 }
 
@@ -39248,6 +39273,7 @@ type DeleteMachineNetworkResponse404Headers struct {
 
 // DeleteMachineNetworkResponse409Headers the declared response headers of an HTTP 409 response for DeleteMachineNetwork
 type DeleteMachineNetworkResponse409Headers struct {
+	RetryAfter *int
 	XRequestID *string
 }
 
@@ -39286,7 +39312,7 @@ type DeleteMachineNetworkResponse struct {
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *ResourceNotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *Conflict
+	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *RateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -39338,7 +39364,7 @@ func (r DeleteMachineNetworkResponse) GetJSON404() *ResourceNotFound {
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r DeleteMachineNetworkResponse) GetJSON409() *Conflict {
+func (r DeleteMachineNetworkResponse) GetJSON409() *Error {
 	return r.JSON409
 }
 
@@ -44179,6 +44205,7 @@ type DeleteVolumeResponse404Headers struct {
 
 // DeleteVolumeResponse409Headers the declared response headers of an HTTP 409 response for DeleteVolume
 type DeleteVolumeResponse409Headers struct {
+	RetryAfter *int
 	XRequestID *string
 }
 
@@ -44211,7 +44238,7 @@ type DeleteVolumeResponse struct {
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *ResourceNotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *Conflict
+	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *RateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -44259,7 +44286,7 @@ func (r DeleteVolumeResponse) GetJSON404() *ResourceNotFound {
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r DeleteVolumeResponse) GetJSON409() *Conflict {
+func (r DeleteVolumeResponse) GetJSON409() *Error {
 	return r.JSON409
 }
 
@@ -46250,8 +46277,8 @@ func (c *ClientWithResponses) ListMachinesWithResponse(ctx context.Context, para
 // its attempt at once, the next provider is tried, and the rejection does not count
 // against the provider's health.
 // On a project with `routing.lock`, a request that sends `provider.order`,
-// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-// or `provider.options` returns 403.
+// `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+// `provider.create_timeout_seconds` or `provider.options` returns 403.
 //
 // **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
 // A retry with the same key and body returns 202 with the first machine and the
@@ -46262,8 +46289,8 @@ func (c *ClientWithResponses) ListMachinesWithResponse(ctx context.Context, para
 //   - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
 //     provider starts its default image, as `image` describes.
 //   - Unknown fields return 400, and so does a known field set to `null`. The removed
-//     fields `model_access`, `machine_access`, and `provider_options` return 400. To
-//     let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+//     fields `machine_access` and `provider_options` return 400. Use `model_access` to
+//     mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
 //     and pass it in `env`.
 //   - `provider.options` is checked for every provider in the route before any is
 //     tried, so a bad option fails the request even when another provider could serve
@@ -46334,8 +46361,8 @@ func (c *ClientWithResponses) CreateMachineWithBodyWithResponse(ctx context.Cont
 // its attempt at once, the next provider is tried, and the rejection does not count
 // against the provider's health.
 // On a project with `routing.lock`, a request that sends `provider.order`,
-// `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-// or `provider.options` returns 403.
+// `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+// `provider.create_timeout_seconds` or `provider.options` returns 403.
 //
 // **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
 // A retry with the same key and body returns 202 with the first machine and the
@@ -46346,8 +46373,8 @@ func (c *ClientWithResponses) CreateMachineWithBodyWithResponse(ctx context.Cont
 //   - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
 //     provider starts its default image, as `image` describes.
 //   - Unknown fields return 400, and so does a known field set to `null`. The removed
-//     fields `model_access`, `machine_access`, and `provider_options` return 400. To
-//     let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+//     fields `machine_access` and `provider_options` return 400. Use `model_access` to
+//     mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
 //     and pass it in `env`.
 //   - `provider.options` is checked for every provider in the route before any is
 //     tried, so a bad option fails the request even when another provider could serve
@@ -46393,8 +46420,10 @@ func (c *ClientWithResponses) CreateMachineWithResponse(ctx context.Context, par
 // changes between this call and the create.
 //
 // `candidates` lists the providers the create would try, in the order it would try
-// them. A provider the circuit breaker moved to the end has `skipped: true` and the
-// reason, as `skipped_providers` would show on the machine. `excluded` lists the
+// them, together with each candidate's selected `provider_key`, `isolation`,
+// hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+// breaker moved to the end has `skipped: true` and the reason, as
+// `skipped_providers` would show on the machine. `excluded` lists the
 // providers of the route that a create would not try at all: no usable stored key
 // (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 // `detail`).
@@ -46425,8 +46454,10 @@ func (c *ClientWithResponses) RouteMachineWithBodyWithResponse(ctx context.Conte
 // changes between this call and the create.
 //
 // `candidates` lists the providers the create would try, in the order it would try
-// them. A provider the circuit breaker moved to the end has `skipped: true` and the
-// reason, as `skipped_providers` would show on the machine. `excluded` lists the
+// them, together with each candidate's selected `provider_key`, `isolation`,
+// hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+// breaker moved to the end has `skipped: true` and the reason, as
+// `skipped_providers` would show on the machine. `excluded` lists the
 // providers of the route that a create would not try at all: no usable stored key
 // (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
 // `detail`).
@@ -49928,7 +49959,7 @@ func (c *ClientWithResponses) AddProjectMemberWithResponse(ctx context.Context, 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` entry also carries `machine_health`: whether recent
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
 // machine creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -50039,7 +50070,7 @@ func (c *ClientWithResponses) ListModalEnvironmentsWithResponse(ctx context.Cont
 // keys stay and move up. Model calls and new machines stop using that key at
 // once.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -50106,6 +50137,8 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 // | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
 // | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
 // | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
+// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
+// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 //
 // Rules:
 //
@@ -50303,6 +50336,8 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 // | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
 // | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
 // | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
+// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
+// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 //
 // Rules:
 //
@@ -50463,7 +50498,7 @@ func (c *ClientWithResponses) PutProviderKeyWithResponse(ctx context.Context, pr
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or `starsling` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -67348,7 +67383,7 @@ func ParseCreateMachineNetworkResponse(rsp *http.Response) (*CreateMachineNetwor
 		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest Conflict
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -67444,6 +67479,13 @@ func ParseCreateMachineNetworkResponse(rsp *http.Response) (*CreateMachineNetwor
 		response.Headers404 = &headers
 	case rsp.StatusCode == 409:
 		var headers CreateMachineNetworkResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -67564,7 +67606,7 @@ func ParseDeleteMachineNetworkResponse(rsp *http.Response) (*DeleteMachineNetwor
 		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest Conflict
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -67660,6 +67702,13 @@ func ParseDeleteMachineNetworkResponse(rsp *http.Response) (*DeleteMachineNetwor
 		response.Headers404 = &headers
 	case rsp.StatusCode == 409:
 		var headers DeleteMachineNetworkResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -73414,7 +73463,7 @@ func ParseDeleteVolumeResponse(rsp *http.Response) (*DeleteVolumeResponse, error
 		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest Conflict
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -73496,6 +73545,13 @@ func ParseDeleteVolumeResponse(rsp *http.Response) (*DeleteVolumeResponse, error
 		response.Headers404 = &headers
 	case rsp.StatusCode == 409:
 		var headers DeleteVolumeResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

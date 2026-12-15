@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The features of the API spec at 530b305: key features and account id,
@@ -215,12 +216,63 @@ func TestSpendCodeOnMachineFailedError(t *testing.T) {
 }
 
 func TestNewProviderSlugs(t *testing.T) {
-	for _, slug := range []ProviderSlug{ProviderSlugBlaxel, ProviderSlugVercel, ProviderSlugInstabox, ProviderSlugPrimeintellect, ProviderSlugBoat} {
+	for _, slug := range []ProviderSlug{
+		ProviderSlugBlaxel, ProviderSlugVercel, ProviderSlugInstabox,
+		ProviderSlugPrimeintellect, ProviderSlugBoat,
+		ProviderSlugBoxd, ProviderSlugByoc, ProviderSlugDigitalocean,
+	} {
 		if !slug.Valid() {
 			t.Errorf("%s is not a known slug", slug)
 		}
 	}
 	if ProviderSlug("not-yet-a-provider").Valid() {
 		t.Fatal("an unknown slug reads as known")
+	}
+}
+
+func TestV050MachineCreateFieldsAndQueuedPolling(t *testing.T) {
+	ctx := context.Background()
+	queued := `{"object":"machine","id":"mch_0000000000000000000000q1","project_id":"prj_1","created_at":"2026-01-01T00:00:00Z","status":"queued",
+		"model_access_key_id":"key_0000000000000000000000m1","environment_id":"env_0000000000000000000000e1","no_env":false,
+		"auto_extend_on_prompt":true,"private_owner_only":true,"owner_user_id":"usr_0000000000000000000000u1",
+		"queue_expires_at":"2026-01-01T01:00:00Z","queue_reason":"capacity","poll_after_seconds":5}`
+	running := `{"object":"machine","id":"mch_0000000000000000000000q1","project_id":"prj_1","created_at":"2026-01-01T00:00:00Z","status":"running"}`
+	srv, c := newFakeAPI(t, reply(202, queued), reply(200, running))
+	m, err := c.Machines.Create(ctx, MachineCreate{
+		Resources:           &Resources{Size: Ptr(ResourcesSizeS)},
+		Provider:            &MachineRouting{Only: &[]MachineProviderRef{"digitalocean"}, AllEnabled: Ptr(true)},
+		ModelAccess:         &MachineModelAccess{},
+		TTLSeconds:          Ptr(1800),
+		Environment:         Ptr("default"),
+		NoEnv:               Ptr(false),
+		AutoExtendOnPrompt:  Ptr(true),
+		QueueTimeoutSeconds: Ptr(120),
+		PrivateOwnerOnly:    Ptr(true),
+		AllowReservedLease:  Ptr(false),
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := srv.calls[0].Body
+	for _, want := range []string{
+		`"size":"s"`, `"all_enabled":true`, `"model_access":{}`,
+		`"ttl_seconds":1800`, `"environment":"default"`, `"queue_timeout_seconds":120`,
+		`"private_owner_only":true`, `"allow_reserved_lease":false`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("request body missing %s: %s", want, body)
+		}
+	}
+	if m.Status != MachineStatusQueued || m.ModelAccessKeyID == nil || *m.ModelAccessKeyID != "key_0000000000000000000000m1" ||
+		m.EnvironmentID == nil || *m.EnvironmentID != "env_0000000000000000000000e1" ||
+		m.QueueReason == nil || *m.QueueReason != "capacity" ||
+		m.PollAfterSeconds == nil || *m.PollAfterSeconds != 5 {
+		t.Fatalf("unexpected queued machine %+v", m.MachineObject)
+	}
+	if err := m.WaitRunning(ctx, &WaitRunningParams{Timeout: 5 * time.Second, Interval: 10 * time.Millisecond}); err != nil {
+		t.Fatal(err)
+	}
+	if m.Status != MachineStatusRunning {
+		t.Fatalf("expected running after poll, got %s", m.Status)
 	}
 }

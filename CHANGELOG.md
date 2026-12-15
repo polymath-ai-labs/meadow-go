@@ -4,6 +4,22 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-15
+
+Generated from the Meadow API spec at commit `414073c707520b24abf98fe0413afa35bf884f87`.
+
+### Added
+
+- Provider enums now list 47 providers, adding `boxd`, `byoc`, and `digitalocean`.
+- `MachineCreate` now includes `ModelAccess` (`*MachineModelAccess`), `TTLSeconds`, `NoAutoStop`, `Environment`, `NoEnv`, `AutoExtendOnPrompt`, `QueueTimeoutSeconds`, `PrivateOwnerOnly`, and `AllowReservedLease`.
+- `Resources` now includes `Size` for preset machine sizes, and `MachineRouting` includes `AllEnabled`. `MachineRouteCandidate` adds `Gpu` (`*MachineRouteGPU`) and `ReservedPeriodSeconds` for GPU and macOS routing.
+- `MachineObject` (and `*Machine`) now includes `ModelAccessKeyID`, `EnvironmentID`, `NoEnv`, `AutoExtendOnPrompt`, `PrivateOwnerOnly`, `OwnerUserID`, `QueueExpiresAt`, `QueueReason`, and `PollAfterSeconds`.
+- `MachineStatusQueued` (`"queued"`) and failure reasons `queue_timeout` and `queue_admission_refused` for the opt-in capacity queue. `WaitRunning` keeps polling while a machine is `queued`.
+
+### Changed
+
+- `openapi.yaml` continues to exclude newer operations this SDK does not yet wrap, listed in `scripts/prepare_spec.py`: machine connections, machine environments, agent conversations and steer/interrupt calls, private agent logins, CI installations/jobs/caches, BYOC routes, and dashboard-only machine routes.
+
 ## [0.4.0] - 2026-12-14
 
 Generated from the Meadow API spec at commit `445ad5ad5510d81c4804839d185c441df3742f7f`.
