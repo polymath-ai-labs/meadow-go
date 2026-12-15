@@ -68,6 +68,216 @@ func (e Agent) Valid() bool {
 	}
 }
 
+// Defines values for AlertCategory.
+const (
+	AlertCategoryAlertCategoryCI          AlertCategory = "ci"
+	AlertCategoryAlertCategoryCredentials AlertCategory = "credentials"
+	AlertCategoryAlertCategoryMachine     AlertCategory = "machine"
+	AlertCategoryAlertCategoryPressure    AlertCategory = "pressure"
+	AlertCategoryAlertCategorySecurity    AlertCategory = "security"
+	AlertCategoryAlertCategorySpend       AlertCategory = "spend"
+)
+
+// Valid indicates whether the value is a known member of the AlertCategory enum.
+func (e AlertCategory) Valid() bool {
+	switch e {
+	case AlertCategoryAlertCategoryCI:
+		return true
+	case AlertCategoryAlertCategoryCredentials:
+		return true
+	case AlertCategoryAlertCategoryMachine:
+		return true
+	case AlertCategoryAlertCategoryPressure:
+		return true
+	case AlertCategoryAlertCategorySecurity:
+		return true
+	case AlertCategoryAlertCategorySpend:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertDeliveryState.
+const (
+	AlertDeliveryStateAlertDeliveryStateActive             AlertDeliveryState = "active"
+	AlertDeliveryStateAlertDeliveryStateManaged            AlertDeliveryState = "managed"
+	AlertDeliveryStateAlertDeliveryStateMissingDestination AlertDeliveryState = "missing_destination"
+	AlertDeliveryStateAlertDeliveryStateOff                AlertDeliveryState = "off"
+	AlertDeliveryStateAlertDeliveryStatePaused             AlertDeliveryState = "paused"
+	AlertDeliveryStateAlertDeliveryStateUnavailable        AlertDeliveryState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the AlertDeliveryState enum.
+func (e AlertDeliveryState) Valid() bool {
+	switch e {
+	case AlertDeliveryStateAlertDeliveryStateActive:
+		return true
+	case AlertDeliveryStateAlertDeliveryStateManaged:
+		return true
+	case AlertDeliveryStateAlertDeliveryStateMissingDestination:
+		return true
+	case AlertDeliveryStateAlertDeliveryStateOff:
+		return true
+	case AlertDeliveryStateAlertDeliveryStatePaused:
+		return true
+	case AlertDeliveryStateAlertDeliveryStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertEventType.
+const (
+	AlertEventTypeAlertEventAPIKeyCreated                 AlertEventType = "api_key.created"
+	AlertEventTypeAlertEventAPIKeyDeleted                 AlertEventType = "api_key.deleted"
+	AlertEventTypeAlertEventAPIKeyRotated                 AlertEventType = "api_key.rotated"
+	AlertEventTypeAlertEventBYOCNodeApproved              AlertEventType = "byoc_node.approved"
+	AlertEventTypeAlertEventBYOCNodeRevoked               AlertEventType = "byoc_node.revoked"
+	AlertEventTypeAlertEventBYOCPairingCreated            AlertEventType = "byoc_pairing.created"
+	AlertEventTypeAlertEventBudgetThresholdCrossed        AlertEventType = "budget.threshold_crossed"
+	AlertEventTypeAlertEventCIJobCancelled                AlertEventType = "ci.job_cancelled"
+	AlertEventTypeAlertEventCIJobFailed                   AlertEventType = "ci.job_failed"
+	AlertEventTypeAlertEventCIJobSucceeded                AlertEventType = "ci.job_succeeded"
+	AlertEventTypeAlertEventCIRunnerCleanupFailed         AlertEventType = "ci.runner_cleanup_failed"
+	AlertEventTypeAlertEventKeySpendLimitExceeded         AlertEventType = "key.spend_limit_exceeded"
+	AlertEventTypeAlertEventMachineCleanupConfirmed       AlertEventType = "machine.cleanup_confirmed"
+	AlertEventTypeAlertEventMachineCleanupFailed          AlertEventType = "machine.cleanup_failed"
+	AlertEventTypeAlertEventMachineCreating               AlertEventType = "machine.creating"
+	AlertEventTypeAlertEventMachineEgressCapReached       AlertEventType = "machine.egress_cap_reached"
+	AlertEventTypeAlertEventMachineExpiring               AlertEventType = "machine.expiring"
+	AlertEventTypeAlertEventMachineFailed                 AlertEventType = "machine.failed"
+	AlertEventTypeAlertEventMachinePaused                 AlertEventType = "machine.paused"
+	AlertEventTypeAlertEventMachinePausedAtLimit          AlertEventType = "machine.paused_at_limit"
+	AlertEventTypeAlertEventMachineProviderFailed         AlertEventType = "machine.provider_failed"
+	AlertEventTypeAlertEventMachineRenewalFailed          AlertEventType = "machine.renewal_failed"
+	AlertEventTypeAlertEventMachineResourceResolved       AlertEventType = "machine.resource.resolved"
+	AlertEventTypeAlertEventMachineResourceWarning        AlertEventType = "machine.resource.warning"
+	AlertEventTypeAlertEventMachineResumed                AlertEventType = "machine.resumed"
+	AlertEventTypeAlertEventMachineRunning                AlertEventType = "machine.running"
+	AlertEventTypeAlertEventMachineStoppedAtLimit         AlertEventType = "machine.stopped_at_limit"
+	AlertEventTypeAlertEventMachineStorageExpired         AlertEventType = "machine.storage_expired"
+	AlertEventTypeAlertEventMachineStorageExpiring        AlertEventType = "machine.storage_expiring"
+	AlertEventTypeAlertEventMachineTerminated             AlertEventType = "machine.terminated"
+	AlertEventTypeAlertEventModelCallHoldExceeded         AlertEventType = "model_call.hold_exceeded"
+	AlertEventTypeAlertEventProjectMemberAdded            AlertEventType = "project_member.added"
+	AlertEventTypeAlertEventProjectMemberRemoved          AlertEventType = "project_member.removed"
+	AlertEventTypeAlertEventProviderKeyCreated            AlertEventType = "provider_key.created"
+	AlertEventTypeAlertEventProviderKeyDeleted            AlertEventType = "provider_key.deleted"
+	AlertEventTypeAlertEventProviderKeyDisabled           AlertEventType = "provider_key.disabled"
+	AlertEventTypeAlertEventProviderKeyEnabled            AlertEventType = "provider_key.enabled"
+	AlertEventTypeAlertEventProviderKeyReplaced           AlertEventType = "provider_key.replaced"
+	AlertEventTypeAlertEventProviderKeyVerificationFailed AlertEventType = "provider_key.verification_failed"
+	AlertEventTypeAlertEventProviderKeyZDRContradicted    AlertEventType = "provider_key.zdr_contradicted"
+)
+
+// Valid indicates whether the value is a known member of the AlertEventType enum.
+func (e AlertEventType) Valid() bool {
+	switch e {
+	case AlertEventTypeAlertEventAPIKeyCreated:
+		return true
+	case AlertEventTypeAlertEventAPIKeyDeleted:
+		return true
+	case AlertEventTypeAlertEventAPIKeyRotated:
+		return true
+	case AlertEventTypeAlertEventBYOCNodeApproved:
+		return true
+	case AlertEventTypeAlertEventBYOCNodeRevoked:
+		return true
+	case AlertEventTypeAlertEventBYOCPairingCreated:
+		return true
+	case AlertEventTypeAlertEventBudgetThresholdCrossed:
+		return true
+	case AlertEventTypeAlertEventCIJobCancelled:
+		return true
+	case AlertEventTypeAlertEventCIJobFailed:
+		return true
+	case AlertEventTypeAlertEventCIJobSucceeded:
+		return true
+	case AlertEventTypeAlertEventCIRunnerCleanupFailed:
+		return true
+	case AlertEventTypeAlertEventKeySpendLimitExceeded:
+		return true
+	case AlertEventTypeAlertEventMachineCleanupConfirmed:
+		return true
+	case AlertEventTypeAlertEventMachineCleanupFailed:
+		return true
+	case AlertEventTypeAlertEventMachineCreating:
+		return true
+	case AlertEventTypeAlertEventMachineEgressCapReached:
+		return true
+	case AlertEventTypeAlertEventMachineExpiring:
+		return true
+	case AlertEventTypeAlertEventMachineFailed:
+		return true
+	case AlertEventTypeAlertEventMachinePaused:
+		return true
+	case AlertEventTypeAlertEventMachinePausedAtLimit:
+		return true
+	case AlertEventTypeAlertEventMachineProviderFailed:
+		return true
+	case AlertEventTypeAlertEventMachineRenewalFailed:
+		return true
+	case AlertEventTypeAlertEventMachineResourceResolved:
+		return true
+	case AlertEventTypeAlertEventMachineResourceWarning:
+		return true
+	case AlertEventTypeAlertEventMachineResumed:
+		return true
+	case AlertEventTypeAlertEventMachineRunning:
+		return true
+	case AlertEventTypeAlertEventMachineStoppedAtLimit:
+		return true
+	case AlertEventTypeAlertEventMachineStorageExpired:
+		return true
+	case AlertEventTypeAlertEventMachineStorageExpiring:
+		return true
+	case AlertEventTypeAlertEventMachineTerminated:
+		return true
+	case AlertEventTypeAlertEventModelCallHoldExceeded:
+		return true
+	case AlertEventTypeAlertEventProjectMemberAdded:
+		return true
+	case AlertEventTypeAlertEventProjectMemberRemoved:
+		return true
+	case AlertEventTypeAlertEventProviderKeyCreated:
+		return true
+	case AlertEventTypeAlertEventProviderKeyDeleted:
+		return true
+	case AlertEventTypeAlertEventProviderKeyDisabled:
+		return true
+	case AlertEventTypeAlertEventProviderKeyEnabled:
+		return true
+	case AlertEventTypeAlertEventProviderKeyReplaced:
+		return true
+	case AlertEventTypeAlertEventProviderKeyVerificationFailed:
+		return true
+	case AlertEventTypeAlertEventProviderKeyZDRContradicted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertStage.
+const (
+	AlertStageAlertStageGA      AlertStage = "ga"
+	AlertStageAlertStagePreview AlertStage = "preview"
+)
+
+// Valid indicates whether the value is a known member of the AlertStage enum.
+func (e AlertStage) Valid() bool {
+	switch e {
+	case AlertStageAlertStageGA:
+		return true
+	case AlertStageAlertStagePreview:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AttemptOutcome.
 const (
 	AttemptOutcomeError       AttemptOutcome = "error"
@@ -936,6 +1146,7 @@ func (e ImageStatus) Valid() bool {
 const (
 	ImageVendorCopiesMayRemainAgent37        ImageVendorCopiesMayRemain = "agent37"
 	ImageVendorCopiesMayRemainAws            ImageVendorCopiesMayRemain = "aws"
+	ImageVendorCopiesMayRemainBeam           ImageVendorCopiesMayRemain = "beam"
 	ImageVendorCopiesMayRemainBlacksmith     ImageVendorCopiesMayRemain = "blacksmith"
 	ImageVendorCopiesMayRemainBlaxel         ImageVendorCopiesMayRemain = "blaxel"
 	ImageVendorCopiesMayRemainBoat           ImageVendorCopiesMayRemain = "boat"
@@ -949,6 +1160,7 @@ const (
 	ImageVendorCopiesMayRemainHyperbrowser   ImageVendorCopiesMayRemain = "hyperbrowser"
 	ImageVendorCopiesMayRemainInstabox       ImageVendorCopiesMayRemain = "instabox"
 	ImageVendorCopiesMayRemainKernel         ImageVendorCopiesMayRemain = "kernel"
+	ImageVendorCopiesMayRemainLambda         ImageVendorCopiesMayRemain = "lambda"
 	ImageVendorCopiesMayRemainModal          ImageVendorCopiesMayRemain = "modal"
 	ImageVendorCopiesMayRemainMunito         ImageVendorCopiesMayRemain = "munito"
 	ImageVendorCopiesMayRemainOffstage       ImageVendorCopiesMayRemain = "offstage"
@@ -966,6 +1178,8 @@ func (e ImageVendorCopiesMayRemain) Valid() bool {
 	case ImageVendorCopiesMayRemainAgent37:
 		return true
 	case ImageVendorCopiesMayRemainAws:
+		return true
+	case ImageVendorCopiesMayRemainBeam:
 		return true
 	case ImageVendorCopiesMayRemainBlacksmith:
 		return true
@@ -992,6 +1206,8 @@ func (e ImageVendorCopiesMayRemain) Valid() bool {
 	case ImageVendorCopiesMayRemainInstabox:
 		return true
 	case ImageVendorCopiesMayRemainKernel:
+		return true
+	case ImageVendorCopiesMayRemainLambda:
 		return true
 	case ImageVendorCopiesMayRemainModal:
 		return true
@@ -1020,6 +1236,7 @@ func (e ImageVendorCopiesMayRemain) Valid() bool {
 const (
 	ImageBuildProviderAgent37        ImageBuildProvider = "agent37"
 	ImageBuildProviderAws            ImageBuildProvider = "aws"
+	ImageBuildProviderBeam           ImageBuildProvider = "beam"
 	ImageBuildProviderBlacksmith     ImageBuildProvider = "blacksmith"
 	ImageBuildProviderBlaxel         ImageBuildProvider = "blaxel"
 	ImageBuildProviderBoat           ImageBuildProvider = "boat"
@@ -1033,6 +1250,7 @@ const (
 	ImageBuildProviderHyperbrowser   ImageBuildProvider = "hyperbrowser"
 	ImageBuildProviderInstabox       ImageBuildProvider = "instabox"
 	ImageBuildProviderKernel         ImageBuildProvider = "kernel"
+	ImageBuildProviderLambda         ImageBuildProvider = "lambda"
 	ImageBuildProviderModal          ImageBuildProvider = "modal"
 	ImageBuildProviderMunito         ImageBuildProvider = "munito"
 	ImageBuildProviderOffstage       ImageBuildProvider = "offstage"
@@ -1050,6 +1268,8 @@ func (e ImageBuildProvider) Valid() bool {
 	case ImageBuildProviderAgent37:
 		return true
 	case ImageBuildProviderAws:
+		return true
+	case ImageBuildProviderBeam:
 		return true
 	case ImageBuildProviderBlacksmith:
 		return true
@@ -1076,6 +1296,8 @@ func (e ImageBuildProvider) Valid() bool {
 	case ImageBuildProviderInstabox:
 		return true
 	case ImageBuildProviderKernel:
+		return true
+	case ImageBuildProviderLambda:
 		return true
 	case ImageBuildProviderModal:
 		return true
@@ -1125,6 +1347,7 @@ func (e ImageBuildStatus) Valid() bool {
 const (
 	ImageCreateBuildOnAgent37        ImageCreateBuildOn = "agent37"
 	ImageCreateBuildOnAws            ImageCreateBuildOn = "aws"
+	ImageCreateBuildOnBeam           ImageCreateBuildOn = "beam"
 	ImageCreateBuildOnBlacksmith     ImageCreateBuildOn = "blacksmith"
 	ImageCreateBuildOnBlaxel         ImageCreateBuildOn = "blaxel"
 	ImageCreateBuildOnBoat           ImageCreateBuildOn = "boat"
@@ -1138,6 +1361,7 @@ const (
 	ImageCreateBuildOnHyperbrowser   ImageCreateBuildOn = "hyperbrowser"
 	ImageCreateBuildOnInstabox       ImageCreateBuildOn = "instabox"
 	ImageCreateBuildOnKernel         ImageCreateBuildOn = "kernel"
+	ImageCreateBuildOnLambda         ImageCreateBuildOn = "lambda"
 	ImageCreateBuildOnModal          ImageCreateBuildOn = "modal"
 	ImageCreateBuildOnMunito         ImageCreateBuildOn = "munito"
 	ImageCreateBuildOnOffstage       ImageCreateBuildOn = "offstage"
@@ -1155,6 +1379,8 @@ func (e ImageCreateBuildOn) Valid() bool {
 	case ImageCreateBuildOnAgent37:
 		return true
 	case ImageCreateBuildOnAws:
+		return true
+	case ImageCreateBuildOnBeam:
 		return true
 	case ImageCreateBuildOnBlacksmith:
 		return true
@@ -1181,6 +1407,8 @@ func (e ImageCreateBuildOn) Valid() bool {
 	case ImageCreateBuildOnInstabox:
 		return true
 	case ImageCreateBuildOnKernel:
+		return true
+	case ImageCreateBuildOnLambda:
 		return true
 	case ImageCreateBuildOnModal:
 		return true
@@ -1209,6 +1437,7 @@ func (e ImageCreateBuildOn) Valid() bool {
 const (
 	ImageRegistrationProviderAgent37        ImageRegistrationProvider = "agent37"
 	ImageRegistrationProviderAws            ImageRegistrationProvider = "aws"
+	ImageRegistrationProviderBeam           ImageRegistrationProvider = "beam"
 	ImageRegistrationProviderBlacksmith     ImageRegistrationProvider = "blacksmith"
 	ImageRegistrationProviderBlaxel         ImageRegistrationProvider = "blaxel"
 	ImageRegistrationProviderBoat           ImageRegistrationProvider = "boat"
@@ -1222,6 +1451,7 @@ const (
 	ImageRegistrationProviderHyperbrowser   ImageRegistrationProvider = "hyperbrowser"
 	ImageRegistrationProviderInstabox       ImageRegistrationProvider = "instabox"
 	ImageRegistrationProviderKernel         ImageRegistrationProvider = "kernel"
+	ImageRegistrationProviderLambda         ImageRegistrationProvider = "lambda"
 	ImageRegistrationProviderModal          ImageRegistrationProvider = "modal"
 	ImageRegistrationProviderMunito         ImageRegistrationProvider = "munito"
 	ImageRegistrationProviderOffstage       ImageRegistrationProvider = "offstage"
@@ -1239,6 +1469,8 @@ func (e ImageRegistrationProvider) Valid() bool {
 	case ImageRegistrationProviderAgent37:
 		return true
 	case ImageRegistrationProviderAws:
+		return true
+	case ImageRegistrationProviderBeam:
 		return true
 	case ImageRegistrationProviderBlacksmith:
 		return true
@@ -1265,6 +1497,8 @@ func (e ImageRegistrationProvider) Valid() bool {
 	case ImageRegistrationProviderInstabox:
 		return true
 	case ImageRegistrationProviderKernel:
+		return true
+	case ImageRegistrationProviderLambda:
 		return true
 	case ImageRegistrationProviderModal:
 		return true
@@ -1356,6 +1590,7 @@ func (e InviteLinkRole) Valid() bool {
 const (
 	KeyAllowedMachineProvidersAgent37        KeyAllowedMachineProviders = "agent37"
 	KeyAllowedMachineProvidersAws            KeyAllowedMachineProviders = "aws"
+	KeyAllowedMachineProvidersBeam           KeyAllowedMachineProviders = "beam"
 	KeyAllowedMachineProvidersBlacksmith     KeyAllowedMachineProviders = "blacksmith"
 	KeyAllowedMachineProvidersBlaxel         KeyAllowedMachineProviders = "blaxel"
 	KeyAllowedMachineProvidersBoat           KeyAllowedMachineProviders = "boat"
@@ -1369,6 +1604,7 @@ const (
 	KeyAllowedMachineProvidersHyperbrowser   KeyAllowedMachineProviders = "hyperbrowser"
 	KeyAllowedMachineProvidersInstabox       KeyAllowedMachineProviders = "instabox"
 	KeyAllowedMachineProvidersKernel         KeyAllowedMachineProviders = "kernel"
+	KeyAllowedMachineProvidersLambda         KeyAllowedMachineProviders = "lambda"
 	KeyAllowedMachineProvidersModal          KeyAllowedMachineProviders = "modal"
 	KeyAllowedMachineProvidersMunito         KeyAllowedMachineProviders = "munito"
 	KeyAllowedMachineProvidersOffstage       KeyAllowedMachineProviders = "offstage"
@@ -1386,6 +1622,8 @@ func (e KeyAllowedMachineProviders) Valid() bool {
 	case KeyAllowedMachineProvidersAgent37:
 		return true
 	case KeyAllowedMachineProvidersAws:
+		return true
+	case KeyAllowedMachineProvidersBeam:
 		return true
 	case KeyAllowedMachineProvidersBlacksmith:
 		return true
@@ -1412,6 +1650,8 @@ func (e KeyAllowedMachineProviders) Valid() bool {
 	case KeyAllowedMachineProvidersInstabox:
 		return true
 	case KeyAllowedMachineProvidersKernel:
+		return true
+	case KeyAllowedMachineProvidersLambda:
 		return true
 	case KeyAllowedMachineProvidersModal:
 		return true
@@ -1452,6 +1692,7 @@ const (
 	KeyAllowedProvidersLuma             KeyAllowedProviders = "luma"
 	KeyAllowedProvidersMeshapi          KeyAllowedProviders = "meshapi"
 	KeyAllowedProvidersMistral          KeyAllowedProviders = "mistral"
+	KeyAllowedProvidersModalmodelapis   KeyAllowedProviders = "modalmodelapis"
 	KeyAllowedProvidersMorph            KeyAllowedProviders = "morph"
 	KeyAllowedProvidersMorse            KeyAllowedProviders = "morse"
 	KeyAllowedProvidersMunito           KeyAllowedProviders = "munito"
@@ -1499,6 +1740,8 @@ func (e KeyAllowedProviders) Valid() bool {
 	case KeyAllowedProvidersMeshapi:
 		return true
 	case KeyAllowedProvidersMistral:
+		return true
+	case KeyAllowedProvidersModalmodelapis:
 		return true
 	case KeyAllowedProvidersMorph:
 		return true
@@ -1659,6 +1902,7 @@ func (e KeyToolHold) Valid() bool {
 const (
 	KeyCreateAllowedMachineProvidersAgent37        KeyCreateAllowedMachineProviders = "agent37"
 	KeyCreateAllowedMachineProvidersAws            KeyCreateAllowedMachineProviders = "aws"
+	KeyCreateAllowedMachineProvidersBeam           KeyCreateAllowedMachineProviders = "beam"
 	KeyCreateAllowedMachineProvidersBlacksmith     KeyCreateAllowedMachineProviders = "blacksmith"
 	KeyCreateAllowedMachineProvidersBlaxel         KeyCreateAllowedMachineProviders = "blaxel"
 	KeyCreateAllowedMachineProvidersBoat           KeyCreateAllowedMachineProviders = "boat"
@@ -1672,6 +1916,7 @@ const (
 	KeyCreateAllowedMachineProvidersHyperbrowser   KeyCreateAllowedMachineProviders = "hyperbrowser"
 	KeyCreateAllowedMachineProvidersInstabox       KeyCreateAllowedMachineProviders = "instabox"
 	KeyCreateAllowedMachineProvidersKernel         KeyCreateAllowedMachineProviders = "kernel"
+	KeyCreateAllowedMachineProvidersLambda         KeyCreateAllowedMachineProviders = "lambda"
 	KeyCreateAllowedMachineProvidersModal          KeyCreateAllowedMachineProviders = "modal"
 	KeyCreateAllowedMachineProvidersMunito         KeyCreateAllowedMachineProviders = "munito"
 	KeyCreateAllowedMachineProvidersOffstage       KeyCreateAllowedMachineProviders = "offstage"
@@ -1689,6 +1934,8 @@ func (e KeyCreateAllowedMachineProviders) Valid() bool {
 	case KeyCreateAllowedMachineProvidersAgent37:
 		return true
 	case KeyCreateAllowedMachineProvidersAws:
+		return true
+	case KeyCreateAllowedMachineProvidersBeam:
 		return true
 	case KeyCreateAllowedMachineProvidersBlacksmith:
 		return true
@@ -1715,6 +1962,8 @@ func (e KeyCreateAllowedMachineProviders) Valid() bool {
 	case KeyCreateAllowedMachineProvidersInstabox:
 		return true
 	case KeyCreateAllowedMachineProvidersKernel:
+		return true
+	case KeyCreateAllowedMachineProvidersLambda:
 		return true
 	case KeyCreateAllowedMachineProvidersModal:
 		return true
@@ -1755,6 +2004,7 @@ const (
 	KeyCreateAllowedProvidersLuma             KeyCreateAllowedProviders = "luma"
 	KeyCreateAllowedProvidersMeshapi          KeyCreateAllowedProviders = "meshapi"
 	KeyCreateAllowedProvidersMistral          KeyCreateAllowedProviders = "mistral"
+	KeyCreateAllowedProvidersModalmodelapis   KeyCreateAllowedProviders = "modalmodelapis"
 	KeyCreateAllowedProvidersMorph            KeyCreateAllowedProviders = "morph"
 	KeyCreateAllowedProvidersMorse            KeyCreateAllowedProviders = "morse"
 	KeyCreateAllowedProvidersMunito           KeyCreateAllowedProviders = "munito"
@@ -1802,6 +2052,8 @@ func (e KeyCreateAllowedProviders) Valid() bool {
 	case KeyCreateAllowedProvidersMeshapi:
 		return true
 	case KeyCreateAllowedProvidersMistral:
+		return true
+	case KeyCreateAllowedProvidersModalmodelapis:
 		return true
 	case KeyCreateAllowedProvidersMorph:
 		return true
@@ -1980,6 +2232,7 @@ func (e KeySpendLimitEventType) Valid() bool {
 const (
 	KeyUpdateAllowedMachineProvidersAgent37        KeyUpdateAllowedMachineProviders = "agent37"
 	KeyUpdateAllowedMachineProvidersAws            KeyUpdateAllowedMachineProviders = "aws"
+	KeyUpdateAllowedMachineProvidersBeam           KeyUpdateAllowedMachineProviders = "beam"
 	KeyUpdateAllowedMachineProvidersBlacksmith     KeyUpdateAllowedMachineProviders = "blacksmith"
 	KeyUpdateAllowedMachineProvidersBlaxel         KeyUpdateAllowedMachineProviders = "blaxel"
 	KeyUpdateAllowedMachineProvidersBoat           KeyUpdateAllowedMachineProviders = "boat"
@@ -1993,6 +2246,7 @@ const (
 	KeyUpdateAllowedMachineProvidersHyperbrowser   KeyUpdateAllowedMachineProviders = "hyperbrowser"
 	KeyUpdateAllowedMachineProvidersInstabox       KeyUpdateAllowedMachineProviders = "instabox"
 	KeyUpdateAllowedMachineProvidersKernel         KeyUpdateAllowedMachineProviders = "kernel"
+	KeyUpdateAllowedMachineProvidersLambda         KeyUpdateAllowedMachineProviders = "lambda"
 	KeyUpdateAllowedMachineProvidersModal          KeyUpdateAllowedMachineProviders = "modal"
 	KeyUpdateAllowedMachineProvidersMunito         KeyUpdateAllowedMachineProviders = "munito"
 	KeyUpdateAllowedMachineProvidersOffstage       KeyUpdateAllowedMachineProviders = "offstage"
@@ -2010,6 +2264,8 @@ func (e KeyUpdateAllowedMachineProviders) Valid() bool {
 	case KeyUpdateAllowedMachineProvidersAgent37:
 		return true
 	case KeyUpdateAllowedMachineProvidersAws:
+		return true
+	case KeyUpdateAllowedMachineProvidersBeam:
 		return true
 	case KeyUpdateAllowedMachineProvidersBlacksmith:
 		return true
@@ -2036,6 +2292,8 @@ func (e KeyUpdateAllowedMachineProviders) Valid() bool {
 	case KeyUpdateAllowedMachineProvidersInstabox:
 		return true
 	case KeyUpdateAllowedMachineProvidersKernel:
+		return true
+	case KeyUpdateAllowedMachineProvidersLambda:
 		return true
 	case KeyUpdateAllowedMachineProvidersModal:
 		return true
@@ -2076,6 +2334,7 @@ const (
 	KeyUpdateAllowedProvidersLuma             KeyUpdateAllowedProviders = "luma"
 	KeyUpdateAllowedProvidersMeshapi          KeyUpdateAllowedProviders = "meshapi"
 	KeyUpdateAllowedProvidersMistral          KeyUpdateAllowedProviders = "mistral"
+	KeyUpdateAllowedProvidersModalmodelapis   KeyUpdateAllowedProviders = "modalmodelapis"
 	KeyUpdateAllowedProvidersMorph            KeyUpdateAllowedProviders = "morph"
 	KeyUpdateAllowedProvidersMorse            KeyUpdateAllowedProviders = "morse"
 	KeyUpdateAllowedProvidersMunito           KeyUpdateAllowedProviders = "munito"
@@ -2123,6 +2382,8 @@ func (e KeyUpdateAllowedProviders) Valid() bool {
 	case KeyUpdateAllowedProvidersMeshapi:
 		return true
 	case KeyUpdateAllowedProvidersMistral:
+		return true
+	case KeyUpdateAllowedProvidersModalmodelapis:
 		return true
 	case KeyUpdateAllowedProvidersMorph:
 		return true
@@ -2292,6 +2553,7 @@ func (e MachineObjectKind) Valid() bool {
 const (
 	MachineProviderAgent37        MachineProvider = "agent37"
 	MachineProviderAws            MachineProvider = "aws"
+	MachineProviderBeam           MachineProvider = "beam"
 	MachineProviderBlacksmith     MachineProvider = "blacksmith"
 	MachineProviderBlaxel         MachineProvider = "blaxel"
 	MachineProviderBoat           MachineProvider = "boat"
@@ -2305,6 +2567,7 @@ const (
 	MachineProviderHyperbrowser   MachineProvider = "hyperbrowser"
 	MachineProviderInstabox       MachineProvider = "instabox"
 	MachineProviderKernel         MachineProvider = "kernel"
+	MachineProviderLambda         MachineProvider = "lambda"
 	MachineProviderModal          MachineProvider = "modal"
 	MachineProviderMunito         MachineProvider = "munito"
 	MachineProviderOffstage       MachineProvider = "offstage"
@@ -2322,6 +2585,8 @@ func (e MachineProvider) Valid() bool {
 	case MachineProviderAgent37:
 		return true
 	case MachineProviderAws:
+		return true
+	case MachineProviderBeam:
 		return true
 	case MachineProviderBlacksmith:
 		return true
@@ -2348,6 +2613,8 @@ func (e MachineProvider) Valid() bool {
 	case MachineProviderInstabox:
 		return true
 	case MachineProviderKernel:
+		return true
+	case MachineProviderLambda:
 		return true
 	case MachineProviderModal:
 		return true
@@ -2667,6 +2934,7 @@ const (
 	MachineModelAccessAllowedProvidersLuma             MachineModelAccessAllowedProviders = "luma"
 	MachineModelAccessAllowedProvidersMeshapi          MachineModelAccessAllowedProviders = "meshapi"
 	MachineModelAccessAllowedProvidersMistral          MachineModelAccessAllowedProviders = "mistral"
+	MachineModelAccessAllowedProvidersModalmodelapis   MachineModelAccessAllowedProviders = "modalmodelapis"
 	MachineModelAccessAllowedProvidersMorph            MachineModelAccessAllowedProviders = "morph"
 	MachineModelAccessAllowedProvidersMorse            MachineModelAccessAllowedProviders = "morse"
 	MachineModelAccessAllowedProvidersMunito           MachineModelAccessAllowedProviders = "munito"
@@ -2714,6 +2982,8 @@ func (e MachineModelAccessAllowedProviders) Valid() bool {
 	case MachineModelAccessAllowedProvidersMeshapi:
 		return true
 	case MachineModelAccessAllowedProvidersMistral:
+		return true
+	case MachineModelAccessAllowedProvidersModalmodelapis:
 		return true
 	case MachineModelAccessAllowedProvidersMorph:
 		return true
@@ -3009,6 +3279,7 @@ func (e MachineRouteCandidateIsolation) Valid() bool {
 const (
 	MachineRouteCandidateProviderAgent37        MachineRouteCandidateProvider = "agent37"
 	MachineRouteCandidateProviderAws            MachineRouteCandidateProvider = "aws"
+	MachineRouteCandidateProviderBeam           MachineRouteCandidateProvider = "beam"
 	MachineRouteCandidateProviderBlacksmith     MachineRouteCandidateProvider = "blacksmith"
 	MachineRouteCandidateProviderBlaxel         MachineRouteCandidateProvider = "blaxel"
 	MachineRouteCandidateProviderBoat           MachineRouteCandidateProvider = "boat"
@@ -3022,6 +3293,7 @@ const (
 	MachineRouteCandidateProviderHyperbrowser   MachineRouteCandidateProvider = "hyperbrowser"
 	MachineRouteCandidateProviderInstabox       MachineRouteCandidateProvider = "instabox"
 	MachineRouteCandidateProviderKernel         MachineRouteCandidateProvider = "kernel"
+	MachineRouteCandidateProviderLambda         MachineRouteCandidateProvider = "lambda"
 	MachineRouteCandidateProviderModal          MachineRouteCandidateProvider = "modal"
 	MachineRouteCandidateProviderMunito         MachineRouteCandidateProvider = "munito"
 	MachineRouteCandidateProviderOffstage       MachineRouteCandidateProvider = "offstage"
@@ -3039,6 +3311,8 @@ func (e MachineRouteCandidateProvider) Valid() bool {
 	case MachineRouteCandidateProviderAgent37:
 		return true
 	case MachineRouteCandidateProviderAws:
+		return true
+	case MachineRouteCandidateProviderBeam:
 		return true
 	case MachineRouteCandidateProviderBlacksmith:
 		return true
@@ -3065,6 +3339,8 @@ func (e MachineRouteCandidateProvider) Valid() bool {
 	case MachineRouteCandidateProviderInstabox:
 		return true
 	case MachineRouteCandidateProviderKernel:
+		return true
+	case MachineRouteCandidateProviderLambda:
 		return true
 	case MachineRouteCandidateProviderModal:
 		return true
@@ -3093,6 +3369,7 @@ func (e MachineRouteCandidateProvider) Valid() bool {
 const (
 	MachineRouteExclusionProviderAgent37        MachineRouteExclusionProvider = "agent37"
 	MachineRouteExclusionProviderAws            MachineRouteExclusionProvider = "aws"
+	MachineRouteExclusionProviderBeam           MachineRouteExclusionProvider = "beam"
 	MachineRouteExclusionProviderBlacksmith     MachineRouteExclusionProvider = "blacksmith"
 	MachineRouteExclusionProviderBlaxel         MachineRouteExclusionProvider = "blaxel"
 	MachineRouteExclusionProviderBoat           MachineRouteExclusionProvider = "boat"
@@ -3106,6 +3383,7 @@ const (
 	MachineRouteExclusionProviderHyperbrowser   MachineRouteExclusionProvider = "hyperbrowser"
 	MachineRouteExclusionProviderInstabox       MachineRouteExclusionProvider = "instabox"
 	MachineRouteExclusionProviderKernel         MachineRouteExclusionProvider = "kernel"
+	MachineRouteExclusionProviderLambda         MachineRouteExclusionProvider = "lambda"
 	MachineRouteExclusionProviderModal          MachineRouteExclusionProvider = "modal"
 	MachineRouteExclusionProviderMunito         MachineRouteExclusionProvider = "munito"
 	MachineRouteExclusionProviderOffstage       MachineRouteExclusionProvider = "offstage"
@@ -3123,6 +3401,8 @@ func (e MachineRouteExclusionProvider) Valid() bool {
 	case MachineRouteExclusionProviderAgent37:
 		return true
 	case MachineRouteExclusionProviderAws:
+		return true
+	case MachineRouteExclusionProviderBeam:
 		return true
 	case MachineRouteExclusionProviderBlacksmith:
 		return true
@@ -3149,6 +3429,8 @@ func (e MachineRouteExclusionProvider) Valid() bool {
 	case MachineRouteExclusionProviderInstabox:
 		return true
 	case MachineRouteExclusionProviderKernel:
+		return true
+	case MachineRouteExclusionProviderLambda:
 		return true
 	case MachineRouteExclusionProviderModal:
 		return true
@@ -3177,6 +3459,7 @@ func (e MachineRouteExclusionProvider) Valid() bool {
 const (
 	MachineRoutingIgnoreAgent37        MachineRoutingIgnore = "agent37"
 	MachineRoutingIgnoreAws            MachineRoutingIgnore = "aws"
+	MachineRoutingIgnoreBeam           MachineRoutingIgnore = "beam"
 	MachineRoutingIgnoreBlacksmith     MachineRoutingIgnore = "blacksmith"
 	MachineRoutingIgnoreBlaxel         MachineRoutingIgnore = "blaxel"
 	MachineRoutingIgnoreBoat           MachineRoutingIgnore = "boat"
@@ -3190,6 +3473,7 @@ const (
 	MachineRoutingIgnoreHyperbrowser   MachineRoutingIgnore = "hyperbrowser"
 	MachineRoutingIgnoreInstabox       MachineRoutingIgnore = "instabox"
 	MachineRoutingIgnoreKernel         MachineRoutingIgnore = "kernel"
+	MachineRoutingIgnoreLambda         MachineRoutingIgnore = "lambda"
 	MachineRoutingIgnoreModal          MachineRoutingIgnore = "modal"
 	MachineRoutingIgnoreMunito         MachineRoutingIgnore = "munito"
 	MachineRoutingIgnoreOffstage       MachineRoutingIgnore = "offstage"
@@ -3207,6 +3491,8 @@ func (e MachineRoutingIgnore) Valid() bool {
 	case MachineRoutingIgnoreAgent37:
 		return true
 	case MachineRoutingIgnoreAws:
+		return true
+	case MachineRoutingIgnoreBeam:
 		return true
 	case MachineRoutingIgnoreBlacksmith:
 		return true
@@ -3233,6 +3519,8 @@ func (e MachineRoutingIgnore) Valid() bool {
 	case MachineRoutingIgnoreInstabox:
 		return true
 	case MachineRoutingIgnoreKernel:
+		return true
+	case MachineRoutingIgnoreLambda:
 		return true
 	case MachineRoutingIgnoreModal:
 		return true
@@ -3659,6 +3947,21 @@ func (e ProjectRoutingFormatConversion) Valid() bool {
 	}
 }
 
+// Defines values for ProjectAlertPreferencesObject.
+const (
+	ProjectAlertPreferencesObjectProjectAlertPreferences ProjectAlertPreferencesObject = "project_alert_preferences"
+)
+
+// Valid indicates whether the value is a known member of the ProjectAlertPreferencesObject enum.
+func (e ProjectAlertPreferencesObject) Valid() bool {
+	switch e {
+	case ProjectAlertPreferencesObjectProjectAlertPreferences:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProjectCreateRoutingFormatConversion.
 const (
 	ProjectCreateRoutingFormatConversionOff ProjectCreateRoutingFormatConversion = "off"
@@ -3846,6 +4149,7 @@ const (
 	ProviderSlugArcee            ProviderSlug = "arcee"
 	ProviderSlugAws              ProviderSlug = "aws"
 	ProviderSlugAzure            ProviderSlug = "azure"
+	ProviderSlugBeam             ProviderSlug = "beam"
 	ProviderSlugBedrock          ProviderSlug = "bedrock"
 	ProviderSlugBlacksmith       ProviderSlug = "blacksmith"
 	ProviderSlugBlaxel           ProviderSlug = "blaxel"
@@ -3867,10 +4171,12 @@ const (
 	ProviderSlugInstabox         ProviderSlug = "instabox"
 	ProviderSlugIsoquant         ProviderSlug = "isoquant"
 	ProviderSlugKernel           ProviderSlug = "kernel"
+	ProviderSlugLambda           ProviderSlug = "lambda"
 	ProviderSlugLuma             ProviderSlug = "luma"
 	ProviderSlugMeshapi          ProviderSlug = "meshapi"
 	ProviderSlugMistral          ProviderSlug = "mistral"
 	ProviderSlugModal            ProviderSlug = "modal"
+	ProviderSlugModalmodelapis   ProviderSlug = "modalmodelapis"
 	ProviderSlugMorph            ProviderSlug = "morph"
 	ProviderSlugMorse            ProviderSlug = "morse"
 	ProviderSlugMunito           ProviderSlug = "munito"
@@ -3905,6 +4211,8 @@ func (e ProviderSlug) Valid() bool {
 	case ProviderSlugAws:
 		return true
 	case ProviderSlugAzure:
+		return true
+	case ProviderSlugBeam:
 		return true
 	case ProviderSlugBedrock:
 		return true
@@ -3948,6 +4256,8 @@ func (e ProviderSlug) Valid() bool {
 		return true
 	case ProviderSlugKernel:
 		return true
+	case ProviderSlugLambda:
+		return true
 	case ProviderSlugLuma:
 		return true
 	case ProviderSlugMeshapi:
@@ -3955,6 +4265,8 @@ func (e ProviderSlug) Valid() bool {
 	case ProviderSlugMistral:
 		return true
 	case ProviderSlugModal:
+		return true
+	case ProviderSlugModalmodelapis:
 		return true
 	case ProviderSlugMorph:
 		return true
@@ -4125,6 +4437,7 @@ func (e Role) Valid() bool {
 const (
 	SkippedProviderProviderAgent37        SkippedProviderProvider = "agent37"
 	SkippedProviderProviderAws            SkippedProviderProvider = "aws"
+	SkippedProviderProviderBeam           SkippedProviderProvider = "beam"
 	SkippedProviderProviderBlacksmith     SkippedProviderProvider = "blacksmith"
 	SkippedProviderProviderBlaxel         SkippedProviderProvider = "blaxel"
 	SkippedProviderProviderBoat           SkippedProviderProvider = "boat"
@@ -4138,6 +4451,7 @@ const (
 	SkippedProviderProviderHyperbrowser   SkippedProviderProvider = "hyperbrowser"
 	SkippedProviderProviderInstabox       SkippedProviderProvider = "instabox"
 	SkippedProviderProviderKernel         SkippedProviderProvider = "kernel"
+	SkippedProviderProviderLambda         SkippedProviderProvider = "lambda"
 	SkippedProviderProviderModal          SkippedProviderProvider = "modal"
 	SkippedProviderProviderMunito         SkippedProviderProvider = "munito"
 	SkippedProviderProviderOffstage       SkippedProviderProvider = "offstage"
@@ -4155,6 +4469,8 @@ func (e SkippedProviderProvider) Valid() bool {
 	case SkippedProviderProviderAgent37:
 		return true
 	case SkippedProviderProviderAws:
+		return true
+	case SkippedProviderProviderBeam:
 		return true
 	case SkippedProviderProviderBlacksmith:
 		return true
@@ -4181,6 +4497,8 @@ func (e SkippedProviderProvider) Valid() bool {
 	case SkippedProviderProviderInstabox:
 		return true
 	case SkippedProviderProviderKernel:
+		return true
+	case SkippedProviderProviderLambda:
 		return true
 	case SkippedProviderProviderModal:
 		return true
@@ -4536,6 +4854,7 @@ func (e ListKeys200JSONResponseBodyObject) Valid() bool {
 const (
 	CreateKey201JSONResponseBodyAllowedMachineProvidersAgent37        CreateKey201JSONResponseBodyAllowedMachineProviders = "agent37"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersAws            CreateKey201JSONResponseBodyAllowedMachineProviders = "aws"
+	CreateKey201JSONResponseBodyAllowedMachineProvidersBeam           CreateKey201JSONResponseBodyAllowedMachineProviders = "beam"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersBlacksmith     CreateKey201JSONResponseBodyAllowedMachineProviders = "blacksmith"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersBlaxel         CreateKey201JSONResponseBodyAllowedMachineProviders = "blaxel"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersBoat           CreateKey201JSONResponseBodyAllowedMachineProviders = "boat"
@@ -4549,6 +4868,7 @@ const (
 	CreateKey201JSONResponseBodyAllowedMachineProvidersHyperbrowser   CreateKey201JSONResponseBodyAllowedMachineProviders = "hyperbrowser"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersInstabox       CreateKey201JSONResponseBodyAllowedMachineProviders = "instabox"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersKernel         CreateKey201JSONResponseBodyAllowedMachineProviders = "kernel"
+	CreateKey201JSONResponseBodyAllowedMachineProvidersLambda         CreateKey201JSONResponseBodyAllowedMachineProviders = "lambda"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersModal          CreateKey201JSONResponseBodyAllowedMachineProviders = "modal"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersMunito         CreateKey201JSONResponseBodyAllowedMachineProviders = "munito"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersOffstage       CreateKey201JSONResponseBodyAllowedMachineProviders = "offstage"
@@ -4566,6 +4886,8 @@ func (e CreateKey201JSONResponseBodyAllowedMachineProviders) Valid() bool {
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersAgent37:
 		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersAws:
+		return true
+	case CreateKey201JSONResponseBodyAllowedMachineProvidersBeam:
 		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersBlacksmith:
 		return true
@@ -4592,6 +4914,8 @@ func (e CreateKey201JSONResponseBodyAllowedMachineProviders) Valid() bool {
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersInstabox:
 		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersKernel:
+		return true
+	case CreateKey201JSONResponseBodyAllowedMachineProvidersLambda:
 		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersModal:
 		return true
@@ -4632,6 +4956,7 @@ const (
 	CreateKey201JSONResponseBodyAllowedProvidersLuma             CreateKey201JSONResponseBodyAllowedProviders = "luma"
 	CreateKey201JSONResponseBodyAllowedProvidersMeshapi          CreateKey201JSONResponseBodyAllowedProviders = "meshapi"
 	CreateKey201JSONResponseBodyAllowedProvidersMistral          CreateKey201JSONResponseBodyAllowedProviders = "mistral"
+	CreateKey201JSONResponseBodyAllowedProvidersModalmodelapis   CreateKey201JSONResponseBodyAllowedProviders = "modalmodelapis"
 	CreateKey201JSONResponseBodyAllowedProvidersMorph            CreateKey201JSONResponseBodyAllowedProviders = "morph"
 	CreateKey201JSONResponseBodyAllowedProvidersMorse            CreateKey201JSONResponseBodyAllowedProviders = "morse"
 	CreateKey201JSONResponseBodyAllowedProvidersMunito           CreateKey201JSONResponseBodyAllowedProviders = "munito"
@@ -4679,6 +5004,8 @@ func (e CreateKey201JSONResponseBodyAllowedProviders) Valid() bool {
 	case CreateKey201JSONResponseBodyAllowedProvidersMeshapi:
 		return true
 	case CreateKey201JSONResponseBodyAllowedProvidersMistral:
+		return true
+	case CreateKey201JSONResponseBodyAllowedProvidersModalmodelapis:
 		return true
 	case CreateKey201JSONResponseBodyAllowedProvidersMorph:
 		return true
@@ -4839,6 +5166,7 @@ func (e CreateKey201JSONResponseBodyToolHold) Valid() bool {
 const (
 	RotateKey200JSONResponseBodyAllowedMachineProvidersAgent37        RotateKey200JSONResponseBodyAllowedMachineProviders = "agent37"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersAws            RotateKey200JSONResponseBodyAllowedMachineProviders = "aws"
+	RotateKey200JSONResponseBodyAllowedMachineProvidersBeam           RotateKey200JSONResponseBodyAllowedMachineProviders = "beam"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersBlacksmith     RotateKey200JSONResponseBodyAllowedMachineProviders = "blacksmith"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersBlaxel         RotateKey200JSONResponseBodyAllowedMachineProviders = "blaxel"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersBoat           RotateKey200JSONResponseBodyAllowedMachineProviders = "boat"
@@ -4852,6 +5180,7 @@ const (
 	RotateKey200JSONResponseBodyAllowedMachineProvidersHyperbrowser   RotateKey200JSONResponseBodyAllowedMachineProviders = "hyperbrowser"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersInstabox       RotateKey200JSONResponseBodyAllowedMachineProviders = "instabox"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersKernel         RotateKey200JSONResponseBodyAllowedMachineProviders = "kernel"
+	RotateKey200JSONResponseBodyAllowedMachineProvidersLambda         RotateKey200JSONResponseBodyAllowedMachineProviders = "lambda"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersModal          RotateKey200JSONResponseBodyAllowedMachineProviders = "modal"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersMunito         RotateKey200JSONResponseBodyAllowedMachineProviders = "munito"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersOffstage       RotateKey200JSONResponseBodyAllowedMachineProviders = "offstage"
@@ -4869,6 +5198,8 @@ func (e RotateKey200JSONResponseBodyAllowedMachineProviders) Valid() bool {
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersAgent37:
 		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersAws:
+		return true
+	case RotateKey200JSONResponseBodyAllowedMachineProvidersBeam:
 		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersBlacksmith:
 		return true
@@ -4895,6 +5226,8 @@ func (e RotateKey200JSONResponseBodyAllowedMachineProviders) Valid() bool {
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersInstabox:
 		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersKernel:
+		return true
+	case RotateKey200JSONResponseBodyAllowedMachineProvidersLambda:
 		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersModal:
 		return true
@@ -4935,6 +5268,7 @@ const (
 	RotateKey200JSONResponseBodyAllowedProvidersLuma             RotateKey200JSONResponseBodyAllowedProviders = "luma"
 	RotateKey200JSONResponseBodyAllowedProvidersMeshapi          RotateKey200JSONResponseBodyAllowedProviders = "meshapi"
 	RotateKey200JSONResponseBodyAllowedProvidersMistral          RotateKey200JSONResponseBodyAllowedProviders = "mistral"
+	RotateKey200JSONResponseBodyAllowedProvidersModalmodelapis   RotateKey200JSONResponseBodyAllowedProviders = "modalmodelapis"
 	RotateKey200JSONResponseBodyAllowedProvidersMorph            RotateKey200JSONResponseBodyAllowedProviders = "morph"
 	RotateKey200JSONResponseBodyAllowedProvidersMorse            RotateKey200JSONResponseBodyAllowedProviders = "morse"
 	RotateKey200JSONResponseBodyAllowedProvidersMunito           RotateKey200JSONResponseBodyAllowedProviders = "munito"
@@ -4982,6 +5316,8 @@ func (e RotateKey200JSONResponseBodyAllowedProviders) Valid() bool {
 	case RotateKey200JSONResponseBodyAllowedProvidersMeshapi:
 		return true
 	case RotateKey200JSONResponseBodyAllowedProvidersMistral:
+		return true
+	case RotateKey200JSONResponseBodyAllowedProvidersModalmodelapis:
 		return true
 	case RotateKey200JSONResponseBodyAllowedProvidersMorph:
 		return true
@@ -5500,6 +5836,85 @@ type AgentCredentialPut struct {
 	Credential *string `json:"credential,omitempty"`
 }
 
+// AlertCategory Alert catalog category in display order.
+type AlertCategory string
+
+// AlertChannels defines model for AlertChannels.
+type AlertChannels struct {
+	// Email Whether the project email alert channel is enabled.
+	Email bool `json:"email"`
+
+	// Webhook Whether the project webhook alert channel is enabled.
+	Webhook bool `json:"webhook"`
+}
+
+// AlertDeliveryState Effective delivery state of one channel for one event. Precedence:
+// `managed`, `unavailable`, `missing_destination`, `paused`, `off`, `active`.
+type AlertDeliveryState string
+
+// AlertDestinations defines model for AlertDestinations.
+type AlertDestinations struct {
+	// BudgetEmailConfigured True when the project budget has one or more email recipients.
+	BudgetEmailConfigured bool `json:"budget_email_configured"`
+
+	// EmailReady True when a delivering mailer is configured and an eligible admin or owner exists.
+	EmailReady bool `json:"email_ready"`
+
+	// WebhookConfigured True when the project has a configured webhook URL.
+	WebhookConfigured bool `json:"webhook_configured"`
+}
+
+// AlertEventPreference defines model for AlertEventPreference.
+type AlertEventPreference struct {
+	// Category Alert catalog category in display order.
+	Category AlertCategory `json:"category"`
+	Defaults AlertChannels `json:"defaults"`
+
+	// Description Short trigger description for the event.
+	Description string `json:"description"`
+
+	// Email Resolved email selection before applying channel masters.
+	Email bool `json:"email"`
+
+	// EmailState Effective delivery state of one channel for one event. Precedence:
+	// `managed`, `unavailable`, `missing_destination`, `paused`, `off`, `active`.
+	EmailState AlertDeliveryState `json:"email_state"`
+
+	// EventType Canonical project alert event type.
+	EventType AlertEventType `json:"event_type"`
+
+	// Label Plain display label for the event.
+	Label string `json:"label"`
+
+	// Stage Release stage of the alert event.
+	Stage AlertStage `json:"stage"`
+
+	// Webhook Resolved webhook selection before applying channel masters.
+	Webhook bool `json:"webhook"`
+
+	// WebhookState Effective delivery state of one channel for one event. Precedence:
+	// `managed`, `unavailable`, `missing_destination`, `paused`, `off`, `active`.
+	WebhookState AlertDeliveryState `json:"webhook_state"`
+}
+
+// AlertEventType Canonical project alert event type.
+type AlertEventType string
+
+// AlertOverride defines model for AlertOverride.
+type AlertOverride struct {
+	// Email Email selection for this event. Must be false for managed email events.
+	Email bool `json:"email"`
+
+	// EventType Canonical project alert event type.
+	EventType AlertEventType `json:"event_type"`
+
+	// Webhook Webhook selection for this event.
+	Webhook bool `json:"webhook"`
+}
+
+// AlertStage Release stage of the alert event.
+type AlertStage string
+
 // ArgvCommand A command run as given, with no shell. Its first entry must not be empty.
 type ArgvCommand = []string
 
@@ -5574,7 +5989,7 @@ type Attempt struct {
 
 	// Provider The name of a provider. Model providers and machine providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
 	Provider ProviderSlug `json:"provider"`
 
 	// ProviderCode On a machine create try: the provider's own error code, such as Boat's
@@ -6371,11 +6786,13 @@ type DesktopStream struct {
 
 	// Kind How the link reaches the desktop.
 	//
-	// - `meadow_proxy`: Meadow carries the desktop (Daytona Linux and macOS, E2B,
-	//   InstaBox, Blaxel and Boat). `url` opens Meadow's viewer page;
-	//   `websocket_url` and `ticket` serve a client of your own.
-	// - `novnc_page`: returned by no provider now; `url` would open a provider's
-	//   noVNC page directly.
+	// - `meadow_proxy`: Meadow carries the desktop (Daytona Linux v0 and macOS, E2B,
+	//   InstaBox Firecracker, Blaxel, Boat, and Agent 37 KVM VM). `url` opens
+	//   Meadow's viewer page; `websocket_url` and `ticket` serve a client of your own.
+	//   Active control sessions (`view_only: false`) fence agent desktop mutations
+	//   with 409 `desktop_human_in_control`.
+	// - `novnc_page`: returned by Kernel and Munito. `url` opens the provider's
+	//   signed viewer page directly and does not redeem a Meadow proxy takeover lease.
 	// - `vnc_websocket`: returned by no provider now; `url` would be null and
 	//   `websocket_url` a provider's VNC WebSocket.
 	Kind      DesktopStreamKind   `json:"kind"`
@@ -6402,11 +6819,13 @@ type DesktopStream struct {
 
 // DesktopStreamKind How the link reaches the desktop.
 //
-//   - `meadow_proxy`: Meadow carries the desktop (Daytona Linux and macOS, E2B,
-//     InstaBox, Blaxel and Boat). `url` opens Meadow's viewer page;
-//     `websocket_url` and `ticket` serve a client of your own.
-//   - `novnc_page`: returned by no provider now; `url` would open a provider's
-//     noVNC page directly.
+//   - `meadow_proxy`: Meadow carries the desktop (Daytona Linux v0 and macOS, E2B,
+//     InstaBox Firecracker, Blaxel, Boat, and Agent 37 KVM VM). `url` opens
+//     Meadow's viewer page; `websocket_url` and `ticket` serve a client of your own.
+//     Active control sessions (`view_only: false`) fence agent desktop mutations
+//     with 409 `desktop_human_in_control`.
+//   - `novnc_page`: returned by Kernel and Munito. `url` opens the provider's
+//     signed viewer page directly and does not redeem a Meadow proxy takeover lease.
 //   - `vnc_websocket`: returned by no provider now; `url` would be null and
 //     `websocket_url` a provider's VNC WebSocket.
 type DesktopStreamKind string
@@ -9487,11 +9906,14 @@ type MachineCreate struct {
 	//
 	// `ssh` also turns SSH on, as `ssh: true` does. `ports` only filters: list the
 	// ports in `ports` as before. `volumes` filters providers now, and the routes that use it are not
-	// available yet (see Known limits). `desktop` routes the create to Daytona, E2B,
-	// Blaxel, InstaBox (Firecracker), or Boat (with a desktop snapshot; no-image
-	// desktop creates skip Boat because its base image lacks desktop packages).
-	// `desktop_stream` routes to the same providers where the `desktop-stream`
-	// feature flag is on; where it is off, asking for it returns 403
+	// available yet (see Known limits). `desktop` routes the create to Daytona (Linux
+	// v0 and macOS), E2B, Blaxel, InstaBox (Firecracker), Boat (with a desktop
+	// snapshot; no-image desktop creates skip Boat because its base image lacks
+	// desktop packages), Agent 37 (KVM VM), Kernel, Munito, or Offstage (GUI).
+	// `desktop_stream` routes to Daytona (Linux v0 and macOS), E2B, Blaxel, InstaBox
+	// (Firecracker), Boat, Agent 37 (KVM VM), Kernel, or Munito where the
+	// `desktop-stream` feature flag is on (Offstage has `desktop` without
+	// `desktop_stream`); where the flag is off, asking for it returns 403
 	// `feature_disabled`.
 	// `metrics` and `logs` keep the configurations where `GET .../metrics` and
 	// `GET .../logs` ran live; each needs its feature flag (`sandbox-metrics`,
@@ -9607,7 +10029,7 @@ type MachineCreate struct {
 	// `vcr.vercel.com/vercel/sandbox/universal:latest` on Vercel and
 	// `blaxel/base-image:latest` on Blaxel, `instabox/agent-browser:latest`
 	// (InstaBox's default template) on InstaBox, `offstage.cloud/base:macos-27`
-	// on Offstage, `boxd.sh/default:latest` on boxd and `e2b/base` (E2B's base template) on E2B. The machine's `image` says which image it got. An empty
+	// on Offstage, `boxd.sh/default:latest` on boxd, `ubuntu:24.04` on Lambda and `e2b/base` (E2B's base template) on E2B. The machine's `image` says which image it got. An empty
 	// string returns 400.
 	//
 	//
@@ -10556,7 +10978,7 @@ type MachinePersistentStorage struct {
 type MachinePersistentStorageState string
 
 // MachineProviderHealth What Meadow remembers about recent machine creates on this provider with this
-// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`) only. It is a circuit breaker.
+// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`) only. It is a circuit breaker.
 // `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 // create with another provider in its route tries the other one first, until
 // `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -10744,7 +11166,7 @@ type MachineRouteCandidate struct {
 	Gpu *MachineRouteGPU `json:"gpu,omitempty"`
 
 	// Health What Meadow remembers about recent machine creates on this provider with this
-	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`) only. It is a circuit breaker.
+	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`) only. It is a circuit breaker.
 	// `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 	// create with another provider in its route tries the other one first, until
 	// `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -10845,12 +11267,15 @@ type MachineRouteGPU struct {
 type MachineRouting struct {
 	// AllEnabled When true and neither `order` nor `only` restricts the route, Meadow
 	// considers every enabled, checked machine provider key in the project
-	// that meets the request's capabilities, OS, isolation, GPU, region and
-	// resource requirements. When no `order` or `sort` is set, candidates
-	// sort by `price`. Leaving this out or setting it to `false` keeps the
-	// default order (`daytona` then `modal`). An explicit `only` set is never
-	// widened by newly saved keys, and a locked project rejects a request
-	// override with 403.
+	// (including opt-in cloud VM providers `aws`, `boxd`, `digitalocean`,
+	// `gcp`, and `runpod`) that meets the request's capabilities, OS,
+	// isolation, GPU, region and resource requirements. When no `order` or
+	// `sort` is set, candidates sort by `price`. Leaving this out or setting
+	// it to `false` keeps the automatic route (`daytona` then `modal` for
+	// Linux CPU, plus configured managed GPU providers for GPU creates and
+	// per-second macOS providers first for `os: "macos"`). An explicit `only`
+	// set is never widened by newly saved keys, and a locked project rejects
+	// a request override with 403.
 	AllEnabled *bool `json:"all_enabled,omitempty"`
 
 	// AllowFallbacks When false, only the first provider in the route that has a usable key is tried.
@@ -10874,7 +11299,8 @@ type MachineRouting struct {
 	// `routing.machines` does not take it and returns 400.
 	Ignore *[]MachineRoutingIgnore `json:"ignore,omitempty"`
 
-	// Only Use only these providers.
+	// Only Hard provider boundary: use only these providers. Newly saved keys and
+	// `all_enabled: true` never widen an explicit `only` set.
 	Only *[]MachineProviderRef `json:"only,omitempty"`
 
 	// Options Provider-specific settings, keyed by provider, for example
@@ -11030,6 +11456,12 @@ type MachineRouting struct {
 	//   `data_center_id` (optional Secure Cloud datacenter ID such as `us-tx-3` or
 	//   `eu-ro-1`). Pods always launch on RunPod Secure Cloud (`cloudType: "SECURE"`)
 	//   with ephemeral container and pod volume storage deleted on teardown.
+	// - `lambda`: optional `region` and `instance_type` strings restrict selection to a Lambda Cloud region and instance type. The type must match the requested GPU and count.
+	// - `beam`: `pool`, the name of a Beam compute pool in the token's workspace
+	//   (1 to 63 letters, digits, dots, hyphens or underscores, starting with a
+	//   letter or digit). Omit it for serverless capacity. To restrict a machine
+	//   to your hardware, use `"provider":{"only":["beam"],"options":{"beam":{"pool":"training"}}}`.
+	//   Meadow does not reserve nodes or manage pool leases.
 	//
 	// These options are off for a new account. While one is off, a create whose
 	// route holds the provider it is set for returns 403 `feature_disabled`, also
@@ -11174,10 +11606,20 @@ type MachineRouting struct {
 	// rules, cannot be set here.
 	Options *map[string]map[string]any `json:"options,omitempty"`
 
-	// Order Providers to try, in this order. Default is the project's order, else
-	// `daytona` then `modal`. Providers not named are never tried, with or without
-	// `allow_fallbacks`. A named provider with no usable key is skipped. When no
-	// named provider has one, the create returns 422 `no_provider_key`.
+	// Order Providers to try, in this order. When neither `order`, `only`, nor
+	// `all_enabled: true` is set, Meadow uses the project's order; otherwise
+	// plain Linux CPU creates use `daytona` then `modal`, GPU creates also
+	// consider configured managed GPU providers (`instabox`, `munito`,
+	// `primeintellect`, and owner-authorized `byoc` with `isolation: "host"`)
+	// while excluding opt-in cloud VM providers (`aws`, `boxd`, `digitalocean`,
+	// `gcp`, `runpod`), and `os: "macos"` prefers per-second macOS providers
+	// (`hyperbrowser`, `offstage`, and owner-authorized `byoc` with
+	// `isolation: "host"`) ahead of 24-hour lease providers (`daytona`,
+	// `instabox`), which require `reservation.accept_minimum_charge: true` or
+	// `allow_reserved_lease: true`. When `order` is set, providers not named
+	// are never tried, with or without `allow_fallbacks`. A named provider
+	// with no usable key is skipped. When no named provider has one, the
+	// create returns 422 `no_provider_key`.
 	Order *[]MachineProviderRef `json:"order,omitempty"`
 
 	// Sort Order the providers by a measure instead of by `order`. The values are
@@ -11711,7 +12153,7 @@ type ModelRouting struct {
 	// `provider:key` keeps the call on that key. When none can, the call returns
 	// 422 `no_provider_key` with `param` `provider.order`, and the message names
 	// each provider and why it cannot serve. A model id with a host prefix
-	// (`openrouter/`, `azure/`, `bedrock/`, `vertex/`, `fireworks/`, `wafer/`, `munito/`, `runanywhere/`, `isoquant/`, `openlake/`, `meshapi/`, `arcee/`, `truefoundry/`, `experientiallabs/`, `dotwave/`, `morse/`, `tinfoil/`, `morph/`, `sail/`, `openrelay/`) is not
+	// (`openrouter/`, `azure/`, `bedrock/`, `vertex/`, `fireworks/`, `wafer/`, `modalmodelapis/`, `munito/`, `runanywhere/`, `isoquant/`, `openlake/`, `meshapi/`, `arcee/`, `truefoundry/`, `experientiallabs/`, `dotwave/`, `morse/`, `tinfoil/`, `morph/`, `sail/`, `openrelay/`) is not
 	// restricted.
 	Order *[]ProviderRef `json:"order,omitempty"`
 
@@ -13046,6 +13488,47 @@ type ProjectRouting struct {
 	Models *ProjectModelRouting `json:"models,omitempty"`
 }
 
+// ProjectAlertPreferences defines model for ProjectAlertPreferences.
+type ProjectAlertPreferences struct {
+	// CanEdit True when the caller is allowed to update alert preferences for this project.
+	CanEdit      bool              `json:"can_edit"`
+	Channels     AlertChannels     `json:"channels"`
+	Destinations AlertDestinations `json:"destinations"`
+
+	// Events All 40 alert events in canonical catalog order.
+	Events []AlertEventPreference        `json:"events"`
+	Object ProjectAlertPreferencesObject `json:"object"`
+
+	// ProjectID The project id.
+	//
+	// Examples: prj_000013
+	ProjectID string `json:"project_id"`
+
+	// Revision Opaque revision token combining settings version and catalog version.
+	//
+	// Examples: r0.c1
+	Revision string `json:"revision"`
+
+	// UpdatedAt When settings were last saved, or null when using defaults.
+	UpdatedAt *time.Time `json:"updated_at"`
+}
+
+// ProjectAlertPreferencesObject defines model for ProjectAlertPreferences.Object.
+type ProjectAlertPreferencesObject string
+
+// ProjectAlertPreferencesWrite defines model for ProjectAlertPreferencesWrite.
+type ProjectAlertPreferencesWrite struct {
+	Channels AlertChannels `json:"channels"`
+
+	// Overrides Complete sparse list of per-event overrides. Omitted events revert to catalog defaults.
+	Overrides []AlertOverride `json:"overrides"`
+
+	// Revision Opaque revision token returned by the latest read or write.
+	//
+	// Examples: r0.c1
+	Revision string `json:"revision"`
+}
+
 // ProjectCreate The body of `createProject`. `name` is required here. On `updateProject` every field is optional.
 type ProjectCreate struct {
 	// DefaultOutputCap The output token cap Meadow sends on a model call made with this project's
@@ -13200,7 +13683,7 @@ type ProjectModelRouting struct {
 	// `provider:key` keeps the call on that key. When none can, the call returns
 	// 422 `no_provider_key` with `param` `provider.order`, and the message names
 	// each provider and why it cannot serve. A model id with a host prefix
-	// (`openrouter/`, `azure/`, `bedrock/`, `vertex/`, `fireworks/`, `wafer/`, `munito/`, `runanywhere/`, `isoquant/`, `openlake/`, `meshapi/`, `arcee/`, `truefoundry/`, `experientiallabs/`, `dotwave/`, `morse/`, `tinfoil/`, `morph/`, `sail/`, `openrelay/`) is not
+	// (`openrouter/`, `azure/`, `bedrock/`, `vertex/`, `fireworks/`, `wafer/`, `modalmodelapis/`, `munito/`, `runanywhere/`, `isoquant/`, `openlake/`, `meshapi/`, `arcee/`, `truefoundry/`, `experientiallabs/`, `dotwave/`, `morse/`, `tinfoil/`, `morph/`, `sail/`, `openrelay/`) is not
 	// restricted.
 	Order *[]ProviderRef `json:"order,omitempty"`
 
@@ -13425,7 +13908,7 @@ type Provider struct {
 	// account's other traffic.
 	Egress *ProviderEgressPrice `json:"egress,omitempty"`
 
-	// ID The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod`.
+	// ID The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam`.
 	//
 	// Examples: modal
 	ID string `json:"id"`
@@ -13589,7 +14072,7 @@ type ProviderKey struct {
 	Last4 *string `json:"last4,omitempty"`
 
 	// MachineHealth What Meadow remembers about recent machine creates on this provider with this
-	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`) only. It is a circuit breaker.
+	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`) only. It is a circuit breaker.
 	// `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 	// create with another provider in its route tries the other one first, until
 	// `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -13620,7 +14103,7 @@ type ProviderKey struct {
 
 	// Provider The name of a provider. Model providers and machine providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
 	Provider ProviderSlug `json:"provider"`
 
 	// VerifiedAt When Meadow last checked the credential against the provider.
@@ -13688,6 +14171,7 @@ type ProviderKeyWrite struct {
 	//   `client_cert_pem` and `client_key_pem` for xAI's mTLS host.
 	// - `fireworks`: `{api_key}`, and optionally `region` (`us`) and
 	//   `account_id`.
+	// - `modalmodelapis`: `{api_key}` with the Proxy Token in `wk-<id>.ws-<secret>` form, and optionally `region` (`us` or `eu`).
 	// - `wafer`: `{api_key}`, and optionally `region` (`us`).
 	// - `mistral`: `{api_key}`, and optionally `region` (`us` or `eu`).
 	// - `openrouter`: `{api_key}`, and optionally `region` (`us` or `eu`).
@@ -13756,6 +14240,8 @@ type ProviderKeyWrite struct {
 	// - `aws`: `{role_arn, external_id, region, subnet_id, security_group_id}`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token`, a scoped AWS IAM role assumed via STS `AssumeRole` with `ExternalId` and verified via `GetCallerIdentity`.
 	// - `gcp`: `{project_id, subnetwork}` plus `zone` (or `region`) and one auth mode (`wif_audience` + `service_account_email`, or `service_account_json`, or `access_token`), and optionally `sts_token_url`, `subject_token`, `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip`. Kept separate from `vertex`.
 	// - `runpod`: `{api_key}`, a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`.
+	// - `lambda`: `{api_key, workspace_id, ssh_key_name}` for Lambda Cloud.
+	// - `beam`: `{token}`, a Beam API token.
 	//
 	// Any other field returns 400. A string field longer than 8192 bytes returns
 	// 400 `parameter_invalid` naming it, before any call to the provider.
@@ -13796,7 +14282,7 @@ type ProviderKeyZDR struct {
 	Program *string                          `json:"program,omitempty"`
 
 	// Status `provider_default`: no attestation, and the provider's own default covers some
-	// calls (Fireworks library models and Wafer Serverless calls). `attested`: attested by you, not verified
+	// calls (including Modal Model APIs, Fireworks library models and Wafer Serverless calls). `attested`: attested by you, not verified
 	// by Meadow. `verified`: verified by Meadow, shown only when Meadow read every
 	// setting the attestation vouches for in the last 48 hours and each was `ok`
 	// (xAI and Bedrock only). `contradicted`: a check read a setting that
@@ -13814,7 +14300,7 @@ type ProviderKeyZDRBasis string
 type ProviderKeyZDRChecks string
 
 // ProviderKeyZDRStatus `provider_default`: no attestation, and the provider's own default covers some
-// calls (Fireworks library models and Wafer Serverless calls). `attested`: attested by you, not verified
+// calls (including Modal Model APIs, Fireworks library models and Wafer Serverless calls). `attested`: attested by you, not verified
 // by Meadow. `verified`: verified by Meadow, shown only when Meadow read every
 // setting the attestation vouches for in the last 48 hours and each was `ok`
 // (xAI and Bedrock only). `contradicted`: a check read a setting that
@@ -13843,7 +14329,7 @@ type ProviderRef = string
 
 // ProviderSlug The name of a provider. Model providers and machine providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`.
+// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
 type ProviderSlug string
 
 // RegistryAuth Login for a private registry image. On `POST /v1/machines` it needs `image`, and
@@ -13925,6 +14411,9 @@ type Resources struct {
 		// - Daytona offers `H100`, `H200`, `B200`, `B300`, `L40S`, `RTX-PRO-6000`,
 		//   `RTX-4090`, `RTX-5090` and `MI355X`. It takes the first name with free
 		//   capacity.
+		// - Lambda matches an on-demand instance by GPU type, count, architecture and resource minima. Clusters are excluded.
+		// - Beam accepts `H100` and `RTX-4090`. It sends the first supported
+		//   type and the requested count, including on a named compute pool.
 		// - Modal offers `T4`, `L4`, `A10`, `A100`, `A100-40GB`, `A100-80GB`,
 		//   `L40S`, `RTX-PRO-6000`, `H100`, `H200`, `B200`, `B200+` and `B300`. It
 		//   takes the first name it offers and does not try the next one when that
@@ -14894,7 +15383,7 @@ type UsageRequest struct {
 	// HeldTokens Tokens the call held against the key's token limit, on the same records as `held_usd`. Charged to the limit when the hold ends. `null` otherwise.
 	HeldTokens *int `json:"held_tokens,omitempty"`
 
-	// HeldUsd US dollars the call held against the key's dollar limit and the hard budgets. Set on an `abandoned_attempt` with `cost_reason` `interrupted`, whose cost is unknown: Meadow charges this amount to those limits when the hold ends, 10 minutes after the call started or 2 hours after a stream's first byte. Since 2026-12-04 also set on a `call` record that held: its `cost`, not the hold, is what was charged. `null` on every other record and when the call held nothing.
+	// HeldUsd US dollars the call held against the key's dollar limit and the hard budgets. Set on an `abandoned_attempt` with `cost_reason` `interrupted`, whose cost is unknown: Meadow charges this amount to those limits when the hold ends, 10 minutes after the call started or 2 hours after a stream's first byte. Since 2026-12-04 also set on a `call` record that held. If the provider reports tokens but the price still awaits confirmation against a bill, the usage record shows an estimated `cost` and the full hold counts against dollar limits and hard budgets. `null` on every other record and when the call held nothing.
 	HeldUsd *float64 `json:"held_usd,omitempty"`
 
 	// ID The call's `x-request-id`.
@@ -15416,6 +15905,18 @@ type BadUsageQuery = Error
 //
 // Examples: {"error":{"code":"parameter_missing","docs_url":"https://docs.usemeadow.ai/reference/errors#parameter_missing","hint":"Add the field that param names, then send the request again.","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"machine_not_found","message":"machine not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
 type BudgetNotFound = Error
+
+// Conflict The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","docs_url":"https://docs.usemeadow.ai/reference/errors#parameter_missing","hint":"Add the field that param names, then send the request again.","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"machine_not_found","message":"machine not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type Conflict = Error
+
+// DesktopInputConflict The body of every error Meadow makes outside the model routes. Branch on the HTTP
+// status and on `error.type`. The model routes use `ModelRouteError`.
+//
+// Examples: {"error":{"code":"parameter_missing","docs_url":"https://docs.usemeadow.ai/reference/errors#parameter_missing","hint":"Add the field that param names, then send the request again.","message":"name is required","param":"name","type":"invalid_request"},"request_id":"req_000000000000000000005fda"}, {"error":{"code":"machine_not_found","message":"machine not found","outcome":"not_started","retry":"after_fix","type":"not_found"},"request_id":"req_000000000000000000005fda"}
+type DesktopInputConflict = Error
 
 // ExecNotFound The body of every error Meadow makes outside the model routes. Branch on the HTTP
 // status and on `error.type`. The model routes use `ModelRouteError`.
@@ -16020,6 +16521,11 @@ type GetMachineMetricsParams struct {
 
 	// End End of a provider metrics time range (RFC 3339). Behind `sandbox-metrics-extended`. Supported on E2B; other providers return 400 `unsupported`.
 	End *time.Time `form:"end,omitempty" json:"end,omitempty"`
+
+	// CachedOnly When `true`, returns only cached control-plane pressure and metrics state
+	// without calling the provider API or executing any script inside the machine.
+	// Cannot be combined with `start` or `end`.
+	CachedOnly *bool `form:"cached_only,omitempty" json:"cached_only,omitempty"`
 }
 
 // CreateSnapshotParams defines parameters for CreateSnapshot.
@@ -16294,6 +16800,9 @@ type CreateProjectJSONRequestBody = ProjectCreate
 
 // UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
 type UpdateProjectJSONRequestBody = ProjectUpdate
+
+// PutProjectAlertPreferencesJSONRequestBody defines body for PutProjectAlertPreferences for application/json ContentType.
+type PutProjectAlertPreferencesJSONRequestBody = ProjectAlertPreferencesWrite
 
 // PutProjectBudgetJSONRequestBody defines body for PutProjectBudget for application/json ContentType.
 type PutProjectBudgetJSONRequestBody = BudgetWrite

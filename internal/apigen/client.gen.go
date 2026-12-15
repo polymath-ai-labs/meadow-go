@@ -2488,17 +2488,24 @@ type ClientInterface interface {
 	// agent harness can watch it and take over with the mouse and keyboard. Meadow
 	// starts the display first when it is not running. Read `kind` first:
 	//
-	// - `meadow_proxy` (Daytona Linux and macOS, E2B, InstaBox, Blaxel and Boat):
-	//   Meadow carries the desktop itself on its desktop host (`desktop.usemeadow.ai`).
-	//   Open `url` in a browser: it is Meadow's viewer page, which connects at once.
-	//   Meadow refuses cross-origin browser WebSocket upgrades on `websocket_url`, so
-	//   third-party browser pages should open Meadow's `url` rather than dialing
-	//   `websocket_url` directly. Non-browser VNC clients (sending no `Origin` header)
-	//   can open a WebSocket to `websocket_url`, send `ticket` as the first message
-	//   (a text message, within 5 seconds), then speak RFB 3.8: Meadow offers security
-	//   type None. The provider's credential never leaves Meadow.
-	// - `novnc_page` and `vnc_websocket`: no provider returns these now; both stay
-	//   in the enum for clients that read them.
+	// - `meadow_proxy` (Daytona Linux v0 and macOS, E2B, InstaBox Firecracker, Blaxel,
+	//   Boat, and Agent 37 KVM VM): Meadow carries the desktop itself on its desktop host
+	//   (`desktop.usemeadow.ai`). Open `url` in a browser: it is Meadow's viewer page,
+	//   which connects at once. Meadow refuses cross-origin browser WebSocket upgrades on
+	//   `websocket_url`, so third-party browser pages should open Meadow's `url` rather
+	//   than dialing `websocket_url` directly. Non-browser VNC clients (sending no
+	//   `Origin` header) can open a WebSocket to `websocket_url`, send `ticket` as the
+	//   first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+	//   offers security type None. The provider's credential never leaves Meadow. When a
+	//   human holds control (`view_only: false`), Meadow fences competing agent desktop
+	//   mutations with 409 `desktop_human_in_control` until the session ends and the agent
+	//   takes a fresh screenshot via `GET /v1/machines/{machine_id}/desktop/screen`.
+	// - `novnc_page` (Kernel and Munito): the provider hosts a signed viewer URL
+	//   directly. Open `url` in a browser. These links do not redeem a Meadow proxy
+	//   takeover lease, so Meadow does not fence agent input with
+	//   `desktop_human_in_control` while they are open.
+	// - `vnc_websocket`: no provider returns this now; it stays in the enum for clients
+	//   that read it.
 	//
 	// A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
 	// `url`, which no server receives. The first connection uses it up; a second use
@@ -3443,8 +3450,10 @@ type ClientInterface interface {
 	//
 	// Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
 	// `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
-	// E2B metrics only and never triggers outbound alerts, resizes, or automatic
-	// shutdowns.
+	// E2B control-plane metrics only and never triggers outbound alerts, resizes,
+	// guest script fallbacks, or automatic shutdowns. Pass `cached_only=true` to read
+	// only cached control-plane state without calling the provider or executing any
+	// script inside the machine.
 	//
 	// Scope: `machines`. A dashboard session needs the viewer role on the project, the
 	// same as `GET /v1/machines/{machine_id}`.
@@ -4534,6 +4543,47 @@ type ClientInterface interface {
 	// Corresponds with PATCH /v1/projects/{project_id} (the `UpdateProject` operationId).
 	UpdateProject(ctx context.Context, projectID string, body UpdateProjectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetProjectAlertPreferences Read project alert preferences
+	//
+	// Returns the 40-row project alert catalog with resolved channel selections,
+	// channel masters, destination readiness, and effective delivery states.
+	// Missing settings return catalog defaults with `updated_at: null` without
+	// inserting a row.
+	//
+	// Dashboard `viewer` and above may read visible projects. API keys require
+	// the `admin` scope. Responses carry `Cache-Control: no-store`.
+	//
+	// Corresponds with GET /v1/projects/{project_id}/alert-preferences (the `GetProjectAlertPreferences` operationId).
+	GetProjectAlertPreferences(ctx context.Context, projectID string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutProjectAlertPreferencesWithBody Replace project alert preferences
+	//
+	// Replaces the project's email and webhook master switches and sparse set
+	// of per-event overrides. Omitted events revert to catalog defaults.
+	// Requires the current opaque `revision` (`r<version>.c<catalog>`).
+	//
+	// Dashboard `admin` and `owner` roles, or an API key with the `admin`
+	// scope, may write. Responses carry `Cache-Control: no-store`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/projects/{project_id}/alert-preferences (the `PutProjectAlertPreferences` operationId).
+	PutProjectAlertPreferencesWithBody(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutProjectAlertPreferences Replace project alert preferences
+	//
+	// Replaces the project's email and webhook master switches and sparse set
+	// of per-event overrides. Omitted events revert to catalog defaults.
+	// Requires the current opaque `revision` (`r<version>.c<catalog>`).
+	//
+	// Dashboard `admin` and `owner` roles, or an API key with the `admin`
+	// scope, may write. Responses carry `Cache-Control: no-store`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/projects/{project_id}/alert-preferences (the `PutProjectAlertPreferences` operationId).
+	PutProjectAlertPreferences(ctx context.Context, projectID string, body PutProjectAlertPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DeleteProjectBudget Remove the budget of one project
 	//
 	// Removes the budget and its alert history. No more alerts are sent for it.
@@ -4650,7 +4700,7 @@ type ClientInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries `machine_health`: whether recent
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` entry also carries `machine_health`: whether recent
 	// machine creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -4737,7 +4787,7 @@ type ClientInterface interface {
 	// keys stay and move up. Model calls and new machines stop using that key at
 	// once.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -4771,6 +4821,7 @@ type ClientInterface interface {
 	// | `anthropic` | `api_key`, and optionally `workspace_id` |
 	// | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
 	// | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+	// | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or `eu`) |
 	// | `wafer` | `api_key`, and optionally `region` (`us`) |
 	// | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
 	// | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -4802,6 +4853,8 @@ type ClientInterface interface {
 	// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
 	// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
 	// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
+	// | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud workspace) |
+	// | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token selects the workspace) |
 	//
 	// Rules:
 	//
@@ -4838,6 +4891,8 @@ type ClientInterface interface {
 	// - `openrouter`: store an inference key. A management key returns 400.
 	// - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 	//   `deepseek`: the check is `GET https://api.deepseek.com/models`.
+	//   `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+	//   `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct` (region `eu`).
 	//   `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
 	//   `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell` with `Authorization: Key <api_key>`.
 	//   `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region` is set).
@@ -4886,6 +4941,8 @@ type ClientInterface interface {
 	//   or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
 	//   Mistral regional hosts are held and charged at 1.1 times the global
 	//   price; Wafer's US host uses the same list price with no 1.1x surcharge.
+	//   Modal Model APIs uses the price of the base model, including EU variants,
+	//   with no regional surcharge.
 	//   A value outside the list, or an identifier that is not 1 to
 	//   128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
 	//   return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -4959,6 +5016,7 @@ type ClientInterface interface {
 	// | `anthropic` | `api_key`, and optionally `workspace_id` |
 	// | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
 	// | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+	// | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or `eu`) |
 	// | `wafer` | `api_key`, and optionally `region` (`us`) |
 	// | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
 	// | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -4990,6 +5048,8 @@ type ClientInterface interface {
 	// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
 	// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
 	// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
+	// | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud workspace) |
+	// | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token selects the workspace) |
 	//
 	// Rules:
 	//
@@ -5026,6 +5086,8 @@ type ClientInterface interface {
 	// - `openrouter`: store an inference key. A management key returns 400.
 	// - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 	//   `deepseek`: the check is `GET https://api.deepseek.com/models`.
+	//   `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+	//   `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct` (region `eu`).
 	//   `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
 	//   `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell` with `Authorization: Key <api_key>`.
 	//   `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region` is set).
@@ -5074,6 +5136,8 @@ type ClientInterface interface {
 	//   or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
 	//   Mistral regional hosts are held and charged at 1.1 times the global
 	//   price; Wafer's US host uses the same list price with no 1.1x surcharge.
+	//   Modal Model APIs uses the price of the base model, including EU variants,
+	//   with no regional surcharge.
 	//   A value outside the list, or an identifier that is not 1 to
 	//   128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
 	//   return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -5135,7 +5199,7 @@ type ClientInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -8630,17 +8694,24 @@ func (c *Client) GetDesktopScreen(ctx context.Context, machineID MachineID, para
 // agent harness can watch it and take over with the mouse and keyboard. Meadow
 // starts the display first when it is not running. Read `kind` first:
 //
-//   - `meadow_proxy` (Daytona Linux and macOS, E2B, InstaBox, Blaxel and Boat):
-//     Meadow carries the desktop itself on its desktop host (`desktop.usemeadow.ai`).
-//     Open `url` in a browser: it is Meadow's viewer page, which connects at once.
-//     Meadow refuses cross-origin browser WebSocket upgrades on `websocket_url`, so
-//     third-party browser pages should open Meadow's `url` rather than dialing
-//     `websocket_url` directly. Non-browser VNC clients (sending no `Origin` header)
-//     can open a WebSocket to `websocket_url`, send `ticket` as the first message
-//     (a text message, within 5 seconds), then speak RFB 3.8: Meadow offers security
-//     type None. The provider's credential never leaves Meadow.
-//   - `novnc_page` and `vnc_websocket`: no provider returns these now; both stay
-//     in the enum for clients that read them.
+//   - `meadow_proxy` (Daytona Linux v0 and macOS, E2B, InstaBox Firecracker, Blaxel,
+//     Boat, and Agent 37 KVM VM): Meadow carries the desktop itself on its desktop host
+//     (`desktop.usemeadow.ai`). Open `url` in a browser: it is Meadow's viewer page,
+//     which connects at once. Meadow refuses cross-origin browser WebSocket upgrades on
+//     `websocket_url`, so third-party browser pages should open Meadow's `url` rather
+//     than dialing `websocket_url` directly. Non-browser VNC clients (sending no
+//     `Origin` header) can open a WebSocket to `websocket_url`, send `ticket` as the
+//     first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+//     offers security type None. The provider's credential never leaves Meadow. When a
+//     human holds control (`view_only: false`), Meadow fences competing agent desktop
+//     mutations with 409 `desktop_human_in_control` until the session ends and the agent
+//     takes a fresh screenshot via `GET /v1/machines/{machine_id}/desktop/screen`.
+//   - `novnc_page` (Kernel and Munito): the provider hosts a signed viewer URL
+//     directly. Open `url` in a browser. These links do not redeem a Meadow proxy
+//     takeover lease, so Meadow does not fence agent input with
+//     `desktop_human_in_control` while they are open.
+//   - `vnc_websocket`: no provider returns this now; it stays in the enum for clients
+//     that read it.
 //
 // A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
 // `url`, which no server receives. The first connection uses it up; a second use
@@ -9813,8 +9884,10 @@ func (c *Client) AttachMachineSecret(ctx context.Context, machineID MachineID, b
 //
 // Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
 // `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
-// E2B metrics only and never triggers outbound alerts, resizes, or automatic
-// shutdowns.
+// E2B control-plane metrics only and never triggers outbound alerts, resizes,
+// guest script fallbacks, or automatic shutdowns. Pass `cached_only=true` to read
+// only cached control-plane state without calling the provider or executing any
+// script inside the machine.
 //
 // Scope: `machines`. A dashboard session needs the viewer role on the project, the
 // same as `GET /v1/machines/{machine_id}`.
@@ -11306,6 +11379,77 @@ func (c *Client) UpdateProject(ctx context.Context, projectID string, body Updat
 	return c.Client.Do(req)
 }
 
+// GetProjectAlertPreferences Read project alert preferences
+//
+// Returns the 40-row project alert catalog with resolved channel selections,
+// channel masters, destination readiness, and effective delivery states.
+// Missing settings return catalog defaults with `updated_at: null` without
+// inserting a row.
+//
+// Dashboard `viewer` and above may read visible projects. API keys require
+// the `admin` scope. Responses carry `Cache-Control: no-store`.
+//
+// Corresponds with GET /v1/projects/{project_id}/alert-preferences (the `GetProjectAlertPreferences` operationId).
+func (c *Client) GetProjectAlertPreferences(ctx context.Context, projectID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetProjectAlertPreferencesRequest(c.Server, projectID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutProjectAlertPreferencesWithBody Replace project alert preferences
+//
+// Replaces the project's email and webhook master switches and sparse set
+// of per-event overrides. Omitted events revert to catalog defaults.
+// Requires the current opaque `revision` (`r<version>.c<catalog>`).
+//
+// Dashboard `admin` and `owner` roles, or an API key with the `admin`
+// scope, may write. Responses carry `Cache-Control: no-store`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/projects/{project_id}/alert-preferences (the `PutProjectAlertPreferences` operationId).
+func (c *Client) PutProjectAlertPreferencesWithBody(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutProjectAlertPreferencesRequestWithBody(c.Server, projectID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutProjectAlertPreferences Replace project alert preferences
+//
+// Replaces the project's email and webhook master switches and sparse set
+// of per-event overrides. Omitted events revert to catalog defaults.
+// Requires the current opaque `revision` (`r<version>.c<catalog>`).
+//
+// Dashboard `admin` and `owner` roles, or an API key with the `admin`
+// scope, may write. Responses carry `Cache-Control: no-store`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/projects/{project_id}/alert-preferences (the `PutProjectAlertPreferences` operationId).
+func (c *Client) PutProjectAlertPreferences(ctx context.Context, projectID string, body PutProjectAlertPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutProjectAlertPreferencesRequest(c.Server, projectID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // DeleteProjectBudget Remove the budget of one project
 //
 // Removes the budget and its alert history. No more alerts are sent for it.
@@ -11494,7 +11638,7 @@ func (c *Client) AddProjectMember(ctx context.Context, projectID string, userID 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries `machine_health`: whether recent
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` entry also carries `machine_health`: whether recent
 // machine creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -11615,7 +11759,7 @@ func (c *Client) ListModalEnvironments(ctx context.Context, body ListModalEnviro
 // keys stay and move up. Model calls and new machines stop using that key at
 // once.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -11659,6 +11803,7 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 // | `anthropic` | `api_key`, and optionally `workspace_id` |
 // | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
 // | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+// | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or `eu`) |
 // | `wafer` | `api_key`, and optionally `region` (`us`) |
 // | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
 // | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -11690,6 +11835,8 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 // | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
 // | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
 // | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
+// | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud workspace) |
+// | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token selects the workspace) |
 //
 // Rules:
 //
@@ -11732,6 +11879,8 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 //
 //   - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 //     `deepseek`: the check is `GET https://api.deepseek.com/models`.
+//     `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+//     `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct` (region `eu`).
 //     `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
 //     `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell` with `Authorization: Key <api_key>`.
 //     `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region` is set).
@@ -11782,6 +11931,8 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 //     or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
 //     Mistral regional hosts are held and charged at 1.1 times the global
 //     price; Wafer's US host uses the same list price with no 1.1x surcharge.
+//     Modal Model APIs uses the price of the base model, including EU variants,
+//     with no regional surcharge.
 //     A value outside the list, or an identifier that is not 1 to
 //     128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
 //     return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -11870,6 +12021,7 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 // | `anthropic` | `api_key`, and optionally `workspace_id` |
 // | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
 // | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+// | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or `eu`) |
 // | `wafer` | `api_key`, and optionally `region` (`us`) |
 // | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
 // | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -11901,6 +12053,8 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 // | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
 // | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
 // | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
+// | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud workspace) |
+// | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token selects the workspace) |
 //
 // Rules:
 //
@@ -11943,6 +12097,8 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 //
 //   - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 //     `deepseek`: the check is `GET https://api.deepseek.com/models`.
+//     `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+//     `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct` (region `eu`).
 //     `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
 //     `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell` with `Authorization: Key <api_key>`.
 //     `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region` is set).
@@ -11993,6 +12149,8 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 //     or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
 //     Mistral regional hosts are held and charged at 1.1 times the global
 //     price; Wafer's US host uses the same list price with no 1.1x surcharge.
+//     Modal Model APIs uses the price of the base model, including EU variants,
+//     with no regional surcharge.
 //     A value outside the list, or an identifier that is not 1 to
 //     128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
 //     return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -12069,7 +12227,7 @@ func (c *Client) PutProviderKey(ctx context.Context, provider ProviderSlug, body
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -16123,6 +16281,18 @@ func NewGetMachineMetricsRequest(server string, machineID MachineID, params *Get
 
 		}
 
+		if params.CachedOnly != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cached_only", *params.CachedOnly, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -17203,6 +17373,87 @@ func NewUpdateProjectRequestWithBody(server string, projectID string, contentTyp
 	}
 
 	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetProjectAlertPreferencesRequest constructs an http.Request for the GetProjectAlertPreferences method
+func NewGetProjectAlertPreferencesRequest(server string, projectID string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project_id", projectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/alert-preferences"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutProjectAlertPreferencesRequest calls the generic PutProjectAlertPreferences builder with application/json body
+func NewPutProjectAlertPreferencesRequest(server string, projectID string, body PutProjectAlertPreferencesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutProjectAlertPreferencesRequestWithBody(server, projectID, "application/json", bodyReader)
+}
+
+// NewPutProjectAlertPreferencesRequestWithBody constructs an http.Request for the PutProjectAlertPreferences method, with any body, and a specified content type
+func NewPutProjectAlertPreferencesRequestWithBody(server string, projectID string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project_id", projectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/alert-preferences"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -21105,17 +21356,24 @@ type ClientWithResponsesInterface interface {
 	// agent harness can watch it and take over with the mouse and keyboard. Meadow
 	// starts the display first when it is not running. Read `kind` first:
 	//
-	// - `meadow_proxy` (Daytona Linux and macOS, E2B, InstaBox, Blaxel and Boat):
-	//   Meadow carries the desktop itself on its desktop host (`desktop.usemeadow.ai`).
-	//   Open `url` in a browser: it is Meadow's viewer page, which connects at once.
-	//   Meadow refuses cross-origin browser WebSocket upgrades on `websocket_url`, so
-	//   third-party browser pages should open Meadow's `url` rather than dialing
-	//   `websocket_url` directly. Non-browser VNC clients (sending no `Origin` header)
-	//   can open a WebSocket to `websocket_url`, send `ticket` as the first message
-	//   (a text message, within 5 seconds), then speak RFB 3.8: Meadow offers security
-	//   type None. The provider's credential never leaves Meadow.
-	// - `novnc_page` and `vnc_websocket`: no provider returns these now; both stay
-	//   in the enum for clients that read them.
+	// - `meadow_proxy` (Daytona Linux v0 and macOS, E2B, InstaBox Firecracker, Blaxel,
+	//   Boat, and Agent 37 KVM VM): Meadow carries the desktop itself on its desktop host
+	//   (`desktop.usemeadow.ai`). Open `url` in a browser: it is Meadow's viewer page,
+	//   which connects at once. Meadow refuses cross-origin browser WebSocket upgrades on
+	//   `websocket_url`, so third-party browser pages should open Meadow's `url` rather
+	//   than dialing `websocket_url` directly. Non-browser VNC clients (sending no
+	//   `Origin` header) can open a WebSocket to `websocket_url`, send `ticket` as the
+	//   first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+	//   offers security type None. The provider's credential never leaves Meadow. When a
+	//   human holds control (`view_only: false`), Meadow fences competing agent desktop
+	//   mutations with 409 `desktop_human_in_control` until the session ends and the agent
+	//   takes a fresh screenshot via `GET /v1/machines/{machine_id}/desktop/screen`.
+	// - `novnc_page` (Kernel and Munito): the provider hosts a signed viewer URL
+	//   directly. Open `url` in a browser. These links do not redeem a Meadow proxy
+	//   takeover lease, so Meadow does not fence agent input with
+	//   `desktop_human_in_control` while they are open.
+	// - `vnc_websocket`: no provider returns this now; it stays in the enum for clients
+	//   that read it.
 	//
 	// A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
 	// `url`, which no server receives. The first connection uses it up; a second use
@@ -22080,8 +22338,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
 	// `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
-	// E2B metrics only and never triggers outbound alerts, resizes, or automatic
-	// shutdowns.
+	// E2B control-plane metrics only and never triggers outbound alerts, resizes,
+	// guest script fallbacks, or automatic shutdowns. Pass `cached_only=true` to read
+	// only cached control-plane state without calling the provider or executing any
+	// script inside the machine.
 	//
 	// Scope: `machines`. A dashboard session needs the viewer role on the project, the
 	// same as `GET /v1/machines/{machine_id}`.
@@ -23207,6 +23467,49 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PATCH /v1/projects/{project_id} (the `UpdateProject` operationId).
 	UpdateProjectWithResponse(ctx context.Context, projectID string, body UpdateProjectJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateProjectResponse, error)
 
+	// GetProjectAlertPreferencesWithResponse Read project alert preferences
+	//
+	// Returns the 40-row project alert catalog with resolved channel selections,
+	// channel masters, destination readiness, and effective delivery states.
+	// Missing settings return catalog defaults with `updated_at: null` without
+	// inserting a row.
+	//
+	// Dashboard `viewer` and above may read visible projects. API keys require
+	// the `admin` scope. Responses carry `Cache-Control: no-store`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/projects/{project_id}/alert-preferences (the `GetProjectAlertPreferences` operationId).
+	GetProjectAlertPreferencesWithResponse(ctx context.Context, projectID string, reqEditors ...RequestEditorFn) (*GetProjectAlertPreferencesResponse, error)
+
+	// PutProjectAlertPreferencesWithBodyWithResponse Replace project alert preferences
+	//
+	// Replaces the project's email and webhook master switches and sparse set
+	// of per-event overrides. Omitted events revert to catalog defaults.
+	// Requires the current opaque `revision` (`r<version>.c<catalog>`).
+	//
+	// Dashboard `admin` and `owner` roles, or an API key with the `admin`
+	// scope, may write. Responses carry `Cache-Control: no-store`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/projects/{project_id}/alert-preferences (the `PutProjectAlertPreferences` operationId).
+	PutProjectAlertPreferencesWithBodyWithResponse(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutProjectAlertPreferencesResponse, error)
+
+	// PutProjectAlertPreferencesWithResponse Replace project alert preferences
+	//
+	// Replaces the project's email and webhook master switches and sparse set
+	// of per-event overrides. Omitted events revert to catalog defaults.
+	// Requires the current opaque `revision` (`r<version>.c<catalog>`).
+	//
+	// Dashboard `admin` and `owner` roles, or an API key with the `admin`
+	// scope, may write. Responses carry `Cache-Control: no-store`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/projects/{project_id}/alert-preferences (the `PutProjectAlertPreferences` operationId).
+	PutProjectAlertPreferencesWithResponse(ctx context.Context, projectID string, body PutProjectAlertPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutProjectAlertPreferencesResponse, error)
+
 	// DeleteProjectBudgetWithResponse Remove the budget of one project
 	//
 	// Removes the budget and its alert history. No more alerts are sent for it.
@@ -23333,7 +23636,7 @@ type ClientWithResponsesInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries `machine_health`: whether recent
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` entry also carries `machine_health`: whether recent
 	// machine creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -23422,7 +23725,7 @@ type ClientWithResponsesInterface interface {
 	// keys stay and move up. Model calls and new machines stop using that key at
 	// once.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -23458,6 +23761,7 @@ type ClientWithResponsesInterface interface {
 	// | `anthropic` | `api_key`, and optionally `workspace_id` |
 	// | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
 	// | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+	// | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or `eu`) |
 	// | `wafer` | `api_key`, and optionally `region` (`us`) |
 	// | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
 	// | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -23489,6 +23793,8 @@ type ClientWithResponsesInterface interface {
 	// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
 	// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
 	// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
+	// | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud workspace) |
+	// | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token selects the workspace) |
 	//
 	// Rules:
 	//
@@ -23525,6 +23831,8 @@ type ClientWithResponsesInterface interface {
 	// - `openrouter`: store an inference key. A management key returns 400.
 	// - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 	//   `deepseek`: the check is `GET https://api.deepseek.com/models`.
+	//   `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+	//   `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct` (region `eu`).
 	//   `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
 	//   `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell` with `Authorization: Key <api_key>`.
 	//   `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region` is set).
@@ -23573,6 +23881,8 @@ type ClientWithResponsesInterface interface {
 	//   or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
 	//   Mistral regional hosts are held and charged at 1.1 times the global
 	//   price; Wafer's US host uses the same list price with no 1.1x surcharge.
+	//   Modal Model APIs uses the price of the base model, including EU variants,
+	//   with no regional surcharge.
 	//   A value outside the list, or an identifier that is not 1 to
 	//   128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
 	//   return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -23646,6 +23956,7 @@ type ClientWithResponsesInterface interface {
 	// | `anthropic` | `api_key`, and optionally `workspace_id` |
 	// | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
 	// | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+	// | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or `eu`) |
 	// | `wafer` | `api_key`, and optionally `region` (`us`) |
 	// | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
 	// | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -23677,6 +23988,8 @@ type ClientWithResponsesInterface interface {
 	// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
 	// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
 	// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
+	// | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud workspace) |
+	// | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token selects the workspace) |
 	//
 	// Rules:
 	//
@@ -23713,6 +24026,8 @@ type ClientWithResponsesInterface interface {
 	// - `openrouter`: store an inference key. A management key returns 400.
 	// - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 	//   `deepseek`: the check is `GET https://api.deepseek.com/models`.
+	//   `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+	//   `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct` (region `eu`).
 	//   `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
 	//   `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell` with `Authorization: Key <api_key>`.
 	//   `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region` is set).
@@ -23761,6 +24076,8 @@ type ClientWithResponsesInterface interface {
 	//   or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
 	//   Mistral regional hosts are held and charged at 1.1 times the global
 	//   price; Wafer's US host uses the same list price with no 1.1x surcharge.
+	//   Modal Model APIs uses the price of the base model, including EU variants,
+	//   with no regional surcharge.
 	//   A value outside the list, or an identifier that is not 1 to
 	//   128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
 	//   return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -23822,7 +24139,7 @@ type ClientWithResponsesInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -33141,7 +33458,7 @@ type RunDesktopActionsResponse struct {
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *MachineNotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *MachineNotRunning
+	JSON409 *DesktopInputConflict
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *RateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -33198,7 +33515,7 @@ func (r RunDesktopActionsResponse) GetJSON404() *MachineNotFound {
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r RunDesktopActionsResponse) GetJSON409() *MachineNotRunning {
+func (r RunDesktopActionsResponse) GetJSON409() *DesktopInputConflict {
 	return r.JSON409
 }
 
@@ -33316,7 +33633,7 @@ type SendDesktopInputResponse struct {
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *MachineNotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *MachineNotRunning
+	JSON409 *DesktopInputConflict
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *RateLimited
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -33368,7 +33685,7 @@ func (r SendDesktopInputResponse) GetJSON404() *MachineNotFound {
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r SendDesktopInputResponse) GetJSON409() *MachineNotRunning {
+func (r SendDesktopInputResponse) GetJSON409() *DesktopInputConflict {
 	return r.JSON409
 }
 
@@ -40771,6 +41088,302 @@ func (r UpdateProjectResponse) ContentType() string {
 	return ""
 }
 
+// GetProjectAlertPreferencesResponse200Headers the declared response headers of an HTTP 200 response for GetProjectAlertPreferences
+type GetProjectAlertPreferencesResponse200Headers struct {
+	XRequestID *string
+}
+
+// GetProjectAlertPreferencesResponse401Headers the declared response headers of an HTTP 401 response for GetProjectAlertPreferences
+type GetProjectAlertPreferencesResponse401Headers struct {
+	XRequestID *string
+}
+
+// GetProjectAlertPreferencesResponse403Headers the declared response headers of an HTTP 403 response for GetProjectAlertPreferences
+type GetProjectAlertPreferencesResponse403Headers struct {
+	XRequestID *string
+}
+
+// GetProjectAlertPreferencesResponse404Headers the declared response headers of an HTTP 404 response for GetProjectAlertPreferences
+type GetProjectAlertPreferencesResponse404Headers struct {
+	XRequestID *string
+}
+
+// GetProjectAlertPreferencesResponse429Headers the declared response headers of an HTTP 429 response for GetProjectAlertPreferences
+type GetProjectAlertPreferencesResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetProjectAlertPreferencesResponse500Headers the declared response headers of an HTTP 500 response for GetProjectAlertPreferences
+type GetProjectAlertPreferencesResponse500Headers struct {
+	XRequestID *string
+}
+
+// GetProjectAlertPreferencesResponseDefaultHeaders the declared response headers of an HTTP default response for GetProjectAlertPreferences
+type GetProjectAlertPreferencesResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type GetProjectAlertPreferencesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProjectAlertPreferences
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ProjectNotFound
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetProjectAlertPreferencesResponse200Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetProjectAlertPreferencesResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetProjectAlertPreferencesResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *GetProjectAlertPreferencesResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetProjectAlertPreferencesResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *GetProjectAlertPreferencesResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetProjectAlertPreferencesResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetProjectAlertPreferencesResponse) GetJSON200() *ProjectAlertPreferences {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetProjectAlertPreferencesResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetProjectAlertPreferencesResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetProjectAlertPreferencesResponse) GetJSON404() *ProjectNotFound {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetProjectAlertPreferencesResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetProjectAlertPreferencesResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetProjectAlertPreferencesResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetProjectAlertPreferencesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetProjectAlertPreferencesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetProjectAlertPreferencesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetProjectAlertPreferencesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PutProjectAlertPreferencesResponse200Headers the declared response headers of an HTTP 200 response for PutProjectAlertPreferences
+type PutProjectAlertPreferencesResponse200Headers struct {
+	XRequestID *string
+}
+
+// PutProjectAlertPreferencesResponse400Headers the declared response headers of an HTTP 400 response for PutProjectAlertPreferences
+type PutProjectAlertPreferencesResponse400Headers struct {
+	XRequestID *string
+}
+
+// PutProjectAlertPreferencesResponse401Headers the declared response headers of an HTTP 401 response for PutProjectAlertPreferences
+type PutProjectAlertPreferencesResponse401Headers struct {
+	XRequestID *string
+}
+
+// PutProjectAlertPreferencesResponse403Headers the declared response headers of an HTTP 403 response for PutProjectAlertPreferences
+type PutProjectAlertPreferencesResponse403Headers struct {
+	XRequestID *string
+}
+
+// PutProjectAlertPreferencesResponse404Headers the declared response headers of an HTTP 404 response for PutProjectAlertPreferences
+type PutProjectAlertPreferencesResponse404Headers struct {
+	XRequestID *string
+}
+
+// PutProjectAlertPreferencesResponse409Headers the declared response headers of an HTTP 409 response for PutProjectAlertPreferences
+type PutProjectAlertPreferencesResponse409Headers struct {
+	XRequestID *string
+}
+
+// PutProjectAlertPreferencesResponse429Headers the declared response headers of an HTTP 429 response for PutProjectAlertPreferences
+type PutProjectAlertPreferencesResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PutProjectAlertPreferencesResponse500Headers the declared response headers of an HTTP 500 response for PutProjectAlertPreferences
+type PutProjectAlertPreferencesResponse500Headers struct {
+	XRequestID *string
+}
+
+// PutProjectAlertPreferencesResponseDefaultHeaders the declared response headers of an HTTP default response for PutProjectAlertPreferences
+type PutProjectAlertPreferencesResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type PutProjectAlertPreferencesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProjectAlertPreferences
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ProjectNotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *PutProjectAlertPreferencesResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *PutProjectAlertPreferencesResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PutProjectAlertPreferencesResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *PutProjectAlertPreferencesResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *PutProjectAlertPreferencesResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *PutProjectAlertPreferencesResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PutProjectAlertPreferencesResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *PutProjectAlertPreferencesResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *PutProjectAlertPreferencesResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutProjectAlertPreferencesResponse) GetJSON200() *ProjectAlertPreferences {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PutProjectAlertPreferencesResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PutProjectAlertPreferencesResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PutProjectAlertPreferencesResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PutProjectAlertPreferencesResponse) GetJSON404() *ProjectNotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PutProjectAlertPreferencesResponse) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r PutProjectAlertPreferencesResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PutProjectAlertPreferencesResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r PutProjectAlertPreferencesResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r PutProjectAlertPreferencesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutProjectAlertPreferencesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutProjectAlertPreferencesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutProjectAlertPreferencesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // DeleteProjectBudgetResponse204Headers the declared response headers of an HTTP 204 response for DeleteProjectBudget
 type DeleteProjectBudgetResponse204Headers struct {
 	XRequestID *string
@@ -47740,17 +48353,24 @@ func (c *ClientWithResponses) GetDesktopScreenWithResponse(ctx context.Context, 
 // agent harness can watch it and take over with the mouse and keyboard. Meadow
 // starts the display first when it is not running. Read `kind` first:
 //
-//   - `meadow_proxy` (Daytona Linux and macOS, E2B, InstaBox, Blaxel and Boat):
-//     Meadow carries the desktop itself on its desktop host (`desktop.usemeadow.ai`).
-//     Open `url` in a browser: it is Meadow's viewer page, which connects at once.
-//     Meadow refuses cross-origin browser WebSocket upgrades on `websocket_url`, so
-//     third-party browser pages should open Meadow's `url` rather than dialing
-//     `websocket_url` directly. Non-browser VNC clients (sending no `Origin` header)
-//     can open a WebSocket to `websocket_url`, send `ticket` as the first message
-//     (a text message, within 5 seconds), then speak RFB 3.8: Meadow offers security
-//     type None. The provider's credential never leaves Meadow.
-//   - `novnc_page` and `vnc_websocket`: no provider returns these now; both stay
-//     in the enum for clients that read them.
+//   - `meadow_proxy` (Daytona Linux v0 and macOS, E2B, InstaBox Firecracker, Blaxel,
+//     Boat, and Agent 37 KVM VM): Meadow carries the desktop itself on its desktop host
+//     (`desktop.usemeadow.ai`). Open `url` in a browser: it is Meadow's viewer page,
+//     which connects at once. Meadow refuses cross-origin browser WebSocket upgrades on
+//     `websocket_url`, so third-party browser pages should open Meadow's `url` rather
+//     than dialing `websocket_url` directly. Non-browser VNC clients (sending no
+//     `Origin` header) can open a WebSocket to `websocket_url`, send `ticket` as the
+//     first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+//     offers security type None. The provider's credential never leaves Meadow. When a
+//     human holds control (`view_only: false`), Meadow fences competing agent desktop
+//     mutations with 409 `desktop_human_in_control` until the session ends and the agent
+//     takes a fresh screenshot via `GET /v1/machines/{machine_id}/desktop/screen`.
+//   - `novnc_page` (Kernel and Munito): the provider hosts a signed viewer URL
+//     directly. Open `url` in a browser. These links do not redeem a Meadow proxy
+//     takeover lease, so Meadow does not fence agent input with
+//     `desktop_human_in_control` while they are open.
+//   - `vnc_websocket`: no provider returns this now; it stays in the enum for clients
+//     that read it.
 //
 // A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
 // `url`, which no server receives. The first connection uses it up; a second use
@@ -48859,8 +49479,10 @@ func (c *ClientWithResponses) AttachMachineSecretWithResponse(ctx context.Contex
 //
 // Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
 // `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
-// E2B metrics only and never triggers outbound alerts, resizes, or automatic
-// shutdowns.
+// E2B control-plane metrics only and never triggers outbound alerts, resizes,
+// guest script fallbacks, or automatic shutdowns. Pass `cached_only=true` to read
+// only cached control-plane state without calling the provider or executing any
+// script inside the machine.
 //
 // Scope: `machines`. A dashboard session needs the viewer role on the project, the
 // same as `GET /v1/machines/{machine_id}`.
@@ -50236,6 +50858,67 @@ func (c *ClientWithResponses) UpdateProjectWithResponse(ctx context.Context, pro
 	return ParseUpdateProjectResponse(rsp)
 }
 
+// GetProjectAlertPreferencesWithResponse Read project alert preferences
+//
+// Returns the 40-row project alert catalog with resolved channel selections,
+// channel masters, destination readiness, and effective delivery states.
+// Missing settings return catalog defaults with `updated_at: null` without
+// inserting a row.
+//
+// Dashboard `viewer` and above may read visible projects. API keys require
+// the `admin` scope. Responses carry `Cache-Control: no-store`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/projects/{project_id}/alert-preferences (the `GetProjectAlertPreferences` operationId).
+func (c *ClientWithResponses) GetProjectAlertPreferencesWithResponse(ctx context.Context, projectID string, reqEditors ...RequestEditorFn) (*GetProjectAlertPreferencesResponse, error) {
+	rsp, err := c.GetProjectAlertPreferences(ctx, projectID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetProjectAlertPreferencesResponse(rsp)
+}
+
+// PutProjectAlertPreferencesWithBodyWithResponse Replace project alert preferences
+//
+// Replaces the project's email and webhook master switches and sparse set
+// of per-event overrides. Omitted events revert to catalog defaults.
+// Requires the current opaque `revision` (`r<version>.c<catalog>`).
+//
+// Dashboard `admin` and `owner` roles, or an API key with the `admin`
+// scope, may write. Responses carry `Cache-Control: no-store`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/projects/{project_id}/alert-preferences (the `PutProjectAlertPreferences` operationId).
+func (c *ClientWithResponses) PutProjectAlertPreferencesWithBodyWithResponse(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutProjectAlertPreferencesResponse, error) {
+	rsp, err := c.PutProjectAlertPreferencesWithBody(ctx, projectID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutProjectAlertPreferencesResponse(rsp)
+}
+
+// PutProjectAlertPreferencesWithResponse Replace project alert preferences
+//
+// Replaces the project's email and webhook master switches and sparse set
+// of per-event overrides. Omitted events revert to catalog defaults.
+// Requires the current opaque `revision` (`r<version>.c<catalog>`).
+//
+// Dashboard `admin` and `owner` roles, or an API key with the `admin`
+// scope, may write. Responses carry `Cache-Control: no-store`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/projects/{project_id}/alert-preferences (the `PutProjectAlertPreferences` operationId).
+func (c *ClientWithResponses) PutProjectAlertPreferencesWithResponse(ctx context.Context, projectID string, body PutProjectAlertPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutProjectAlertPreferencesResponse, error) {
+	rsp, err := c.PutProjectAlertPreferences(ctx, projectID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutProjectAlertPreferencesResponse(rsp)
+}
+
 // DeleteProjectBudgetWithResponse Remove the budget of one project
 //
 // Removes the budget and its alert history. No more alerts are sent for it.
@@ -50406,7 +51089,7 @@ func (c *ClientWithResponses) AddProjectMemberWithResponse(ctx context.Context, 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries `machine_health`: whether recent
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` entry also carries `machine_health`: whether recent
 // machine creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -50517,7 +51200,7 @@ func (c *ClientWithResponses) ListModalEnvironmentsWithResponse(ctx context.Cont
 // keys stay and move up. Model calls and new machines stop using that key at
 // once.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -50559,6 +51242,7 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 // | `anthropic` | `api_key`, and optionally `workspace_id` |
 // | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
 // | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+// | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or `eu`) |
 // | `wafer` | `api_key`, and optionally `region` (`us`) |
 // | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
 // | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -50590,6 +51274,8 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 // | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
 // | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
 // | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
+// | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud workspace) |
+// | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token selects the workspace) |
 //
 // Rules:
 //
@@ -50632,6 +51318,8 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 //
 //   - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 //     `deepseek`: the check is `GET https://api.deepseek.com/models`.
+//     `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+//     `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct` (region `eu`).
 //     `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
 //     `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell` with `Authorization: Key <api_key>`.
 //     `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region` is set).
@@ -50682,6 +51370,8 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 //     or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
 //     Mistral regional hosts are held and charged at 1.1 times the global
 //     price; Wafer's US host uses the same list price with no 1.1x surcharge.
+//     Modal Model APIs uses the price of the base model, including EU variants,
+//     with no regional surcharge.
 //     A value outside the list, or an identifier that is not 1 to
 //     128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
 //     return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -50766,6 +51456,7 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 // | `anthropic` | `api_key`, and optionally `workspace_id` |
 // | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
 // | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+// | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or `eu`) |
 // | `wafer` | `api_key`, and optionally `region` (`us`) |
 // | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
 // | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -50797,6 +51488,8 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 // | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
 // | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
 // | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
+// | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud workspace) |
+// | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token selects the workspace) |
 //
 // Rules:
 //
@@ -50839,6 +51532,8 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 //
 //   - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
 //     `deepseek`: the check is `GET https://api.deepseek.com/models`.
+//     `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+//     `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct` (region `eu`).
 //     `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
 //     `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell` with `Authorization: Key <api_key>`.
 //     `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region` is set).
@@ -50889,6 +51584,8 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 //     or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
 //     Mistral regional hosts are held and charged at 1.1 times the global
 //     price; Wafer's US host uses the same list price with no 1.1x surcharge.
+//     Modal Model APIs uses the price of the base model, including EU variants,
+//     with no regional surcharge.
 //     A value outside the list, or an identifier that is not 1 to
 //     128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
 //     return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -50961,7 +51658,7 @@ func (c *ClientWithResponses) PutProviderKeyWithResponse(ctx context.Context, pr
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda` or `beam` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -60257,7 +60954,7 @@ func ParseRunDesktopActionsResponse(rsp *http.Response) (*RunDesktopActionsRespo
 		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest MachineNotRunning
+		var dest DesktopInputConflict
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -60466,7 +61163,7 @@ func ParseSendDesktopInputResponse(rsp *http.Response) (*SendDesktopInputRespons
 		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest MachineNotRunning
+		var dest DesktopInputConflict
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -69519,6 +70216,350 @@ func ParseUpdateProjectResponse(rsp *http.Response) (*UpdateProjectResponse, err
 		response.Headers500 = &headers
 	case true:
 		var headers UpdateProjectResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetProjectAlertPreferencesResponse parses an HTTP response from a GetProjectAlertPreferencesWithResponse call
+func ParseGetProjectAlertPreferencesResponse(rsp *http.Response) (*GetProjectAlertPreferencesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetProjectAlertPreferencesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProjectAlertPreferences
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ProjectNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetProjectAlertPreferencesResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 401:
+		var headers GetProjectAlertPreferencesResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers GetProjectAlertPreferencesResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers GetProjectAlertPreferencesResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetProjectAlertPreferencesResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers GetProjectAlertPreferencesResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers GetProjectAlertPreferencesResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParsePutProjectAlertPreferencesResponse parses an HTTP response from a PutProjectAlertPreferencesWithResponse call
+func ParsePutProjectAlertPreferencesResponse(rsp *http.Response) (*PutProjectAlertPreferencesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutProjectAlertPreferencesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProjectAlertPreferences
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ProjectNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers PutProjectAlertPreferencesResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers PutProjectAlertPreferencesResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers PutProjectAlertPreferencesResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers PutProjectAlertPreferencesResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers PutProjectAlertPreferencesResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers PutProjectAlertPreferencesResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers PutProjectAlertPreferencesResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers PutProjectAlertPreferencesResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers PutProjectAlertPreferencesResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

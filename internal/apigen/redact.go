@@ -847,3 +847,15 @@ func (v MachineStatusSnapshot) String() string { return fmt.Sprint(v) }
 
 // GoString prints the machine status snapshot.
 func (v MachineStatusSnapshot) GoString() string { return fmt.Sprint(v) }
+
+// Format prints the project alert preferences.
+func (v ProjectAlertPreferences) Format(f fmt.State, _ rune) {
+	type plain ProjectAlertPreferences
+	FormatRedacted(f, "meadow.ProjectAlertPreferences", plain(v))
+}
+
+// String prints the project alert preferences.
+func (v ProjectAlertPreferences) String() string { return fmt.Sprint(v) }
+
+// GoString prints the project alert preferences.
+func (v ProjectAlertPreferences) GoString() string { return fmt.Sprint(v) }

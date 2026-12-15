@@ -4,6 +4,21 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-15
+
+Generated from the Meadow API spec at commit `dff5ba81ad4c361a1d92233921e4acbc6779bed4`.
+
+### Added
+
+- Provider enums now list all 53 active providers (26 machine providers), adding `lambda`, `beam`, and `modalmodelapis` across machine routing, images, skipped providers, and key `allowed_machine_providers`.
+- Project alert preferences: `client.Projects.GetAlertPreferences(ctx, projectID)` and `client.Projects.SetAlertPreferences(ctx, projectID, body)` call `GET` and `PUT /v1/projects/{project_id}/alert-preferences` and return `*ProjectAlertPreferences`.
+- `GetMachineMetricsParams.CachedOnly` to read cached control-plane pressure and metrics state without calling the provider or running a guest script.
+- Updated spec and generated types for `DesktopInputConflict` (`desktop_human_in_control` 409 responses) and updated desktop stream kinds (`meadow_proxy` and `novnc_page`).
+
+### Fixed
+
+- `scripts/prepare_spec.py` now parses OpenAPI 3.1 YAML with YAML 1.2 boolean rules so unquoted string enum values like `off` in `AlertDeliveryState` stay strings instead of becoming `false`.
+
 ## [0.5.1] - 2026-12-15
 
 Generated from the Meadow API spec at commit `5259129209f735b716d460394ee4a9de1bb0e44a`.

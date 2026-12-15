@@ -221,6 +221,7 @@ func TestNewProviderSlugs(t *testing.T) {
 		ProviderSlugPrimeintellect, ProviderSlugBoat,
 		ProviderSlugBoxd, ProviderSlugByoc, ProviderSlugDigitalocean,
 		ProviderSlugAws, ProviderSlugGcp, ProviderSlugRunpod,
+		ProviderSlugLambda, ProviderSlugBeam, ProviderSlugModalmodelapis,
 	} {
 		if !slug.Valid() {
 			t.Errorf("%s is not a known slug", slug)
@@ -337,6 +338,63 @@ func TestV051PassiveStatusResourcePressureAndKeyFields(t *testing.T) {
 	for _, want := range []string{`"tool_hold":"estimated"`, `"spend_headers":true`, `"aws"`, `"gcp"`, `"runpod"`} {
 		if !strings.Contains(srv.calls[4].Body, want) {
 			t.Errorf("key create body missing %s: %s", want, srv.calls[4].Body)
+		}
+	}
+}
+
+func TestV052AlertPreferencesCachedOnlyAndProviders(t *testing.T) {
+	ctx := context.Background()
+	prefs := `{"object":"project_alert_preferences","project_id":"prj_1","revision":"r1.c1","updated_at":"2026-01-01T00:00:00Z","can_edit":true,
+		"channels":{"email":true,"webhook":true},"destinations":{"email_ready":true,"webhook_configured":true,"budget_email_configured":false},
+		"events":[{"event_type":"budget.threshold_crossed","category":"budgets","stage":"live","label":"Budget threshold reached",
+		"description":"Triggers when spend crosses a threshold.","defaults":{"email":true,"webhook":true},"email":true,"webhook":false,
+		"email_state":"active","webhook_state":"off"}]}`
+	metrics := `{"object":"machine_metrics","machine_id":"mch_0000000000000000000000s1","provider":"e2b","source":"control_plane","sampled_at":"2026-01-01T00:00:00Z"}`
+	createdKey := `{"id":"key_0000000000000000000000k1","project_id":"prj_1","created_at":"2026-01-01T00:00:00Z","secret":"mdw_test_00000000000000000000000000000000"}`
+
+	srv, c := newFakeAPI(t, reply(200, prefs), reply(200, prefs), reply(200, metrics), reply(201, createdKey))
+	got, err := c.Projects.GetAlertPreferences(ctx, "prj_1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Revision != "r1.c1" || len(got.Events) != 1 || got.Events[0].WebhookState != AlertDeliveryStateAlertDeliveryStateOff {
+		t.Fatalf("unexpected alert preferences %+v", got)
+	}
+	if srv.calls[0].Method != "GET" || srv.calls[0].Path != "/v1/projects/prj_1/alert-preferences" {
+		t.Fatalf("unexpected request %+v", srv.calls[0])
+	}
+
+	saved, err := c.Projects.SetAlertPreferences(ctx, "prj_1", ProjectAlertPreferencesWrite{
+		Revision:  "r1.c1",
+		Channels:  AlertChannels{Email: true, Webhook: true},
+		Overrides: []AlertOverride{{EventType: AlertEventTypeAlertEventBudgetThresholdCrossed, Email: true, Webhook: false}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.ProjectID != "prj_1" || srv.calls[1].Method != "PUT" || !strings.Contains(srv.calls[1].Body, `"budget.threshold_crossed"`) {
+		t.Fatalf("unexpected put alert preferences %+v body=%s", saved, srv.calls[1].Body)
+	}
+
+	_, err = c.Machines.Metrics(ctx, "mch_0000000000000000000000s1", &GetMachineMetricsParams{CachedOnly: Ptr(true)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if srv.calls[2].Query != "cached_only=true" {
+		t.Fatalf("expected cached_only=true, got %q", srv.calls[2].Query)
+	}
+
+	_, err = c.Keys.Create(ctx, KeyCreate{
+		ProjectID:               "prj_1",
+		AllowedProviders:        &[]KeyCreateAllowedProviders{KeyCreateAllowedProvidersModalmodelapis},
+		AllowedMachineProviders: &[]KeyCreateAllowedMachineProviders{KeyCreateAllowedMachineProvidersLambda, KeyCreateAllowedMachineProvidersBeam},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"modalmodelapis"`, `"lambda"`, `"beam"`} {
+		if !strings.Contains(srv.calls[3].Body, want) {
+			t.Errorf("key create body missing %s: %s", want, srv.calls[3].Body)
 		}
 	}
 }

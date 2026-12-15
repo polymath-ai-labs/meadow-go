@@ -60,6 +60,8 @@ var operationMethods = map[string]string{
 	"listProjectMembers":         "Projects.ListMembers",
 	"addProjectMember":           "Projects.AddMember",
 	"removeProjectMember":        "Projects.RemoveMember",
+	"getProjectAlertPreferences": "Projects.GetAlertPreferences",
+	"putProjectAlertPreferences": "Projects.SetAlertPreferences",
 	"getProjectBudget":           "Budgets.GetProject",
 	"putProjectBudget":           "Budgets.SetProject",
 	"deleteProjectBudget":        "Budgets.DeleteProject",
@@ -187,7 +189,7 @@ func TestEveryOperationHasAMethod(t *testing.T) {
 			t.Errorf("%s is in operationMethods but not in openapi.yaml", id)
 		}
 	}
-	if len(inSpec) != 118 {
+	if len(inSpec) != 120 {
 		t.Errorf("openapi.yaml has %d operations; update this count and operationMethods together", len(inSpec))
 	}
 }
