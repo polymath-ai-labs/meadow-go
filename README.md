@@ -2,7 +2,7 @@
 
 The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: machines, snapshots, volumes, private networks, egress secrets, machine secrets, images, machine providers, projects, keys, provider keys, agent sign-ins, usage, budgets, the audit log, and the people of an account. Its enums name all 44 providers Meadow knows, model and machine providers both. It has a method for every operation in `openapi.yaml`. A few newer machine routes, such as sidecars, desktop recordings and the StarSling provider routes, are left out of that copy until they get a method.
 
-Preview, version 0.4.0. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
+Preview, version 0.5.0. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
 
 Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, OpenAI Responses and Anthropic Messages formats, so keep the official OpenAI and Anthropic Go SDKs for those and pass your Meadow key (see [Model calls](#model-calls)).
 
@@ -11,7 +11,7 @@ Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, Open
 Needs Go 1.26 or newer.
 
 ```bash
-go get github.com/polymath-ai-labs/meadow-go@v0.4.0
+go get github.com/polymath-ai-labs/meadow-go@v0.5.0
 ```
 
 ## Set your key

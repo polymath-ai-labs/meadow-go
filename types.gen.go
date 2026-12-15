@@ -951,8 +951,11 @@ const (
 	ImageBuildProviderBlacksmith     ImageBuildProvider = apigen.ImageBuildProviderBlacksmith
 	ImageBuildProviderBlaxel         ImageBuildProvider = apigen.ImageBuildProviderBlaxel
 	ImageBuildProviderBoat           ImageBuildProvider = apigen.ImageBuildProviderBoat
+	ImageBuildProviderBoxd           ImageBuildProvider = apigen.ImageBuildProviderBoxd
 	ImageBuildProviderBoxesdev       ImageBuildProvider = apigen.ImageBuildProviderBoxesdev
+	ImageBuildProviderByoc           ImageBuildProvider = apigen.ImageBuildProviderByoc
 	ImageBuildProviderDaytona        ImageBuildProvider = apigen.ImageBuildProviderDaytona
+	ImageBuildProviderDigitalocean   ImageBuildProvider = apigen.ImageBuildProviderDigitalocean
 	ImageBuildProviderE2B            ImageBuildProvider = apigen.ImageBuildProviderE2B
 	ImageBuildProviderHyperbrowser   ImageBuildProvider = apigen.ImageBuildProviderHyperbrowser
 	ImageBuildProviderInstabox       ImageBuildProvider = apigen.ImageBuildProviderInstabox
@@ -993,8 +996,11 @@ const (
 	ImageCreateBuildOnBlacksmith     ImageCreateBuildOn = apigen.ImageCreateBuildOnBlacksmith
 	ImageCreateBuildOnBlaxel         ImageCreateBuildOn = apigen.ImageCreateBuildOnBlaxel
 	ImageCreateBuildOnBoat           ImageCreateBuildOn = apigen.ImageCreateBuildOnBoat
+	ImageCreateBuildOnBoxd           ImageCreateBuildOn = apigen.ImageCreateBuildOnBoxd
 	ImageCreateBuildOnBoxesdev       ImageCreateBuildOn = apigen.ImageCreateBuildOnBoxesdev
+	ImageCreateBuildOnByoc           ImageCreateBuildOn = apigen.ImageCreateBuildOnByoc
 	ImageCreateBuildOnDaytona        ImageCreateBuildOn = apigen.ImageCreateBuildOnDaytona
+	ImageCreateBuildOnDigitalocean   ImageCreateBuildOn = apigen.ImageCreateBuildOnDigitalocean
 	ImageCreateBuildOnE2B            ImageCreateBuildOn = apigen.ImageCreateBuildOnE2B
 	ImageCreateBuildOnHyperbrowser   ImageCreateBuildOn = apigen.ImageCreateBuildOnHyperbrowser
 	ImageCreateBuildOnInstabox       ImageCreateBuildOn = apigen.ImageCreateBuildOnInstabox
@@ -1025,8 +1031,11 @@ const (
 	ImageRegistrationProviderBlacksmith     ImageRegistrationProvider = apigen.ImageRegistrationProviderBlacksmith
 	ImageRegistrationProviderBlaxel         ImageRegistrationProvider = apigen.ImageRegistrationProviderBlaxel
 	ImageRegistrationProviderBoat           ImageRegistrationProvider = apigen.ImageRegistrationProviderBoat
+	ImageRegistrationProviderBoxd           ImageRegistrationProvider = apigen.ImageRegistrationProviderBoxd
 	ImageRegistrationProviderBoxesdev       ImageRegistrationProvider = apigen.ImageRegistrationProviderBoxesdev
+	ImageRegistrationProviderByoc           ImageRegistrationProvider = apigen.ImageRegistrationProviderByoc
 	ImageRegistrationProviderDaytona        ImageRegistrationProvider = apigen.ImageRegistrationProviderDaytona
+	ImageRegistrationProviderDigitalocean   ImageRegistrationProvider = apigen.ImageRegistrationProviderDigitalocean
 	ImageRegistrationProviderE2B            ImageRegistrationProvider = apigen.ImageRegistrationProviderE2B
 	ImageRegistrationProviderHyperbrowser   ImageRegistrationProvider = apigen.ImageRegistrationProviderHyperbrowser
 	ImageRegistrationProviderInstabox       ImageRegistrationProvider = apigen.ImageRegistrationProviderInstabox
@@ -1069,8 +1078,11 @@ const (
 	ImageVendorCopiesMayRemainBlacksmith     ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainBlacksmith
 	ImageVendorCopiesMayRemainBlaxel         ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainBlaxel
 	ImageVendorCopiesMayRemainBoat           ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainBoat
+	ImageVendorCopiesMayRemainBoxd           ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainBoxd
 	ImageVendorCopiesMayRemainBoxesdev       ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainBoxesdev
+	ImageVendorCopiesMayRemainByoc           ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainByoc
 	ImageVendorCopiesMayRemainDaytona        ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainDaytona
+	ImageVendorCopiesMayRemainDigitalocean   ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainDigitalocean
 	ImageVendorCopiesMayRemainE2B            ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainE2B
 	ImageVendorCopiesMayRemainHyperbrowser   ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainHyperbrowser
 	ImageVendorCopiesMayRemainInstabox       ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainInstabox
@@ -1144,8 +1156,11 @@ const (
 	KeyAllowedMachineProvidersBlacksmith     KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersBlacksmith
 	KeyAllowedMachineProvidersBlaxel         KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersBlaxel
 	KeyAllowedMachineProvidersBoat           KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersBoat
+	KeyAllowedMachineProvidersBoxd           KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersBoxd
 	KeyAllowedMachineProvidersBoxesdev       KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersBoxesdev
+	KeyAllowedMachineProvidersByoc           KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersByoc
 	KeyAllowedMachineProvidersDaytona        KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersDaytona
+	KeyAllowedMachineProvidersDigitalocean   KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersDigitalocean
 	KeyAllowedMachineProvidersE2B            KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersE2B
 	KeyAllowedMachineProvidersHyperbrowser   KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersHyperbrowser
 	KeyAllowedMachineProvidersInstabox       KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersInstabox
@@ -1208,8 +1223,11 @@ const (
 	KeyCreateAllowedMachineProvidersBlacksmith     KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersBlacksmith
 	KeyCreateAllowedMachineProvidersBlaxel         KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersBlaxel
 	KeyCreateAllowedMachineProvidersBoat           KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersBoat
+	KeyCreateAllowedMachineProvidersBoxd           KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersBoxd
 	KeyCreateAllowedMachineProvidersBoxesdev       KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersBoxesdev
+	KeyCreateAllowedMachineProvidersByoc           KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersByoc
 	KeyCreateAllowedMachineProvidersDaytona        KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersDaytona
+	KeyCreateAllowedMachineProvidersDigitalocean   KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersDigitalocean
 	KeyCreateAllowedMachineProvidersE2B            KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersE2B
 	KeyCreateAllowedMachineProvidersHyperbrowser   KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersHyperbrowser
 	KeyCreateAllowedMachineProvidersInstabox       KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersInstabox
@@ -1609,8 +1627,11 @@ const (
 	KeyUpdateAllowedMachineProvidersBlacksmith     KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersBlacksmith
 	KeyUpdateAllowedMachineProvidersBlaxel         KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersBlaxel
 	KeyUpdateAllowedMachineProvidersBoat           KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersBoat
+	KeyUpdateAllowedMachineProvidersBoxd           KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersBoxd
 	KeyUpdateAllowedMachineProvidersBoxesdev       KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersBoxesdev
+	KeyUpdateAllowedMachineProvidersByoc           KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersByoc
 	KeyUpdateAllowedMachineProvidersDaytona        KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersDaytona
+	KeyUpdateAllowedMachineProvidersDigitalocean   KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersDigitalocean
 	KeyUpdateAllowedMachineProvidersE2B            KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersE2B
 	KeyUpdateAllowedMachineProvidersHyperbrowser   KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersHyperbrowser
 	KeyUpdateAllowedMachineProvidersInstabox       KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersInstabox
@@ -1917,7 +1938,7 @@ type MachineCreateGPU = apigen.MachineCreateGPU
 
 // MachineCreateIsolation is a Meadow API enum.
 //
-// The weakest isolation the machine may get, ordered `container`, `gvisor`, `vm`.
+// The weakest isolation the machine may get, ordered `host`, `container`, `gvisor`, `vm`.
 // A provider configuration below it is left out, with reason `isolation`.
 // Meadow's Daytona machines are `container`. Modal runs `gvisor` by default and
 // `vm` with `provider.options.modal.runtime: "vm"`, so `isolation: "vm"` sends a
@@ -1931,20 +1952,23 @@ type MachineCreateIsolation = apigen.MachineCreateIsolation
 const (
 	MachineCreateIsolationContainer MachineCreateIsolation = apigen.MachineCreateIsolationContainer
 	MachineCreateIsolationGvisor    MachineCreateIsolation = apigen.MachineCreateIsolationGvisor
+	MachineCreateIsolationHost      MachineCreateIsolation = apigen.MachineCreateIsolationHost
 	MachineCreateIsolationVM        MachineCreateIsolation = apigen.MachineCreateIsolationVM
 )
 
 // MachineCreateOs is a Meadow API enum.
 //
 // The guest operating system. `linux` is the default of every Linux provider.
-// `macos` runs on Daytona where the `sandbox-macos` feature flag is on, on
-// InstaBox where the `sandbox-macos-instabox` feature flag is on, and on
-// Offstage where `provider-offstage` is on; with none of those it returns 403
-// `feature_disabled`. Daytona and InstaBox require
-// `reservation.accept_minimum_charge: true`, because each such create buys a
-// Mac for at least 24 hours (see `reservation`). Offstage bills per second with
-// no 24-hour reservation minimum. `windows` leaves no provider and returns 400
-// `no_eligible_provider`.
+// `macos` runs on per-second macOS providers (Offstage where `provider-offstage`
+// is on, Hyperbrowser where `provider-hyperbrowser` and
+// `sandbox-macos-hyperbrowser` are on) and on 24-hour dedicated-host lease
+// providers (Daytona where `sandbox-macos` is on, InstaBox where
+// `sandbox-macos-instabox` is on); with none of those enabled it returns 403
+// `feature_disabled`. Daytona and InstaBox require `allow_reserved_lease: true`
+// (or `reservation.accept_minimum_charge: true`), because each such create buys
+// a Mac for at least 24 hours (see `reservation`). Offstage and Hyperbrowser
+// bill per second with no 24-hour reservation minimum. `windows` leaves no
+// provider and returns 400 `no_eligible_provider`.
 type MachineCreateOs = apigen.MachineCreateOs
 
 // The values of MachineCreateOs.
@@ -2010,17 +2034,21 @@ const (
 //   - `build_failed`: every attempt failed to build the image.
 //   - `provider_lost`: the machine was running and the provider lost it, for
 //     example because the image's main command exited on Modal.
+//   - `queue_timeout`: the capacity queue deadline passed before a provider slot was admitted.
+//   - `queue_admission_refused`: re-authorization, policy, budget, or key checks refused the queued request at dispatch admission.
 //   - `internal`: Meadow failed.
 type MachineFailureReason = apigen.MachineFailureReason
 
 // The values of MachineFailureReason.
 const (
-	MachineFailureReasonAllProvidersFailed MachineFailureReason = apigen.MachineFailureReasonAllProvidersFailed
-	MachineFailureReasonBuildFailed        MachineFailureReason = apigen.MachineFailureReasonBuildFailed
-	MachineFailureReasonImagePullFailed    MachineFailureReason = apigen.MachineFailureReasonImagePullFailed
-	MachineFailureReasonInternal           MachineFailureReason = apigen.MachineFailureReasonInternal
-	MachineFailureReasonProviderLost       MachineFailureReason = apigen.MachineFailureReasonProviderLost
-	MachineFailureReasonTimeout            MachineFailureReason = apigen.MachineFailureReasonTimeout
+	MachineFailureReasonAllProvidersFailed    MachineFailureReason = apigen.MachineFailureReasonAllProvidersFailed
+	MachineFailureReasonBuildFailed           MachineFailureReason = apigen.MachineFailureReasonBuildFailed
+	MachineFailureReasonImagePullFailed       MachineFailureReason = apigen.MachineFailureReasonImagePullFailed
+	MachineFailureReasonInternal              MachineFailureReason = apigen.MachineFailureReasonInternal
+	MachineFailureReasonProviderLost          MachineFailureReason = apigen.MachineFailureReasonProviderLost
+	MachineFailureReasonQueueAdmissionRefused MachineFailureReason = apigen.MachineFailureReasonQueueAdmissionRefused
+	MachineFailureReasonQueueTimeout          MachineFailureReason = apigen.MachineFailureReasonQueueTimeout
+	MachineFailureReasonTimeout               MachineFailureReason = apigen.MachineFailureReasonTimeout
 )
 
 // MachineFork is a Meadow API schema.
@@ -2097,6 +2125,60 @@ type MachineMetricsSource = apigen.MachineMetricsSource
 const (
 	MachineMetricsSourceGuest    MachineMetricsSource = apigen.MachineMetricsSourceGuest
 	MachineMetricsSourceProvider MachineMetricsSource = apigen.MachineMetricsSourceProvider
+)
+
+// MachineModelAccess is a Meadow API schema.
+//
+// Mint a machine-bound Meadow API key scoped strictly to `models` and inject standard
+// SDK environment variables into the machine (`MEADOW_API_KEY`, `MEADOW_BASE_URL`,
+// `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`,
+// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). Pass `{}` to inherit the calling
+// key's bounds without extra limits. The caller needs both `machines` and `models`
+// scopes. Raw provider keys never enter the machine, the minted key is revoked when
+// the machine ends, and snapshots, forks and persistent copies of the machine are
+// refused.
+//
+// Returns 400 if any of the eight injected variables is also set in `env` or
+// `machine_secrets`, if `agent` or `agents` is set, if `proxy_traffic_via_sidecar`
+// is set, or if `network` blocks Meadow's configured public host. Off by default
+// behind the feature `machine-model-access` (`features` on `GET /v1/key`): sending
+// it while the feature is off returns 403 `feature_disabled`.
+type MachineModelAccess = apigen.MachineModelAccess
+
+// MachineModelAccessAllowedProviders is a Meadow API enum.
+type MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProviders
+
+// The values of MachineModelAccessAllowedProviders.
+const (
+	MachineModelAccessAllowedProvidersAnthropic        MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersAnthropic
+	MachineModelAccessAllowedProvidersArcee            MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersArcee
+	MachineModelAccessAllowedProvidersAzure            MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersAzure
+	MachineModelAccessAllowedProvidersBedrock          MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersBedrock
+	MachineModelAccessAllowedProvidersDeepseek         MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersDeepseek
+	MachineModelAccessAllowedProvidersDotwave          MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersDotwave
+	MachineModelAccessAllowedProvidersExperientiallabs MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersExperientiallabs
+	MachineModelAccessAllowedProvidersFal              MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersFal
+	MachineModelAccessAllowedProvidersFireworks        MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersFireworks
+	MachineModelAccessAllowedProvidersGoogle           MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersGoogle
+	MachineModelAccessAllowedProvidersIsoquant         MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersIsoquant
+	MachineModelAccessAllowedProvidersLuma             MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersLuma
+	MachineModelAccessAllowedProvidersMeshapi          MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersMeshapi
+	MachineModelAccessAllowedProvidersMistral          MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersMistral
+	MachineModelAccessAllowedProvidersMorph            MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersMorph
+	MachineModelAccessAllowedProvidersMorse            MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersMorse
+	MachineModelAccessAllowedProvidersMunito           MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersMunito
+	MachineModelAccessAllowedProvidersOpenai           MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersOpenai
+	MachineModelAccessAllowedProvidersOpenlake         MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersOpenlake
+	MachineModelAccessAllowedProvidersOpenrelay        MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersOpenrelay
+	MachineModelAccessAllowedProvidersOpenrouter       MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersOpenrouter
+	MachineModelAccessAllowedProvidersReplicate        MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersReplicate
+	MachineModelAccessAllowedProvidersRunanywhere      MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersRunanywhere
+	MachineModelAccessAllowedProvidersSail             MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersSail
+	MachineModelAccessAllowedProvidersTinfoil          MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersTinfoil
+	MachineModelAccessAllowedProvidersTruefoundry      MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersTruefoundry
+	MachineModelAccessAllowedProvidersVertex           MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersVertex
+	MachineModelAccessAllowedProvidersWafer            MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersWafer
+	MachineModelAccessAllowedProvidersXai              MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersXai
 )
 
 // MachineNetwork is a Meadow API schema.
@@ -2251,8 +2333,11 @@ const (
 	MachineProviderBlacksmith     MachineProvider = apigen.MachineProviderBlacksmith
 	MachineProviderBlaxel         MachineProvider = apigen.MachineProviderBlaxel
 	MachineProviderBoat           MachineProvider = apigen.MachineProviderBoat
+	MachineProviderBoxd           MachineProvider = apigen.MachineProviderBoxd
 	MachineProviderBoxesdev       MachineProvider = apigen.MachineProviderBoxesdev
+	MachineProviderByoc           MachineProvider = apigen.MachineProviderByoc
 	MachineProviderDaytona        MachineProvider = apigen.MachineProviderDaytona
+	MachineProviderDigitalocean   MachineProvider = apigen.MachineProviderDigitalocean
 	MachineProviderE2B            MachineProvider = apigen.MachineProviderE2B
 	MachineProviderHyperbrowser   MachineProvider = apigen.MachineProviderHyperbrowser
 	MachineProviderInstabox       MachineProvider = apigen.MachineProviderInstabox
@@ -2270,7 +2355,7 @@ const (
 // MachineProviderHealth is a Meadow API schema.
 //
 // What Meadow remembers about recent machine creates on this provider with this
-// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`) only. It is a circuit breaker.
+// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`) only. It is a circuit breaker.
 // `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 // create with another provider in its route tries the other one first, until
 // `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -2344,6 +2429,21 @@ type MachineRoute = apigen.MachineRoute
 // MachineRouteCandidate is a Meadow API schema.
 type MachineRouteCandidate = apigen.MachineRouteCandidate
 
+// MachineRouteCandidateIsolation is a Meadow API enum.
+//
+// The isolation boundary of the selected configuration.
+//
+// Examples: vm
+type MachineRouteCandidateIsolation = apigen.MachineRouteCandidateIsolation
+
+// The values of MachineRouteCandidateIsolation.
+const (
+	MachineRouteCandidateIsolationContainer MachineRouteCandidateIsolation = apigen.MachineRouteCandidateIsolationContainer
+	MachineRouteCandidateIsolationGvisor    MachineRouteCandidateIsolation = apigen.MachineRouteCandidateIsolationGvisor
+	MachineRouteCandidateIsolationHost      MachineRouteCandidateIsolation = apigen.MachineRouteCandidateIsolationHost
+	MachineRouteCandidateIsolationVM        MachineRouteCandidateIsolation = apigen.MachineRouteCandidateIsolationVM
+)
+
 // MachineRouteCandidateProvider is a Meadow API enum.
 type MachineRouteCandidateProvider = apigen.MachineRouteCandidateProvider
 
@@ -2353,8 +2453,11 @@ const (
 	MachineRouteCandidateProviderBlacksmith     MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderBlacksmith
 	MachineRouteCandidateProviderBlaxel         MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderBlaxel
 	MachineRouteCandidateProviderBoat           MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderBoat
+	MachineRouteCandidateProviderBoxd           MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderBoxd
 	MachineRouteCandidateProviderBoxesdev       MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderBoxesdev
+	MachineRouteCandidateProviderByoc           MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderByoc
 	MachineRouteCandidateProviderDaytona        MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderDaytona
+	MachineRouteCandidateProviderDigitalocean   MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderDigitalocean
 	MachineRouteCandidateProviderE2B            MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderE2B
 	MachineRouteCandidateProviderHyperbrowser   MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderHyperbrowser
 	MachineRouteCandidateProviderInstabox       MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderInstabox
@@ -2381,8 +2484,11 @@ const (
 	MachineRouteExclusionProviderBlacksmith     MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderBlacksmith
 	MachineRouteExclusionProviderBlaxel         MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderBlaxel
 	MachineRouteExclusionProviderBoat           MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderBoat
+	MachineRouteExclusionProviderBoxd           MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderBoxd
 	MachineRouteExclusionProviderBoxesdev       MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderBoxesdev
+	MachineRouteExclusionProviderByoc           MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderByoc
 	MachineRouteExclusionProviderDaytona        MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderDaytona
+	MachineRouteExclusionProviderDigitalocean   MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderDigitalocean
 	MachineRouteExclusionProviderE2B            MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderE2B
 	MachineRouteExclusionProviderHyperbrowser   MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderHyperbrowser
 	MachineRouteExclusionProviderInstabox       MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderInstabox
@@ -2396,6 +2502,11 @@ const (
 	MachineRouteExclusionProviderStarsling      MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderStarsling
 	MachineRouteExclusionProviderVercel         MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderVercel
 )
+
+// MachineRouteGPU is a Meadow API schema.
+//
+// Matched GPU model and count for a route candidate.
+type MachineRouteGPU = apigen.MachineRouteGPU
 
 // MachineRouteObject is a Meadow API enum.
 type MachineRouteObject = apigen.MachineRouteObject
@@ -2451,8 +2562,11 @@ const (
 	MachineRoutingIgnoreBlacksmith     MachineRoutingIgnore = apigen.MachineRoutingIgnoreBlacksmith
 	MachineRoutingIgnoreBlaxel         MachineRoutingIgnore = apigen.MachineRoutingIgnoreBlaxel
 	MachineRoutingIgnoreBoat           MachineRoutingIgnore = apigen.MachineRoutingIgnoreBoat
+	MachineRoutingIgnoreBoxd           MachineRoutingIgnore = apigen.MachineRoutingIgnoreBoxd
 	MachineRoutingIgnoreBoxesdev       MachineRoutingIgnore = apigen.MachineRoutingIgnoreBoxesdev
+	MachineRoutingIgnoreByoc           MachineRoutingIgnore = apigen.MachineRoutingIgnoreByoc
 	MachineRoutingIgnoreDaytona        MachineRoutingIgnore = apigen.MachineRoutingIgnoreDaytona
+	MachineRoutingIgnoreDigitalocean   MachineRoutingIgnore = apigen.MachineRoutingIgnoreDigitalocean
 	MachineRoutingIgnoreE2B            MachineRoutingIgnore = apigen.MachineRoutingIgnoreE2B
 	MachineRoutingIgnoreHyperbrowser   MachineRoutingIgnore = apigen.MachineRoutingIgnoreHyperbrowser
 	MachineRoutingIgnoreInstabox       MachineRoutingIgnore = apigen.MachineRoutingIgnoreInstabox
@@ -2558,17 +2672,26 @@ type MachineSidecars = apigen.MachineSidecars
 
 // MachineStatus is a Meadow API enum.
 //
+//   - `queued`: accepted into the opt-in capacity queue with zero compute cost and zero
+//
+//     spend hold until dispatch admission.
+//
 //   - `creating`: accepted. Meadow is trying providers.
+//
 //   - `running`: ready for exec, file, port, and SSH calls.
+//
 //   - `paused`: stopped by `POST /v1/machines/{machine_id}/pause`, with its files
 //     kept. `POST /v1/machines/{machine_id}/resume` starts it again. Exec, file,
 //     port, SSH and desktop calls return 409 while it is paused. Treat a status you
 //     do not know as a new value, not an error.
+//
 //   - `terminating`: delete was asked for and the provider has not confirmed yet.
+//
 //   - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
 //     the provider at its own lifetime limit.
-//   - `failed`: no provider could create it, or the provider lost it while it ran. See
-//     `failure_reason`.
+//
+//   - `failed`: no provider could create it, the queue deadline expired, admission was
+//     refused, or the provider lost it while it ran. See `failure_reason`.
 type MachineStatus = apigen.MachineStatus
 
 // The values of MachineStatus.
@@ -2576,6 +2699,7 @@ const (
 	MachineStatusCreating    MachineStatus = apigen.MachineStatusCreating
 	MachineStatusFailed      MachineStatus = apigen.MachineStatusFailed
 	MachineStatusPaused      MachineStatus = apigen.MachineStatusPaused
+	MachineStatusQueued      MachineStatus = apigen.MachineStatusQueued
 	MachineStatusRunning     MachineStatus = apigen.MachineStatusRunning
 	MachineStatusTerminated  MachineStatus = apigen.MachineStatusTerminated
 	MachineStatusTerminating MachineStatus = apigen.MachineStatusTerminating
@@ -2594,6 +2718,7 @@ const (
 // - `always_on_key_expired`: that key has expired.
 // - `always_on_key_disabled`: that key, or a key above it, is disabled.
 // - `always_on_account_disabled`: the account is disabled.
+// - `cancelled_while_queued`: cancelled by `DELETE /v1/machines/{machine_id}` before dispatch admission, at zero cost.
 //
 // For the `always_on_` reasons Meadow pauses the machine, or ends it on a
 // provider that cannot pause. A paused one stays paused until it is resumed or
@@ -2609,6 +2734,7 @@ const (
 	MachineStatusReasonAlwaysOnKeyExpired      MachineStatusReason = apigen.MachineStatusReasonAlwaysOnKeyExpired
 	MachineStatusReasonAlwaysOnKeyRevoked      MachineStatusReason = apigen.MachineStatusReasonAlwaysOnKeyRevoked
 	MachineStatusReasonAlwaysOnSpendLimit      MachineStatusReason = apigen.MachineStatusReasonAlwaysOnSpendLimit
+	MachineStatusReasonCancelledWhileQueued    MachineStatusReason = apigen.MachineStatusReasonCancelledWhileQueued
 	MachineStatusReasonIdle                    MachineStatusReason = apigen.MachineStatusReasonIdle
 	MachineStatusReasonSpendLimit              MachineStatusReason = apigen.MachineStatusReasonSpendLimit
 )
@@ -3300,7 +3426,7 @@ type ProviderRef = apigen.ProviderRef
 //
 // The name of a provider. Model providers and machine providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
 type ProviderSlug = apigen.ProviderSlug
 
 // The values of ProviderSlug.
@@ -3313,9 +3439,12 @@ const (
 	ProviderSlugBlacksmith       ProviderSlug = apigen.ProviderSlugBlacksmith
 	ProviderSlugBlaxel           ProviderSlug = apigen.ProviderSlugBlaxel
 	ProviderSlugBoat             ProviderSlug = apigen.ProviderSlugBoat
+	ProviderSlugBoxd             ProviderSlug = apigen.ProviderSlugBoxd
 	ProviderSlugBoxesdev         ProviderSlug = apigen.ProviderSlugBoxesdev
+	ProviderSlugByoc             ProviderSlug = apigen.ProviderSlugByoc
 	ProviderSlugDaytona          ProviderSlug = apigen.ProviderSlugDaytona
 	ProviderSlugDeepseek         ProviderSlug = apigen.ProviderSlugDeepseek
+	ProviderSlugDigitalocean     ProviderSlug = apigen.ProviderSlugDigitalocean
 	ProviderSlugDotwave          ProviderSlug = apigen.ProviderSlugDotwave
 	ProviderSlugE2B              ProviderSlug = apigen.ProviderSlugE2B
 	ProviderSlugExperientiallabs ProviderSlug = apigen.ProviderSlugExperientiallabs
@@ -3403,6 +3532,46 @@ type Resources = apigen.Resources
 // machine's value. The units are those of `Resources`. A GPU cannot change.
 type ResourcesChange = apigen.ResourcesChange
 
+// ResourcesChangeSize is a Meadow API enum.
+//
+// A shorthand size preset that sets both `cpu` and `memory_mb` at 2 GiB per CPU
+// without changing `disk_mb`: `xs` (1 CPU, 2048 MB), `s` (2 CPU, 4096 MB), `m`
+// (4 CPU, 8192 MB), `l` (8 CPU, 16384 MB), `xl` (16 CPU, 32768 MB), and `xxl`
+// (32 CPU, 65536 MB). You may override either `cpu` or `memory_mb` alongside
+// `size`, but sending both `cpu` and `memory_mb` with `size` returns 400.
+type ResourcesChangeSize = apigen.ResourcesChangeSize
+
+// The values of ResourcesChangeSize.
+const (
+	ResourcesChangeSizeL   ResourcesChangeSize = apigen.ResourcesChangeSizeL
+	ResourcesChangeSizeM   ResourcesChangeSize = apigen.ResourcesChangeSizeM
+	ResourcesChangeSizeS   ResourcesChangeSize = apigen.ResourcesChangeSizeS
+	ResourcesChangeSizeXl  ResourcesChangeSize = apigen.ResourcesChangeSizeXl
+	ResourcesChangeSizeXs  ResourcesChangeSize = apigen.ResourcesChangeSizeXs
+	ResourcesChangeSizeXxl ResourcesChangeSize = apigen.ResourcesChangeSizeXxl
+)
+
+// ResourcesSize is a Meadow API enum.
+//
+// A shorthand size preset that expands to `cpu` and `memory_mb` at 2 GiB per CPU
+// with `disk_mb` left unset: `xs` (1 CPU, 2048 MB), `s` (2 CPU, 4096 MB, the
+// default), `m` (4 CPU, 8192 MB), `l` (8 CPU, 16384 MB), `xl` (16 CPU, 32768 MB),
+// and `xxl` (32 CPU, 65536 MB). You may override either `cpu` or `memory_mb`
+// alongside `size` (and pass `disk_mb` or `gpu`), but sending both `cpu` and
+// `memory_mb` with `size` returns 400. Input-only: responses return canonical
+// `cpu`, `memory_mb`, `disk_mb` and `gpu`.
+type ResourcesSize = apigen.ResourcesSize
+
+// The values of ResourcesSize.
+const (
+	ResourcesSizeL   ResourcesSize = apigen.ResourcesSizeL
+	ResourcesSizeM   ResourcesSize = apigen.ResourcesSizeM
+	ResourcesSizeS   ResourcesSize = apigen.ResourcesSizeS
+	ResourcesSizeXl  ResourcesSize = apigen.ResourcesSizeXl
+	ResourcesSizeXs  ResourcesSize = apigen.ResourcesSizeXs
+	ResourcesSizeXxl ResourcesSize = apigen.ResourcesSizeXxl
+)
+
 // Retention is a Meadow API schema.
 type Retention = apigen.Retention
 
@@ -3460,8 +3629,11 @@ const (
 	SkippedProviderProviderBlacksmith     SkippedProviderProvider = apigen.SkippedProviderProviderBlacksmith
 	SkippedProviderProviderBlaxel         SkippedProviderProvider = apigen.SkippedProviderProviderBlaxel
 	SkippedProviderProviderBoat           SkippedProviderProvider = apigen.SkippedProviderProviderBoat
+	SkippedProviderProviderBoxd           SkippedProviderProvider = apigen.SkippedProviderProviderBoxd
 	SkippedProviderProviderBoxesdev       SkippedProviderProvider = apigen.SkippedProviderProviderBoxesdev
+	SkippedProviderProviderByoc           SkippedProviderProvider = apigen.SkippedProviderProviderByoc
 	SkippedProviderProviderDaytona        SkippedProviderProvider = apigen.SkippedProviderProviderDaytona
+	SkippedProviderProviderDigitalocean   SkippedProviderProvider = apigen.SkippedProviderProviderDigitalocean
 	SkippedProviderProviderE2B            SkippedProviderProvider = apigen.SkippedProviderProviderE2B
 	SkippedProviderProviderHyperbrowser   SkippedProviderProvider = apigen.SkippedProviderProviderHyperbrowser
 	SkippedProviderProviderInstabox       SkippedProviderProvider = apigen.SkippedProviderProviderInstabox
