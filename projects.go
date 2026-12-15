@@ -95,3 +95,28 @@ func (s *ProjectsService) RemoveMember(ctx context.Context, projectID, userID st
 		return apigen.NewRemoveProjectMemberRequest(server, projectID, userID)
 	}}, nil)
 }
+
+// GetAlertPreferences reads a project's alert preferences catalog, channel
+// masters, destination readiness, and effective delivery states
+// (getProjectAlertPreferences). Needs the admin scope, or a viewer or above.
+func (s *ProjectsService) GetAlertPreferences(ctx context.Context, projectID string, opts ...RequestOption) (*ProjectAlertPreferences, error) {
+	if err := pathIDs("projectID", projectID); err != nil {
+		return nil, err
+	}
+	return callJSON[ProjectAlertPreferences](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewGetProjectAlertPreferencesRequest(server, projectID)
+	}})
+}
+
+// SetAlertPreferences replaces a project's email and webhook master switches
+// and sparse per-event alert overrides (putProjectAlertPreferences). Omitted
+// events revert to catalog defaults. Needs the admin scope, or an owner or
+// admin.
+func (s *ProjectsService) SetAlertPreferences(ctx context.Context, projectID string, body ProjectAlertPreferencesWrite, opts ...RequestOption) (*ProjectAlertPreferences, error) {
+	if err := pathIDs("projectID", projectID); err != nil {
+		return nil, err
+	}
+	return callJSON[ProjectAlertPreferences](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewPutProjectAlertPreferencesRequest(server, projectID, body)
+	}})
+}

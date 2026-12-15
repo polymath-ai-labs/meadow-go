@@ -161,6 +161,7 @@ var redactTypes = map[string]bool{
 	"Volume": true, "MachineCreateGPU": true, "DesktopStream": true, "MachineUpdate": true, "EgressSecretPut": true,
 	"CodeRunResult": true, "CodeError": true, "CodeResult": true, "MachineRouting": true, "MachineLogEntry": true, "MachineLogPage": true, "MachineNetwork": true, "EgressSecret": true,
 	"FileEntry": true, "MachineMetrics": true, "MachineStatusSnapshot": true, "DesktopActionsResult": true, "MachineSecret": true, "MachineSecretPut": true,
+	"ProjectAlertPreferences": true,
 }
 
 // unformattedResults are the named types an exported function may return

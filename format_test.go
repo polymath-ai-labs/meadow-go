@@ -420,6 +420,12 @@ func publicCalls() []publicCall {
 		{covers: []string{"ProjectsService.RemoveMember"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return none(c.Projects.RemoveMember(ctx, fmtID, fmtID))
 		}},
+		{covers: []string{"ProjectsService.GetAlertPreferences"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Projects.GetAlertPreferences(ctx, fmtID))
+		}},
+		{covers: []string{"ProjectsService.SetAlertPreferences"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Projects.SetAlertPreferences(ctx, fmtID, ProjectAlertPreferencesWrite{Revision: "r0.c1", Overrides: []AlertOverride{}}))
+		}},
 		{covers: []string{"MembersService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Members.List(ctx))
 		}},
