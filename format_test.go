@@ -498,6 +498,12 @@ func publicCalls() []publicCall {
 		{covers: []string{"Machine.Metrics"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(handle(c).Metrics(ctx, nil))
 		}},
+		{covers: []string{"MachinesService.Status"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.Status(ctx, fmtID))
+		}},
+		{covers: []string{"Machine.GetStatus"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(handle(c).GetStatus(ctx))
+		}},
 		{covers: []string{"MachinesService.ReloadVolumes"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return none(c.Machines.ReloadVolumes(ctx, fmtID))
 		}},

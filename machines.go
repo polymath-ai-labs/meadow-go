@@ -199,6 +199,17 @@ func (s *MachinesService) Get(ctx context.Context, machineID string, opts ...Req
 	return sb, err
 }
 
+// Status reads a machine's stored status passively without updating idle
+// activity, acquiring a lease, or calling the provider (getMachineStatus).
+func (s *MachinesService) Status(ctx context.Context, machineID string, opts ...RequestOption) (*MachineStatusSnapshot, error) {
+	if err := pathIDs("machineID", machineID); err != nil {
+		return nil, err
+	}
+	return callJSON[MachineStatusSnapshot](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewGetMachineStatusRequest(server, machineID)
+	}})
+}
+
 // get reads a machine and returns the headers of the answer too.
 func (s *MachinesService) get(ctx context.Context, machineID string, opts []RequestOption) (*Machine, http.Header, error) {
 	if err := pathIDs("machineID", machineID); err != nil {

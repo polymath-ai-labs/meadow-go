@@ -4,6 +4,17 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-15
+
+Generated from the Meadow API spec at commit `5259129209f735b716d460394ee4a9de1bb0e44a`.
+
+### Added
+
+- Provider enums now list all 50 active providers (24 machine providers), adding `aws`, `gcp`, and `runpod` across machine routing, images, skipped providers, and key `allowed_machine_providers`.
+- Passive machine status: `client.Machines.Status(ctx, machineID)` and `machine.GetStatus(ctx)` call `GET /v1/machines/{machine_id}/status` and return `*MachineStatusSnapshot` without touching idle activity or calling the provider.
+- `MachineMetrics.ResourcePressure` (`*MachineResourcePressure`) for advisory memory and disk pressure readings.
+- `Me.SelfServeEligible` on `GET /v1/me`.
+
 ## [0.5.0] - 2026-12-15
 
 Generated from the Meadow API spec at commit `414073c707520b24abf98fe0413afa35bf884f87`.

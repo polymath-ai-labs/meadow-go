@@ -206,6 +206,7 @@ EXCLUDED_OPERATIONS = frozenset(
         "deleteProviderTemplateTags",
         "getImageBuildLogs",
         # Keys, provider keys and people.
+        "createMyWorkspace",
         "createPlaygroundKey",
         "putProviderKeyZDR",
         "deleteProviderKeyZDR",

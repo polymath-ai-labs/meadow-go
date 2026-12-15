@@ -220,6 +220,7 @@ func TestNewProviderSlugs(t *testing.T) {
 		ProviderSlugBlaxel, ProviderSlugVercel, ProviderSlugInstabox,
 		ProviderSlugPrimeintellect, ProviderSlugBoat,
 		ProviderSlugBoxd, ProviderSlugByoc, ProviderSlugDigitalocean,
+		ProviderSlugAws, ProviderSlugGcp, ProviderSlugRunpod,
 	} {
 		if !slug.Valid() {
 			t.Errorf("%s is not a known slug", slug)
@@ -274,5 +275,68 @@ func TestV050MachineCreateFieldsAndQueuedPolling(t *testing.T) {
 	}
 	if m.Status != MachineStatusRunning {
 		t.Fatalf("expected running after poll, got %s", m.Status)
+	}
+}
+
+func TestV051PassiveStatusResourcePressureAndKeyFields(t *testing.T) {
+	ctx := context.Background()
+	snapshot := `{"object":"machine_status","id":"mch_0000000000000000000000s1","status":"running","provider":"runpod",
+		"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","expires_at":"2026-01-01T01:00:00Z",
+		"stale_reconcile_notice":"stored control-plane state without live provider reconciliation"}`
+	running := `{"object":"machine","id":"mch_0000000000000000000000s1","project_id":"prj_1","created_at":"2026-01-01T00:00:00Z","status":"running"}`
+	metrics := `{"object":"machine_metrics","machine_id":"mch_0000000000000000000000s1","provider":"aws","source":"guest",
+		"sampled_at":"2026-01-01T00:00:00Z","cpu":{"count":2,"used_percent":42},"memory":{"used_bytes":100,"total_bytes":200},
+		"disk":{"used_bytes":100,"total_bytes":200},
+		"resource_pressure":{"level":"warning","memory_pressure_pct":85,"disk_pressure_pct":60,"reasons":["memory_high"],"advisory_only":true}}`
+	createdKey := `{"id":"key_0000000000000000000000k1","project_id":"prj_1","created_at":"2026-01-01T00:00:00Z","secret":"mdw_test_00000000000000000000000000000000"}`
+
+	srv, c := newFakeAPI(t, reply(200, snapshot), reply(200, running), reply(200, snapshot), reply(200, metrics), reply(201, createdKey))
+	got, err := c.Machines.Status(ctx, "mch_0000000000000000000000s1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != MachineStatusRunning || got.Provider == nil || *got.Provider != "runpod" || got.StaleReconcileNotice == "" {
+		t.Fatalf("unexpected status snapshot %+v", got)
+	}
+	if srv.calls[0].Method != "GET" || srv.calls[0].Path != "/v1/machines/mch_0000000000000000000000s1/status" {
+		t.Fatalf("unexpected request %+v", srv.calls[0])
+	}
+
+	m, err := c.Machines.Get(ctx, "mch_0000000000000000000000s1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	viaHandle, err := m.GetStatus(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if viaHandle.ID != "mch_0000000000000000000000s1" || srv.calls[2].Path != "/v1/machines/mch_0000000000000000000000s1/status" {
+		t.Fatalf("unexpected handle status %+v", viaHandle)
+	}
+
+	mm, err := c.Machines.Metrics(ctx, "mch_0000000000000000000000s1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mm.ResourcePressure == nil || mm.ResourcePressure.Level != MachineResourcePressureLevelWarning || !mm.ResourcePressure.AdvisoryOnly {
+		t.Fatalf("unexpected resource pressure %+v", mm.ResourcePressure)
+	}
+
+	_, err = c.Keys.Create(ctx, KeyCreate{
+		ProjectID:               "prj_1",
+		ModelLimit:              NullableValue(10.0),
+		MachineLimit:            NullableValue(20.0),
+		LimitAction:             NullableValue(KeyCreateLimitActionPauseMachines),
+		ToolHold:                Ptr(KeyCreateToolHoldEstimated),
+		SpendHeaders:            Ptr(true),
+		AllowedMachineProviders: &[]KeyCreateAllowedMachineProviders{KeyCreateAllowedMachineProvidersAws, KeyCreateAllowedMachineProvidersGcp, KeyCreateAllowedMachineProvidersRunpod},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"tool_hold":"estimated"`, `"spend_headers":true`, `"aws"`, `"gcp"`, `"runpod"`} {
+		if !strings.Contains(srv.calls[4].Body, want) {
+			t.Errorf("key create body missing %s: %s", want, srv.calls[4].Body)
+		}
 	}
 }

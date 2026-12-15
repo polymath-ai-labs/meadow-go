@@ -1513,14 +1513,21 @@ type ClientInterface interface {
 	// CreateMachineWithBody Create a machine
 	//
 	// Starts a machine from a registry image (`image`) or from an image you built
-	// (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-	// of three things:
+	// (`image_id`). The call returns 202 at once with `status: creating` (or
+	// `status: queued` when `queue_timeout_seconds` is set and the request waits
+	// for capacity). Then watch readiness in one of four ways:
 	//
-	// - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-	// - Add `?wait=true` to hold this request until then, for up to
+	// - Set `webhook_url` (or configure project webhooks) and receive the
+	//   `machine.running` or `machine.failed` event. Webhooks are the preferred
+	//   path for production workloads.
+	// - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+	//   (passive; does not reset `idle_timeout_seconds`).
+	// - Add `?wait=true` to hold this request until `running` or `failed`, for up to
 	//   `wait_timeout_seconds`. If the wait ends first you still get 202 with
-	//   `creating`, and the create continues.
-	// - Set `webhook_url` and wait for the `machine.running` event.
+	//   `creating` or `queued`, and the create continues.
+	// - Read passive status on `GET /v1/machines/{machine_id}/status` without
+	//   resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+	//   for the full record).
 	//
 	// The status code is 202 in every case, also when `wait=true` returns a machine
 	// that is `running` or `failed`. Read `status` in the body.
@@ -1589,14 +1596,21 @@ type ClientInterface interface {
 	// CreateMachine Create a machine
 	//
 	// Starts a machine from a registry image (`image`) or from an image you built
-	// (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-	// of three things:
+	// (`image_id`). The call returns 202 at once with `status: creating` (or
+	// `status: queued` when `queue_timeout_seconds` is set and the request waits
+	// for capacity). Then watch readiness in one of four ways:
 	//
-	// - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-	// - Add `?wait=true` to hold this request until then, for up to
+	// - Set `webhook_url` (or configure project webhooks) and receive the
+	//   `machine.running` or `machine.failed` event. Webhooks are the preferred
+	//   path for production workloads.
+	// - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+	//   (passive; does not reset `idle_timeout_seconds`).
+	// - Add `?wait=true` to hold this request until `running` or `failed`, for up to
 	//   `wait_timeout_seconds`. If the wait ends first you still get 202 with
-	//   `creating`, and the create continues.
-	// - Set `webhook_url` and wait for the `machine.running` event.
+	//   `creating` or `queued`, and the create continues.
+	// - Read passive status on `GET /v1/machines/{machine_id}/status` without
+	//   resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+	//   for the full record).
 	//
 	// The status code is 202 in every case, also when `wait=true` returns a machine
 	// that is `running` or `failed`. Read `status` in the body.
@@ -1745,8 +1759,9 @@ type ClientInterface interface {
 	//
 	// This call counts as activity and resets the idle timer of a running machine. A
 	// client that polls more often than `idle_timeout_seconds` keeps the machine alive
-	// until `timeout_seconds`. To watch without keeping it alive, use
-	// `GET /v1/machines` or a webhook.
+	// until `timeout_seconds`. To watch without keeping it alive, use project webhooks,
+	// `GET /v1/machines/{machine_id}/events` (SSE), `GET /v1/machines/{machine_id}/status`,
+	// or `GET /v1/machines`.
 	//
 	// Scope: `machines`.
 	//
@@ -3426,6 +3441,11 @@ type ClientInterface interface {
 	// and E2B `envd` live stats) sit behind `sandbox-metrics-extended` (default off).
 	// Sending `start` or `end` while that flag is off returns 403 `feature_disabled`.
 	//
+	// Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
+	// `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
+	// E2B metrics only and never triggers outbound alerts, resizes, or automatic
+	// shutdowns.
+	//
 	// Scope: `machines`. A dashboard session needs the viewer role on the project, the
 	// same as `GET /v1/machines/{machine_id}`.
 	//
@@ -3862,9 +3882,11 @@ type ClientInterface interface {
 	//   `expires_at` is the token's expiry, about one hour ahead.
 	// - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 	//   is the server's public key. `port` is not 22. `expires_at` is the machine's
-	//   own `expires_at`: the key works until the machine ends or the next call,
-	//   which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-	//   are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+	//   own `expires_at`. Meadow appends each new managed key to
+	//   `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+	//   alongside keys already in the image, so concurrent and reused sessions keep
+	//   working until the machine ends or older managed keys age past the 16-key
+	//   cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
 	//   `apt-get` and network access to install it. Put `openssh-server` in the image
 	//   when an allow list blocks the package mirror. Modal cannot serve SSH with
 	//   `network.block_all`, and is skipped at create for that combination.
@@ -3925,9 +3947,11 @@ type ClientInterface interface {
 	//   `expires_at` is the token's expiry, about one hour ahead.
 	// - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 	//   is the server's public key. `port` is not 22. `expires_at` is the machine's
-	//   own `expires_at`: the key works until the machine ends or the next call,
-	//   which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-	//   are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+	//   own `expires_at`. Meadow appends each new managed key to
+	//   `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+	//   alongside keys already in the image, so concurrent and reused sessions keep
+	//   working until the machine ends or older managed keys age past the 16-key
+	//   cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
 	//   `apt-get` and network access to install it. Put `openssh-server` in the image
 	//   when an allow list blocks the package mirror. Modal cannot serve SSH with
 	//   `network.block_all`, and is skipped at create for that combination.
@@ -3969,6 +3993,28 @@ type ClientInterface interface {
 	// Corresponds with POST /v1/machines/{machine_id}/ssh (the `CreateSSHAccess` operationId).
 	CreateSSHAccess(ctx context.Context, machineID MachineID, body CreateSSHAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetMachineStatus Read a machine's stored status passively
+	//
+	// Returns a minimal stored-state snapshot for one machine (`id`, `status`,
+	// `provider`, `created_at`, `updated_at`, `expires_at`, and terminal fields when
+	// present).
+	//
+	// This route is strictly passive and read-only. It never updates
+	// `last_activity_at`, never acquires a lease, never calls the provider, and never
+	// computes live cost or network usage. Use it for passive polling when you want
+	// `idle_timeout_seconds` to keep firing, or prefer project webhooks and
+	// `GET /v1/machines/{machine_id}/events`.
+	//
+	// Because this route reads stored control-plane state without live provider
+	// reconciliation, status changes made outside Meadow may lag until the next
+	// background check, an active `GET /v1/machines/{machine_id}`, or an inbound
+	// provider webhook.
+	//
+	// Scope: `machines`.
+	//
+	// Corresponds with GET /v1/machines/{machine_id}/status (the `GetMachineStatus` operationId).
+	GetMachineStatus(ctx context.Context, machineID MachineID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ReloadMachineVolumes Reload mounted volumes
 	//
 	// Reloads every volume mounted in a `running` machine so commits made by other
@@ -3997,15 +4043,18 @@ type ClientInterface interface {
 	// whether to offer setup. A signed-in person who belongs to no account also
 	// gets 200. Their `memberships` is empty and `open_invites` lists the open
 	// invites to their email.
-	// Every other route except `POST /v1/me/sign-out` and
+	// Every other route except `POST /v1/me/sign-out`,
+	// `POST /v1/me/workspace`, and
 	// `POST /v1/invites/{invite_id}/accept` answers a person in no account with
 	// 403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
 	// disabled account).
 	//
-	// No request joins an account by itself: the person accepts one of `open_invites`
-	// with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the
-	// person already belongs to an account, and when `user.email_verified` is false:
-	// an invite matches only an email the sign-in provider verified.
+	// No request joins or creates an account by itself: the person accepts one of
+	// `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
+	// personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
+	// is true. `open_invites` is empty when the person already belongs to an
+	// account, and when `user.email_verified` is false: an invite matches only an
+	// email the sign-in provider verified.
 	//
 	// People: any signed-in person, with or without an account. An API key gets 403
 	// `scope_missing`.
@@ -4601,7 +4650,7 @@ type ClientInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries `machine_health`: whether recent
 	// machine creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -4688,7 +4737,7 @@ type ClientInterface interface {
 	// keys stay and move up. Model calls and new machines stop using that key at
 	// once.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -4717,7 +4766,7 @@ type ClientInterface interface {
 	//
 	// | Provider | Fields |
 	// | --- | --- |
-	// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+	// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
 	// | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
 	// | `anthropic` | `api_key`, and optionally `workspace_id` |
 	// | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -4749,6 +4798,10 @@ type ClientInterface interface {
 	// | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
 	// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
 	// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+	// | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+	// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
+	// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
+	// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
 	//
 	// Rules:
 	//
@@ -4800,9 +4853,13 @@ type ClientInterface interface {
 	//
 	//   `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check is `GET https://api.meshapi.ai/v1/models`.
 	//
+	//   `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+	//
 	//   `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with no userinfo, query or fragment.
 	//
 	//   `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+	//
+	//   `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 	//
 	//   `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 	//
@@ -4897,7 +4954,7 @@ type ClientInterface interface {
 	//
 	// | Provider | Fields |
 	// | --- | --- |
-	// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+	// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
 	// | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
 	// | `anthropic` | `api_key`, and optionally `workspace_id` |
 	// | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -4929,6 +4986,10 @@ type ClientInterface interface {
 	// | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
 	// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
 	// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+	// | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+	// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
+	// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
+	// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
 	//
 	// Rules:
 	//
@@ -4980,9 +5041,13 @@ type ClientInterface interface {
 	//
 	//   `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check is `GET https://api.meshapi.ai/v1/models`.
 	//
+	//   `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+	//
 	//   `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with no userinfo, query or fragment.
 	//
 	//   `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+	//
+	//   `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 	//
 	//   `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 	//
@@ -5070,7 +5135,7 @@ type ClientInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -7400,14 +7465,21 @@ func (c *Client) ListMachines(ctx context.Context, params *ListMachinesParams, r
 // CreateMachineWithBody Create a machine
 //
 // Starts a machine from a registry image (`image`) or from an image you built
-// (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-// of three things:
+// (`image_id`). The call returns 202 at once with `status: creating` (or
+// `status: queued` when `queue_timeout_seconds` is set and the request waits
+// for capacity). Then watch readiness in one of four ways:
 //
-//   - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-//   - Add `?wait=true` to hold this request until then, for up to
+//   - Set `webhook_url` (or configure project webhooks) and receive the
+//     `machine.running` or `machine.failed` event. Webhooks are the preferred
+//     path for production workloads.
+//   - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+//     (passive; does not reset `idle_timeout_seconds`).
+//   - Add `?wait=true` to hold this request until `running` or `failed`, for up to
 //     `wait_timeout_seconds`. If the wait ends first you still get 202 with
-//     `creating`, and the create continues.
-//   - Set `webhook_url` and wait for the `machine.running` event.
+//     `creating` or `queued`, and the create continues.
+//   - Read passive status on `GET /v1/machines/{machine_id}/status` without
+//     resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+//     for the full record).
 //
 // The status code is 202 in every case, also when `wait=true` returns a machine
 // that is `running` or `failed`. Read `status` in the body.
@@ -7488,14 +7560,21 @@ func (c *Client) CreateMachineWithBody(ctx context.Context, params *CreateMachin
 // CreateMachine Create a machine
 //
 // Starts a machine from a registry image (`image`) or from an image you built
-// (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-// of three things:
+// (`image_id`). The call returns 202 at once with `status: creating` (or
+// `status: queued` when `queue_timeout_seconds` is set and the request waits
+// for capacity). Then watch readiness in one of four ways:
 //
-//   - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-//   - Add `?wait=true` to hold this request until then, for up to
+//   - Set `webhook_url` (or configure project webhooks) and receive the
+//     `machine.running` or `machine.failed` event. Webhooks are the preferred
+//     path for production workloads.
+//   - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+//     (passive; does not reset `idle_timeout_seconds`).
+//   - Add `?wait=true` to hold this request until `running` or `failed`, for up to
 //     `wait_timeout_seconds`. If the wait ends first you still get 202 with
-//     `creating`, and the create continues.
-//   - Set `webhook_url` and wait for the `machine.running` event.
+//     `creating` or `queued`, and the create continues.
+//   - Read passive status on `GET /v1/machines/{machine_id}/status` without
+//     resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+//     for the full record).
 //
 // The status code is 202 in every case, also when `wait=true` returns a machine
 // that is `running` or `failed`. Read `status` in the body.
@@ -7686,8 +7765,9 @@ func (c *Client) DeleteMachine(ctx context.Context, machineID MachineID, reqEdit
 //
 // This call counts as activity and resets the idle timer of a running machine. A
 // client that polls more often than `idle_timeout_seconds` keeps the machine alive
-// until `timeout_seconds`. To watch without keeping it alive, use
-// `GET /v1/machines` or a webhook.
+// until `timeout_seconds`. To watch without keeping it alive, use project webhooks,
+// `GET /v1/machines/{machine_id}/events` (SSE), `GET /v1/machines/{machine_id}/status`,
+// or `GET /v1/machines`.
 //
 // Scope: `machines`.
 //
@@ -9731,6 +9811,11 @@ func (c *Client) AttachMachineSecret(ctx context.Context, machineID MachineID, b
 // and E2B `envd` live stats) sit behind `sandbox-metrics-extended` (default off).
 // Sending `start` or `end` while that flag is off returns 403 `feature_disabled`.
 //
+// Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
+// `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
+// E2B metrics only and never triggers outbound alerts, resizes, or automatic
+// shutdowns.
+//
 // Scope: `machines`. A dashboard session needs the viewer role on the project, the
 // same as `GET /v1/machines/{machine_id}`.
 //
@@ -10307,9 +10392,11 @@ func (c *Client) RevokeSSHAccess(ctx context.Context, machineID MachineID, reqEd
 //     `expires_at` is the token's expiry, about one hour ahead.
 //   - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 //     is the server's public key. `port` is not 22. `expires_at` is the machine's
-//     own `expires_at`: the key works until the machine ends or the next call,
-//     which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-//     are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+//     own `expires_at`. Meadow appends each new managed key to
+//     `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+//     alongside keys already in the image, so concurrent and reused sessions keep
+//     working until the machine ends or older managed keys age past the 16-key
+//     cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
 //     `apt-get` and network access to install it. Put `openssh-server` in the image
 //     when an allow list blocks the package mirror. Modal cannot serve SSH with
 //     `network.block_all`, and is skipped at create for that combination.
@@ -10382,9 +10469,11 @@ func (c *Client) CreateSSHAccessWithBody(ctx context.Context, machineID MachineI
 //     `expires_at` is the token's expiry, about one hour ahead.
 //   - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 //     is the server's public key. `port` is not 22. `expires_at` is the machine's
-//     own `expires_at`: the key works until the machine ends or the next call,
-//     which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-//     are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+//     own `expires_at`. Meadow appends each new managed key to
+//     `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+//     alongside keys already in the image, so concurrent and reused sessions keep
+//     working until the machine ends or older managed keys age past the 16-key
+//     cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
 //     `apt-get` and network access to install it. Put `openssh-server` in the image
 //     when an allow list blocks the package mirror. Modal cannot serve SSH with
 //     `network.block_all`, and is skipped at create for that combination.
@@ -10438,6 +10527,38 @@ func (c *Client) CreateSSHAccess(ctx context.Context, machineID MachineID, body 
 	return c.Client.Do(req)
 }
 
+// GetMachineStatus Read a machine's stored status passively
+//
+// Returns a minimal stored-state snapshot for one machine (`id`, `status`,
+// `provider`, `created_at`, `updated_at`, `expires_at`, and terminal fields when
+// present).
+//
+// This route is strictly passive and read-only. It never updates
+// `last_activity_at`, never acquires a lease, never calls the provider, and never
+// computes live cost or network usage. Use it for passive polling when you want
+// `idle_timeout_seconds` to keep firing, or prefer project webhooks and
+// `GET /v1/machines/{machine_id}/events`.
+//
+// Because this route reads stored control-plane state without live provider
+// reconciliation, status changes made outside Meadow may lag until the next
+// background check, an active `GET /v1/machines/{machine_id}`, or an inbound
+// provider webhook.
+//
+// Scope: `machines`.
+//
+// Corresponds with GET /v1/machines/{machine_id}/status (the `GetMachineStatus` operationId).
+func (c *Client) GetMachineStatus(ctx context.Context, machineID MachineID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMachineStatusRequest(c.Server, machineID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ReloadMachineVolumes Reload mounted volumes
 //
 // Reloads every volume mounted in a `running` machine so commits made by other
@@ -10476,15 +10597,18 @@ func (c *Client) ReloadMachineVolumes(ctx context.Context, machineID MachineID, 
 // whether to offer setup. A signed-in person who belongs to no account also
 // gets 200. Their `memberships` is empty and `open_invites` lists the open
 // invites to their email.
-// Every other route except `POST /v1/me/sign-out` and
+// Every other route except `POST /v1/me/sign-out`,
+// `POST /v1/me/workspace`, and
 // `POST /v1/invites/{invite_id}/accept` answers a person in no account with
 // 403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
 // disabled account).
 //
-// No request joins an account by itself: the person accepts one of `open_invites`
-// with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the
-// person already belongs to an account, and when `user.email_verified` is false:
-// an invite matches only an email the sign-in provider verified.
+// No request joins or creates an account by itself: the person accepts one of
+// `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
+// personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
+// is true. `open_invites` is empty when the person already belongs to an
+// account, and when `user.email_verified` is false: an invite matches only an
+// email the sign-in provider verified.
 //
 // People: any signed-in person, with or without an account. An API key gets 403
 // `scope_missing`.
@@ -11370,7 +11494,7 @@ func (c *Client) AddProjectMember(ctx context.Context, projectID string, userID 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries `machine_health`: whether recent
 // machine creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -11491,7 +11615,7 @@ func (c *Client) ListModalEnvironments(ctx context.Context, body ListModalEnviro
 // keys stay and move up. Model calls and new machines stop using that key at
 // once.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -11530,7 +11654,7 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 //
 // | Provider | Fields |
 // | --- | --- |
-// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
 // | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
 // | `anthropic` | `api_key`, and optionally `workspace_id` |
 // | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -11562,6 +11686,10 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 // | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
 // | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
 // | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+// | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
+// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
+// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
 //
 // Rules:
 //
@@ -11619,9 +11747,13 @@ func (c *Client) DeleteProviderKey(ctx context.Context, provider ProviderSlug, r
 //
 //     `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check is `GET https://api.meshapi.ai/v1/models`.
 //
+//     `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+//
 //     `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with no userinfo, query or fragment.
 //
 //     `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+//
+//     `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 //
 //     `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 //
@@ -11733,7 +11865,7 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 //
 // | Provider | Fields |
 // | --- | --- |
-// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
 // | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
 // | `anthropic` | `api_key`, and optionally `workspace_id` |
 // | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -11765,6 +11897,10 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 // | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
 // | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
 // | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+// | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
+// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
+// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
 //
 // Rules:
 //
@@ -11822,9 +11958,13 @@ func (c *Client) PutProviderKeyWithBody(ctx context.Context, provider ProviderSl
 //
 //     `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check is `GET https://api.meshapi.ai/v1/models`.
 //
+//     `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+//
 //     `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with no userinfo, query or fragment.
 //
 //     `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+//
+//     `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 //
 //     `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 //
@@ -11929,7 +12069,7 @@ func (c *Client) PutProviderKey(ctx context.Context, provider ProviderSlug, body
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -16443,6 +16583,40 @@ func NewCreateSSHAccessRequestWithBody(server string, machineID MachineID, conte
 	return req, nil
 }
 
+// NewGetMachineStatusRequest constructs an http.Request for the GetMachineStatus method
+func NewGetMachineStatusRequest(server string, machineID MachineID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "machine_id", machineID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/machines/" + pathParam0 + "/status"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewReloadMachineVolumesRequest constructs an http.Request for the ReloadMachineVolumes method
 func NewReloadMachineVolumesRequest(server string, machineID MachineID) (*http.Request, error) {
 	var err error
@@ -19950,14 +20124,21 @@ type ClientWithResponsesInterface interface {
 	// CreateMachineWithBodyWithResponse Create a machine
 	//
 	// Starts a machine from a registry image (`image`) or from an image you built
-	// (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-	// of three things:
+	// (`image_id`). The call returns 202 at once with `status: creating` (or
+	// `status: queued` when `queue_timeout_seconds` is set and the request waits
+	// for capacity). Then watch readiness in one of four ways:
 	//
-	// - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-	// - Add `?wait=true` to hold this request until then, for up to
+	// - Set `webhook_url` (or configure project webhooks) and receive the
+	//   `machine.running` or `machine.failed` event. Webhooks are the preferred
+	//   path for production workloads.
+	// - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+	//   (passive; does not reset `idle_timeout_seconds`).
+	// - Add `?wait=true` to hold this request until `running` or `failed`, for up to
 	//   `wait_timeout_seconds`. If the wait ends first you still get 202 with
-	//   `creating`, and the create continues.
-	// - Set `webhook_url` and wait for the `machine.running` event.
+	//   `creating` or `queued`, and the create continues.
+	// - Read passive status on `GET /v1/machines/{machine_id}/status` without
+	//   resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+	//   for the full record).
 	//
 	// The status code is 202 in every case, also when `wait=true` returns a machine
 	// that is `running` or `failed`. Read `status` in the body.
@@ -20026,14 +20207,21 @@ type ClientWithResponsesInterface interface {
 	// CreateMachineWithResponse Create a machine
 	//
 	// Starts a machine from a registry image (`image`) or from an image you built
-	// (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-	// of three things:
+	// (`image_id`). The call returns 202 at once with `status: creating` (or
+	// `status: queued` when `queue_timeout_seconds` is set and the request waits
+	// for capacity). Then watch readiness in one of four ways:
 	//
-	// - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-	// - Add `?wait=true` to hold this request until then, for up to
+	// - Set `webhook_url` (or configure project webhooks) and receive the
+	//   `machine.running` or `machine.failed` event. Webhooks are the preferred
+	//   path for production workloads.
+	// - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+	//   (passive; does not reset `idle_timeout_seconds`).
+	// - Add `?wait=true` to hold this request until `running` or `failed`, for up to
 	//   `wait_timeout_seconds`. If the wait ends first you still get 202 with
-	//   `creating`, and the create continues.
-	// - Set `webhook_url` and wait for the `machine.running` event.
+	//   `creating` or `queued`, and the create continues.
+	// - Read passive status on `GET /v1/machines/{machine_id}/status` without
+	//   resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+	//   for the full record).
 	//
 	// The status code is 202 in every case, also when `wait=true` returns a machine
 	// that is `running` or `failed`. Read `status` in the body.
@@ -20184,8 +20372,9 @@ type ClientWithResponsesInterface interface {
 	//
 	// This call counts as activity and resets the idle timer of a running machine. A
 	// client that polls more often than `idle_timeout_seconds` keeps the machine alive
-	// until `timeout_seconds`. To watch without keeping it alive, use
-	// `GET /v1/machines` or a webhook.
+	// until `timeout_seconds`. To watch without keeping it alive, use project webhooks,
+	// `GET /v1/machines/{machine_id}/events` (SSE), `GET /v1/machines/{machine_id}/status`,
+	// or `GET /v1/machines`.
 	//
 	// Scope: `machines`.
 	//
@@ -21889,6 +22078,11 @@ type ClientWithResponsesInterface interface {
 	// and E2B `envd` live stats) sit behind `sandbox-metrics-extended` (default off).
 	// Sending `start` or `end` while that flag is off returns 403 `feature_disabled`.
 	//
+	// Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
+	// `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
+	// E2B metrics only and never triggers outbound alerts, resizes, or automatic
+	// shutdowns.
+	//
 	// Scope: `machines`. A dashboard session needs the viewer role on the project, the
 	// same as `GET /v1/machines/{machine_id}`.
 	//
@@ -22335,9 +22529,11 @@ type ClientWithResponsesInterface interface {
 	//   `expires_at` is the token's expiry, about one hour ahead.
 	// - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 	//   is the server's public key. `port` is not 22. `expires_at` is the machine's
-	//   own `expires_at`: the key works until the machine ends or the next call,
-	//   which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-	//   are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+	//   own `expires_at`. Meadow appends each new managed key to
+	//   `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+	//   alongside keys already in the image, so concurrent and reused sessions keep
+	//   working until the machine ends or older managed keys age past the 16-key
+	//   cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
 	//   `apt-get` and network access to install it. Put `openssh-server` in the image
 	//   when an allow list blocks the package mirror. Modal cannot serve SSH with
 	//   `network.block_all`, and is skipped at create for that combination.
@@ -22398,9 +22594,11 @@ type ClientWithResponsesInterface interface {
 	//   `expires_at` is the token's expiry, about one hour ahead.
 	// - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 	//   is the server's public key. `port` is not 22. `expires_at` is the machine's
-	//   own `expires_at`: the key works until the machine ends or the next call,
-	//   which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-	//   are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+	//   own `expires_at`. Meadow appends each new managed key to
+	//   `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+	//   alongside keys already in the image, so concurrent and reused sessions keep
+	//   working until the machine ends or older managed keys age past the 16-key
+	//   cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
 	//   `apt-get` and network access to install it. Put `openssh-server` in the image
 	//   when an allow list blocks the package mirror. Modal cannot serve SSH with
 	//   `network.block_all`, and is skipped at create for that combination.
@@ -22442,6 +22640,30 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/machines/{machine_id}/ssh (the `CreateSSHAccess` operationId).
 	CreateSSHAccessWithResponse(ctx context.Context, machineID MachineID, body CreateSSHAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSSHAccessResponse, error)
 
+	// GetMachineStatusWithResponse Read a machine's stored status passively
+	//
+	// Returns a minimal stored-state snapshot for one machine (`id`, `status`,
+	// `provider`, `created_at`, `updated_at`, `expires_at`, and terminal fields when
+	// present).
+	//
+	// This route is strictly passive and read-only. It never updates
+	// `last_activity_at`, never acquires a lease, never calls the provider, and never
+	// computes live cost or network usage. Use it for passive polling when you want
+	// `idle_timeout_seconds` to keep firing, or prefer project webhooks and
+	// `GET /v1/machines/{machine_id}/events`.
+	//
+	// Because this route reads stored control-plane state without live provider
+	// reconciliation, status changes made outside Meadow may lag until the next
+	// background check, an active `GET /v1/machines/{machine_id}`, or an inbound
+	// provider webhook.
+	//
+	// Scope: `machines`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/machines/{machine_id}/status (the `GetMachineStatus` operationId).
+	GetMachineStatusWithResponse(ctx context.Context, machineID MachineID, reqEditors ...RequestEditorFn) (*GetMachineStatusResponse, error)
+
 	// ReloadMachineVolumesWithResponse Reload mounted volumes
 	//
 	// Reloads every volume mounted in a `running` machine so commits made by other
@@ -22472,15 +22694,18 @@ type ClientWithResponsesInterface interface {
 	// whether to offer setup. A signed-in person who belongs to no account also
 	// gets 200. Their `memberships` is empty and `open_invites` lists the open
 	// invites to their email.
-	// Every other route except `POST /v1/me/sign-out` and
+	// Every other route except `POST /v1/me/sign-out`,
+	// `POST /v1/me/workspace`, and
 	// `POST /v1/invites/{invite_id}/accept` answers a person in no account with
 	// 403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
 	// disabled account).
 	//
-	// No request joins an account by itself: the person accepts one of `open_invites`
-	// with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the
-	// person already belongs to an account, and when `user.email_verified` is false:
-	// an invite matches only an email the sign-in provider verified.
+	// No request joins or creates an account by itself: the person accepts one of
+	// `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
+	// personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
+	// is true. `open_invites` is empty when the person already belongs to an
+	// account, and when `user.email_verified` is false: an invite matches only an
+	// email the sign-in provider verified.
 	//
 	// People: any signed-in person, with or without an account. An API key gets 403
 	// `scope_missing`.
@@ -23108,7 +23333,7 @@ type ClientWithResponsesInterface interface {
 	// project sees every key of the projects they may see, each with its
 	// `project_id`.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries `machine_health`: whether recent
 	// machine creates on that provider failed, and whether Meadow is trying it last
 	// for now. It is read-only.
 	//
@@ -23197,7 +23422,7 @@ type ClientWithResponsesInterface interface {
 	// keys stay and move up. Model calls and new machines stop using that key at
 	// once.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many. Disable the key instead (`PATCH
 	// /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -23228,7 +23453,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// | Provider | Fields |
 	// | --- | --- |
-	// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+	// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
 	// | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
 	// | `anthropic` | `api_key`, and optionally `workspace_id` |
 	// | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -23260,6 +23485,10 @@ type ClientWithResponsesInterface interface {
 	// | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
 	// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
 	// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+	// | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+	// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
+	// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
+	// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
 	//
 	// Rules:
 	//
@@ -23311,9 +23540,13 @@ type ClientWithResponsesInterface interface {
 	//
 	//   `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check is `GET https://api.meshapi.ai/v1/models`.
 	//
+	//   `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+	//
 	//   `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with no userinfo, query or fragment.
 	//
 	//   `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+	//
+	//   `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 	//
 	//   `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 	//
@@ -23408,7 +23641,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// | Provider | Fields |
 	// | --- | --- |
-	// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+	// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
 	// | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
 	// | `anthropic` | `api_key`, and optionally `workspace_id` |
 	// | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -23440,6 +23673,10 @@ type ClientWithResponsesInterface interface {
 	// | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
 	// | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
 	// | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+	// | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+	// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
+	// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
+	// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
 	//
 	// Rules:
 	//
@@ -23491,9 +23728,13 @@ type ClientWithResponsesInterface interface {
 	//
 	//   `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check is `GET https://api.meshapi.ai/v1/models`.
 	//
+	//   `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+	//
 	//   `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with no userinfo, query or fragment.
 	//
 	//   `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+	//
+	//   `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 	//
 	//   `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 	//
@@ -23581,7 +23822,7 @@ type ClientWithResponsesInterface interface {
 	// position. Model calls stop using it at once. Project routing that names it
 	// skips it.
 	//
-	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
+	// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
 	// stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 	// the message says how many and suggests disabling the key instead
 	// (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -38043,6 +38284,155 @@ func (r CreateSSHAccessResponse) ContentType() string {
 	return ""
 }
 
+// GetMachineStatusResponse200Headers the declared response headers of an HTTP 200 response for GetMachineStatus
+type GetMachineStatusResponse200Headers struct {
+	XRequestID *string
+}
+
+// GetMachineStatusResponse400Headers the declared response headers of an HTTP 400 response for GetMachineStatus
+type GetMachineStatusResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetMachineStatusResponse401Headers the declared response headers of an HTTP 401 response for GetMachineStatus
+type GetMachineStatusResponse401Headers struct {
+	XRequestID *string
+}
+
+// GetMachineStatusResponse403Headers the declared response headers of an HTTP 403 response for GetMachineStatus
+type GetMachineStatusResponse403Headers struct {
+	XRequestID *string
+}
+
+// GetMachineStatusResponse404Headers the declared response headers of an HTTP 404 response for GetMachineStatus
+type GetMachineStatusResponse404Headers struct {
+	XRequestID *string
+}
+
+// GetMachineStatusResponse429Headers the declared response headers of an HTTP 429 response for GetMachineStatus
+type GetMachineStatusResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetMachineStatusResponse500Headers the declared response headers of an HTTP 500 response for GetMachineStatus
+type GetMachineStatusResponse500Headers struct {
+	XRequestID *string
+}
+
+// GetMachineStatusResponseDefaultHeaders the declared response headers of an HTTP default response for GetMachineStatus
+type GetMachineStatusResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type GetMachineStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MachineStatusSnapshot
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenMachines
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *MachineNotFound
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetMachineStatusResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *GetMachineStatusResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetMachineStatusResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetMachineStatusResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *GetMachineStatusResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetMachineStatusResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *GetMachineStatusResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetMachineStatusResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMachineStatusResponse) GetJSON200() *MachineStatusSnapshot {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetMachineStatusResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetMachineStatusResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetMachineStatusResponse) GetJSON403() *ForbiddenMachines {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetMachineStatusResponse) GetJSON404() *MachineNotFound {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetMachineStatusResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetMachineStatusResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetMachineStatusResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMachineStatusResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMachineStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMachineStatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMachineStatusResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ReloadMachineVolumesResponse204Headers the declared response headers of an HTTP 204 response for ReloadMachineVolumes
 type ReloadMachineVolumesResponse204Headers struct {
 	XRequestID *string
@@ -46247,14 +46637,21 @@ func (c *ClientWithResponses) ListMachinesWithResponse(ctx context.Context, para
 // CreateMachineWithBodyWithResponse Create a machine
 //
 // Starts a machine from a registry image (`image`) or from an image you built
-// (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-// of three things:
+// (`image_id`). The call returns 202 at once with `status: creating` (or
+// `status: queued` when `queue_timeout_seconds` is set and the request waits
+// for capacity). Then watch readiness in one of four ways:
 //
-//   - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-//   - Add `?wait=true` to hold this request until then, for up to
+//   - Set `webhook_url` (or configure project webhooks) and receive the
+//     `machine.running` or `machine.failed` event. Webhooks are the preferred
+//     path for production workloads.
+//   - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+//     (passive; does not reset `idle_timeout_seconds`).
+//   - Add `?wait=true` to hold this request until `running` or `failed`, for up to
 //     `wait_timeout_seconds`. If the wait ends first you still get 202 with
-//     `creating`, and the create continues.
-//   - Set `webhook_url` and wait for the `machine.running` event.
+//     `creating` or `queued`, and the create continues.
+//   - Read passive status on `GET /v1/machines/{machine_id}/status` without
+//     resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+//     for the full record).
 //
 // The status code is 202 in every case, also when `wait=true` returns a machine
 // that is `running` or `failed`. Read `status` in the body.
@@ -46331,14 +46728,21 @@ func (c *ClientWithResponses) CreateMachineWithBodyWithResponse(ctx context.Cont
 // CreateMachineWithResponse Create a machine
 //
 // Starts a machine from a registry image (`image`) or from an image you built
-// (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-// of three things:
+// (`image_id`). The call returns 202 at once with `status: creating` (or
+// `status: queued` when `queue_timeout_seconds` is set and the request waits
+// for capacity). Then watch readiness in one of four ways:
 //
-//   - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-//   - Add `?wait=true` to hold this request until then, for up to
+//   - Set `webhook_url` (or configure project webhooks) and receive the
+//     `machine.running` or `machine.failed` event. Webhooks are the preferred
+//     path for production workloads.
+//   - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+//     (passive; does not reset `idle_timeout_seconds`).
+//   - Add `?wait=true` to hold this request until `running` or `failed`, for up to
 //     `wait_timeout_seconds`. If the wait ends first you still get 202 with
-//     `creating`, and the create continues.
-//   - Set `webhook_url` and wait for the `machine.running` event.
+//     `creating` or `queued`, and the create continues.
+//   - Read passive status on `GET /v1/machines/{machine_id}/status` without
+//     resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+//     for the full record).
 //
 // The status code is 202 in every case, also when `wait=true` returns a machine
 // that is `running` or `failed`. Read `status` in the body.
@@ -46515,8 +46919,9 @@ func (c *ClientWithResponses) DeleteMachineWithResponse(ctx context.Context, mac
 //
 // This call counts as activity and resets the idle timer of a running machine. A
 // client that polls more often than `idle_timeout_seconds` keeps the machine alive
-// until `timeout_seconds`. To watch without keeping it alive, use
-// `GET /v1/machines` or a webhook.
+// until `timeout_seconds`. To watch without keeping it alive, use project webhooks,
+// `GET /v1/machines/{machine_id}/events` (SSE), `GET /v1/machines/{machine_id}/status`,
+// or `GET /v1/machines`.
 //
 // Scope: `machines`.
 //
@@ -48452,6 +48857,11 @@ func (c *ClientWithResponses) AttachMachineSecretWithResponse(ctx context.Contex
 // and E2B `envd` live stats) sit behind `sandbox-metrics-extended` (default off).
 // Sending `start` or `end` while that flag is off returns 403 `feature_disabled`.
 //
+// Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
+// `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
+// E2B metrics only and never triggers outbound alerts, resizes, or automatic
+// shutdowns.
+//
 // Scope: `machines`. A dashboard session needs the viewer role on the project, the
 // same as `GET /v1/machines/{machine_id}`.
 //
@@ -48986,9 +49396,11 @@ func (c *ClientWithResponses) RevokeSSHAccessWithResponse(ctx context.Context, m
 //     `expires_at` is the token's expiry, about one hour ahead.
 //   - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 //     is the server's public key. `port` is not 22. `expires_at` is the machine's
-//     own `expires_at`: the key works until the machine ends or the next call,
-//     which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-//     are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+//     own `expires_at`. Meadow appends each new managed key to
+//     `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+//     alongside keys already in the image, so concurrent and reused sessions keep
+//     working until the machine ends or older managed keys age past the 16-key
+//     cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
 //     `apt-get` and network access to install it. Put `openssh-server` in the image
 //     when an allow list blocks the package mirror. Modal cannot serve SSH with
 //     `network.block_all`, and is skipped at create for that combination.
@@ -49057,9 +49469,11 @@ func (c *ClientWithResponses) CreateSSHAccessWithBodyWithResponse(ctx context.Co
 //     `expires_at` is the token's expiry, about one hour ahead.
 //   - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
 //     is the server's public key. `port` is not 22. `expires_at` is the machine's
-//     own `expires_at`: the key works until the machine ends or the next call,
-//     which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-//     are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+//     own `expires_at`. Meadow appends each new managed key to
+//     `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+//     alongside keys already in the image, so concurrent and reused sessions keep
+//     working until the machine ends or older managed keys age past the 16-key
+//     cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
 //     `apt-get` and network access to install it. Put `openssh-server` in the image
 //     when an allow list blocks the package mirror. Modal cannot serve SSH with
 //     `network.block_all`, and is skipped at create for that combination.
@@ -49109,6 +49523,36 @@ func (c *ClientWithResponses) CreateSSHAccessWithResponse(ctx context.Context, m
 	return ParseCreateSSHAccessResponse(rsp)
 }
 
+// GetMachineStatusWithResponse Read a machine's stored status passively
+//
+// Returns a minimal stored-state snapshot for one machine (`id`, `status`,
+// `provider`, `created_at`, `updated_at`, `expires_at`, and terminal fields when
+// present).
+//
+// This route is strictly passive and read-only. It never updates
+// `last_activity_at`, never acquires a lease, never calls the provider, and never
+// computes live cost or network usage. Use it for passive polling when you want
+// `idle_timeout_seconds` to keep firing, or prefer project webhooks and
+// `GET /v1/machines/{machine_id}/events`.
+//
+// Because this route reads stored control-plane state without live provider
+// reconciliation, status changes made outside Meadow may lag until the next
+// background check, an active `GET /v1/machines/{machine_id}`, or an inbound
+// provider webhook.
+//
+// Scope: `machines`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/machines/{machine_id}/status (the `GetMachineStatus` operationId).
+func (c *ClientWithResponses) GetMachineStatusWithResponse(ctx context.Context, machineID MachineID, reqEditors ...RequestEditorFn) (*GetMachineStatusResponse, error) {
+	rsp, err := c.GetMachineStatus(ctx, machineID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMachineStatusResponse(rsp)
+}
+
 // ReloadMachineVolumesWithResponse Reload mounted volumes
 //
 // Reloads every volume mounted in a `running` machine so commits made by other
@@ -49145,15 +49589,18 @@ func (c *ClientWithResponses) ReloadMachineVolumesWithResponse(ctx context.Conte
 // whether to offer setup. A signed-in person who belongs to no account also
 // gets 200. Their `memberships` is empty and `open_invites` lists the open
 // invites to their email.
-// Every other route except `POST /v1/me/sign-out` and
+// Every other route except `POST /v1/me/sign-out`,
+// `POST /v1/me/workspace`, and
 // `POST /v1/invites/{invite_id}/accept` answers a person in no account with
 // 403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
 // disabled account).
 //
-// No request joins an account by itself: the person accepts one of `open_invites`
-// with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the
-// person already belongs to an account, and when `user.email_verified` is false:
-// an invite matches only an email the sign-in provider verified.
+// No request joins or creates an account by itself: the person accepts one of
+// `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
+// personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
+// is true. `open_invites` is empty when the person already belongs to an
+// account, and when `user.email_verified` is false: an invite matches only an
+// email the sign-in provider verified.
 //
 // People: any signed-in person, with or without an account. An API key gets 403
 // `scope_missing`.
@@ -49959,7 +50406,7 @@ func (c *ClientWithResponses) AddProjectMemberWithResponse(ctx context.Context, 
 // project sees every key of the projects they may see, each with its
 // `project_id`.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries `machine_health`: whether recent
 // machine creates on that provider failed, and whether Meadow is trying it last
 // for now. It is read-only.
 //
@@ -50070,7 +50517,7 @@ func (c *ClientWithResponses) ListModalEnvironmentsWithResponse(ctx context.Cont
 // keys stay and move up. Model calls and new machines stop using that key at
 // once.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many. Disable the key instead (`PATCH
 // /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -50107,7 +50554,7 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 //
 // | Provider | Fields |
 // | --- | --- |
-// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
 // | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
 // | `anthropic` | `api_key`, and optionally `workspace_id` |
 // | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -50139,6 +50586,10 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 // | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
 // | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
 // | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+// | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
+// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
+// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
 //
 // Rules:
 //
@@ -50196,9 +50647,13 @@ func (c *ClientWithResponses) DeleteProviderKeyWithResponse(ctx context.Context,
 //
 //     `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check is `GET https://api.meshapi.ai/v1/models`.
 //
+//     `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+//
 //     `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with no userinfo, query or fragment.
 //
 //     `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+//
+//     `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 //
 //     `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 //
@@ -50306,7 +50761,7 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 //
 // | Provider | Fields |
 // | --- | --- |
-// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+// | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
 // | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
 // | `anthropic` | `api_key`, and optionally `workspace_id` |
 // | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -50338,6 +50793,10 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 // | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an optional GitHub organization login that pins org-scoped control-plane calls) |
 // | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account` and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and connection scope pins) |
 // | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+// | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+// | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`, verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet, and deny-inbound security group; separate from `bedrock`) |
+// | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` + `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`, or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via subnetwork read; separate from `vertex`) |
+// | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`; launches Secure Cloud Pods only) |
 //
 // Rules:
 //
@@ -50395,9 +50854,13 @@ func (c *ClientWithResponses) PutProviderKeyWithBodyWithResponse(ctx context.Con
 //
 //     `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check is `GET https://api.meshapi.ai/v1/models`.
 //
+//     `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+//
 //     `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with no userinfo, query or fragment.
 //
 //     `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+//
+//     `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 //
 //     `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 //
@@ -50498,7 +50961,7 @@ func (c *ClientWithResponses) PutProviderKeyWithResponse(ctx context.Context, pr
 // position. Model calls stop using it at once. Project routing that names it
 // skips it.
 //
-// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
+// A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` key that still has machines starting, running or
 // stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
 // the message says how many and suggests disabling the key instead
 // (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -66122,6 +66585,185 @@ func ParseCreateSSHAccessResponse(rsp *http.Response) (*CreateSSHAccessResponse,
 		response.Headers502 = &headers
 	case true:
 		var headers CreateSSHAccessResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetMachineStatusResponse parses an HTTP response from a GetMachineStatusWithResponse call
+func ParseGetMachineStatusResponse(rsp *http.Response) (*GetMachineStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMachineStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MachineStatusSnapshot
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenMachines
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest MachineNotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetMachineStatusResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers GetMachineStatusResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers GetMachineStatusResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers GetMachineStatusResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers GetMachineStatusResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetMachineStatusResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers GetMachineStatusResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers GetMachineStatusResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

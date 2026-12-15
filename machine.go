@@ -248,6 +248,12 @@ func (s *Machine) Refresh(ctx context.Context, opts ...RequestOption) error {
 	return nil
 }
 
+// GetStatus reads the machine's stored status passively without touching idle
+// activity. See [MachinesService.Status].
+func (s *Machine) GetStatus(ctx context.Context, opts ...RequestOption) (*MachineStatusSnapshot, error) {
+	return s.service.Status(ctx, s.ID, opts...)
+}
+
 // WaitRunning polls until the machine runs, and updates its fields. It
 // returns a [*MachineFailedError] when the machine fails, an error when it
 // ends as paused, terminating or terminated, and an error when the wait
