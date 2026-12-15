@@ -361,6 +361,19 @@ const (
 	BudgetEventTypeBudgetThresholdCrossed BudgetEventType = apigen.BudgetEventTypeBudgetThresholdCrossed
 )
 
+// BudgetNotificationChannelPatch is a Meadow API schema.
+type BudgetNotificationChannelPatch = apigen.BudgetNotificationChannelPatch
+
+// BudgetNotificationChannelPatchNotificationChannelType is a Meadow API enum.
+//
+// Always `email`.
+type BudgetNotificationChannelPatchNotificationChannelType = apigen.BudgetNotificationChannelPatchNotificationChannelType
+
+// The values of BudgetNotificationChannelPatchNotificationChannelType.
+const (
+	BudgetNotificationChannelPatchNotificationChannelTypeEmail BudgetNotificationChannelPatchNotificationChannelType = apigen.BudgetNotificationChannelPatchNotificationChannelTypeEmail
+)
+
 // BudgetNotificationChannelType is a Meadow API enum.
 //
 // Always `email`.
@@ -617,7 +630,8 @@ type DesktopStream = apigen.DesktopStream
 //     InstaBox Firecracker, Blaxel, Boat, and Agent 37 KVM VM). `url` opens
 //     Meadow's viewer page; `websocket_url` and `ticket` serve a client of your own.
 //     Active control sessions (`view_only: false`) fence agent desktop mutations
-//     with 409 `desktop_human_in_control`.
+//     with 409 `desktop_human_in_control` across all API replicas until the
+//     control session ends and the caller takes a fresh screenshot.
 //   - `novnc_page`: returned by Kernel and Munito. `url` opens the provider's
 //     signed viewer page directly and does not redeem a Meadow proxy takeover lease.
 //   - `vnc_websocket`: returned by no provider now; `url` would be null and
@@ -2329,7 +2343,7 @@ const (
 //
 // A private network between machines of one project, one provider and one provider key.
 //
-// Examples: {"created_at":"2026-01-01T00:55:00Z","id":"net_0000c3d4","members":[{"joined_at":"2026-01-01T00:56:00Z","machine_id":"mch_0000a7b8"}],"mesh_scope":"network","name":"workers","object":"machine_network","project_id":"prj_0000a1b2","provider":"primeintellect","provider_key_id":"pk_0000e5f6"}
+// Examples: {"created_at":"2026-01-01T00:56:00Z","id":"net_0000c3d4","members":[{"joined_at":"2026-01-01T00:57:00Z","machine_id":"mch_0000a7b8"}],"mesh_scope":"network","name":"workers","object":"machine_network","project_id":"prj_0000a1b2","provider":"primeintellect","provider_key_id":"pk_0000e5f6"}
 type MachineNetwork = apigen.MachineNetwork
 
 // MachineNetworkCreate is a Meadow API schema.
@@ -3875,7 +3889,7 @@ const (
 // A saved copy of a machine's files, and its memory when `memory` is true. It stays
 // on its provider and key: a machine started from it runs there.
 //
-// Examples: {"created_at":"2026-01-01T00:49:00Z","error":null,"expires_at":"2026-01-01T01:04:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
+// Examples: {"created_at":"2026-01-01T00:50:00Z","error":null,"expires_at":"2026-01-01T01:05:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
 type Snapshot = apigen.Snapshot
 
 // SnapshotCreate is a Meadow API schema.
@@ -4073,7 +4087,7 @@ type UserPreferencesWrite = apigen.UserPreferencesWrite
 //
 // Named storage that outlives a machine. It mounts on one provider and key, chosen by the first create that mounts it.
 //
-// Examples: {"bound_at":null,"created_at":"2026-01-01T00:49:00Z","id":"vol_0000d2f7","name":"pip-cache","project_id":"prj_0000a1b2","provider":null,"provider_key":null,"status":"unbound"}
+// Examples: {"bound_at":null,"created_at":"2026-01-01T00:50:00Z","id":"vol_0000d2f7","name":"pip-cache","project_id":"prj_0000a1b2","provider":null,"provider_key":null,"status":"unbound"}
 type Volume = apigen.Volume
 
 // VolumeCreate is a Meadow API schema.

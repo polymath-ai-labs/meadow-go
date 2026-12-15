@@ -60,3 +60,15 @@ func (s *BudgetsService) DeleteProject(ctx context.Context, projectID string, op
 		return apigen.NewDeleteProjectBudgetRequest(server, projectID)
 	}}, nil)
 }
+
+// UpdateProjectNotificationChannel replaces only the email notification
+// channel of a project's budget (patchProjectBudgetNotificationChannel).
+// ExpectedUpdatedAt must match the budget's current updated_at timestamp.
+func (s *BudgetsService) UpdateProjectNotificationChannel(ctx context.Context, projectID string, body BudgetNotificationChannelPatch, opts ...RequestOption) (*Budget, error) {
+	if err := pathIDs("projectID", projectID); err != nil {
+		return nil, err
+	}
+	return callJSON[Budget](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewPatchProjectBudgetNotificationChannelRequest(server, projectID, body)
+	}})
+}
