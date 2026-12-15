@@ -948,6 +948,7 @@ type ImageBuildProvider = apigen.ImageBuildProvider
 // The values of ImageBuildProvider.
 const (
 	ImageBuildProviderAgent37        ImageBuildProvider = apigen.ImageBuildProviderAgent37
+	ImageBuildProviderAws            ImageBuildProvider = apigen.ImageBuildProviderAws
 	ImageBuildProviderBlacksmith     ImageBuildProvider = apigen.ImageBuildProviderBlacksmith
 	ImageBuildProviderBlaxel         ImageBuildProvider = apigen.ImageBuildProviderBlaxel
 	ImageBuildProviderBoat           ImageBuildProvider = apigen.ImageBuildProviderBoat
@@ -957,6 +958,7 @@ const (
 	ImageBuildProviderDaytona        ImageBuildProvider = apigen.ImageBuildProviderDaytona
 	ImageBuildProviderDigitalocean   ImageBuildProvider = apigen.ImageBuildProviderDigitalocean
 	ImageBuildProviderE2B            ImageBuildProvider = apigen.ImageBuildProviderE2B
+	ImageBuildProviderGcp            ImageBuildProvider = apigen.ImageBuildProviderGcp
 	ImageBuildProviderHyperbrowser   ImageBuildProvider = apigen.ImageBuildProviderHyperbrowser
 	ImageBuildProviderInstabox       ImageBuildProvider = apigen.ImageBuildProviderInstabox
 	ImageBuildProviderKernel         ImageBuildProvider = apigen.ImageBuildProviderKernel
@@ -965,6 +967,7 @@ const (
 	ImageBuildProviderOffstage       ImageBuildProvider = apigen.ImageBuildProviderOffstage
 	ImageBuildProviderOpenrelay      ImageBuildProvider = apigen.ImageBuildProviderOpenrelay
 	ImageBuildProviderPrimeintellect ImageBuildProvider = apigen.ImageBuildProviderPrimeintellect
+	ImageBuildProviderRunpod         ImageBuildProvider = apigen.ImageBuildProviderRunpod
 	ImageBuildProviderSail           ImageBuildProvider = apigen.ImageBuildProviderSail
 	ImageBuildProviderStarsling      ImageBuildProvider = apigen.ImageBuildProviderStarsling
 	ImageBuildProviderVercel         ImageBuildProvider = apigen.ImageBuildProviderVercel
@@ -993,6 +996,7 @@ type ImageCreateBuildOn = apigen.ImageCreateBuildOn
 // The values of ImageCreateBuildOn.
 const (
 	ImageCreateBuildOnAgent37        ImageCreateBuildOn = apigen.ImageCreateBuildOnAgent37
+	ImageCreateBuildOnAws            ImageCreateBuildOn = apigen.ImageCreateBuildOnAws
 	ImageCreateBuildOnBlacksmith     ImageCreateBuildOn = apigen.ImageCreateBuildOnBlacksmith
 	ImageCreateBuildOnBlaxel         ImageCreateBuildOn = apigen.ImageCreateBuildOnBlaxel
 	ImageCreateBuildOnBoat           ImageCreateBuildOn = apigen.ImageCreateBuildOnBoat
@@ -1002,6 +1006,7 @@ const (
 	ImageCreateBuildOnDaytona        ImageCreateBuildOn = apigen.ImageCreateBuildOnDaytona
 	ImageCreateBuildOnDigitalocean   ImageCreateBuildOn = apigen.ImageCreateBuildOnDigitalocean
 	ImageCreateBuildOnE2B            ImageCreateBuildOn = apigen.ImageCreateBuildOnE2B
+	ImageCreateBuildOnGcp            ImageCreateBuildOn = apigen.ImageCreateBuildOnGcp
 	ImageCreateBuildOnHyperbrowser   ImageCreateBuildOn = apigen.ImageCreateBuildOnHyperbrowser
 	ImageCreateBuildOnInstabox       ImageCreateBuildOn = apigen.ImageCreateBuildOnInstabox
 	ImageCreateBuildOnKernel         ImageCreateBuildOn = apigen.ImageCreateBuildOnKernel
@@ -1010,6 +1015,7 @@ const (
 	ImageCreateBuildOnOffstage       ImageCreateBuildOn = apigen.ImageCreateBuildOnOffstage
 	ImageCreateBuildOnOpenrelay      ImageCreateBuildOn = apigen.ImageCreateBuildOnOpenrelay
 	ImageCreateBuildOnPrimeintellect ImageCreateBuildOn = apigen.ImageCreateBuildOnPrimeintellect
+	ImageCreateBuildOnRunpod         ImageCreateBuildOn = apigen.ImageCreateBuildOnRunpod
 	ImageCreateBuildOnSail           ImageCreateBuildOn = apigen.ImageCreateBuildOnSail
 	ImageCreateBuildOnStarsling      ImageCreateBuildOn = apigen.ImageCreateBuildOnStarsling
 	ImageCreateBuildOnVercel         ImageCreateBuildOn = apigen.ImageCreateBuildOnVercel
@@ -1028,6 +1034,7 @@ type ImageRegistrationProvider = apigen.ImageRegistrationProvider
 // The values of ImageRegistrationProvider.
 const (
 	ImageRegistrationProviderAgent37        ImageRegistrationProvider = apigen.ImageRegistrationProviderAgent37
+	ImageRegistrationProviderAws            ImageRegistrationProvider = apigen.ImageRegistrationProviderAws
 	ImageRegistrationProviderBlacksmith     ImageRegistrationProvider = apigen.ImageRegistrationProviderBlacksmith
 	ImageRegistrationProviderBlaxel         ImageRegistrationProvider = apigen.ImageRegistrationProviderBlaxel
 	ImageRegistrationProviderBoat           ImageRegistrationProvider = apigen.ImageRegistrationProviderBoat
@@ -1037,6 +1044,7 @@ const (
 	ImageRegistrationProviderDaytona        ImageRegistrationProvider = apigen.ImageRegistrationProviderDaytona
 	ImageRegistrationProviderDigitalocean   ImageRegistrationProvider = apigen.ImageRegistrationProviderDigitalocean
 	ImageRegistrationProviderE2B            ImageRegistrationProvider = apigen.ImageRegistrationProviderE2B
+	ImageRegistrationProviderGcp            ImageRegistrationProvider = apigen.ImageRegistrationProviderGcp
 	ImageRegistrationProviderHyperbrowser   ImageRegistrationProvider = apigen.ImageRegistrationProviderHyperbrowser
 	ImageRegistrationProviderInstabox       ImageRegistrationProvider = apigen.ImageRegistrationProviderInstabox
 	ImageRegistrationProviderKernel         ImageRegistrationProvider = apigen.ImageRegistrationProviderKernel
@@ -1045,6 +1053,7 @@ const (
 	ImageRegistrationProviderOffstage       ImageRegistrationProvider = apigen.ImageRegistrationProviderOffstage
 	ImageRegistrationProviderOpenrelay      ImageRegistrationProvider = apigen.ImageRegistrationProviderOpenrelay
 	ImageRegistrationProviderPrimeintellect ImageRegistrationProvider = apigen.ImageRegistrationProviderPrimeintellect
+	ImageRegistrationProviderRunpod         ImageRegistrationProvider = apigen.ImageRegistrationProviderRunpod
 	ImageRegistrationProviderSail           ImageRegistrationProvider = apigen.ImageRegistrationProviderSail
 	ImageRegistrationProviderStarsling      ImageRegistrationProvider = apigen.ImageRegistrationProviderStarsling
 	ImageRegistrationProviderVercel         ImageRegistrationProvider = apigen.ImageRegistrationProviderVercel
@@ -1075,6 +1084,7 @@ type ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemain
 // The values of ImageVendorCopiesMayRemain.
 const (
 	ImageVendorCopiesMayRemainAgent37        ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainAgent37
+	ImageVendorCopiesMayRemainAws            ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainAws
 	ImageVendorCopiesMayRemainBlacksmith     ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainBlacksmith
 	ImageVendorCopiesMayRemainBlaxel         ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainBlaxel
 	ImageVendorCopiesMayRemainBoat           ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainBoat
@@ -1084,6 +1094,7 @@ const (
 	ImageVendorCopiesMayRemainDaytona        ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainDaytona
 	ImageVendorCopiesMayRemainDigitalocean   ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainDigitalocean
 	ImageVendorCopiesMayRemainE2B            ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainE2B
+	ImageVendorCopiesMayRemainGcp            ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainGcp
 	ImageVendorCopiesMayRemainHyperbrowser   ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainHyperbrowser
 	ImageVendorCopiesMayRemainInstabox       ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainInstabox
 	ImageVendorCopiesMayRemainKernel         ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainKernel
@@ -1092,6 +1103,7 @@ const (
 	ImageVendorCopiesMayRemainOffstage       ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainOffstage
 	ImageVendorCopiesMayRemainOpenrelay      ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainOpenrelay
 	ImageVendorCopiesMayRemainPrimeintellect ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainPrimeintellect
+	ImageVendorCopiesMayRemainRunpod         ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainRunpod
 	ImageVendorCopiesMayRemainSail           ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainSail
 	ImageVendorCopiesMayRemainStarsling      ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainStarsling
 	ImageVendorCopiesMayRemainVercel         ImageVendorCopiesMayRemain = apigen.ImageVendorCopiesMayRemainVercel
@@ -1153,6 +1165,7 @@ type KeyAllowedMachineProviders = apigen.KeyAllowedMachineProviders
 // The values of KeyAllowedMachineProviders.
 const (
 	KeyAllowedMachineProvidersAgent37        KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersAgent37
+	KeyAllowedMachineProvidersAws            KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersAws
 	KeyAllowedMachineProvidersBlacksmith     KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersBlacksmith
 	KeyAllowedMachineProvidersBlaxel         KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersBlaxel
 	KeyAllowedMachineProvidersBoat           KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersBoat
@@ -1162,6 +1175,7 @@ const (
 	KeyAllowedMachineProvidersDaytona        KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersDaytona
 	KeyAllowedMachineProvidersDigitalocean   KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersDigitalocean
 	KeyAllowedMachineProvidersE2B            KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersE2B
+	KeyAllowedMachineProvidersGcp            KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersGcp
 	KeyAllowedMachineProvidersHyperbrowser   KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersHyperbrowser
 	KeyAllowedMachineProvidersInstabox       KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersInstabox
 	KeyAllowedMachineProvidersKernel         KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersKernel
@@ -1170,6 +1184,7 @@ const (
 	KeyAllowedMachineProvidersOffstage       KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersOffstage
 	KeyAllowedMachineProvidersOpenrelay      KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersOpenrelay
 	KeyAllowedMachineProvidersPrimeintellect KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersPrimeintellect
+	KeyAllowedMachineProvidersRunpod         KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersRunpod
 	KeyAllowedMachineProvidersSail           KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersSail
 	KeyAllowedMachineProvidersStarsling      KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersStarsling
 	KeyAllowedMachineProvidersVercel         KeyAllowedMachineProviders = apigen.KeyAllowedMachineProvidersVercel
@@ -1220,6 +1235,7 @@ type KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProviders
 // The values of KeyCreateAllowedMachineProviders.
 const (
 	KeyCreateAllowedMachineProvidersAgent37        KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersAgent37
+	KeyCreateAllowedMachineProvidersAws            KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersAws
 	KeyCreateAllowedMachineProvidersBlacksmith     KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersBlacksmith
 	KeyCreateAllowedMachineProvidersBlaxel         KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersBlaxel
 	KeyCreateAllowedMachineProvidersBoat           KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersBoat
@@ -1229,6 +1245,7 @@ const (
 	KeyCreateAllowedMachineProvidersDaytona        KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersDaytona
 	KeyCreateAllowedMachineProvidersDigitalocean   KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersDigitalocean
 	KeyCreateAllowedMachineProvidersE2B            KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersE2B
+	KeyCreateAllowedMachineProvidersGcp            KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersGcp
 	KeyCreateAllowedMachineProvidersHyperbrowser   KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersHyperbrowser
 	KeyCreateAllowedMachineProvidersInstabox       KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersInstabox
 	KeyCreateAllowedMachineProvidersKernel         KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersKernel
@@ -1237,6 +1254,7 @@ const (
 	KeyCreateAllowedMachineProvidersOffstage       KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersOffstage
 	KeyCreateAllowedMachineProvidersOpenrelay      KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersOpenrelay
 	KeyCreateAllowedMachineProvidersPrimeintellect KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersPrimeintellect
+	KeyCreateAllowedMachineProvidersRunpod         KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersRunpod
 	KeyCreateAllowedMachineProvidersSail           KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersSail
 	KeyCreateAllowedMachineProvidersStarsling      KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersStarsling
 	KeyCreateAllowedMachineProvidersVercel         KeyCreateAllowedMachineProviders = apigen.KeyCreateAllowedMachineProvidersVercel
@@ -1624,6 +1642,7 @@ type KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProviders
 // The values of KeyUpdateAllowedMachineProviders.
 const (
 	KeyUpdateAllowedMachineProvidersAgent37        KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersAgent37
+	KeyUpdateAllowedMachineProvidersAws            KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersAws
 	KeyUpdateAllowedMachineProvidersBlacksmith     KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersBlacksmith
 	KeyUpdateAllowedMachineProvidersBlaxel         KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersBlaxel
 	KeyUpdateAllowedMachineProvidersBoat           KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersBoat
@@ -1633,6 +1652,7 @@ const (
 	KeyUpdateAllowedMachineProvidersDaytona        KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersDaytona
 	KeyUpdateAllowedMachineProvidersDigitalocean   KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersDigitalocean
 	KeyUpdateAllowedMachineProvidersE2B            KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersE2B
+	KeyUpdateAllowedMachineProvidersGcp            KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersGcp
 	KeyUpdateAllowedMachineProvidersHyperbrowser   KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersHyperbrowser
 	KeyUpdateAllowedMachineProvidersInstabox       KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersInstabox
 	KeyUpdateAllowedMachineProvidersKernel         KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersKernel
@@ -1641,6 +1661,7 @@ const (
 	KeyUpdateAllowedMachineProvidersOffstage       KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersOffstage
 	KeyUpdateAllowedMachineProvidersOpenrelay      KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersOpenrelay
 	KeyUpdateAllowedMachineProvidersPrimeintellect KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersPrimeintellect
+	KeyUpdateAllowedMachineProvidersRunpod         KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersRunpod
 	KeyUpdateAllowedMachineProvidersSail           KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersSail
 	KeyUpdateAllowedMachineProvidersStarsling      KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersStarsling
 	KeyUpdateAllowedMachineProvidersVercel         KeyUpdateAllowedMachineProviders = apigen.KeyUpdateAllowedMachineProvidersVercel
@@ -2330,6 +2351,7 @@ type MachineProvider = apigen.MachineProvider
 // The values of MachineProvider.
 const (
 	MachineProviderAgent37        MachineProvider = apigen.MachineProviderAgent37
+	MachineProviderAws            MachineProvider = apigen.MachineProviderAws
 	MachineProviderBlacksmith     MachineProvider = apigen.MachineProviderBlacksmith
 	MachineProviderBlaxel         MachineProvider = apigen.MachineProviderBlaxel
 	MachineProviderBoat           MachineProvider = apigen.MachineProviderBoat
@@ -2339,6 +2361,7 @@ const (
 	MachineProviderDaytona        MachineProvider = apigen.MachineProviderDaytona
 	MachineProviderDigitalocean   MachineProvider = apigen.MachineProviderDigitalocean
 	MachineProviderE2B            MachineProvider = apigen.MachineProviderE2B
+	MachineProviderGcp            MachineProvider = apigen.MachineProviderGcp
 	MachineProviderHyperbrowser   MachineProvider = apigen.MachineProviderHyperbrowser
 	MachineProviderInstabox       MachineProvider = apigen.MachineProviderInstabox
 	MachineProviderKernel         MachineProvider = apigen.MachineProviderKernel
@@ -2347,6 +2370,7 @@ const (
 	MachineProviderOffstage       MachineProvider = apigen.MachineProviderOffstage
 	MachineProviderOpenrelay      MachineProvider = apigen.MachineProviderOpenrelay
 	MachineProviderPrimeintellect MachineProvider = apigen.MachineProviderPrimeintellect
+	MachineProviderRunpod         MachineProvider = apigen.MachineProviderRunpod
 	MachineProviderSail           MachineProvider = apigen.MachineProviderSail
 	MachineProviderStarsling      MachineProvider = apigen.MachineProviderStarsling
 	MachineProviderVercel         MachineProvider = apigen.MachineProviderVercel
@@ -2355,7 +2379,7 @@ const (
 // MachineProviderHealth is a Meadow API schema.
 //
 // What Meadow remembers about recent machine creates on this provider with this
-// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`) only. It is a circuit breaker.
+// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`) only. It is a circuit breaker.
 // `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 // create with another provider in its route tries the other one first, until
 // `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -2416,6 +2440,24 @@ type MachineProviderRef = apigen.MachineProviderRef
 // `count` 1 only.
 type MachineReservation = apigen.MachineReservation
 
+// MachineResourcePressure is a Meadow API schema.
+//
+// Read-only advisory memory and disk pressure evaluation for a running machine (behind `machine-resource-pressure-advisory`). Never triggers automatic shutdowns, resizes, or outbound alerts.
+type MachineResourcePressure = apigen.MachineResourcePressure
+
+// MachineResourcePressureLevel is a Meadow API enum.
+//
+// Overall advisory pressure level. `unknown` means memory and disk metrics were missing or unmeasurable.
+type MachineResourcePressureLevel = apigen.MachineResourcePressureLevel
+
+// The values of MachineResourcePressureLevel.
+const (
+	MachineResourcePressureLevelCritical MachineResourcePressureLevel = apigen.MachineResourcePressureLevelCritical
+	MachineResourcePressureLevelNone     MachineResourcePressureLevel = apigen.MachineResourcePressureLevelNone
+	MachineResourcePressureLevelUnknown  MachineResourcePressureLevel = apigen.MachineResourcePressureLevelUnknown
+	MachineResourcePressureLevelWarning  MachineResourcePressureLevel = apigen.MachineResourcePressureLevelWarning
+)
+
 // MachineResumeRequest is a Meadow API schema.
 //
 // Optional resume options.
@@ -2450,6 +2492,7 @@ type MachineRouteCandidateProvider = apigen.MachineRouteCandidateProvider
 // The values of MachineRouteCandidateProvider.
 const (
 	MachineRouteCandidateProviderAgent37        MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderAgent37
+	MachineRouteCandidateProviderAws            MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderAws
 	MachineRouteCandidateProviderBlacksmith     MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderBlacksmith
 	MachineRouteCandidateProviderBlaxel         MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderBlaxel
 	MachineRouteCandidateProviderBoat           MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderBoat
@@ -2459,6 +2502,7 @@ const (
 	MachineRouteCandidateProviderDaytona        MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderDaytona
 	MachineRouteCandidateProviderDigitalocean   MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderDigitalocean
 	MachineRouteCandidateProviderE2B            MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderE2B
+	MachineRouteCandidateProviderGcp            MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderGcp
 	MachineRouteCandidateProviderHyperbrowser   MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderHyperbrowser
 	MachineRouteCandidateProviderInstabox       MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderInstabox
 	MachineRouteCandidateProviderKernel         MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderKernel
@@ -2467,6 +2511,7 @@ const (
 	MachineRouteCandidateProviderOffstage       MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderOffstage
 	MachineRouteCandidateProviderOpenrelay      MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderOpenrelay
 	MachineRouteCandidateProviderPrimeintellect MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderPrimeintellect
+	MachineRouteCandidateProviderRunpod         MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderRunpod
 	MachineRouteCandidateProviderSail           MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderSail
 	MachineRouteCandidateProviderStarsling      MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderStarsling
 	MachineRouteCandidateProviderVercel         MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderVercel
@@ -2481,6 +2526,7 @@ type MachineRouteExclusionProvider = apigen.MachineRouteExclusionProvider
 // The values of MachineRouteExclusionProvider.
 const (
 	MachineRouteExclusionProviderAgent37        MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderAgent37
+	MachineRouteExclusionProviderAws            MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderAws
 	MachineRouteExclusionProviderBlacksmith     MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderBlacksmith
 	MachineRouteExclusionProviderBlaxel         MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderBlaxel
 	MachineRouteExclusionProviderBoat           MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderBoat
@@ -2490,6 +2536,7 @@ const (
 	MachineRouteExclusionProviderDaytona        MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderDaytona
 	MachineRouteExclusionProviderDigitalocean   MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderDigitalocean
 	MachineRouteExclusionProviderE2B            MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderE2B
+	MachineRouteExclusionProviderGcp            MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderGcp
 	MachineRouteExclusionProviderHyperbrowser   MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderHyperbrowser
 	MachineRouteExclusionProviderInstabox       MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderInstabox
 	MachineRouteExclusionProviderKernel         MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderKernel
@@ -2498,6 +2545,7 @@ const (
 	MachineRouteExclusionProviderOffstage       MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderOffstage
 	MachineRouteExclusionProviderOpenrelay      MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderOpenrelay
 	MachineRouteExclusionProviderPrimeintellect MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderPrimeintellect
+	MachineRouteExclusionProviderRunpod         MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderRunpod
 	MachineRouteExclusionProviderSail           MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderSail
 	MachineRouteExclusionProviderStarsling      MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderStarsling
 	MachineRouteExclusionProviderVercel         MachineRouteExclusionProvider = apigen.MachineRouteExclusionProviderVercel
@@ -2559,6 +2607,7 @@ type MachineRoutingIgnore = apigen.MachineRoutingIgnore
 // The values of MachineRoutingIgnore.
 const (
 	MachineRoutingIgnoreAgent37        MachineRoutingIgnore = apigen.MachineRoutingIgnoreAgent37
+	MachineRoutingIgnoreAws            MachineRoutingIgnore = apigen.MachineRoutingIgnoreAws
 	MachineRoutingIgnoreBlacksmith     MachineRoutingIgnore = apigen.MachineRoutingIgnoreBlacksmith
 	MachineRoutingIgnoreBlaxel         MachineRoutingIgnore = apigen.MachineRoutingIgnoreBlaxel
 	MachineRoutingIgnoreBoat           MachineRoutingIgnore = apigen.MachineRoutingIgnoreBoat
@@ -2568,6 +2617,7 @@ const (
 	MachineRoutingIgnoreDaytona        MachineRoutingIgnore = apigen.MachineRoutingIgnoreDaytona
 	MachineRoutingIgnoreDigitalocean   MachineRoutingIgnore = apigen.MachineRoutingIgnoreDigitalocean
 	MachineRoutingIgnoreE2B            MachineRoutingIgnore = apigen.MachineRoutingIgnoreE2B
+	MachineRoutingIgnoreGcp            MachineRoutingIgnore = apigen.MachineRoutingIgnoreGcp
 	MachineRoutingIgnoreHyperbrowser   MachineRoutingIgnore = apigen.MachineRoutingIgnoreHyperbrowser
 	MachineRoutingIgnoreInstabox       MachineRoutingIgnore = apigen.MachineRoutingIgnoreInstabox
 	MachineRoutingIgnoreKernel         MachineRoutingIgnore = apigen.MachineRoutingIgnoreKernel
@@ -2576,6 +2626,7 @@ const (
 	MachineRoutingIgnoreOffstage       MachineRoutingIgnore = apigen.MachineRoutingIgnoreOffstage
 	MachineRoutingIgnoreOpenrelay      MachineRoutingIgnore = apigen.MachineRoutingIgnoreOpenrelay
 	MachineRoutingIgnorePrimeintellect MachineRoutingIgnore = apigen.MachineRoutingIgnorePrimeintellect
+	MachineRoutingIgnoreRunpod         MachineRoutingIgnore = apigen.MachineRoutingIgnoreRunpod
 	MachineRoutingIgnoreSail           MachineRoutingIgnore = apigen.MachineRoutingIgnoreSail
 	MachineRoutingIgnoreStarsling      MachineRoutingIgnore = apigen.MachineRoutingIgnoreStarsling
 	MachineRoutingIgnoreVercel         MachineRoutingIgnore = apigen.MachineRoutingIgnoreVercel
@@ -2590,7 +2641,7 @@ const (
 //     price table `GET /v1/pricing` returns. A provider whose price is unknown
 //     goes last.
 //   - `latency`: shortest median create time first, over this account's last 20
-//     creates each provider served in the past 24 hours, as October does. A
+//     creates each provider served in the past 24 hours, as OpenRouter does. A
 //     provider with none goes last. A tie is broken by price.
 //   - `throughput`, OpenRouter's third value, has no meaning for a machine and returns 400.
 //
@@ -2737,6 +2788,21 @@ const (
 	MachineStatusReasonCancelledWhileQueued    MachineStatusReason = apigen.MachineStatusReasonCancelledWhileQueued
 	MachineStatusReasonIdle                    MachineStatusReason = apigen.MachineStatusReasonIdle
 	MachineStatusReasonSpendLimit              MachineStatusReason = apigen.MachineStatusReasonSpendLimit
+)
+
+// MachineStatusSnapshot is a Meadow API schema.
+//
+// Minimal stored lifecycle status snapshot returned by `GET /v1/machines/{machine_id}/status` and `GET /v1/machines/{machine_id}/events`.
+type MachineStatusSnapshot = apigen.MachineStatusSnapshot
+
+// MachineStatusSnapshotObject is a Meadow API enum.
+//
+// Always `machine_status`.
+type MachineStatusSnapshotObject = apigen.MachineStatusSnapshotObject
+
+// The values of MachineStatusSnapshotObject.
+const (
+	MachineStatusSnapshotObjectMachineStatusSnapshotObjectMachineStatus MachineStatusSnapshotObject = apigen.MachineStatusSnapshotObjectMachineStatusSnapshotObjectMachineStatus
 )
 
 // MachineUpdate is a Meadow API schema.
@@ -3426,7 +3492,7 @@ type ProviderRef = apigen.ProviderRef
 //
 // The name of a provider. Model providers and machine providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
+// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`.
 type ProviderSlug = apigen.ProviderSlug
 
 // The values of ProviderSlug.
@@ -3434,6 +3500,7 @@ const (
 	ProviderSlugAgent37          ProviderSlug = apigen.ProviderSlugAgent37
 	ProviderSlugAnthropic        ProviderSlug = apigen.ProviderSlugAnthropic
 	ProviderSlugArcee            ProviderSlug = apigen.ProviderSlugArcee
+	ProviderSlugAws              ProviderSlug = apigen.ProviderSlugAws
 	ProviderSlugAzure            ProviderSlug = apigen.ProviderSlugAzure
 	ProviderSlugBedrock          ProviderSlug = apigen.ProviderSlugBedrock
 	ProviderSlugBlacksmith       ProviderSlug = apigen.ProviderSlugBlacksmith
@@ -3450,6 +3517,7 @@ const (
 	ProviderSlugExperientiallabs ProviderSlug = apigen.ProviderSlugExperientiallabs
 	ProviderSlugFal              ProviderSlug = apigen.ProviderSlugFal
 	ProviderSlugFireworks        ProviderSlug = apigen.ProviderSlugFireworks
+	ProviderSlugGcp              ProviderSlug = apigen.ProviderSlugGcp
 	ProviderSlugGoogle           ProviderSlug = apigen.ProviderSlugGoogle
 	ProviderSlugHyperbrowser     ProviderSlug = apigen.ProviderSlugHyperbrowser
 	ProviderSlugInstabox         ProviderSlug = apigen.ProviderSlugInstabox
@@ -3470,6 +3538,7 @@ const (
 	ProviderSlugPrimeintellect   ProviderSlug = apigen.ProviderSlugPrimeintellect
 	ProviderSlugReplicate        ProviderSlug = apigen.ProviderSlugReplicate
 	ProviderSlugRunanywhere      ProviderSlug = apigen.ProviderSlugRunanywhere
+	ProviderSlugRunpod           ProviderSlug = apigen.ProviderSlugRunpod
 	ProviderSlugSail             ProviderSlug = apigen.ProviderSlugSail
 	ProviderSlugStarsling        ProviderSlug = apigen.ProviderSlugStarsling
 	ProviderSlugTinfoil          ProviderSlug = apigen.ProviderSlugTinfoil
@@ -3626,6 +3695,7 @@ type SkippedProviderProvider = apigen.SkippedProviderProvider
 // The values of SkippedProviderProvider.
 const (
 	SkippedProviderProviderAgent37        SkippedProviderProvider = apigen.SkippedProviderProviderAgent37
+	SkippedProviderProviderAws            SkippedProviderProvider = apigen.SkippedProviderProviderAws
 	SkippedProviderProviderBlacksmith     SkippedProviderProvider = apigen.SkippedProviderProviderBlacksmith
 	SkippedProviderProviderBlaxel         SkippedProviderProvider = apigen.SkippedProviderProviderBlaxel
 	SkippedProviderProviderBoat           SkippedProviderProvider = apigen.SkippedProviderProviderBoat
@@ -3635,6 +3705,7 @@ const (
 	SkippedProviderProviderDaytona        SkippedProviderProvider = apigen.SkippedProviderProviderDaytona
 	SkippedProviderProviderDigitalocean   SkippedProviderProvider = apigen.SkippedProviderProviderDigitalocean
 	SkippedProviderProviderE2B            SkippedProviderProvider = apigen.SkippedProviderProviderE2B
+	SkippedProviderProviderGcp            SkippedProviderProvider = apigen.SkippedProviderProviderGcp
 	SkippedProviderProviderHyperbrowser   SkippedProviderProvider = apigen.SkippedProviderProviderHyperbrowser
 	SkippedProviderProviderInstabox       SkippedProviderProvider = apigen.SkippedProviderProviderInstabox
 	SkippedProviderProviderKernel         SkippedProviderProvider = apigen.SkippedProviderProviderKernel
@@ -3643,6 +3714,7 @@ const (
 	SkippedProviderProviderOffstage       SkippedProviderProvider = apigen.SkippedProviderProviderOffstage
 	SkippedProviderProviderOpenrelay      SkippedProviderProvider = apigen.SkippedProviderProviderOpenrelay
 	SkippedProviderProviderPrimeintellect SkippedProviderProvider = apigen.SkippedProviderProviderPrimeintellect
+	SkippedProviderProviderRunpod         SkippedProviderProvider = apigen.SkippedProviderProviderRunpod
 	SkippedProviderProviderSail           SkippedProviderProvider = apigen.SkippedProviderProviderSail
 	SkippedProviderProviderStarsling      SkippedProviderProvider = apigen.SkippedProviderProviderStarsling
 	SkippedProviderProviderVercel         SkippedProviderProvider = apigen.SkippedProviderProviderVercel

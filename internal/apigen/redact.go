@@ -835,3 +835,15 @@ func (v MachineSecret) String() string { return fmt.Sprint(v) }
 
 // GoString prints the machine secret.
 func (v MachineSecret) GoString() string { return fmt.Sprint(v) }
+
+// Format prints the machine status snapshot.
+func (v MachineStatusSnapshot) Format(f fmt.State, _ rune) {
+	type plain MachineStatusSnapshot
+	FormatRedacted(f, "meadow.MachineStatusSnapshot", plain(v))
+}
+
+// String prints the machine status snapshot.
+func (v MachineStatusSnapshot) String() string { return fmt.Sprint(v) }
+
+// GoString prints the machine status snapshot.
+func (v MachineStatusSnapshot) GoString() string { return fmt.Sprint(v) }

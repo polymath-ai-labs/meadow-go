@@ -935,6 +935,7 @@ func (e ImageStatus) Valid() bool {
 // Defines values for ImageVendorCopiesMayRemain.
 const (
 	ImageVendorCopiesMayRemainAgent37        ImageVendorCopiesMayRemain = "agent37"
+	ImageVendorCopiesMayRemainAws            ImageVendorCopiesMayRemain = "aws"
 	ImageVendorCopiesMayRemainBlacksmith     ImageVendorCopiesMayRemain = "blacksmith"
 	ImageVendorCopiesMayRemainBlaxel         ImageVendorCopiesMayRemain = "blaxel"
 	ImageVendorCopiesMayRemainBoat           ImageVendorCopiesMayRemain = "boat"
@@ -944,6 +945,7 @@ const (
 	ImageVendorCopiesMayRemainDaytona        ImageVendorCopiesMayRemain = "daytona"
 	ImageVendorCopiesMayRemainDigitalocean   ImageVendorCopiesMayRemain = "digitalocean"
 	ImageVendorCopiesMayRemainE2B            ImageVendorCopiesMayRemain = "e2b"
+	ImageVendorCopiesMayRemainGcp            ImageVendorCopiesMayRemain = "gcp"
 	ImageVendorCopiesMayRemainHyperbrowser   ImageVendorCopiesMayRemain = "hyperbrowser"
 	ImageVendorCopiesMayRemainInstabox       ImageVendorCopiesMayRemain = "instabox"
 	ImageVendorCopiesMayRemainKernel         ImageVendorCopiesMayRemain = "kernel"
@@ -952,6 +954,7 @@ const (
 	ImageVendorCopiesMayRemainOffstage       ImageVendorCopiesMayRemain = "offstage"
 	ImageVendorCopiesMayRemainOpenrelay      ImageVendorCopiesMayRemain = "openrelay"
 	ImageVendorCopiesMayRemainPrimeintellect ImageVendorCopiesMayRemain = "primeintellect"
+	ImageVendorCopiesMayRemainRunpod         ImageVendorCopiesMayRemain = "runpod"
 	ImageVendorCopiesMayRemainSail           ImageVendorCopiesMayRemain = "sail"
 	ImageVendorCopiesMayRemainStarsling      ImageVendorCopiesMayRemain = "starsling"
 	ImageVendorCopiesMayRemainVercel         ImageVendorCopiesMayRemain = "vercel"
@@ -961,6 +964,8 @@ const (
 func (e ImageVendorCopiesMayRemain) Valid() bool {
 	switch e {
 	case ImageVendorCopiesMayRemainAgent37:
+		return true
+	case ImageVendorCopiesMayRemainAws:
 		return true
 	case ImageVendorCopiesMayRemainBlacksmith:
 		return true
@@ -980,6 +985,8 @@ func (e ImageVendorCopiesMayRemain) Valid() bool {
 		return true
 	case ImageVendorCopiesMayRemainE2B:
 		return true
+	case ImageVendorCopiesMayRemainGcp:
+		return true
 	case ImageVendorCopiesMayRemainHyperbrowser:
 		return true
 	case ImageVendorCopiesMayRemainInstabox:
@@ -996,6 +1003,8 @@ func (e ImageVendorCopiesMayRemain) Valid() bool {
 		return true
 	case ImageVendorCopiesMayRemainPrimeintellect:
 		return true
+	case ImageVendorCopiesMayRemainRunpod:
+		return true
 	case ImageVendorCopiesMayRemainSail:
 		return true
 	case ImageVendorCopiesMayRemainStarsling:
@@ -1010,6 +1019,7 @@ func (e ImageVendorCopiesMayRemain) Valid() bool {
 // Defines values for ImageBuildProvider.
 const (
 	ImageBuildProviderAgent37        ImageBuildProvider = "agent37"
+	ImageBuildProviderAws            ImageBuildProvider = "aws"
 	ImageBuildProviderBlacksmith     ImageBuildProvider = "blacksmith"
 	ImageBuildProviderBlaxel         ImageBuildProvider = "blaxel"
 	ImageBuildProviderBoat           ImageBuildProvider = "boat"
@@ -1019,6 +1029,7 @@ const (
 	ImageBuildProviderDaytona        ImageBuildProvider = "daytona"
 	ImageBuildProviderDigitalocean   ImageBuildProvider = "digitalocean"
 	ImageBuildProviderE2B            ImageBuildProvider = "e2b"
+	ImageBuildProviderGcp            ImageBuildProvider = "gcp"
 	ImageBuildProviderHyperbrowser   ImageBuildProvider = "hyperbrowser"
 	ImageBuildProviderInstabox       ImageBuildProvider = "instabox"
 	ImageBuildProviderKernel         ImageBuildProvider = "kernel"
@@ -1027,6 +1038,7 @@ const (
 	ImageBuildProviderOffstage       ImageBuildProvider = "offstage"
 	ImageBuildProviderOpenrelay      ImageBuildProvider = "openrelay"
 	ImageBuildProviderPrimeintellect ImageBuildProvider = "primeintellect"
+	ImageBuildProviderRunpod         ImageBuildProvider = "runpod"
 	ImageBuildProviderSail           ImageBuildProvider = "sail"
 	ImageBuildProviderStarsling      ImageBuildProvider = "starsling"
 	ImageBuildProviderVercel         ImageBuildProvider = "vercel"
@@ -1036,6 +1048,8 @@ const (
 func (e ImageBuildProvider) Valid() bool {
 	switch e {
 	case ImageBuildProviderAgent37:
+		return true
+	case ImageBuildProviderAws:
 		return true
 	case ImageBuildProviderBlacksmith:
 		return true
@@ -1055,6 +1069,8 @@ func (e ImageBuildProvider) Valid() bool {
 		return true
 	case ImageBuildProviderE2B:
 		return true
+	case ImageBuildProviderGcp:
+		return true
 	case ImageBuildProviderHyperbrowser:
 		return true
 	case ImageBuildProviderInstabox:
@@ -1070,6 +1086,8 @@ func (e ImageBuildProvider) Valid() bool {
 	case ImageBuildProviderOpenrelay:
 		return true
 	case ImageBuildProviderPrimeintellect:
+		return true
+	case ImageBuildProviderRunpod:
 		return true
 	case ImageBuildProviderSail:
 		return true
@@ -1106,6 +1124,7 @@ func (e ImageBuildStatus) Valid() bool {
 // Defines values for ImageCreateBuildOn.
 const (
 	ImageCreateBuildOnAgent37        ImageCreateBuildOn = "agent37"
+	ImageCreateBuildOnAws            ImageCreateBuildOn = "aws"
 	ImageCreateBuildOnBlacksmith     ImageCreateBuildOn = "blacksmith"
 	ImageCreateBuildOnBlaxel         ImageCreateBuildOn = "blaxel"
 	ImageCreateBuildOnBoat           ImageCreateBuildOn = "boat"
@@ -1115,6 +1134,7 @@ const (
 	ImageCreateBuildOnDaytona        ImageCreateBuildOn = "daytona"
 	ImageCreateBuildOnDigitalocean   ImageCreateBuildOn = "digitalocean"
 	ImageCreateBuildOnE2B            ImageCreateBuildOn = "e2b"
+	ImageCreateBuildOnGcp            ImageCreateBuildOn = "gcp"
 	ImageCreateBuildOnHyperbrowser   ImageCreateBuildOn = "hyperbrowser"
 	ImageCreateBuildOnInstabox       ImageCreateBuildOn = "instabox"
 	ImageCreateBuildOnKernel         ImageCreateBuildOn = "kernel"
@@ -1123,6 +1143,7 @@ const (
 	ImageCreateBuildOnOffstage       ImageCreateBuildOn = "offstage"
 	ImageCreateBuildOnOpenrelay      ImageCreateBuildOn = "openrelay"
 	ImageCreateBuildOnPrimeintellect ImageCreateBuildOn = "primeintellect"
+	ImageCreateBuildOnRunpod         ImageCreateBuildOn = "runpod"
 	ImageCreateBuildOnSail           ImageCreateBuildOn = "sail"
 	ImageCreateBuildOnStarsling      ImageCreateBuildOn = "starsling"
 	ImageCreateBuildOnVercel         ImageCreateBuildOn = "vercel"
@@ -1132,6 +1153,8 @@ const (
 func (e ImageCreateBuildOn) Valid() bool {
 	switch e {
 	case ImageCreateBuildOnAgent37:
+		return true
+	case ImageCreateBuildOnAws:
 		return true
 	case ImageCreateBuildOnBlacksmith:
 		return true
@@ -1151,6 +1174,8 @@ func (e ImageCreateBuildOn) Valid() bool {
 		return true
 	case ImageCreateBuildOnE2B:
 		return true
+	case ImageCreateBuildOnGcp:
+		return true
 	case ImageCreateBuildOnHyperbrowser:
 		return true
 	case ImageCreateBuildOnInstabox:
@@ -1167,6 +1192,8 @@ func (e ImageCreateBuildOn) Valid() bool {
 		return true
 	case ImageCreateBuildOnPrimeintellect:
 		return true
+	case ImageCreateBuildOnRunpod:
+		return true
 	case ImageCreateBuildOnSail:
 		return true
 	case ImageCreateBuildOnStarsling:
@@ -1181,6 +1208,7 @@ func (e ImageCreateBuildOn) Valid() bool {
 // Defines values for ImageRegistrationProvider.
 const (
 	ImageRegistrationProviderAgent37        ImageRegistrationProvider = "agent37"
+	ImageRegistrationProviderAws            ImageRegistrationProvider = "aws"
 	ImageRegistrationProviderBlacksmith     ImageRegistrationProvider = "blacksmith"
 	ImageRegistrationProviderBlaxel         ImageRegistrationProvider = "blaxel"
 	ImageRegistrationProviderBoat           ImageRegistrationProvider = "boat"
@@ -1190,6 +1218,7 @@ const (
 	ImageRegistrationProviderDaytona        ImageRegistrationProvider = "daytona"
 	ImageRegistrationProviderDigitalocean   ImageRegistrationProvider = "digitalocean"
 	ImageRegistrationProviderE2B            ImageRegistrationProvider = "e2b"
+	ImageRegistrationProviderGcp            ImageRegistrationProvider = "gcp"
 	ImageRegistrationProviderHyperbrowser   ImageRegistrationProvider = "hyperbrowser"
 	ImageRegistrationProviderInstabox       ImageRegistrationProvider = "instabox"
 	ImageRegistrationProviderKernel         ImageRegistrationProvider = "kernel"
@@ -1198,6 +1227,7 @@ const (
 	ImageRegistrationProviderOffstage       ImageRegistrationProvider = "offstage"
 	ImageRegistrationProviderOpenrelay      ImageRegistrationProvider = "openrelay"
 	ImageRegistrationProviderPrimeintellect ImageRegistrationProvider = "primeintellect"
+	ImageRegistrationProviderRunpod         ImageRegistrationProvider = "runpod"
 	ImageRegistrationProviderSail           ImageRegistrationProvider = "sail"
 	ImageRegistrationProviderStarsling      ImageRegistrationProvider = "starsling"
 	ImageRegistrationProviderVercel         ImageRegistrationProvider = "vercel"
@@ -1207,6 +1237,8 @@ const (
 func (e ImageRegistrationProvider) Valid() bool {
 	switch e {
 	case ImageRegistrationProviderAgent37:
+		return true
+	case ImageRegistrationProviderAws:
 		return true
 	case ImageRegistrationProviderBlacksmith:
 		return true
@@ -1226,6 +1258,8 @@ func (e ImageRegistrationProvider) Valid() bool {
 		return true
 	case ImageRegistrationProviderE2B:
 		return true
+	case ImageRegistrationProviderGcp:
+		return true
 	case ImageRegistrationProviderHyperbrowser:
 		return true
 	case ImageRegistrationProviderInstabox:
@@ -1241,6 +1275,8 @@ func (e ImageRegistrationProvider) Valid() bool {
 	case ImageRegistrationProviderOpenrelay:
 		return true
 	case ImageRegistrationProviderPrimeintellect:
+		return true
+	case ImageRegistrationProviderRunpod:
 		return true
 	case ImageRegistrationProviderSail:
 		return true
@@ -1319,6 +1355,7 @@ func (e InviteLinkRole) Valid() bool {
 // Defines values for KeyAllowedMachineProviders.
 const (
 	KeyAllowedMachineProvidersAgent37        KeyAllowedMachineProviders = "agent37"
+	KeyAllowedMachineProvidersAws            KeyAllowedMachineProviders = "aws"
 	KeyAllowedMachineProvidersBlacksmith     KeyAllowedMachineProviders = "blacksmith"
 	KeyAllowedMachineProvidersBlaxel         KeyAllowedMachineProviders = "blaxel"
 	KeyAllowedMachineProvidersBoat           KeyAllowedMachineProviders = "boat"
@@ -1328,6 +1365,7 @@ const (
 	KeyAllowedMachineProvidersDaytona        KeyAllowedMachineProviders = "daytona"
 	KeyAllowedMachineProvidersDigitalocean   KeyAllowedMachineProviders = "digitalocean"
 	KeyAllowedMachineProvidersE2B            KeyAllowedMachineProviders = "e2b"
+	KeyAllowedMachineProvidersGcp            KeyAllowedMachineProviders = "gcp"
 	KeyAllowedMachineProvidersHyperbrowser   KeyAllowedMachineProviders = "hyperbrowser"
 	KeyAllowedMachineProvidersInstabox       KeyAllowedMachineProviders = "instabox"
 	KeyAllowedMachineProvidersKernel         KeyAllowedMachineProviders = "kernel"
@@ -1336,6 +1374,7 @@ const (
 	KeyAllowedMachineProvidersOffstage       KeyAllowedMachineProviders = "offstage"
 	KeyAllowedMachineProvidersOpenrelay      KeyAllowedMachineProviders = "openrelay"
 	KeyAllowedMachineProvidersPrimeintellect KeyAllowedMachineProviders = "primeintellect"
+	KeyAllowedMachineProvidersRunpod         KeyAllowedMachineProviders = "runpod"
 	KeyAllowedMachineProvidersSail           KeyAllowedMachineProviders = "sail"
 	KeyAllowedMachineProvidersStarsling      KeyAllowedMachineProviders = "starsling"
 	KeyAllowedMachineProvidersVercel         KeyAllowedMachineProviders = "vercel"
@@ -1345,6 +1384,8 @@ const (
 func (e KeyAllowedMachineProviders) Valid() bool {
 	switch e {
 	case KeyAllowedMachineProvidersAgent37:
+		return true
+	case KeyAllowedMachineProvidersAws:
 		return true
 	case KeyAllowedMachineProvidersBlacksmith:
 		return true
@@ -1364,6 +1405,8 @@ func (e KeyAllowedMachineProviders) Valid() bool {
 		return true
 	case KeyAllowedMachineProvidersE2B:
 		return true
+	case KeyAllowedMachineProvidersGcp:
+		return true
 	case KeyAllowedMachineProvidersHyperbrowser:
 		return true
 	case KeyAllowedMachineProvidersInstabox:
@@ -1379,6 +1422,8 @@ func (e KeyAllowedMachineProviders) Valid() bool {
 	case KeyAllowedMachineProvidersOpenrelay:
 		return true
 	case KeyAllowedMachineProvidersPrimeintellect:
+		return true
+	case KeyAllowedMachineProvidersRunpod:
 		return true
 	case KeyAllowedMachineProvidersSail:
 		return true
@@ -1613,6 +1658,7 @@ func (e KeyToolHold) Valid() bool {
 // Defines values for KeyCreateAllowedMachineProviders.
 const (
 	KeyCreateAllowedMachineProvidersAgent37        KeyCreateAllowedMachineProviders = "agent37"
+	KeyCreateAllowedMachineProvidersAws            KeyCreateAllowedMachineProviders = "aws"
 	KeyCreateAllowedMachineProvidersBlacksmith     KeyCreateAllowedMachineProviders = "blacksmith"
 	KeyCreateAllowedMachineProvidersBlaxel         KeyCreateAllowedMachineProviders = "blaxel"
 	KeyCreateAllowedMachineProvidersBoat           KeyCreateAllowedMachineProviders = "boat"
@@ -1622,6 +1668,7 @@ const (
 	KeyCreateAllowedMachineProvidersDaytona        KeyCreateAllowedMachineProviders = "daytona"
 	KeyCreateAllowedMachineProvidersDigitalocean   KeyCreateAllowedMachineProviders = "digitalocean"
 	KeyCreateAllowedMachineProvidersE2B            KeyCreateAllowedMachineProviders = "e2b"
+	KeyCreateAllowedMachineProvidersGcp            KeyCreateAllowedMachineProviders = "gcp"
 	KeyCreateAllowedMachineProvidersHyperbrowser   KeyCreateAllowedMachineProviders = "hyperbrowser"
 	KeyCreateAllowedMachineProvidersInstabox       KeyCreateAllowedMachineProviders = "instabox"
 	KeyCreateAllowedMachineProvidersKernel         KeyCreateAllowedMachineProviders = "kernel"
@@ -1630,6 +1677,7 @@ const (
 	KeyCreateAllowedMachineProvidersOffstage       KeyCreateAllowedMachineProviders = "offstage"
 	KeyCreateAllowedMachineProvidersOpenrelay      KeyCreateAllowedMachineProviders = "openrelay"
 	KeyCreateAllowedMachineProvidersPrimeintellect KeyCreateAllowedMachineProviders = "primeintellect"
+	KeyCreateAllowedMachineProvidersRunpod         KeyCreateAllowedMachineProviders = "runpod"
 	KeyCreateAllowedMachineProvidersSail           KeyCreateAllowedMachineProviders = "sail"
 	KeyCreateAllowedMachineProvidersStarsling      KeyCreateAllowedMachineProviders = "starsling"
 	KeyCreateAllowedMachineProvidersVercel         KeyCreateAllowedMachineProviders = "vercel"
@@ -1639,6 +1687,8 @@ const (
 func (e KeyCreateAllowedMachineProviders) Valid() bool {
 	switch e {
 	case KeyCreateAllowedMachineProvidersAgent37:
+		return true
+	case KeyCreateAllowedMachineProvidersAws:
 		return true
 	case KeyCreateAllowedMachineProvidersBlacksmith:
 		return true
@@ -1658,6 +1708,8 @@ func (e KeyCreateAllowedMachineProviders) Valid() bool {
 		return true
 	case KeyCreateAllowedMachineProvidersE2B:
 		return true
+	case KeyCreateAllowedMachineProvidersGcp:
+		return true
 	case KeyCreateAllowedMachineProvidersHyperbrowser:
 		return true
 	case KeyCreateAllowedMachineProvidersInstabox:
@@ -1673,6 +1725,8 @@ func (e KeyCreateAllowedMachineProviders) Valid() bool {
 	case KeyCreateAllowedMachineProvidersOpenrelay:
 		return true
 	case KeyCreateAllowedMachineProvidersPrimeintellect:
+		return true
+	case KeyCreateAllowedMachineProvidersRunpod:
 		return true
 	case KeyCreateAllowedMachineProvidersSail:
 		return true
@@ -1925,6 +1979,7 @@ func (e KeySpendLimitEventType) Valid() bool {
 // Defines values for KeyUpdateAllowedMachineProviders.
 const (
 	KeyUpdateAllowedMachineProvidersAgent37        KeyUpdateAllowedMachineProviders = "agent37"
+	KeyUpdateAllowedMachineProvidersAws            KeyUpdateAllowedMachineProviders = "aws"
 	KeyUpdateAllowedMachineProvidersBlacksmith     KeyUpdateAllowedMachineProviders = "blacksmith"
 	KeyUpdateAllowedMachineProvidersBlaxel         KeyUpdateAllowedMachineProviders = "blaxel"
 	KeyUpdateAllowedMachineProvidersBoat           KeyUpdateAllowedMachineProviders = "boat"
@@ -1934,6 +1989,7 @@ const (
 	KeyUpdateAllowedMachineProvidersDaytona        KeyUpdateAllowedMachineProviders = "daytona"
 	KeyUpdateAllowedMachineProvidersDigitalocean   KeyUpdateAllowedMachineProviders = "digitalocean"
 	KeyUpdateAllowedMachineProvidersE2B            KeyUpdateAllowedMachineProviders = "e2b"
+	KeyUpdateAllowedMachineProvidersGcp            KeyUpdateAllowedMachineProviders = "gcp"
 	KeyUpdateAllowedMachineProvidersHyperbrowser   KeyUpdateAllowedMachineProviders = "hyperbrowser"
 	KeyUpdateAllowedMachineProvidersInstabox       KeyUpdateAllowedMachineProviders = "instabox"
 	KeyUpdateAllowedMachineProvidersKernel         KeyUpdateAllowedMachineProviders = "kernel"
@@ -1942,6 +1998,7 @@ const (
 	KeyUpdateAllowedMachineProvidersOffstage       KeyUpdateAllowedMachineProviders = "offstage"
 	KeyUpdateAllowedMachineProvidersOpenrelay      KeyUpdateAllowedMachineProviders = "openrelay"
 	KeyUpdateAllowedMachineProvidersPrimeintellect KeyUpdateAllowedMachineProviders = "primeintellect"
+	KeyUpdateAllowedMachineProvidersRunpod         KeyUpdateAllowedMachineProviders = "runpod"
 	KeyUpdateAllowedMachineProvidersSail           KeyUpdateAllowedMachineProviders = "sail"
 	KeyUpdateAllowedMachineProvidersStarsling      KeyUpdateAllowedMachineProviders = "starsling"
 	KeyUpdateAllowedMachineProvidersVercel         KeyUpdateAllowedMachineProviders = "vercel"
@@ -1951,6 +2008,8 @@ const (
 func (e KeyUpdateAllowedMachineProviders) Valid() bool {
 	switch e {
 	case KeyUpdateAllowedMachineProvidersAgent37:
+		return true
+	case KeyUpdateAllowedMachineProvidersAws:
 		return true
 	case KeyUpdateAllowedMachineProvidersBlacksmith:
 		return true
@@ -1970,6 +2029,8 @@ func (e KeyUpdateAllowedMachineProviders) Valid() bool {
 		return true
 	case KeyUpdateAllowedMachineProvidersE2B:
 		return true
+	case KeyUpdateAllowedMachineProvidersGcp:
+		return true
 	case KeyUpdateAllowedMachineProvidersHyperbrowser:
 		return true
 	case KeyUpdateAllowedMachineProvidersInstabox:
@@ -1985,6 +2046,8 @@ func (e KeyUpdateAllowedMachineProviders) Valid() bool {
 	case KeyUpdateAllowedMachineProvidersOpenrelay:
 		return true
 	case KeyUpdateAllowedMachineProvidersPrimeintellect:
+		return true
+	case KeyUpdateAllowedMachineProvidersRunpod:
 		return true
 	case KeyUpdateAllowedMachineProvidersSail:
 		return true
@@ -2228,6 +2291,7 @@ func (e MachineObjectKind) Valid() bool {
 // Defines values for MachineProvider.
 const (
 	MachineProviderAgent37        MachineProvider = "agent37"
+	MachineProviderAws            MachineProvider = "aws"
 	MachineProviderBlacksmith     MachineProvider = "blacksmith"
 	MachineProviderBlaxel         MachineProvider = "blaxel"
 	MachineProviderBoat           MachineProvider = "boat"
@@ -2237,6 +2301,7 @@ const (
 	MachineProviderDaytona        MachineProvider = "daytona"
 	MachineProviderDigitalocean   MachineProvider = "digitalocean"
 	MachineProviderE2B            MachineProvider = "e2b"
+	MachineProviderGcp            MachineProvider = "gcp"
 	MachineProviderHyperbrowser   MachineProvider = "hyperbrowser"
 	MachineProviderInstabox       MachineProvider = "instabox"
 	MachineProviderKernel         MachineProvider = "kernel"
@@ -2245,6 +2310,7 @@ const (
 	MachineProviderOffstage       MachineProvider = "offstage"
 	MachineProviderOpenrelay      MachineProvider = "openrelay"
 	MachineProviderPrimeintellect MachineProvider = "primeintellect"
+	MachineProviderRunpod         MachineProvider = "runpod"
 	MachineProviderSail           MachineProvider = "sail"
 	MachineProviderStarsling      MachineProvider = "starsling"
 	MachineProviderVercel         MachineProvider = "vercel"
@@ -2254,6 +2320,8 @@ const (
 func (e MachineProvider) Valid() bool {
 	switch e {
 	case MachineProviderAgent37:
+		return true
+	case MachineProviderAws:
 		return true
 	case MachineProviderBlacksmith:
 		return true
@@ -2273,6 +2341,8 @@ func (e MachineProvider) Valid() bool {
 		return true
 	case MachineProviderE2B:
 		return true
+	case MachineProviderGcp:
+		return true
 	case MachineProviderHyperbrowser:
 		return true
 	case MachineProviderInstabox:
@@ -2288,6 +2358,8 @@ func (e MachineProvider) Valid() bool {
 	case MachineProviderOpenrelay:
 		return true
 	case MachineProviderPrimeintellect:
+		return true
+	case MachineProviderRunpod:
 		return true
 	case MachineProviderSail:
 		return true
@@ -2822,6 +2894,30 @@ func (e MachineProviderHealthState) Valid() bool {
 	}
 }
 
+// Defines values for MachineResourcePressureLevel.
+const (
+	MachineResourcePressureLevelCritical MachineResourcePressureLevel = "critical"
+	MachineResourcePressureLevelNone     MachineResourcePressureLevel = "none"
+	MachineResourcePressureLevelUnknown  MachineResourcePressureLevel = "unknown"
+	MachineResourcePressureLevelWarning  MachineResourcePressureLevel = "warning"
+)
+
+// Valid indicates whether the value is a known member of the MachineResourcePressureLevel enum.
+func (e MachineResourcePressureLevel) Valid() bool {
+	switch e {
+	case MachineResourcePressureLevelCritical:
+		return true
+	case MachineResourcePressureLevelNone:
+		return true
+	case MachineResourcePressureLevelUnknown:
+		return true
+	case MachineResourcePressureLevelWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MachineRouteObject.
 const (
 	MachineRouteObjectMachineRoute MachineRouteObject = "machine_route"
@@ -2912,6 +3008,7 @@ func (e MachineRouteCandidateIsolation) Valid() bool {
 // Defines values for MachineRouteCandidateProvider.
 const (
 	MachineRouteCandidateProviderAgent37        MachineRouteCandidateProvider = "agent37"
+	MachineRouteCandidateProviderAws            MachineRouteCandidateProvider = "aws"
 	MachineRouteCandidateProviderBlacksmith     MachineRouteCandidateProvider = "blacksmith"
 	MachineRouteCandidateProviderBlaxel         MachineRouteCandidateProvider = "blaxel"
 	MachineRouteCandidateProviderBoat           MachineRouteCandidateProvider = "boat"
@@ -2921,6 +3018,7 @@ const (
 	MachineRouteCandidateProviderDaytona        MachineRouteCandidateProvider = "daytona"
 	MachineRouteCandidateProviderDigitalocean   MachineRouteCandidateProvider = "digitalocean"
 	MachineRouteCandidateProviderE2B            MachineRouteCandidateProvider = "e2b"
+	MachineRouteCandidateProviderGcp            MachineRouteCandidateProvider = "gcp"
 	MachineRouteCandidateProviderHyperbrowser   MachineRouteCandidateProvider = "hyperbrowser"
 	MachineRouteCandidateProviderInstabox       MachineRouteCandidateProvider = "instabox"
 	MachineRouteCandidateProviderKernel         MachineRouteCandidateProvider = "kernel"
@@ -2929,6 +3027,7 @@ const (
 	MachineRouteCandidateProviderOffstage       MachineRouteCandidateProvider = "offstage"
 	MachineRouteCandidateProviderOpenrelay      MachineRouteCandidateProvider = "openrelay"
 	MachineRouteCandidateProviderPrimeintellect MachineRouteCandidateProvider = "primeintellect"
+	MachineRouteCandidateProviderRunpod         MachineRouteCandidateProvider = "runpod"
 	MachineRouteCandidateProviderSail           MachineRouteCandidateProvider = "sail"
 	MachineRouteCandidateProviderStarsling      MachineRouteCandidateProvider = "starsling"
 	MachineRouteCandidateProviderVercel         MachineRouteCandidateProvider = "vercel"
@@ -2938,6 +3037,8 @@ const (
 func (e MachineRouteCandidateProvider) Valid() bool {
 	switch e {
 	case MachineRouteCandidateProviderAgent37:
+		return true
+	case MachineRouteCandidateProviderAws:
 		return true
 	case MachineRouteCandidateProviderBlacksmith:
 		return true
@@ -2957,6 +3058,8 @@ func (e MachineRouteCandidateProvider) Valid() bool {
 		return true
 	case MachineRouteCandidateProviderE2B:
 		return true
+	case MachineRouteCandidateProviderGcp:
+		return true
 	case MachineRouteCandidateProviderHyperbrowser:
 		return true
 	case MachineRouteCandidateProviderInstabox:
@@ -2973,6 +3076,8 @@ func (e MachineRouteCandidateProvider) Valid() bool {
 		return true
 	case MachineRouteCandidateProviderPrimeintellect:
 		return true
+	case MachineRouteCandidateProviderRunpod:
+		return true
 	case MachineRouteCandidateProviderSail:
 		return true
 	case MachineRouteCandidateProviderStarsling:
@@ -2987,6 +3092,7 @@ func (e MachineRouteCandidateProvider) Valid() bool {
 // Defines values for MachineRouteExclusionProvider.
 const (
 	MachineRouteExclusionProviderAgent37        MachineRouteExclusionProvider = "agent37"
+	MachineRouteExclusionProviderAws            MachineRouteExclusionProvider = "aws"
 	MachineRouteExclusionProviderBlacksmith     MachineRouteExclusionProvider = "blacksmith"
 	MachineRouteExclusionProviderBlaxel         MachineRouteExclusionProvider = "blaxel"
 	MachineRouteExclusionProviderBoat           MachineRouteExclusionProvider = "boat"
@@ -2996,6 +3102,7 @@ const (
 	MachineRouteExclusionProviderDaytona        MachineRouteExclusionProvider = "daytona"
 	MachineRouteExclusionProviderDigitalocean   MachineRouteExclusionProvider = "digitalocean"
 	MachineRouteExclusionProviderE2B            MachineRouteExclusionProvider = "e2b"
+	MachineRouteExclusionProviderGcp            MachineRouteExclusionProvider = "gcp"
 	MachineRouteExclusionProviderHyperbrowser   MachineRouteExclusionProvider = "hyperbrowser"
 	MachineRouteExclusionProviderInstabox       MachineRouteExclusionProvider = "instabox"
 	MachineRouteExclusionProviderKernel         MachineRouteExclusionProvider = "kernel"
@@ -3004,6 +3111,7 @@ const (
 	MachineRouteExclusionProviderOffstage       MachineRouteExclusionProvider = "offstage"
 	MachineRouteExclusionProviderOpenrelay      MachineRouteExclusionProvider = "openrelay"
 	MachineRouteExclusionProviderPrimeintellect MachineRouteExclusionProvider = "primeintellect"
+	MachineRouteExclusionProviderRunpod         MachineRouteExclusionProvider = "runpod"
 	MachineRouteExclusionProviderSail           MachineRouteExclusionProvider = "sail"
 	MachineRouteExclusionProviderStarsling      MachineRouteExclusionProvider = "starsling"
 	MachineRouteExclusionProviderVercel         MachineRouteExclusionProvider = "vercel"
@@ -3013,6 +3121,8 @@ const (
 func (e MachineRouteExclusionProvider) Valid() bool {
 	switch e {
 	case MachineRouteExclusionProviderAgent37:
+		return true
+	case MachineRouteExclusionProviderAws:
 		return true
 	case MachineRouteExclusionProviderBlacksmith:
 		return true
@@ -3032,6 +3142,8 @@ func (e MachineRouteExclusionProvider) Valid() bool {
 		return true
 	case MachineRouteExclusionProviderE2B:
 		return true
+	case MachineRouteExclusionProviderGcp:
+		return true
 	case MachineRouteExclusionProviderHyperbrowser:
 		return true
 	case MachineRouteExclusionProviderInstabox:
@@ -3048,6 +3160,8 @@ func (e MachineRouteExclusionProvider) Valid() bool {
 		return true
 	case MachineRouteExclusionProviderPrimeintellect:
 		return true
+	case MachineRouteExclusionProviderRunpod:
+		return true
 	case MachineRouteExclusionProviderSail:
 		return true
 	case MachineRouteExclusionProviderStarsling:
@@ -3062,6 +3176,7 @@ func (e MachineRouteExclusionProvider) Valid() bool {
 // Defines values for MachineRoutingIgnore.
 const (
 	MachineRoutingIgnoreAgent37        MachineRoutingIgnore = "agent37"
+	MachineRoutingIgnoreAws            MachineRoutingIgnore = "aws"
 	MachineRoutingIgnoreBlacksmith     MachineRoutingIgnore = "blacksmith"
 	MachineRoutingIgnoreBlaxel         MachineRoutingIgnore = "blaxel"
 	MachineRoutingIgnoreBoat           MachineRoutingIgnore = "boat"
@@ -3071,6 +3186,7 @@ const (
 	MachineRoutingIgnoreDaytona        MachineRoutingIgnore = "daytona"
 	MachineRoutingIgnoreDigitalocean   MachineRoutingIgnore = "digitalocean"
 	MachineRoutingIgnoreE2B            MachineRoutingIgnore = "e2b"
+	MachineRoutingIgnoreGcp            MachineRoutingIgnore = "gcp"
 	MachineRoutingIgnoreHyperbrowser   MachineRoutingIgnore = "hyperbrowser"
 	MachineRoutingIgnoreInstabox       MachineRoutingIgnore = "instabox"
 	MachineRoutingIgnoreKernel         MachineRoutingIgnore = "kernel"
@@ -3079,6 +3195,7 @@ const (
 	MachineRoutingIgnoreOffstage       MachineRoutingIgnore = "offstage"
 	MachineRoutingIgnoreOpenrelay      MachineRoutingIgnore = "openrelay"
 	MachineRoutingIgnorePrimeintellect MachineRoutingIgnore = "primeintellect"
+	MachineRoutingIgnoreRunpod         MachineRoutingIgnore = "runpod"
 	MachineRoutingIgnoreSail           MachineRoutingIgnore = "sail"
 	MachineRoutingIgnoreStarsling      MachineRoutingIgnore = "starsling"
 	MachineRoutingIgnoreVercel         MachineRoutingIgnore = "vercel"
@@ -3088,6 +3205,8 @@ const (
 func (e MachineRoutingIgnore) Valid() bool {
 	switch e {
 	case MachineRoutingIgnoreAgent37:
+		return true
+	case MachineRoutingIgnoreAws:
 		return true
 	case MachineRoutingIgnoreBlacksmith:
 		return true
@@ -3107,6 +3226,8 @@ func (e MachineRoutingIgnore) Valid() bool {
 		return true
 	case MachineRoutingIgnoreE2B:
 		return true
+	case MachineRoutingIgnoreGcp:
+		return true
 	case MachineRoutingIgnoreHyperbrowser:
 		return true
 	case MachineRoutingIgnoreInstabox:
@@ -3122,6 +3243,8 @@ func (e MachineRoutingIgnore) Valid() bool {
 	case MachineRoutingIgnoreOpenrelay:
 		return true
 	case MachineRoutingIgnorePrimeintellect:
+		return true
+	case MachineRoutingIgnoreRunpod:
 		return true
 	case MachineRoutingIgnoreSail:
 		return true
@@ -3212,6 +3335,21 @@ func (e MachineStatus) Valid() bool {
 	case MachineStatusTerminated:
 		return true
 	case MachineStatusTerminating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineStatusSnapshotObject.
+const (
+	MachineStatusSnapshotObjectMachineStatusSnapshotObjectMachineStatus MachineStatusSnapshotObject = "machine_status"
+)
+
+// Valid indicates whether the value is a known member of the MachineStatusSnapshotObject enum.
+func (e MachineStatusSnapshotObject) Valid() bool {
+	switch e {
+	case MachineStatusSnapshotObjectMachineStatusSnapshotObjectMachineStatus:
 		return true
 	default:
 		return false
@@ -3706,6 +3844,7 @@ const (
 	ProviderSlugAgent37          ProviderSlug = "agent37"
 	ProviderSlugAnthropic        ProviderSlug = "anthropic"
 	ProviderSlugArcee            ProviderSlug = "arcee"
+	ProviderSlugAws              ProviderSlug = "aws"
 	ProviderSlugAzure            ProviderSlug = "azure"
 	ProviderSlugBedrock          ProviderSlug = "bedrock"
 	ProviderSlugBlacksmith       ProviderSlug = "blacksmith"
@@ -3722,6 +3861,7 @@ const (
 	ProviderSlugExperientiallabs ProviderSlug = "experientiallabs"
 	ProviderSlugFal              ProviderSlug = "fal"
 	ProviderSlugFireworks        ProviderSlug = "fireworks"
+	ProviderSlugGcp              ProviderSlug = "gcp"
 	ProviderSlugGoogle           ProviderSlug = "google"
 	ProviderSlugHyperbrowser     ProviderSlug = "hyperbrowser"
 	ProviderSlugInstabox         ProviderSlug = "instabox"
@@ -3742,6 +3882,7 @@ const (
 	ProviderSlugPrimeintellect   ProviderSlug = "primeintellect"
 	ProviderSlugReplicate        ProviderSlug = "replicate"
 	ProviderSlugRunanywhere      ProviderSlug = "runanywhere"
+	ProviderSlugRunpod           ProviderSlug = "runpod"
 	ProviderSlugSail             ProviderSlug = "sail"
 	ProviderSlugStarsling        ProviderSlug = "starsling"
 	ProviderSlugTinfoil          ProviderSlug = "tinfoil"
@@ -3760,6 +3901,8 @@ func (e ProviderSlug) Valid() bool {
 	case ProviderSlugAnthropic:
 		return true
 	case ProviderSlugArcee:
+		return true
+	case ProviderSlugAws:
 		return true
 	case ProviderSlugAzure:
 		return true
@@ -3792,6 +3935,8 @@ func (e ProviderSlug) Valid() bool {
 	case ProviderSlugFal:
 		return true
 	case ProviderSlugFireworks:
+		return true
+	case ProviderSlugGcp:
 		return true
 	case ProviderSlugGoogle:
 		return true
@@ -3832,6 +3977,8 @@ func (e ProviderSlug) Valid() bool {
 	case ProviderSlugReplicate:
 		return true
 	case ProviderSlugRunanywhere:
+		return true
+	case ProviderSlugRunpod:
 		return true
 	case ProviderSlugSail:
 		return true
@@ -3977,6 +4124,7 @@ func (e Role) Valid() bool {
 // Defines values for SkippedProviderProvider.
 const (
 	SkippedProviderProviderAgent37        SkippedProviderProvider = "agent37"
+	SkippedProviderProviderAws            SkippedProviderProvider = "aws"
 	SkippedProviderProviderBlacksmith     SkippedProviderProvider = "blacksmith"
 	SkippedProviderProviderBlaxel         SkippedProviderProvider = "blaxel"
 	SkippedProviderProviderBoat           SkippedProviderProvider = "boat"
@@ -3986,6 +4134,7 @@ const (
 	SkippedProviderProviderDaytona        SkippedProviderProvider = "daytona"
 	SkippedProviderProviderDigitalocean   SkippedProviderProvider = "digitalocean"
 	SkippedProviderProviderE2B            SkippedProviderProvider = "e2b"
+	SkippedProviderProviderGcp            SkippedProviderProvider = "gcp"
 	SkippedProviderProviderHyperbrowser   SkippedProviderProvider = "hyperbrowser"
 	SkippedProviderProviderInstabox       SkippedProviderProvider = "instabox"
 	SkippedProviderProviderKernel         SkippedProviderProvider = "kernel"
@@ -3994,6 +4143,7 @@ const (
 	SkippedProviderProviderOffstage       SkippedProviderProvider = "offstage"
 	SkippedProviderProviderOpenrelay      SkippedProviderProvider = "openrelay"
 	SkippedProviderProviderPrimeintellect SkippedProviderProvider = "primeintellect"
+	SkippedProviderProviderRunpod         SkippedProviderProvider = "runpod"
 	SkippedProviderProviderSail           SkippedProviderProvider = "sail"
 	SkippedProviderProviderStarsling      SkippedProviderProvider = "starsling"
 	SkippedProviderProviderVercel         SkippedProviderProvider = "vercel"
@@ -4003,6 +4153,8 @@ const (
 func (e SkippedProviderProvider) Valid() bool {
 	switch e {
 	case SkippedProviderProviderAgent37:
+		return true
+	case SkippedProviderProviderAws:
 		return true
 	case SkippedProviderProviderBlacksmith:
 		return true
@@ -4022,6 +4174,8 @@ func (e SkippedProviderProvider) Valid() bool {
 		return true
 	case SkippedProviderProviderE2B:
 		return true
+	case SkippedProviderProviderGcp:
+		return true
 	case SkippedProviderProviderHyperbrowser:
 		return true
 	case SkippedProviderProviderInstabox:
@@ -4037,6 +4191,8 @@ func (e SkippedProviderProvider) Valid() bool {
 	case SkippedProviderProviderOpenrelay:
 		return true
 	case SkippedProviderProviderPrimeintellect:
+		return true
+	case SkippedProviderProviderRunpod:
 		return true
 	case SkippedProviderProviderSail:
 		return true
@@ -4379,6 +4535,7 @@ func (e ListKeys200JSONResponseBodyObject) Valid() bool {
 // Defines values for CreateKey201JSONResponseBodyAllowedMachineProviders.
 const (
 	CreateKey201JSONResponseBodyAllowedMachineProvidersAgent37        CreateKey201JSONResponseBodyAllowedMachineProviders = "agent37"
+	CreateKey201JSONResponseBodyAllowedMachineProvidersAws            CreateKey201JSONResponseBodyAllowedMachineProviders = "aws"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersBlacksmith     CreateKey201JSONResponseBodyAllowedMachineProviders = "blacksmith"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersBlaxel         CreateKey201JSONResponseBodyAllowedMachineProviders = "blaxel"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersBoat           CreateKey201JSONResponseBodyAllowedMachineProviders = "boat"
@@ -4388,6 +4545,7 @@ const (
 	CreateKey201JSONResponseBodyAllowedMachineProvidersDaytona        CreateKey201JSONResponseBodyAllowedMachineProviders = "daytona"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersDigitalocean   CreateKey201JSONResponseBodyAllowedMachineProviders = "digitalocean"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersE2B            CreateKey201JSONResponseBodyAllowedMachineProviders = "e2b"
+	CreateKey201JSONResponseBodyAllowedMachineProvidersGcp            CreateKey201JSONResponseBodyAllowedMachineProviders = "gcp"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersHyperbrowser   CreateKey201JSONResponseBodyAllowedMachineProviders = "hyperbrowser"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersInstabox       CreateKey201JSONResponseBodyAllowedMachineProviders = "instabox"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersKernel         CreateKey201JSONResponseBodyAllowedMachineProviders = "kernel"
@@ -4396,6 +4554,7 @@ const (
 	CreateKey201JSONResponseBodyAllowedMachineProvidersOffstage       CreateKey201JSONResponseBodyAllowedMachineProviders = "offstage"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersOpenrelay      CreateKey201JSONResponseBodyAllowedMachineProviders = "openrelay"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersPrimeintellect CreateKey201JSONResponseBodyAllowedMachineProviders = "primeintellect"
+	CreateKey201JSONResponseBodyAllowedMachineProvidersRunpod         CreateKey201JSONResponseBodyAllowedMachineProviders = "runpod"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersSail           CreateKey201JSONResponseBodyAllowedMachineProviders = "sail"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersStarsling      CreateKey201JSONResponseBodyAllowedMachineProviders = "starsling"
 	CreateKey201JSONResponseBodyAllowedMachineProvidersVercel         CreateKey201JSONResponseBodyAllowedMachineProviders = "vercel"
@@ -4405,6 +4564,8 @@ const (
 func (e CreateKey201JSONResponseBodyAllowedMachineProviders) Valid() bool {
 	switch e {
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersAgent37:
+		return true
+	case CreateKey201JSONResponseBodyAllowedMachineProvidersAws:
 		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersBlacksmith:
 		return true
@@ -4424,6 +4585,8 @@ func (e CreateKey201JSONResponseBodyAllowedMachineProviders) Valid() bool {
 		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersE2B:
 		return true
+	case CreateKey201JSONResponseBodyAllowedMachineProvidersGcp:
+		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersHyperbrowser:
 		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersInstabox:
@@ -4439,6 +4602,8 @@ func (e CreateKey201JSONResponseBodyAllowedMachineProviders) Valid() bool {
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersOpenrelay:
 		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersPrimeintellect:
+		return true
+	case CreateKey201JSONResponseBodyAllowedMachineProvidersRunpod:
 		return true
 	case CreateKey201JSONResponseBodyAllowedMachineProvidersSail:
 		return true
@@ -4673,6 +4838,7 @@ func (e CreateKey201JSONResponseBodyToolHold) Valid() bool {
 // Defines values for RotateKey200JSONResponseBodyAllowedMachineProviders.
 const (
 	RotateKey200JSONResponseBodyAllowedMachineProvidersAgent37        RotateKey200JSONResponseBodyAllowedMachineProviders = "agent37"
+	RotateKey200JSONResponseBodyAllowedMachineProvidersAws            RotateKey200JSONResponseBodyAllowedMachineProviders = "aws"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersBlacksmith     RotateKey200JSONResponseBodyAllowedMachineProviders = "blacksmith"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersBlaxel         RotateKey200JSONResponseBodyAllowedMachineProviders = "blaxel"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersBoat           RotateKey200JSONResponseBodyAllowedMachineProviders = "boat"
@@ -4682,6 +4848,7 @@ const (
 	RotateKey200JSONResponseBodyAllowedMachineProvidersDaytona        RotateKey200JSONResponseBodyAllowedMachineProviders = "daytona"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersDigitalocean   RotateKey200JSONResponseBodyAllowedMachineProviders = "digitalocean"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersE2B            RotateKey200JSONResponseBodyAllowedMachineProviders = "e2b"
+	RotateKey200JSONResponseBodyAllowedMachineProvidersGcp            RotateKey200JSONResponseBodyAllowedMachineProviders = "gcp"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersHyperbrowser   RotateKey200JSONResponseBodyAllowedMachineProviders = "hyperbrowser"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersInstabox       RotateKey200JSONResponseBodyAllowedMachineProviders = "instabox"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersKernel         RotateKey200JSONResponseBodyAllowedMachineProviders = "kernel"
@@ -4690,6 +4857,7 @@ const (
 	RotateKey200JSONResponseBodyAllowedMachineProvidersOffstage       RotateKey200JSONResponseBodyAllowedMachineProviders = "offstage"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersOpenrelay      RotateKey200JSONResponseBodyAllowedMachineProviders = "openrelay"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersPrimeintellect RotateKey200JSONResponseBodyAllowedMachineProviders = "primeintellect"
+	RotateKey200JSONResponseBodyAllowedMachineProvidersRunpod         RotateKey200JSONResponseBodyAllowedMachineProviders = "runpod"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersSail           RotateKey200JSONResponseBodyAllowedMachineProviders = "sail"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersStarsling      RotateKey200JSONResponseBodyAllowedMachineProviders = "starsling"
 	RotateKey200JSONResponseBodyAllowedMachineProvidersVercel         RotateKey200JSONResponseBodyAllowedMachineProviders = "vercel"
@@ -4699,6 +4867,8 @@ const (
 func (e RotateKey200JSONResponseBodyAllowedMachineProviders) Valid() bool {
 	switch e {
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersAgent37:
+		return true
+	case RotateKey200JSONResponseBodyAllowedMachineProvidersAws:
 		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersBlacksmith:
 		return true
@@ -4718,6 +4888,8 @@ func (e RotateKey200JSONResponseBodyAllowedMachineProviders) Valid() bool {
 		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersE2B:
 		return true
+	case RotateKey200JSONResponseBodyAllowedMachineProvidersGcp:
+		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersHyperbrowser:
 		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersInstabox:
@@ -4733,6 +4905,8 @@ func (e RotateKey200JSONResponseBodyAllowedMachineProviders) Valid() bool {
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersOpenrelay:
 		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersPrimeintellect:
+		return true
+	case RotateKey200JSONResponseBodyAllowedMachineProvidersRunpod:
 		return true
 	case RotateKey200JSONResponseBodyAllowedMachineProvidersSail:
 		return true
@@ -5400,7 +5574,7 @@ type Attempt struct {
 
 	// Provider The name of a provider. Model providers and machine providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`.
 	Provider ProviderSlug `json:"provider"`
 
 	// ProviderCode On a machine create try: the provider's own error code, such as Boat's
@@ -10114,6 +10288,9 @@ type MachineMetrics struct {
 	// Provider The provider that runs the machine.
 	Provider string `json:"provider"`
 
+	// ResourcePressure Read-only advisory memory and disk pressure evaluation for a running machine (behind `machine-resource-pressure-advisory`). Never triggers automatic shutdowns, resizes, or outbound alerts.
+	ResourcePressure *MachineResourcePressure `json:"resource_pressure,omitempty"`
+
 	// SampledAt When the sample was taken.
 	SampledAt time.Time `json:"sampled_at"`
 
@@ -10379,7 +10556,7 @@ type MachinePersistentStorage struct {
 type MachinePersistentStorageState string
 
 // MachineProviderHealth What Meadow remembers about recent machine creates on this provider with this
-// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`) only. It is a circuit breaker.
+// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`) only. It is a circuit breaker.
 // `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 // create with another provider in its route tries the other one first, until
 // `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -10436,6 +10613,27 @@ type MachineProviderHealthState string
 //
 // Examples: daytona, daytona:team-b
 type MachineProviderRef = string
+
+// MachineResourcePressure Read-only advisory memory and disk pressure evaluation for a running machine (behind `machine-resource-pressure-advisory`). Never triggers automatic shutdowns, resizes, or outbound alerts.
+type MachineResourcePressure struct {
+	// AdvisoryOnly Always `true` in Phase 1. Confirms this status is read-only and takes no automatic action.
+	AdvisoryOnly bool `json:"advisory_only"`
+
+	// DiskPressurePct Root filesystem disk use percentage. Null when disk metrics are absent or total disk is not positive.
+	DiskPressurePct *float64 `json:"disk_pressure_pct"`
+
+	// Level Overall advisory pressure level. `unknown` means memory and disk metrics were missing or unmeasurable.
+	Level MachineResourcePressureLevel `json:"level"`
+
+	// MemoryPressurePct Effective memory use percentage after subtracting reclaimable page cache when reported. Null when memory metrics are absent or total memory is not positive.
+	MemoryPressurePct *float64 `json:"memory_pressure_pct"`
+
+	// Reasons Machine-readable pressure reasons for warning or critical levels, such as `memory_pressure_warning` or `disk_pressure_critical`.
+	Reasons []string `json:"reasons"`
+}
+
+// MachineResourcePressureLevel Overall advisory pressure level. `unknown` means memory and disk metrics were missing or unmeasurable.
+type MachineResourcePressureLevel string
 
 // MachineResumeRequest Optional resume options.
 type MachineResumeRequest struct {
@@ -10546,7 +10744,7 @@ type MachineRouteCandidate struct {
 	Gpu *MachineRouteGPU `json:"gpu,omitempty"`
 
 	// Health What Meadow remembers about recent machine creates on this provider with this
-	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`) only. It is a circuit breaker.
+	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`) only. It is a circuit breaker.
 	// `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 	// create with another provider in its route tries the other one first, until
 	// `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -10801,6 +10999,37 @@ type MachineRouting struct {
 	//   minimum GPU VRAM floor in GiB), and `mode` (`owned_only`, the default, or
 	//   `owned_first` for explicit pre-start overflow to later providers in
 	//   `provider.order`).
+	// - `aws`: `instance_type` (optional explicit EC2 Linux CPU or GPU instance type
+	//   such as `t3.small`, `t3.medium`, `c7i.large`, `c7i.xlarge`, `c7i.2xlarge`,
+	//   `m7i.2xlarge`, `c7i.4xlarge`, `c7i.8xlarge`, `g6.xlarge`, `g6.12xlarge`,
+	//   `g5.xlarge`, `g5.12xlarge`, `g6e.xlarge`, `p5.48xlarge`), `ami_id` (optional
+	//   approved AMI ID `ami-...`; overrides credential default when credential does
+	//   not pin one), `region` (must match the region pinned on the stored credential),
+	//   `subnet_id` (must match the private subnet pinned on the stored credential),
+	//   `security_group_id` (must match the deny-inbound security group pinned on the
+	//   stored credential), and `key_name` (optional EC2 key pair name). Instances
+	//   always launch private-only with IMDSv2 enforced (hop limit 1), encrypted gp3
+	//   root EBS volumes deleted on termination, and shutdown behavior terminate.
+	// - `gcp`: `machine_type` (optional explicit GCE Linux CPU or GPU machine type
+	//   such as `e2-small`, `e2-medium`, `n2-standard-2`, `c3-standard-4`,
+	//   `n2-standard-8`, `c3-standard-8`, `n2-standard-16`, `n2-standard-32`,
+	//   `g2-standard-4`, `g2-standard-48`, `a2-highgpu-1g`, `a2-highgpu-4g`,
+	//   `a3-highgpu-1g`, `a3-highgpu-8g`), `source_image` (optional approved GCE
+	//   Linux image path `projects/<project>/global/images/...`), `zone` (must match
+	//   the zone or region pinned on the stored credential), `region` (must match the
+	//   region pinned on the stored credential), `subnetwork` (must match the
+	//   subnetwork pinned on the stored credential), and `network_tag` (optional
+	//   network tag). Instances launch with private NICs by default, encrypted
+	//   auto-delete boot disks, `block-project-ssh-keys: "true"`, zero guest default
+	//   service account, and a `maxRunDuration` delete backstop.
+	// - `runpod`: `gpu_type_id` (optional explicit RunPod Secure Cloud GPU type ID
+	//   such as `NVIDIA GeForce RTX 4090`, `NVIDIA L4`, `NVIDIA A40`, `NVIDIA L40S`,
+	//   `NVIDIA A100 80GB PCIe`, or `NVIDIA H100 80GB HBM3`), `cpu_flavor_id`
+	//   (optional explicit RunPod Secure Cloud CPU flavor ID such as `cpu3c` or
+	//   `cpu3g`), `min_vram_gb` (optional minimum per-GPU VRAM in GiB), and
+	//   `data_center_id` (optional Secure Cloud datacenter ID such as `us-tx-3` or
+	//   `eu-ro-1`). Pods always launch on RunPod Secure Cloud (`cloudType: "SECURE"`)
+	//   with ephemeral container and pod volume storage deleted on teardown.
 	//
 	// These options are off for a new account. While one is off, a create whose
 	// route holds the provider it is set for returns 403 `feature_disabled`, also
@@ -10958,7 +11187,7 @@ type MachineRouting struct {
 	//   price table `GET /v1/pricing` returns. A provider whose price is unknown
 	//   goes last.
 	// - `latency`: shortest median create time first, over this account's last 20
-	//   creates each provider served in the past 24 hours, as October does. A
+	//   creates each provider served in the past 24 hours, as OpenRouter does. A
 	//   provider with none goes last. A tie is broken by price.
 	// - `throughput`, OpenRouter's third value, has no meaning for a machine and returns 400.
 	//
@@ -10979,7 +11208,7 @@ type MachineRoutingIgnore string
 //     price table `GET /v1/pricing` returns. A provider whose price is unknown
 //     goes last.
 //   - `latency`: shortest median create time first, over this account's last 20
-//     creates each provider served in the past 24 hours, as October does. A
+//     creates each provider served in the past 24 hours, as OpenRouter does. A
 //     provider with none goes last. A tie is broken by price.
 //   - `throughput`, OpenRouter's third value, has no meaning for a machine and returns 400.
 //
@@ -11149,6 +11378,59 @@ type MachineSidecars struct {
 //	    refused, or the provider lost it while it ran. See `failure_reason`.
 type MachineStatus string
 
+// MachineStatusSnapshot Minimal stored lifecycle status snapshot returned by `GET /v1/machines/{machine_id}/status` and `GET /v1/machines/{machine_id}/events`.
+type MachineStatusSnapshot struct {
+	// CreatedAt When the create call was accepted.
+	CreatedAt time.Time `json:"created_at"`
+
+	// ExpiresAt When the machine lifetime or current always-on window ends. Null until running.
+	ExpiresAt *time.Time `json:"expires_at"`
+
+	// FailureReason Why the machine failed when `status` is `failed`. Null otherwise.
+	FailureReason *string `json:"failure_reason,omitempty"`
+
+	// ID The machine id.
+	//
+	// Examples: mch_000038c2
+	ID string `json:"id"`
+
+	// Object Always `machine_status`.
+	Object MachineStatusSnapshotObject `json:"object"`
+
+	// Provider The provider hosting the machine. Null until one accepts it.
+	Provider *string `json:"provider"`
+
+	// StaleReconcileNotice Notice that this snapshot reflects stored control-plane state without live provider reconciliation.
+	StaleReconcileNotice string `json:"stale_reconcile_notice"`
+
+	// Status - `queued`: accepted into the opt-in capacity queue with zero compute cost and zero
+	//   spend hold until dispatch admission.
+	// - `creating`: accepted. Meadow is trying providers.
+	// - `running`: ready for exec, file, port, and SSH calls.
+	// - `paused`: stopped by `POST /v1/machines/{machine_id}/pause`, with its files
+	//   kept. `POST /v1/machines/{machine_id}/resume` starts it again. Exec, file,
+	//   port, SSH and desktop calls return 409 while it is paused. Treat a status you
+	//   do not know as a new value, not an error.
+	// - `terminating`: delete was asked for and the provider has not confirmed yet.
+	// - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
+	//   the provider at its own lifetime limit.
+	// - `failed`: no provider could create it, the queue deadline expired, admission was
+	//   refused, or the provider lost it while it ran. See `failure_reason`.
+	Status MachineStatus `json:"status"`
+
+	// StatusReason Why Meadow paused or ended the machine on its own. Null otherwise.
+	StatusReason *string `json:"status_reason,omitempty"`
+
+	// TerminatedAt When the machine became terminated. Null otherwise.
+	TerminatedAt *time.Time `json:"terminated_at,omitempty"`
+
+	// UpdatedAt When the stored machine record last changed.
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// MachineStatusSnapshotObject Always `machine_status`.
+type MachineStatusSnapshotObject string
+
 // MachineUpdate Send exactly one of `network`, `timeout_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
 type MachineUpdate struct {
 	// Env Updates the default environment inherited by future commands in a running
@@ -11241,6 +11523,10 @@ type Me struct {
 
 	// OpenInvites The open invites to the person's email, oldest first. Empty when the person belongs to an account or the email is not verified.
 	OpenInvites []OpenInvite `json:"open_invites"`
+
+	// SelfServeEligible True when self-serve signup is enabled on the server, the person belongs to no
+	// account yet, and `user.email_verified` is true. False otherwise.
+	SelfServeEligible bool `json:"self_serve_eligible"`
 
 	// SetupNeeded True when the person is an owner or admin, has not skipped dashboard setup,
 	// and the account has no provider key or active Meadow API key across all projects.
@@ -13139,7 +13425,7 @@ type Provider struct {
 	// account's other traffic.
 	Egress *ProviderEgressPrice `json:"egress,omitempty"`
 
-	// ID The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean` or `boxd`.
+	// ID The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod`.
 	//
 	// Examples: modal
 	ID string `json:"id"`
@@ -13303,7 +13589,7 @@ type ProviderKey struct {
 	Last4 *string `json:"last4,omitempty"`
 
 	// MachineHealth What Meadow remembers about recent machine creates on this provider with this
-	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`) only. It is a circuit breaker.
+	// account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`) only. It is a circuit breaker.
 	// `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
 	// create with another provider in its route tries the other one first, until
 	// `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -13334,7 +13620,7 @@ type ProviderKey struct {
 
 	// Provider The name of a provider. Model providers and machine providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`.
 	Provider ProviderSlug `json:"provider"`
 
 	// VerifiedAt When Meadow last checked the credential against the provider.
@@ -13466,6 +13752,10 @@ type ProviderKeyWrite struct {
 	// - `starsling`: `{api_key}`, and optionally `org`, a StarSling bearer token and an optional GitHub organization login that pins org-scoped control-plane calls.
 	// - `digitalocean`: `{api_key, team_uuid}`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id`, a scoped DigitalOcean team personal access token bound to `team_uuid` via `GET /v2/account`.
 	// - `boxd`: `{api_key}`, a boxd API key (`bxd_...`).
+	// - `byoc`: not stored via `PUT /v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll customer-owned machines via `POST /v1/byoc/pairings` or `meadow node join`.
+	// - `aws`: `{role_arn, external_id, region, subnet_id, security_group_id}`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token`, a scoped AWS IAM role assumed via STS `AssumeRole` with `ExternalId` and verified via `GetCallerIdentity`.
+	// - `gcp`: `{project_id, subnetwork}` plus `zone` (or `region`) and one auth mode (`wif_audience` + `service_account_email`, or `service_account_json`, or `access_token`), and optionally `sts_token_url`, `subject_token`, `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip`. Kept separate from `vertex`.
+	// - `runpod`: `{api_key}`, a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`.
 	//
 	// Any other field returns 400. A string field longer than 8192 bytes returns
 	// 400 `parameter_invalid` naming it, before any call to the provider.
@@ -13553,7 +13843,7 @@ type ProviderRef = string
 
 // ProviderSlug The name of a provider. Model providers and machine providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
+// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`.
 type ProviderSlug string
 
 // RegistryAuth Login for a private registry image. On `POST /v1/machines` it needs `image`, and
