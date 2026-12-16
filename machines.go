@@ -35,8 +35,11 @@ type MachinesService struct{ c *Client }
 //
 // When the answer holds a machine that failed, Create returns a
 // [*MachineFailedError] with the machine's id, its failure reason, the
-// request id and the attempts. Body.Count above 1 returns an error that wraps
-// [ErrInvalidParam] before any request: use [MachinesService.CreateBatch].
+// request id and the attempts. For owned BYOC hosts only, set Isolation to
+// [MachineCreateIsolationHost] and Provider.Only to ["byoc"] (host isolation
+// alone can still route to paid providers). Body.Count above 1 returns an
+// error that wraps [ErrInvalidParam] before any request: use
+// [MachinesService.CreateBatch].
 func (s *MachinesService) Create(ctx context.Context, body MachineCreate, params *CreateMachineParams, opts ...RequestOption) (*Machine, error) {
 	if body.Count != nil && *body.Count > 1 {
 		return nil, invalidParam("body.Count", "must be 1 or unset; CreateBatch starts several machines")
@@ -613,9 +616,10 @@ func (s *MachinesService) Pause(ctx context.Context, machineID string, opts ...R
 }
 
 // Resume starts a paused machine again on the same provider
-// (resumeMachine), and returns it running. Its files are as they were, and
-// its processes start again from the image. Resuming a running machine
-// changes nothing. It is safe to send again, so a 5xx is retried.
+// (resumeMachine), and returns it running with PausedAt cleared and ResumedAt
+// set to the UTC resume timestamp. Its files are as they were, and its
+// processes start again from the image. Resuming a running machine changes
+// nothing. It is safe to send again, so a 5xx is retried.
 func (s *MachinesService) Resume(ctx context.Context, machineID string, opts ...RequestOption) (*Machine, error) {
 	if err := pathIDs("machineID", machineID); err != nil {
 		return nil, err

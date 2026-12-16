@@ -1742,6 +1742,11 @@ type ClientInterface interface {
 	// `terminating`, and finishes the teardown in the background. Treat both as
 	// success. Poll `GET /v1/machines/{machine_id}` if you need to see `terminated`.
 	//
+	// For an interactive BYOC machine, Meadow waits briefly for the host agent to
+	// stop the session and remove its working directory before freeing the slot. If
+	// the agent is offline or slow, Meadow returns 202 `terminating`; check the host
+	// directly after an agent crash.
+	//
 	// Safe to call twice: deleting a machine that has already ended returns 204.
 	//
 	// Scope: `machines`.
@@ -3700,7 +3705,8 @@ type ClientInterface interface {
 	//
 	// Starts a `paused` machine again on the same provider. The files are as they were,
 	// and processes start again from the image (or continue when created with
-	// `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+	// `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+	// `resumed_at` is set to the UTC resume timestamp.
 	// Resuming a `running` machine changes nothing and returns it. Any other status
 	// returns 409, and so does a paused machine past its `expires_at`, which Meadow is
 	// ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -3734,7 +3740,8 @@ type ClientInterface interface {
 	//
 	// Starts a `paused` machine again on the same provider. The files are as they were,
 	// and processes start again from the image (or continue when created with
-	// `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+	// `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+	// `resumed_at` is set to the UTC resume timestamp.
 	// Resuming a `running` machine changes nothing and returns it. Any other status
 	// returns 409, and so does a paused machine past its `expires_at`, which Meadow is
 	// ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -4656,8 +4663,10 @@ type ClientInterface interface {
 	//
 	// Requires `expected_updated_at` matching the budget's current
 	// `updated_at` timestamp. Returns 409 `conflict` with
-	// `param: "expected_updated_at"` if the budget changed concurrently, and
-	// 404 `budget_not_found` when no budget is set.
+	// `param: "expected_updated_at"` if the budget changed concurrently,
+	// 400 `invalid_request` if any email recipient does not belong to an
+	// active member of the account, and 404 `budget_not_found` when no
+	// budget is set.
 	//
 	// Scope: `admin`.
 	//
@@ -4674,8 +4683,10 @@ type ClientInterface interface {
 	//
 	// Requires `expected_updated_at` matching the budget's current
 	// `updated_at` timestamp. Returns 409 `conflict` with
-	// `param: "expected_updated_at"` if the budget changed concurrently, and
-	// 404 `budget_not_found` when no budget is set.
+	// `param: "expected_updated_at"` if the budget changed concurrently,
+	// 400 `invalid_request` if any email recipient does not belong to an
+	// active member of the account, and 404 `budget_not_found` when no
+	// budget is set.
 	//
 	// Scope: `admin`.
 	//
@@ -7840,6 +7851,11 @@ func (c *Client) RouteMachine(ctx context.Context, body RouteMachineJSONRequestB
 // `terminating`, and finishes the teardown in the background. Treat both as
 // success. Poll `GET /v1/machines/{machine_id}` if you need to see `terminated`.
 //
+// For an interactive BYOC machine, Meadow waits briefly for the host agent to
+// stop the session and remove its working directory before freeing the slot. If
+// the agent is offline or slow, Meadow returns 202 `terminating`; check the host
+// directly after an agent crash.
+//
 // Safe to call twice: deleting a machine that has already ended returns 204.
 //
 // Scope: `machines`.
@@ -10260,7 +10276,8 @@ func (c *Client) RecoverMachine(ctx context.Context, machineID MachineID, reqEdi
 //
 // Starts a `paused` machine again on the same provider. The files are as they were,
 // and processes start again from the image (or continue when created with
-// `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+// `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+// `resumed_at` is set to the UTC resume timestamp.
 // Resuming a `running` machine changes nothing and returns it. Any other status
 // returns 409, and so does a paused machine past its `expires_at`, which Meadow is
 // ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -10304,7 +10321,8 @@ func (c *Client) ResumeMachineWithBody(ctx context.Context, machineID MachineID,
 //
 // Starts a `paused` machine again on the same provider. The files are as they were,
 // and processes start again from the image (or continue when created with
-// `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+// `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+// `resumed_at` is set to the UTC resume timestamp.
 // Resuming a `running` machine changes nothing and returns it. Any other status
 // returns 409, and so does a paused machine past its `expires_at`, which Meadow is
 // ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -11600,8 +11618,10 @@ func (c *Client) PutProjectBudget(ctx context.Context, projectID string, body Pu
 //
 // Requires `expected_updated_at` matching the budget's current
 // `updated_at` timestamp. Returns 409 `conflict` with
-// `param: "expected_updated_at"` if the budget changed concurrently, and
-// 404 `budget_not_found` when no budget is set.
+// `param: "expected_updated_at"` if the budget changed concurrently,
+// 400 `invalid_request` if any email recipient does not belong to an
+// active member of the account, and 404 `budget_not_found` when no
+// budget is set.
 //
 // Scope: `admin`.
 //
@@ -11628,8 +11648,10 @@ func (c *Client) PatchProjectBudgetNotificationChannelWithBody(ctx context.Conte
 //
 // Requires `expected_updated_at` matching the budget's current
 // `updated_at` timestamp. Returns 409 `conflict` with
-// `param: "expected_updated_at"` if the budget changed concurrently, and
-// 404 `budget_not_found` when no budget is set.
+// `param: "expected_updated_at"` if the budget changed concurrently,
+// 400 `invalid_request` if any email recipient does not belong to an
+// active member of the account, and 404 `budget_not_found` when no
+// budget is set.
 //
 // Scope: `admin`.
 //
@@ -20747,6 +20769,11 @@ type ClientWithResponsesInterface interface {
 	// `terminating`, and finishes the teardown in the background. Treat both as
 	// success. Poll `GET /v1/machines/{machine_id}` if you need to see `terminated`.
 	//
+	// For an interactive BYOC machine, Meadow waits briefly for the host agent to
+	// stop the session and remove its working directory before freeing the slot. If
+	// the agent is offline or slow, Meadow returns 202 `terminating`; check the host
+	// directly after an agent crash.
+	//
 	// Safe to call twice: deleting a machine that has already ended returns 204.
 	//
 	// Scope: `machines`.
@@ -22739,7 +22766,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// Starts a `paused` machine again on the same provider. The files are as they were,
 	// and processes start again from the image (or continue when created with
-	// `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+	// `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+	// `resumed_at` is set to the UTC resume timestamp.
 	// Resuming a `running` machine changes nothing and returns it. Any other status
 	// returns 409, and so does a paused machine past its `expires_at`, which Meadow is
 	// ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -22773,7 +22801,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// Starts a `paused` machine again on the same provider. The files are as they were,
 	// and processes start again from the image (or continue when created with
-	// `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+	// `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+	// `resumed_at` is set to the UTC resume timestamp.
 	// Resuming a `running` machine changes nothing and returns it. Any other status
 	// returns 409, and so does a paused machine past its `expires_at`, which Meadow is
 	// ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -23729,8 +23758,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Requires `expected_updated_at` matching the budget's current
 	// `updated_at` timestamp. Returns 409 `conflict` with
-	// `param: "expected_updated_at"` if the budget changed concurrently, and
-	// 404 `budget_not_found` when no budget is set.
+	// `param: "expected_updated_at"` if the budget changed concurrently,
+	// 400 `invalid_request` if any email recipient does not belong to an
+	// active member of the account, and 404 `budget_not_found` when no
+	// budget is set.
 	//
 	// Scope: `admin`.
 	//
@@ -23747,8 +23778,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Requires `expected_updated_at` matching the budget's current
 	// `updated_at` timestamp. Returns 409 `conflict` with
-	// `param: "expected_updated_at"` if the budget changed concurrently, and
-	// 404 `budget_not_found` when no budget is set.
+	// `param: "expected_updated_at"` if the budget changed concurrently,
+	// 400 `invalid_request` if any email recipient does not belong to an
+	// active member of the account, and 404 `budget_not_found` when no
+	// budget is set.
 	//
 	// Scope: `admin`.
 	//
@@ -47850,6 +47883,11 @@ func (c *ClientWithResponses) RouteMachineWithResponse(ctx context.Context, body
 // `terminating`, and finishes the teardown in the background. Treat both as
 // success. Poll `GET /v1/machines/{machine_id}` if you need to see `terminated`.
 //
+// For an interactive BYOC machine, Meadow waits briefly for the host agent to
+// stop the session and remove its working directory before freeing the slot. If
+// the agent is offline or slow, Meadow returns 202 `terminating`; check the host
+// directly after an agent crash.
+//
 // Safe to call twice: deleting a machine that has already ended returns 204.
 //
 // Scope: `machines`.
@@ -50136,7 +50174,8 @@ func (c *ClientWithResponses) RecoverMachineWithResponse(ctx context.Context, ma
 //
 // Starts a `paused` machine again on the same provider. The files are as they were,
 // and processes start again from the image (or continue when created with
-// `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+// `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+// `resumed_at` is set to the UTC resume timestamp.
 // Resuming a `running` machine changes nothing and returns it. Any other status
 // returns 409, and so does a paused machine past its `expires_at`, which Meadow is
 // ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -50176,7 +50215,8 @@ func (c *ClientWithResponses) ResumeMachineWithBodyWithResponse(ctx context.Cont
 //
 // Starts a `paused` machine again on the same provider. The files are as they were,
 // and processes start again from the image (or continue when created with
-// `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+// `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+// `resumed_at` is set to the UTC resume timestamp.
 // Resuming a `running` machine changes nothing and returns it. Any other status
 // returns 409, and so does a paused machine past its `expires_at`, which Meadow is
 // ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -51362,8 +51402,10 @@ func (c *ClientWithResponses) PutProjectBudgetWithResponse(ctx context.Context, 
 //
 // Requires `expected_updated_at` matching the budget's current
 // `updated_at` timestamp. Returns 409 `conflict` with
-// `param: "expected_updated_at"` if the budget changed concurrently, and
-// 404 `budget_not_found` when no budget is set.
+// `param: "expected_updated_at"` if the budget changed concurrently,
+// 400 `invalid_request` if any email recipient does not belong to an
+// active member of the account, and 404 `budget_not_found` when no
+// budget is set.
 //
 // Scope: `admin`.
 //
@@ -51386,8 +51428,10 @@ func (c *ClientWithResponses) PatchProjectBudgetNotificationChannelWithBodyWithR
 //
 // Requires `expected_updated_at` matching the budget's current
 // `updated_at` timestamp. Returns 409 `conflict` with
-// `param: "expected_updated_at"` if the budget changed concurrently, and
-// 404 `budget_not_found` when no budget is set.
+// `param: "expected_updated_at"` if the budget changed concurrently,
+// 400 `invalid_request` if any email recipient does not belong to an
+// active member of the account, and 404 `budget_not_found` when no
+// budget is set.
 //
 // Scope: `admin`.
 //

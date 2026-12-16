@@ -4,6 +4,19 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-16
+
+Generated from the Meadow API spec at commit `42e9fa537f893b3d22dc3365920e616249f235a1`.
+
+### Added
+
+- `MachineObject.ResumedAt` (and `Machine.ResumedAt`) as `*time.Time` (`resumed_at`) for the UTC timestamp of the most recent resume from paused state.
+
+### Changed
+
+- Updated spec and generated documentation for explicit BYOC host placement (`provider.only: ["byoc"]` with `isolation: "host"`), `owned_first` cloud overflow, BYOC one-shot `command` support, interactive BYOC teardown, and active-member budget notification email validation.
+- Updated `README.md` and `MachinesService` docs to remove stale Daytona-only desktop wording and document explicit BYOC host placement (`provider.only: ["byoc"]` with `isolation: "host"`).
+
 ## [0.5.3] - 2026-12-15
 
 Generated from the Meadow API spec at commit `ec5e510f190d660ddbbfa12ed918f31eee8c3a29`.

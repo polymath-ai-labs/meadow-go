@@ -458,3 +458,85 @@ func TestV053BudgetNotificationChannelAndAlertUnavailable(t *testing.T) {
 		t.Fatalf("unexpected alert preferences %+v", gotPrefs)
 	}
 }
+
+func TestV054MachineResumedAtAndBYOCPlacement(t *testing.T) {
+	ctx := context.Background()
+	pausedAt := time.Date(2026, 12, 16, 1, 0, 0, 0, time.UTC)
+	resumedAt := time.Date(2026, 12, 16, 2, 30, 45, 0, time.UTC)
+
+	// JSON round-trip preserves both paused_at and resumed_at on MachineObject and Machine.
+	raw := `{"id":"mch_0000000000000000000000r1","object":"machine","status":"paused","paused_at":"2026-12-16T01:00:00Z","resumed_at":"2026-12-16T02:30:45Z"}`
+	var obj MachineObject
+	if err := json.Unmarshal([]byte(raw), &obj); err != nil {
+		t.Fatal(err)
+	}
+	if obj.PausedAt == nil || !obj.PausedAt.Equal(pausedAt) {
+		t.Fatalf("MachineObject.PausedAt = %v, want %v", obj.PausedAt, pausedAt)
+	}
+	if obj.ResumedAt == nil || !obj.ResumedAt.Equal(resumedAt) {
+		t.Fatalf("MachineObject.ResumedAt = %v, want %v", obj.ResumedAt, resumedAt)
+	}
+	encodedObj, err := json.Marshal(obj)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"paused_at":"2026-12-16T01:00:00Z"`, `"resumed_at":"2026-12-16T02:30:45Z"`} {
+		if !strings.Contains(string(encodedObj), want) {
+			t.Errorf("MachineObject round-trip JSON missing %s: %s", want, encodedObj)
+		}
+	}
+
+	var handle Machine
+	if err := json.Unmarshal([]byte(raw), &handle); err != nil {
+		t.Fatal(err)
+	}
+	if handle.PausedAt == nil || !handle.PausedAt.Equal(pausedAt) {
+		t.Fatalf("Machine.PausedAt = %v, want %v", handle.PausedAt, pausedAt)
+	}
+	if handle.ResumedAt == nil || !handle.ResumedAt.Equal(resumedAt) {
+		t.Fatalf("Machine.ResumedAt = %v, want %v", handle.ResumedAt, resumedAt)
+	}
+	encodedHandle, err := json.Marshal(handle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var roundTripped Machine
+	if err := json.Unmarshal(encodedHandle, &roundTripped); err != nil {
+		t.Fatal(err)
+	}
+	if roundTripped.PausedAt == nil || !roundTripped.PausedAt.Equal(pausedAt) ||
+		roundTripped.ResumedAt == nil || !roundTripped.ResumedAt.Equal(resumedAt) {
+		t.Fatalf("Machine round-trip lost timestamps: paused_at=%v resumed_at=%v raw=%s", roundTripped.PausedAt, roundTripped.ResumedAt, encodedHandle)
+	}
+
+	// Resume updates Machine.ResumedAt and clears PausedAt; BYOC create sends isolation + provider.only.
+	resumedJSON := `{"id":"mch_0000000000000000000000r1","object":"machine","status":"running","paused_at":null,"resumed_at":"2026-12-16T02:30:45Z"}`
+	byocCreatedJSON := `{"id":"mch_0000000000000000000000b1","object":"machine","status":"running","provider":"byoc","isolation":"host"}`
+	srv, c := newFakeAPI(t, reply(200, resumedJSON), reply(201, byocCreatedJSON))
+
+	m := c.Machines.handle(obj)
+	if err := m.Resume(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if m.Status != MachineStatusRunning || m.PausedAt != nil || m.ResumedAt == nil || !m.ResumedAt.Equal(resumedAt) {
+		t.Fatalf("after Resume: status=%s paused_at=%v resumed_at=%v", m.Status, m.PausedAt, m.ResumedAt)
+	}
+
+	byocMachine, err := c.Machines.Create(ctx, MachineCreate{
+		Isolation: Ptr(MachineCreateIsolationHost),
+		Provider: &MachineRouting{
+			Only: &[]MachineProviderRef{"byoc"},
+		},
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if byocMachine.ID != "mch_0000000000000000000000b1" {
+		t.Fatalf("unexpected BYOC machine %+v", byocMachine)
+	}
+	for _, want := range []string{`"isolation":"host"`, `"only":["byoc"]`} {
+		if !strings.Contains(srv.calls[1].Body, want) {
+			t.Errorf("BYOC create body missing %s: %s", want, srv.calls[1].Body)
+		}
+	}
+}
