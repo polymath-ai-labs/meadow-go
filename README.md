@@ -2,7 +2,7 @@
 
 The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: machines, snapshots, volumes, private networks, egress secrets, machine secrets, images, machine providers, projects, keys, provider keys, agent sign-ins, usage, budgets, the audit log, and the people of an account. Its enums name all 53 providers Meadow knows, model and machine providers both. It has a method for every operation in `openapi.yaml`. A few newer machine routes, such as sidecars, desktop recordings and the StarSling provider routes, are left out of that copy until they get a method.
 
-Preview, version 0.5.3. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
+Preview, version 0.5.4. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
 
 Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, OpenAI Responses and Anthropic Messages formats, so keep the official OpenAI and Anthropic Go SDKs for those and pass your Meadow key (see [Model calls](#model-calls)).
 
@@ -11,7 +11,7 @@ Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, Open
 Needs Go 1.26 or newer.
 
 ```bash
-go get github.com/polymath-ai-labs/meadow-go@v0.5.3
+go get github.com/polymath-ai-labs/meadow-go@v0.5.4
 ```
 
 ## Set your key
@@ -238,6 +238,8 @@ machine, err := client.Machines.Create(ctx, meadow.MachineCreate{
 
 `client.Providers.List` returns each provider's configurations (isolation, operating systems, GPU types, capabilities) and the meaning of each capability name. When the filters leave no provider, the create returns 400 `no_eligible_provider`, and `apiErr.Details["excluded"]` lists each provider left out and why. `Agent` and `AgentSignIn` start the machine with a coding agent signed in; store the sign-in first with `client.AgentCredentials.Put`.
 
+To target only your own enrolled BYOC hosts, set `Isolation: meadow.Ptr(meadow.MachineCreateIsolationHost)` together with `Provider: &meadow.MachineRouting{Only: &[]meadow.MachineProviderRef{"byoc"}}` (`isolation: "host"` alone can still route to paid providers). For paid overflow after BYOC, set `Provider.Order` starting with `"byoc"` and set `provider.options.byoc.mode` to `"owned_first"`.
+
 `CreateBatch` starts up to 20 copies from one request and returns them in order. One `Idempotency-Key` covers the batch:
 
 ```go
@@ -296,7 +298,7 @@ The first create that mounts a volume binds it to one provider and one provider 
 
 ### Desktop
 
-On Daytona, with an image that has the desktop packages (the default image has them), `GetDesktopScreen` returns a PNG of the screen and `SendDesktopInput` sends one click, drag, scroll, text or key press:
+On a machine whose provider configuration supports the `desktop` capability (Linux or macOS), `GetDesktopScreen` returns a PNG of the screen and `SendDesktopInput` sends one click, drag, scroll, text or key press:
 
 ```go
 png, err := machine.GetDesktopScreen(ctx)

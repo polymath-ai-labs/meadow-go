@@ -1,4 +1,4 @@
-# Source: api/openapi.yaml of the Meadow API at commit ec5e510f190d660ddbbfa12ed918f31eee8c3a29.
+# Source: api/openapi.yaml of the Meadow API at commit 42e9fa537f893b3d22dc3365920e616249f235a1.
 # The part of the Meadow API's OpenAPI spec that this SDK covers: every
 # operation it has a method for, and the components they use. Model
 # calls use the official OpenAI and Anthropic SDKs with Meadow's base URL.
@@ -1757,6 +1757,11 @@ paths:
         confirms. When the provider is slower it returns 202 with the machine in
         `terminating`, and finishes the teardown in the background. Treat both as
         success. Poll `GET /v1/machines/{machine_id}` if you need to see `terminated`.
+
+        For an interactive BYOC machine, Meadow waits briefly for the host agent to
+        stop the session and remove its working directory before freeing the slot. If
+        the agent is offline or slow, Meadow returns 202 `terminating`; check the host
+        directly after an agent crash.
 
         Safe to call twice: deleting a machine that has already ended returns 204.
 
@@ -4039,7 +4044,8 @@ paths:
       description: |
         Starts a `paused` machine again on the same provider. The files are as they were,
         and processes start again from the image (or continue when created with
-        `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+        `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+        `resumed_at` is set to the UTC resume timestamp.
         Resuming a `running` machine changes nothing and returns it. Any other status
         returns 409, and so does a paused machine past its `expires_at`, which Meadow is
         ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -7437,8 +7443,10 @@ paths:
 
         Requires `expected_updated_at` matching the budget's current
         `updated_at` timestamp. Returns 409 `conflict` with
-        `param: "expected_updated_at"` if the budget changed concurrently, and
-        404 `budget_not_found` when no budget is set.
+        `param: "expected_updated_at"` if the budget changed concurrently,
+        400 `invalid_request` if any email recipient does not belong to an
+        active member of the account, and 404 `budget_not_found` when no
+        budget is set.
 
         Scope: `admin`.
       requestBody:
@@ -7450,12 +7458,13 @@ paths:
             examples:
               update_recipients:
                 summary: Update project budget email recipients
+                description: Email addresses of verified account members to notify.
                 value:
                   expected_updated_at: '2026-01-01T00:02:00Z'
                   notification_channel:
                     type: email
                     recipients:
-                    - ops@example.com
+                    - alice@example.com
       responses:
         '200':
           description: The updated project budget, with its spend.
@@ -17128,11 +17137,10 @@ components:
             `all_enabled: true` is set, Meadow uses the project's order; otherwise
             plain Linux CPU creates use `daytona` then `modal`, GPU creates also
             consider configured managed GPU providers (`instabox`, `munito`,
-            `primeintellect`, and owner-authorized `byoc` with `isolation: "host"`)
+            `primeintellect`)
             while excluding opt-in cloud VM and GPU providers (`aws`, `beam`, `boxd`,
             `digitalocean`, `gcp`, `lambda`, `runpod`), and `os: "macos"` prefers
-            per-second macOS providers (`hyperbrowser`, `offstage`, and
-            owner-authorized `byoc` with `isolation: "host"`) ahead of 24-hour
+            per-second macOS providers (`hyperbrowser` and `offstage`) ahead of 24-hour
             lease providers (`daytona`, `instabox`), which require
             `reservation.accept_minimum_charge: true` or
             `allow_reserved_lease: true`. Setting `sort` alone does not opt into
@@ -17363,7 +17371,7 @@ components:
               for idle timers.
             - `byoc`: `node_id` (pin one enrolled node owned by the caller), `tags`
               (array of owner-pinned node tags required), `min_gpu_vram_gb` (integer
-              minimum GPU VRAM floor in GiB), and `mode` (`owned_only`, the default, or
+              minimum usable GiB per GPU, requires a GPU request), and `mode` (`owned_only`, the default, or
               `owned_first` for explicit pre-start overflow to later providers in
               `provider.order`).
             - `aws`: `instance_type` (optional explicit EC2 Linux CPU or GPU instance type
@@ -19720,7 +19728,8 @@ components:
             Opt-in capacity queue deadline, in seconds, from 1 to 86400 (24 hours). Left out
             or sent as `0` keeps immediate fail-fast behavior. Requires an `Idempotency-Key`
             header on `POST /v1/machines`, cannot be combined with `count` above 1 or with
-            provider-specific wait options such as `provider.options.daytona.queue_timeout_minutes`.
+            provider-specific wait options such as `provider.options.daytona.queue_timeout_minutes`,
+            and is rejected on BYOC requests (including `owned_first` cloud overflow).
             While queued, the machine holds zero spend and zero active machine slots.
             Behind the feature flag `sandbox-capacity-queue`, off by default: while it is off,
             sending a positive value returns 403 `feature_disabled`.
@@ -20107,9 +20116,10 @@ components:
           maxItems: 64
           description: |
             Startup entrypoint command argv for the machine, overriding the image
-            default. Supported on Modal; other providers are excluded from the route
-            with reason `missing_capability`. Behind the `sandbox-start-command`
-            feature flag.
+            default. Supported on Modal and Prime Intellect behind the `sandbox-start-command`
+            feature flag, and on BYOC one-shot nodes (when `workdir` is empty) even while
+            `sandbox-start-command` is off. Other providers are excluded from the route
+            with reason `missing_capability`.
         workdir:
           type: string
           maxLength: 4096
@@ -20137,6 +20147,9 @@ components:
           - vm
           description: |
             The weakest isolation the machine may get, ordered `host`, `container`, `gvisor`, `vm`.
+            Host isolation alone can still route to paid providers. For owned hosts only,
+            set `isolation: "host"` and `provider.only: ["byoc"]`. For paid overflow, use
+            an explicit `provider.order` starting with `byoc` and `provider.options.byoc.mode: "owned_first"`.
             A provider configuration below it is left out, with reason `isolation`.
             Meadow's Daytona machines are `container`. Modal runs `gvisor` by default and
             `vm` with `provider.options.modal.runtime: "vm"`, so `isolation: "vm"` sends a
@@ -20200,6 +20213,7 @@ components:
             Up to 8 containers to run beside the machine's main one, on Modal. They start
             once the main container runs, before the machine reads `running`; a sidecar
             Modal refuses fails the create and deletes the machine. They end with it.
+            Sidecars are rejected on BYOC requests, including `owned_first` cloud overflow.
 
             Each sidecar needs egress rules no broader than the machine's `network`. A
             sidecar that sends none is refused while the machine's network is open, and
@@ -20722,6 +20736,12 @@ components:
           - 'null'
           format: date-time
           description: When the machine was paused. Null unless it is `paused`.
+        resumed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: UTC timestamp of the most recent resume from paused state, if the machine has been resumed.
         paused_delete_at:
           type:
           - string
@@ -23114,7 +23134,7 @@ components:
                 type: string
                 format: email
               maxItems: 20
-              description: Addresses that get the alert. At most 20.
+              description: Addresses that get the alert. At most 20. Every address must belong to an active member of the account.
     BudgetWrite:
       type: object
       required:
@@ -23190,7 +23210,7 @@ components:
                 type: string
                 format: email
               maxItems: 20
-              description: Addresses that get the alert. At most 20.
+              description: Addresses that get the alert. At most 20. Every address must belong to an active member of the account.
     Budget:
       allOf:
       - $ref: '#/components/schemas/BudgetWrite'

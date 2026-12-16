@@ -2096,6 +2096,9 @@ type MachineCreateGPU = apigen.MachineCreateGPU
 // MachineCreateIsolation is a Meadow API enum.
 //
 // The weakest isolation the machine may get, ordered `host`, `container`, `gvisor`, `vm`.
+// Host isolation alone can still route to paid providers. For owned hosts only,
+// set `isolation: "host"` and `provider.only: ["byoc"]`. For paid overflow, use
+// an explicit `provider.order` starting with `byoc` and `provider.options.byoc.mode: "owned_first"`.
 // A provider configuration below it is left out, with reason `isolation`.
 // Meadow's Daytona machines are `container`. Modal runs `gvisor` by default and
 // `vm` with `provider.options.modal.runtime: "vm"`, so `isolation: "vm"` sends a

@@ -6440,7 +6440,7 @@ type Budget struct {
 
 	// NotificationChannel Where alert emails go, shaped as on OpenAI spend alerts. Null or left out sends no email. Webhook events are sent either way.
 	NotificationChannel *struct {
-		// Recipients Addresses that get the alert. At most 20.
+		// Recipients Addresses that get the alert. At most 20. Every address must belong to an active member of the account.
 		Recipients []string `json:"recipients"`
 
 		// Type Always `email`.
@@ -6516,7 +6516,7 @@ type BudgetNotificationChannelPatch struct {
 
 	// NotificationChannel Where alert emails go. Null removes all email recipients.
 	NotificationChannel nullable.Nullable[struct {
-		// Recipients Addresses that get the alert. At most 20.
+		// Recipients Addresses that get the alert. At most 20. Every address must belong to an active member of the account.
 		Recipients []string `json:"recipients"`
 
 		// Type Always `email`.
@@ -6561,7 +6561,7 @@ type BudgetWrite struct {
 
 	// NotificationChannel Where alert emails go, shaped as on OpenAI spend alerts. Null or left out sends no email. Webhook events are sent either way.
 	NotificationChannel nullable.Nullable[struct {
-		// Recipients Addresses that get the alert. At most 20.
+		// Recipients Addresses that get the alert. At most 20. Every address must belong to an active member of the account.
 		Recipients []string `json:"recipients"`
 
 		// Type Always `email`.
@@ -9559,6 +9559,9 @@ type Machine struct {
 	// Examples: {"cpu":1,"memory_mb":1000}
 	Resources *Resources `json:"resources,omitempty"`
 
+	// ResumedAt UTC timestamp of the most recent resume from paused state, if the machine has been resumed.
+	ResumedAt *time.Time `json:"resumed_at,omitempty"`
+
 	// Sidecars The sidecars a machine declared at create, without their commands.
 	Sidecars *MachineSidecars `json:"sidecars,omitempty"`
 
@@ -9991,9 +9994,10 @@ type MachineCreate struct {
 	Capabilities *[]string `json:"capabilities,omitempty"`
 
 	// Command Startup entrypoint command argv for the machine, overriding the image
-	// default. Supported on Modal; other providers are excluded from the route
-	// with reason `missing_capability`. Behind the `sandbox-start-command`
-	// feature flag.
+	// default. Supported on Modal and Prime Intellect behind the `sandbox-start-command`
+	// feature flag, and on BYOC one-shot nodes (when `workdir` is empty) even while
+	// `sandbox-start-command` is off. Other providers are excluded from the route
+	// with reason `missing_capability`.
 	Command *[]string `json:"command,omitempty"`
 
 	// Count How many machines to start from this request, from 1 to 20. Above 1 the answer
@@ -10088,6 +10092,9 @@ type MachineCreate struct {
 	ImageID *string `json:"image_id,omitempty"`
 
 	// Isolation The weakest isolation the machine may get, ordered `host`, `container`, `gvisor`, `vm`.
+	// Host isolation alone can still route to paid providers. For owned hosts only,
+	// set `isolation: "host"` and `provider.only: ["byoc"]`. For paid overflow, use
+	// an explicit `provider.order` starting with `byoc` and `provider.options.byoc.mode: "owned_first"`.
 	// A provider configuration below it is left out, with reason `isolation`.
 	// Meadow's Daytona machines are `container`. Modal runs `gvisor` by default and
 	// `vm` with `provider.options.modal.runtime: "vm"`, so `isolation: "vm"` sends a
@@ -10292,7 +10299,8 @@ type MachineCreate struct {
 	// QueueTimeoutSeconds Opt-in capacity queue deadline, in seconds, from 1 to 86400 (24 hours). Left out
 	// or sent as `0` keeps immediate fail-fast behavior. Requires an `Idempotency-Key`
 	// header on `POST /v1/machines`, cannot be combined with `count` above 1 or with
-	// provider-specific wait options such as `provider.options.daytona.queue_timeout_minutes`.
+	// provider-specific wait options such as `provider.options.daytona.queue_timeout_minutes`,
+	// and is rejected on BYOC requests (including `owned_first` cloud overflow).
 	// While queued, the machine holds zero spend and zero active machine slots.
 	// Behind the feature flag `sandbox-capacity-queue`, off by default: while it is off,
 	// sending a positive value returns 403 `feature_disabled`.
@@ -10361,6 +10369,7 @@ type MachineCreate struct {
 	// Sidecars Up to 8 containers to run beside the machine's main one, on Modal. They start
 	// once the main container runs, before the machine reads `running`; a sidecar
 	// Modal refuses fails the create and deletes the machine. They end with it.
+	// Sidecars are rejected on BYOC requests, including `owned_first` cloud overflow.
 	//
 	// Each sidecar needs egress rules no broader than the machine's `network`. A
 	// sidecar that sends none is refused while the machine's network is open, and
@@ -10522,6 +10531,9 @@ type MachineCreateGPU struct {
 }
 
 // MachineCreateIsolation The weakest isolation the machine may get, ordered `host`, `container`, `gvisor`, `vm`.
+// Host isolation alone can still route to paid providers. For owned hosts only,
+// set `isolation: "host"` and `provider.only: ["byoc"]`. For paid overflow, use
+// an explicit `provider.order` starting with `byoc` and `provider.options.byoc.mode: "owned_first"`.
 // A provider configuration below it is left out, with reason `isolation`.
 // Meadow's Daytona machines are `container`. Modal runs `gvisor` by default and
 // `vm` with `provider.options.modal.runtime: "vm"`, so `isolation: "vm"` sends a
@@ -11461,7 +11473,7 @@ type MachineRouting struct {
 	//   for idle timers.
 	// - `byoc`: `node_id` (pin one enrolled node owned by the caller), `tags`
 	//   (array of owner-pinned node tags required), `min_gpu_vram_gb` (integer
-	//   minimum GPU VRAM floor in GiB), and `mode` (`owned_only`, the default, or
+	//   minimum usable GiB per GPU, requires a GPU request), and `mode` (`owned_only`, the default, or
 	//   `owned_first` for explicit pre-start overflow to later providers in
 	//   `provider.order`).
 	// - `aws`: `instance_type` (optional explicit EC2 Linux CPU or GPU instance type
@@ -11649,11 +11661,10 @@ type MachineRouting struct {
 	// `all_enabled: true` is set, Meadow uses the project's order; otherwise
 	// plain Linux CPU creates use `daytona` then `modal`, GPU creates also
 	// consider configured managed GPU providers (`instabox`, `munito`,
-	// `primeintellect`, and owner-authorized `byoc` with `isolation: "host"`)
+	// `primeintellect`)
 	// while excluding opt-in cloud VM and GPU providers (`aws`, `beam`, `boxd`,
 	// `digitalocean`, `gcp`, `lambda`, `runpod`), and `os: "macos"` prefers
-	// per-second macOS providers (`hyperbrowser`, `offstage`, and
-	// owner-authorized `byoc` with `isolation: "host"`) ahead of 24-hour
+	// per-second macOS providers (`hyperbrowser` and `offstage`) ahead of 24-hour
 	// lease providers (`daytona`, `instabox`), which require
 	// `reservation.accept_minimum_charge: true` or
 	// `allow_reserved_lease: true`. Setting `sort` alone does not opt into

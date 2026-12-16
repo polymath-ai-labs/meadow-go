@@ -247,10 +247,12 @@ EXCLUDED_OPERATIONS = frozenset(
         "runCIConformance",
         "purgeCICaches",
         "receiveGitHubCIWebhook",
+        "consumeCIOAuthNonce",
         # BYOC pairings, nodes and node agent protocol.
         "createBYOCPairing",
         "approveBYOCPairing",
         "pollBYOCPairing",
+        "cancelBYOCPairing",
         "listBYOCNodes",
         "revokeBYOCNode",
         "byocAgentHeartbeat",
