@@ -41,6 +41,8 @@ type Client struct {
 	// Machines creates, lists and deletes machines, runs commands in them,
 	// copies files to and from them, pauses them and takes snapshots.
 	Machines *MachinesService
+	// Bus manages project channels and messages.
+	Bus *BusService
 	// Snapshots lists, reads and deletes the snapshots of machines.
 	Snapshots *SnapshotsService
 	// Volumes creates, lists and deletes volumes, storage that outlives a
@@ -292,6 +294,7 @@ func NewClient(opts ...Option) (*Client, error) {
 	refusing.Transport = redirectGuard{base: refusing.Transport}
 	c.httpClient = &refusing
 	c.Machines = &MachinesService{c: c}
+	c.Bus = &BusService{c: c}
 	c.Snapshots = &SnapshotsService{c: c}
 	c.Volumes = &VolumesService{c: c}
 	c.Providers = &ProvidersService{c: c}

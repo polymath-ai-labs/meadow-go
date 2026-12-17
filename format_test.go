@@ -115,7 +115,7 @@ func publicCalls() []publicCall {
 	return []publicCall{
 		{covers: []string{"NewClient", "Client.BaseURL"}, local: true, run: func(_ context.Context, c *Client) ([]any, error) {
 			return []any{c, c.BaseURL(), c.Machines, c.Images, c.Projects, c.Keys, c.ProviderKeys, c.Usage, c.Budgets, c.AuditLogs, c.Members, c.Invites, c.Me, c.AccessRequests,
-				c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials, c.Networks, c.EgressSecrets, c.MachineSecrets}, nil
+				c.Bus, c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials, c.Networks, c.EgressSecrets, c.MachineSecrets}, nil
 		}},
 		{covers: []string{"Shell", "Argv", "GPU", "GPUs"}, local: true, run: func(context.Context, *Client) ([]any, error) {
 			return []any{Shell("echo hi"), Argv("echo", "hi"), GPU("H100"), GPUs(2, "H100", "A100")}, nil
@@ -194,6 +194,51 @@ func publicCalls() []publicCall {
 		}},
 		{covers: []string{"ProvidersService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Providers.Get(ctx, "daytona"))
+		}},
+		{covers: []string{"BusService.CreateChannel"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Bus.CreateChannel(ctx, CreateBusChannelRequest{}))
+		}},
+		{covers: []string{"BusService.ListChannels"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Bus.ListChannels(ctx, nil))
+		}},
+		{covers: []string{"BusService.PostMessage"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Bus.PostMessage(ctx, fmtID, PostBusChannelMessageRequest{}, nil))
+		}},
+		{covers: []string{"BusService.ListMessages"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Bus.ListMessages(ctx, fmtID, nil))
+		}},
+		{covers: []string{"MachinesService.SendInboxMessage"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.SendInboxMessage(ctx, fmtID, SendMachineInboxMessageRequest{}, nil))
+		}},
+		{covers: []string{"MachinesService.ListInboxMessages"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.ListInboxMessages(ctx, fmtID, nil))
+		}},
+		{covers: []string{"MachinesService.AckInboxMessage"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.AckInboxMessage(ctx, fmtID, fmtID))
+		}},
+		{covers: []string{"MachinesService.DetachAgentSignIn"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.DetachAgentSignIn(ctx, fmtID, AgentCodex))
+		}},
+		{covers: []string{"MachinesService.RotateAgentSignIn"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Machines.RotateAgentSignIn(ctx, fmtID, RotateMachineAgentSignInRequest{}, nil))
+		}},
+		{covers: []string{"AgentCredentialsService.Verify"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.AgentCredentials.Verify(ctx, fmtID, AgentCredentialVerifyRequest{}))
+		}},
+		{covers: []string{"ProjectsService.CopyAgentCredentials"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Projects.CopyAgentCredentials(ctx, fmtID, CopyAgentCredentialsRequest{}))
+		}},
+		{covers: []string{"ProjectsService.StartAgentLogin"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Projects.StartAgentLogin(ctx, fmtID, StartProjectAgentLoginRequest{}))
+		}},
+		{covers: []string{"ProjectsService.GetAgentLogin"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Projects.GetAgentLogin(ctx, fmtID, fmtID))
+		}},
+		{covers: []string{"ProjectsService.CancelAgentLogin"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Projects.CancelAgentLogin(ctx, fmtID, fmtID))
+		}},
+		{covers: []string{"ProjectsService.SubmitAgentLoginCode"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.Projects.SubmitAgentLoginCode(ctx, fmtID, fmtID, SubmitProjectAgentLoginCodeRequest{}))
 		}},
 		{covers: []string{"AgentCredentialsService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.AgentCredentials.List(ctx))

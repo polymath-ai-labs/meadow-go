@@ -4,6 +4,17 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-17
+
+Generated from the Meadow API spec at commit `0b15cadd83706fa7c3180b0ec4ccd5837bc94761`.
+
+### Added
+
+- Send and acknowledge machine inbox messages. Use `Client.Bus` to create channels and exchange messages.
+- Start and track project agent sign-ins. Copy or verify stored sign-ins. Rotate or detach a machine sign-in.
+- Set an hourly price cap with `MachineRouting.MaxUSDPerHour`. Extend a machine lifetime with `MachineUpdate.ExtendBySeconds` or enable automatic extensions on create.
+- Subscribe to `machine.expiring` events and set a per-machine webhook secret.
+
 ## [0.5.4] - 2026-12-16
 
 Generated from the Meadow API spec at commit `42e9fa537f893b3d22dc3365920e616249f235a1`.

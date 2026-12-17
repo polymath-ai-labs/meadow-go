@@ -20,6 +20,10 @@ type onceCall struct {
 func onceCalls() []onceCall {
 	ctx := context.Background()
 	return []onceCall{
+		{"machine lifetime extension", func(c *Client) error {
+			_, err := c.Machines.Update(ctx, "mch_0001", MachineUpdate{ExtendBySeconds: Ptr(60)})
+			return err
+		}},
 		{"image create", func(c *Client) error {
 			_, err := c.Images.Create(ctx, ImageCreate{Dockerfile: Ptr("FROM python:3.12-slim")}, nil)
 			return err

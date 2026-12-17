@@ -273,12 +273,13 @@ func (s *MachinesService) PreviewRoute(ctx context.Context, body MachineCreate, 
 // future commands, its labels, its size, its lifetime, its idle timeout or
 // its provider secrets. Send one field per call. A field left unset keeps
 // its value; set IdleTimeoutSeconds to [Null] to turn the idle timeout off.
-// An empty [NetworkRules] opens outbound traffic.
+// An empty [NetworkRules] opens outbound traffic. A retry with ExtendBySeconds
+// adds time again, so the SDK sends it once after a connection failure.
 func (s *MachinesService) Update(ctx context.Context, machineID string, body MachineUpdate, opts ...RequestOption) (*Machine, error) {
 	if err := pathIDs("machineID", machineID); err != nil {
 		return nil, err
 	}
-	obj, err := callJSON[MachineObject](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+	obj, err := callJSON[MachineObject](ctx, s.c, call{opts: opts, safe: body.ExtendBySeconds == nil, build: func(server string) (*http.Request, error) {
 		return apigen.NewUpdateMachineRequest(server, machineID, body)
 	}})
 	if err != nil {
@@ -1014,4 +1015,71 @@ func GPUs(count int, types ...string) *MachineCreateGPU {
 	var g MachineCreateGPU
 	_ = g.FromMachineGpu(MachineGpu{Count: &count, Type: &types})
 	return &g
+}
+
+// SendInboxMessage sends a JSON payload to a machine (sendMachineInboxMessage).
+func (s *MachinesService) SendInboxMessage(ctx context.Context, machineID string, body SendMachineInboxMessageRequest, params *SendMachineInboxMessageParams, opts ...RequestOption) (*MachineInboxMessage, error) {
+	if err := pathIDs("machineID", machineID); err != nil {
+		return nil, err
+	}
+	var p SendMachineInboxMessageParams
+	if params != nil {
+		p = *params
+	}
+	if p.IdempotencyKey == nil {
+		p.IdempotencyKey = body.IdempotencyKey
+	}
+	p.IdempotencyKey = s.c.idempotencyKey(p.IdempotencyKey, opts)
+	return callJSON[MachineInboxMessage](ctx, s.c, call{opts: opts, safe: p.IdempotencyKey != nil, build: func(server string) (*http.Request, error) {
+		return apigen.NewSendMachineInboxMessageRequest(server, machineID, &p, body)
+	}})
+}
+
+// ListInboxMessages lists inbox messages (listMachineInboxMessages).
+func (s *MachinesService) ListInboxMessages(ctx context.Context, machineID string, params *ListMachineInboxMessagesParams, opts ...RequestOption) ([]MachineInboxMessage, error) {
+	if err := pathIDs("machineID", machineID); err != nil {
+		return nil, err
+	}
+	return callList[MachineInboxMessage](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewListMachineInboxMessagesRequest(server, machineID, params)
+	}})
+}
+
+// AckInboxMessage acknowledges a message (ackMachineInboxMessage).
+func (s *MachinesService) AckInboxMessage(ctx context.Context, machineID string, messageID string, opts ...RequestOption) (*MachineInboxMessageMetadata, error) {
+	if err := pathIDs("machineID", machineID, "messageID", messageID); err != nil {
+		return nil, err
+	}
+	return callJSON[MachineInboxMessageMetadata](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
+		return apigen.NewAckMachineInboxMessageRequest(server, machineID, messageID)
+	}})
+}
+
+// DetachAgentSignIn removes an agent sign-in (detachMachineAgentSignIn).
+func (s *MachinesService) DetachAgentSignIn(ctx context.Context, machineID string, agent Agent, opts ...RequestOption) (*Machine, error) {
+	if err := pathIDs("machineID", machineID, "agent", string(agent)); err != nil {
+		return nil, err
+	}
+	obj, err := callJSON[MachineObject](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
+		return apigen.NewDetachMachineAgentSignInRequest(server, machineID, agent)
+	}})
+	if err != nil {
+		return nil, err
+	}
+	return s.handle(*obj), nil
+}
+
+// RotateAgentSignIn rotates the active sign-in (rotateMachineAgentSignIn).
+func (s *MachinesService) RotateAgentSignIn(ctx context.Context, machineID string, body RotateMachineAgentSignInRequest, params *RotateMachineAgentSignInParams, opts ...RequestOption) (*MachineAgentSignInRotation, error) {
+	if err := pathIDs("machineID", machineID); err != nil {
+		return nil, err
+	}
+	var p RotateMachineAgentSignInParams
+	if params != nil {
+		p = *params
+	}
+	p.IdempotencyKey = s.c.idempotencyKey(p.IdempotencyKey, opts)
+	return callJSON[MachineAgentSignInRotation](ctx, s.c, call{opts: opts, safe: p.IdempotencyKey != nil, build: func(server string) (*http.Request, error) {
+		return apigen.NewRotateMachineAgentSignInRequest(server, machineID, &p, body)
+	}})
 }
