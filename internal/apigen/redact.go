@@ -167,6 +167,7 @@ func (c ImageCreate) GoString() string { return fmt.Sprint(c) }
 func (c MachineCreate) Format(f fmt.State, _ rune) {
 	type plain MachineCreate
 	FormatRedacted(f, "meadow.MachineCreate", plain(c),
+		"webhook_secret",
 		"env",
 		"registry_auth.password",
 		"registry_auth.aws_secret_access_key",
@@ -859,3 +860,86 @@ func (v ProjectAlertPreferences) String() string { return fmt.Sprint(v) }
 
 // GoString prints the project alert preferences.
 func (v ProjectAlertPreferences) GoString() string { return fmt.Sprint(v) }
+
+// Format prints BusChannel.
+func (v BusChannel) Format(f fmt.State, _ rune) {
+	type plain BusChannel
+	FormatRedacted(f, "meadow.BusChannel", plain(v))
+}
+
+// Format prints BusMessage with sensitive fields hidden.
+func (v BusMessage) Format(f fmt.State, _ rune) {
+	type plain BusMessage
+	FormatRedacted(f, "meadow.BusMessage", plain(v), "body")
+}
+
+// Format prints PostBusChannelMessageRequest with sensitive fields hidden.
+func (v PostBusChannelMessageRequest) Format(f fmt.State, _ rune) {
+	type plain PostBusChannelMessageRequest
+	FormatRedacted(f, "meadow.PostBusChannelMessageRequest", plain(v), "body")
+}
+
+// Format prints MachineInboxMessage with sensitive fields hidden.
+func (v MachineInboxMessage) Format(f fmt.State, _ rune) {
+	type plain MachineInboxMessage
+	FormatRedacted(f, "meadow.MachineInboxMessage", plain(v), "body")
+}
+
+// Format prints SendMachineInboxMessageRequest with sensitive fields hidden.
+func (v SendMachineInboxMessageRequest) Format(f fmt.State, _ rune) {
+	type plain SendMachineInboxMessageRequest
+	FormatRedacted(f, "meadow.SendMachineInboxMessageRequest", plain(v), "body")
+}
+
+// Format prints MachineInboxMessageMetadata.
+func (v MachineInboxMessageMetadata) Format(f fmt.State, _ rune) {
+	type plain MachineInboxMessageMetadata
+	FormatRedacted(f, "meadow.MachineInboxMessageMetadata", plain(v))
+}
+
+// Format prints MachineAgentSignInRotation.
+func (v MachineAgentSignInRotation) Format(f fmt.State, _ rune) {
+	type plain MachineAgentSignInRotation
+	FormatRedacted(f, "meadow.MachineAgentSignInRotation", plain(v))
+}
+
+// Format prints AgentCredentialVerification.
+func (v AgentCredentialVerification) Format(f fmt.State, _ rune) {
+	type plain AgentCredentialVerification
+	FormatRedacted(f, "meadow.AgentCredentialVerification", plain(v))
+}
+
+// Format prints AgentCredentialCopy.
+func (v AgentCredentialCopy) Format(f fmt.State, _ rune) {
+	type plain AgentCredentialCopy
+	FormatRedacted(f, "meadow.AgentCredentialCopy", plain(v))
+}
+
+// Format prints ProjectAgentLogin with sensitive fields hidden.
+func (v ProjectAgentLogin) Format(f fmt.State, _ rune) {
+	type plain ProjectAgentLogin
+	FormatRedacted(f, "meadow.ProjectAgentLogin", plain(v), "user_code", "verification_url")
+}
+
+// Format prints SubmitProjectAgentLoginCodeRequest with sensitive fields hidden.
+func (v SubmitProjectAgentLoginCodeRequest) Format(f fmt.State, _ rune) {
+	type plain SubmitProjectAgentLoginCodeRequest
+	FormatRedacted(f, "meadow.SubmitProjectAgentLoginCodeRequest", plain(v), "code")
+}
+
+// Format prints CustomAPIKeyCredentials with sensitive fields hidden.
+func (v CustomAPIKeyCredentials) Format(f fmt.State, _ rune) {
+	type plain CustomAPIKeyCredentials
+	FormatRedacted(f, "meadow.CustomAPIKeyCredentials", plain(v), "api_key")
+}
+
+// Format prints CustomRelayCredentials with sensitive fields hidden.
+func (v CustomRelayCredentials) Format(f fmt.State, _ rune) {
+	type plain CustomRelayCredentials
+	FormatRedacted(f, "meadow.CustomRelayCredentials", plain(v), "signing_key")
+}
+
+// Format prints CustomEndpointCredentials with sensitive fields hidden.
+func (v CustomEndpointCredentials) Format(f fmt.State, _ rune) {
+	FormatRedacted(f, "meadow.CustomEndpointCredentials", v, "api_key", "signing_key")
+}

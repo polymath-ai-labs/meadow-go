@@ -51,6 +51,15 @@ func TestServerErrorsHideWhatTheRequestSent(t *testing.T) {
 		shows string
 	}{
 		{
+			name: "a short project agent login code",
+			echo: func(_ *http.Request, body string) string { return body },
+			call: func(c *Client) error {
+				_, err := c.Projects.SubmitAgentLoginCode(ctx, "prj_0001", "login_0001", SubmitProjectAgentLoginCodeRequest{Code: Ptr(shortSecret)})
+				return err
+			},
+			hide: []string{shortSecret},
+		},
+		{
 			name: "an opaque provider key in the credentials",
 			echo: func(_ *http.Request, body string) string { return body },
 			call: func(c *Client) error {

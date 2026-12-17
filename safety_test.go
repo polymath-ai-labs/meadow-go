@@ -24,13 +24,15 @@ func TestHiddenFieldsPrintHidden(t *testing.T) {
 		hidden []string
 		shown  string
 	}{
-		"SSHAccess":     {SSHAccess{Host: "ssh.example", Port: 22, Username: user, PrivateKey: Ptr("key-0000")}, []string{user, "key-0000"}, "[redacted]"},
-		"PortAccess":    {PortAccess{Port: 8080, URL: "https://port.example/t0000", Headers: &map[string]string{"Authorization": "tok-0000"}}, []string{"port.example/t0000", "tok-0000"}, "[redacted]"},
-		"MachineCreate": {MachineCreate{Image: Ptr("python:3.12-slim"), Env: &env}, []string{"env-value-0000"}, "[redacted]"},
-		"ExecRequest":   {ExecRequest{Command: Shell("env"), Env: &env}, []string{"env-value-0000"}, "[redacted]"},
-		"ExecResult":    {ExecResult{Stdout: output, Stderr: "e"}, []string{output}, "[19 bytes]"},
-		"Exec":          {Exec{ID: "exe_0000000000000000000000e1", Status: "running", Stdout: Ptr(output)}, []string{output}, "[19 bytes]"},
-		"ExecEvent":     {ExecEvent{Event: "stdout", Data: output}, []string{output}, "[19 bytes]"},
+		"SSHAccess":           {SSHAccess{Host: "ssh.example", Port: 22, Username: user, PrivateKey: Ptr("key-0000")}, []string{user, "key-0000"}, "[redacted]"},
+		"PortAccess":          {PortAccess{Port: 8080, URL: "https://port.example/t0000", Headers: &map[string]string{"Authorization": "tok-0000"}}, []string{"port.example/t0000", "tok-0000"}, "[redacted]"},
+		"MachineCreate":       {MachineCreate{Image: Ptr("python:3.12-slim"), Env: &env, WebhookSecret: Ptr("hook-0000")}, []string{"env-value-0000", "hook-0000"}, "[redacted]"},
+		"ProjectAgentLogin":   {ProjectAgentLogin{UserCode: Ptr("code-0000"), VerificationURL: Ptr("url-0000")}, []string{"code-0000", "url-0000"}, "[redacted]"},
+		"MachineInboxMessage": {MachineInboxMessage{Body: "payload-0000"}, []string{"payload-0000"}, "[redacted]"},
+		"ExecRequest":         {ExecRequest{Command: Shell("env"), Env: &env}, []string{"env-value-0000"}, "[redacted]"},
+		"ExecResult":          {ExecResult{Stdout: output, Stderr: "e"}, []string{output}, "[19 bytes]"},
+		"Exec":                {Exec{ID: "exe_0000000000000000000000e1", Status: "running", Stdout: Ptr(output)}, []string{output}, "[19 bytes]"},
+		"ExecEvent":           {ExecEvent{Event: "stdout", Data: output}, []string{output}, "[19 bytes]"},
 	}
 	for name, tt := range values {
 		t.Run(name, func(t *testing.T) {

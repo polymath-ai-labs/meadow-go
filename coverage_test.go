@@ -17,6 +17,21 @@ import (
 // createMachine with count is also sent by Machines.CreateBatch, and
 // createImage with builds by Images.Register.
 var operationMethods = map[string]string{
+	"createBusChannel":                      "Bus.CreateChannel",
+	"listBusChannels":                       "Bus.ListChannels",
+	"postBusChannelMessage":                 "Bus.PostMessage",
+	"listBusChannelMessages":                "Bus.ListMessages",
+	"sendMachineInboxMessage":               "Machines.SendInboxMessage",
+	"listMachineInboxMessages":              "Machines.ListInboxMessages",
+	"ackMachineInboxMessage":                "Machines.AckInboxMessage",
+	"detachMachineAgentSignIn":              "Machines.DetachAgentSignIn",
+	"rotateMachineAgentSignIn":              "Machines.RotateAgentSignIn",
+	"verifyAgentCredential":                 "AgentCredentials.Verify",
+	"copyAgentCredentials":                  "Projects.CopyAgentCredentials",
+	"startProjectAgentLogin":                "Projects.StartAgentLogin",
+	"getProjectAgentLogin":                  "Projects.GetAgentLogin",
+	"cancelProjectAgentLogin":               "Projects.CancelAgentLogin",
+	"submitProjectAgentLoginCode":           "Projects.SubmitAgentLoginCode",
 	"createMachine":                         "Machines.Create",
 	"listMachines":                          "Machines.List",
 	"routeMachine":                          "Machines.PreviewRoute",
@@ -190,7 +205,7 @@ func TestEveryOperationHasAMethod(t *testing.T) {
 			t.Errorf("%s is in operationMethods but not in openapi.yaml", id)
 		}
 	}
-	if len(inSpec) != 121 {
+	if len(inSpec) != 136 {
 		t.Errorf("openapi.yaml has %d operations; update this count and operationMethods together", len(inSpec))
 	}
 }

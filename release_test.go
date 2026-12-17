@@ -540,3 +540,51 @@ func TestV054MachineResumedAtAndBYOCPlacement(t *testing.T) {
 		}
 	}
 }
+
+func TestV055MachineLifetimeAndPriceCap(t *testing.T) {
+	ctx := context.Background()
+	srv, c := newFakeAPI(t,
+		reply(201, `{"id":"mch_0001","status":"running","auto_extend_while_active":true}`),
+		reply(200, `{"id":"mch_0001","status":"running","expires_at":"2026-12-17T12:01:00Z"}`))
+	m, err := c.Machines.Create(ctx, MachineCreate{
+		AutoExtendWhileActive: Ptr(true),
+		Provider:              &MachineRouting{MaxUSDPerHour: Ptr(json.Number("0.50"))},
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.AutoExtendWhileActive == nil || !*m.AutoExtendWhileActive {
+		t.Fatal("missing activity extension setting")
+	}
+	for _, field := range []string{`"auto_extend_while_active":true`, `"max_usd_per_hour":0.50`} {
+		if !strings.Contains(srv.calls[0].Body, field) {
+			t.Errorf("create omitted %s", field)
+		}
+	}
+	updated, err := c.Machines.Update(ctx, m.ID, MachineUpdate{ExtendBySeconds: Ptr(60)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if srv.calls[1].Body != `{"extend_by_seconds":60}` || updated.ExpiresAt == nil || updated.ExpiresAt.Format(time.RFC3339) != "2026-12-17T12:01:00Z" {
+		t.Fatal("unexpected lifetime extension request or expiry")
+	}
+}
+
+func TestV055InboxDelivery(t *testing.T) {
+	srv, c := newFakeAPI(t, reply(201, `{"id":"msg_0001"}`), reply(200, `{"data":[{"id":"msg_0001","body":"ready"}]}`))
+	ctx := context.Background()
+	sent, err := c.Machines.SendInboxMessage(ctx, "mch_0001", SendMachineInboxMessageRequest{Body: "ready", IdempotencyKey: Ptr("delivery-0001")}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if srv.calls[0].Header.Get("Idempotency-Key") != "delivery-0001" {
+		t.Fatal("inbox header must match the body key")
+	}
+	messages, err := c.Machines.ListInboxMessages(ctx, "mch_0001", &ListMachineInboxMessagesParams{IncludeAcked: Ptr(true)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if srv.calls[1].Query != "include_acked=true" || len(messages) != 1 || messages[0].ID != sent.ID || messages[0].Body != "ready" {
+		t.Fatal("unexpected inbox query or message")
+	}
+}

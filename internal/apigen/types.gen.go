@@ -68,6 +68,48 @@ func (e Agent) Valid() bool {
 	}
 }
 
+// Defines values for AgentCredentialVerificationStatus.
+const (
+	AgentCredentialVerificationStatusOrgDisabled AgentCredentialVerificationStatus = "org_disabled"
+	AgentCredentialVerificationStatusRateLimited AgentCredentialVerificationStatus = "rate_limited"
+	AgentCredentialVerificationStatusRevoked     AgentCredentialVerificationStatus = "revoked"
+	AgentCredentialVerificationStatusUnverified  AgentCredentialVerificationStatus = "unverified"
+	AgentCredentialVerificationStatusValid       AgentCredentialVerificationStatus = "valid"
+)
+
+// Valid indicates whether the value is a known member of the AgentCredentialVerificationStatus enum.
+func (e AgentCredentialVerificationStatus) Valid() bool {
+	switch e {
+	case AgentCredentialVerificationStatusOrgDisabled:
+		return true
+	case AgentCredentialVerificationStatusRateLimited:
+		return true
+	case AgentCredentialVerificationStatusRevoked:
+		return true
+	case AgentCredentialVerificationStatusUnverified:
+		return true
+	case AgentCredentialVerificationStatusValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AgentSignInPoolSelectorAllOwned.
+const (
+	AgentSignInPoolSelectorAllOwnedTrue AgentSignInPoolSelectorAllOwned = true
+)
+
+// Valid indicates whether the value is a known member of the AgentSignInPoolSelectorAllOwned enum.
+func (e AgentSignInPoolSelectorAllOwned) Valid() bool {
+	switch e {
+	case AgentSignInPoolSelectorAllOwnedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AlertCategory.
 const (
 	AlertCategoryAlertCategoryCI          AlertCategory = "ci"
@@ -318,6 +360,7 @@ const (
 	AttemptReasonConversionRefused  AttemptReason = "conversion_refused"
 	AttemptReasonImagePullFailed    AttemptReason = "image_pull_failed"
 	AttemptReasonInvalidRequest     AttemptReason = "invalid_request"
+	AttemptReasonMaxPerProvider     AttemptReason = "max_per_provider"
 	AttemptReasonNoCapacity         AttemptReason = "no_capacity"
 	AttemptReasonNoProviderKey      AttemptReason = "no_provider_key"
 	AttemptReasonProviderKeyLimited AttemptReason = "provider_key_limited"
@@ -343,6 +386,8 @@ func (e AttemptReason) Valid() bool {
 	case AttemptReasonImagePullFailed:
 		return true
 	case AttemptReasonInvalidRequest:
+		return true
+	case AttemptReasonMaxPerProvider:
 		return true
 	case AttemptReasonNoCapacity:
 		return true
@@ -587,6 +632,36 @@ func (e BudgetWriteResetInterval) Valid() bool {
 	}
 }
 
+// Defines values for BusChannelObject.
+const (
+	BusChannelObjectBusChannel BusChannelObject = "bus_channel"
+)
+
+// Valid indicates whether the value is a known member of the BusChannelObject enum.
+func (e BusChannelObject) Valid() bool {
+	switch e {
+	case BusChannelObjectBusChannel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BusMessageObject.
+const (
+	BusMessageObjectBusMessage BusMessageObject = "bus_message"
+)
+
+// Valid indicates whether the value is a known member of the BusMessageObject enum.
+func (e BusMessageObject) Valid() bool {
+	switch e {
+	case BusMessageObjectBusMessage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CallOutcome.
 const (
 	CallOutcomeCancelledByClient CallOutcome = "cancelled_by_client"
@@ -638,6 +713,57 @@ func (e CodeRunRequestLanguage) Valid() bool {
 	case CodeRunRequestLanguageR:
 		return true
 	case CodeRunRequestLanguageTypescript:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CustomAPIKeyCredentialsAuth.
+const (
+	CustomAPIKeyCredentialsAuthAPIKey CustomAPIKeyCredentialsAuth = "api_key"
+)
+
+// Valid indicates whether the value is a known member of the CustomAPIKeyCredentialsAuth enum.
+func (e CustomAPIKeyCredentialsAuth) Valid() bool {
+	switch e {
+	case CustomAPIKeyCredentialsAuthAPIKey:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CustomRelayCredentialsAuth.
+const (
+	CustomRelayCredentialsAuthXaiRelayToken CustomRelayCredentialsAuth = "xai_relay_token"
+)
+
+// Valid indicates whether the value is a known member of the CustomRelayCredentialsAuth enum.
+func (e CustomRelayCredentialsAuth) Valid() bool {
+	switch e {
+	case CustomRelayCredentialsAuthXaiRelayToken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CustomRelayCredentialsOperations.
+const (
+	CustomRelayCredentialsOperationsCustomChatCompletions CustomRelayCredentialsOperations = "chat_completions"
+	CustomRelayCredentialsOperationsCustomMessages        CustomRelayCredentialsOperations = "messages"
+	CustomRelayCredentialsOperationsCustomResponses       CustomRelayCredentialsOperations = "responses"
+)
+
+// Valid indicates whether the value is a known member of the CustomRelayCredentialsOperations enum.
+func (e CustomRelayCredentialsOperations) Valid() bool {
+	switch e {
+	case CustomRelayCredentialsOperationsCustomChatCompletions:
+		return true
+	case CustomRelayCredentialsOperationsCustomMessages:
+		return true
+	case CustomRelayCredentialsOperationsCustomResponses:
 		return true
 	default:
 		return false
@@ -1448,6 +1574,24 @@ func (e ImageCreateBuildOn) Valid() bool {
 	}
 }
 
+// Defines values for ImageCreatePreset.
+const (
+	ImageCreatePresetWorker           ImageCreatePreset = "worker"
+	ImageCreatePresetWorkerUbuntu2404 ImageCreatePreset = "worker-ubuntu-24.04"
+)
+
+// Valid indicates whether the value is a known member of the ImageCreatePreset enum.
+func (e ImageCreatePreset) Valid() bool {
+	switch e {
+	case ImageCreatePresetWorker:
+		return true
+	case ImageCreatePresetWorkerUbuntu2404:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImageRegistrationProvider.
 const (
 	ImageRegistrationProviderAgent37        ImageRegistrationProvider = "agent37"
@@ -1697,6 +1841,7 @@ const (
 	KeyAllowedProvidersArcee            KeyAllowedProviders = "arcee"
 	KeyAllowedProvidersAzure            KeyAllowedProviders = "azure"
 	KeyAllowedProvidersBedrock          KeyAllowedProviders = "bedrock"
+	KeyAllowedProvidersCustom           KeyAllowedProviders = "custom"
 	KeyAllowedProvidersDeepseek         KeyAllowedProviders = "deepseek"
 	KeyAllowedProvidersDotwave          KeyAllowedProviders = "dotwave"
 	KeyAllowedProvidersExperientiallabs KeyAllowedProviders = "experientiallabs"
@@ -1735,6 +1880,8 @@ func (e KeyAllowedProviders) Valid() bool {
 	case KeyAllowedProvidersAzure:
 		return true
 	case KeyAllowedProvidersBedrock:
+		return true
+	case KeyAllowedProvidersCustom:
 		return true
 	case KeyAllowedProvidersDeepseek:
 		return true
@@ -2009,6 +2156,7 @@ const (
 	KeyCreateAllowedProvidersArcee            KeyCreateAllowedProviders = "arcee"
 	KeyCreateAllowedProvidersAzure            KeyCreateAllowedProviders = "azure"
 	KeyCreateAllowedProvidersBedrock          KeyCreateAllowedProviders = "bedrock"
+	KeyCreateAllowedProvidersCustom           KeyCreateAllowedProviders = "custom"
 	KeyCreateAllowedProvidersDeepseek         KeyCreateAllowedProviders = "deepseek"
 	KeyCreateAllowedProvidersDotwave          KeyCreateAllowedProviders = "dotwave"
 	KeyCreateAllowedProvidersExperientiallabs KeyCreateAllowedProviders = "experientiallabs"
@@ -2047,6 +2195,8 @@ func (e KeyCreateAllowedProviders) Valid() bool {
 	case KeyCreateAllowedProvidersAzure:
 		return true
 	case KeyCreateAllowedProvidersBedrock:
+		return true
+	case KeyCreateAllowedProvidersCustom:
 		return true
 	case KeyCreateAllowedProvidersDeepseek:
 		return true
@@ -2339,6 +2489,7 @@ const (
 	KeyUpdateAllowedProvidersArcee            KeyUpdateAllowedProviders = "arcee"
 	KeyUpdateAllowedProvidersAzure            KeyUpdateAllowedProviders = "azure"
 	KeyUpdateAllowedProvidersBedrock          KeyUpdateAllowedProviders = "bedrock"
+	KeyUpdateAllowedProvidersCustom           KeyUpdateAllowedProviders = "custom"
 	KeyUpdateAllowedProvidersDeepseek         KeyUpdateAllowedProviders = "deepseek"
 	KeyUpdateAllowedProvidersDotwave          KeyUpdateAllowedProviders = "dotwave"
 	KeyUpdateAllowedProvidersExperientiallabs KeyUpdateAllowedProviders = "experientiallabs"
@@ -2377,6 +2528,8 @@ func (e KeyUpdateAllowedProviders) Valid() bool {
 	case KeyUpdateAllowedProvidersAzure:
 		return true
 	case KeyUpdateAllowedProvidersBedrock:
+		return true
+	case KeyUpdateAllowedProvidersCustom:
 		return true
 	case KeyUpdateAllowedProvidersDeepseek:
 		return true
@@ -2693,6 +2846,69 @@ func (e MachineStatusReason) Valid() bool {
 	}
 }
 
+// Defines values for MachineAgentSignInPoolAgent.
+const (
+	MachineAgentSignInPoolAgentClaudeCode MachineAgentSignInPoolAgent = "claude-code"
+)
+
+// Valid indicates whether the value is a known member of the MachineAgentSignInPoolAgent enum.
+func (e MachineAgentSignInPoolAgent) Valid() bool {
+	switch e {
+	case MachineAgentSignInPoolAgentClaudeCode:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineAgentSignInRotationAgent.
+const (
+	MachineAgentSignInRotationAgentClaudeCode MachineAgentSignInRotationAgent = "claude-code"
+)
+
+// Valid indicates whether the value is a known member of the MachineAgentSignInRotationAgent enum.
+func (e MachineAgentSignInRotationAgent) Valid() bool {
+	switch e {
+	case MachineAgentSignInRotationAgentClaudeCode:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineAgentSignInRotationObject.
+const (
+	MachineAgentSignInRotationObjectAgentSignInRotation MachineAgentSignInRotationObject = "agent_sign_in_rotation"
+)
+
+// Valid indicates whether the value is a known member of the MachineAgentSignInRotationObject enum.
+func (e MachineAgentSignInRotationObject) Valid() bool {
+	switch e {
+	case MachineAgentSignInRotationObjectAgentSignInRotation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineAgentSignInRotationOutcome.
+const (
+	MachineAgentSignInRotationOutcomeReported MachineAgentSignInRotationOutcome = "reported"
+	MachineAgentSignInRotationOutcomeSwitched MachineAgentSignInRotationOutcome = "switched"
+)
+
+// Valid indicates whether the value is a known member of the MachineAgentSignInRotationOutcome enum.
+func (e MachineAgentSignInRotationOutcome) Valid() bool {
+	switch e {
+	case MachineAgentSignInRotationOutcomeReported:
+		return true
+	case MachineAgentSignInRotationOutcomeSwitched:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MachineBatchObject.
 const (
 	MachineBatchObjectList MachineBatchObject = "list"
@@ -2720,6 +2936,21 @@ func (e MachineCostCostStatus) Valid() bool {
 	case MachineCostCostStatusPriceUnknown:
 		return true
 	case MachineCostCostStatusProviderReported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineCostEstimatedRateSource.
+const (
+	MachineCostEstimatedRateSourceListPrice MachineCostEstimatedRateSource = "list_price"
+)
+
+// Valid indicates whether the value is a known member of the MachineCostEstimatedRateSource enum.
+func (e MachineCostEstimatedRateSource) Valid() bool {
+	switch e {
+	case MachineCostEstimatedRateSourceListPrice:
 		return true
 	default:
 		return false
@@ -2832,6 +3063,7 @@ func (e MachineEgressCapAction) Valid() bool {
 const (
 	MachineEventTypeMachineCreating         MachineEventType = "machine.creating"
 	MachineEventTypeMachineEgressCapReached MachineEventType = "machine.egress_cap_reached"
+	MachineEventTypeMachineExpiring         MachineEventType = "machine.expiring"
 	MachineEventTypeMachineFailed           MachineEventType = "machine.failed"
 	MachineEventTypeMachinePaused           MachineEventType = "machine.paused"
 	MachineEventTypeMachineProviderFailed   MachineEventType = "machine.provider_failed"
@@ -2848,6 +3080,8 @@ func (e MachineEventType) Valid() bool {
 	case MachineEventTypeMachineCreating:
 		return true
 	case MachineEventTypeMachineEgressCapReached:
+		return true
+	case MachineEventTypeMachineExpiring:
 		return true
 	case MachineEventTypeMachineFailed:
 		return true
@@ -2879,6 +3113,84 @@ const (
 func (e MachineForkObject) Valid() bool {
 	switch e {
 	case MachineForkObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineInboxMessageObject.
+const (
+	MachineInboxMessageObjectMachineInboxMessage MachineInboxMessageObject = "machine_inbox_message"
+)
+
+// Valid indicates whether the value is a known member of the MachineInboxMessageObject enum.
+func (e MachineInboxMessageObject) Valid() bool {
+	switch e {
+	case MachineInboxMessageObjectMachineInboxMessage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineInboxMessageStatus.
+const (
+	MachineInboxMessageStatusAcked     MachineInboxMessageStatus = "acked"
+	MachineInboxMessageStatusDelivered MachineInboxMessageStatus = "delivered"
+	MachineInboxMessageStatusExpired   MachineInboxMessageStatus = "expired"
+	MachineInboxMessageStatusPending   MachineInboxMessageStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the MachineInboxMessageStatus enum.
+func (e MachineInboxMessageStatus) Valid() bool {
+	switch e {
+	case MachineInboxMessageStatusAcked:
+		return true
+	case MachineInboxMessageStatusDelivered:
+		return true
+	case MachineInboxMessageStatusExpired:
+		return true
+	case MachineInboxMessageStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineInboxMessageMetadataObject.
+const (
+	MachineInboxMessageMetadataObjectMachineInboxMessage MachineInboxMessageMetadataObject = "machine_inbox_message"
+)
+
+// Valid indicates whether the value is a known member of the MachineInboxMessageMetadataObject enum.
+func (e MachineInboxMessageMetadataObject) Valid() bool {
+	switch e {
+	case MachineInboxMessageMetadataObjectMachineInboxMessage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineInboxMessageMetadataStatus.
+const (
+	MachineInboxMessageMetadataStatusAcked     MachineInboxMessageMetadataStatus = "acked"
+	MachineInboxMessageMetadataStatusDelivered MachineInboxMessageMetadataStatus = "delivered"
+	MachineInboxMessageMetadataStatusExpired   MachineInboxMessageMetadataStatus = "expired"
+	MachineInboxMessageMetadataStatusPending   MachineInboxMessageMetadataStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the MachineInboxMessageMetadataStatus enum.
+func (e MachineInboxMessageMetadataStatus) Valid() bool {
+	switch e {
+	case MachineInboxMessageMetadataStatusAcked:
+		return true
+	case MachineInboxMessageMetadataStatusDelivered:
+		return true
+	case MachineInboxMessageMetadataStatusExpired:
+		return true
+	case MachineInboxMessageMetadataStatusPending:
 		return true
 	default:
 		return false
@@ -2939,6 +3251,7 @@ const (
 	MachineModelAccessAllowedProvidersArcee            MachineModelAccessAllowedProviders = "arcee"
 	MachineModelAccessAllowedProvidersAzure            MachineModelAccessAllowedProviders = "azure"
 	MachineModelAccessAllowedProvidersBedrock          MachineModelAccessAllowedProviders = "bedrock"
+	MachineModelAccessAllowedProvidersCustom           MachineModelAccessAllowedProviders = "custom"
 	MachineModelAccessAllowedProvidersDeepseek         MachineModelAccessAllowedProviders = "deepseek"
 	MachineModelAccessAllowedProvidersDotwave          MachineModelAccessAllowedProviders = "dotwave"
 	MachineModelAccessAllowedProvidersExperientiallabs MachineModelAccessAllowedProviders = "experientiallabs"
@@ -2977,6 +3290,8 @@ func (e MachineModelAccessAllowedProviders) Valid() bool {
 	case MachineModelAccessAllowedProvidersAzure:
 		return true
 	case MachineModelAccessAllowedProvidersBedrock:
+		return true
+	case MachineModelAccessAllowedProvidersCustom:
 		return true
 	case MachineModelAccessAllowedProvidersDeepseek:
 		return true
@@ -3197,6 +3512,27 @@ func (e MachineResourcePressureLevel) Valid() bool {
 	case MachineResourcePressureLevelUnknown:
 		return true
 	case MachineResourcePressureLevelWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineRouteCostTier.
+const (
+	MachineRouteCostTierBalanced MachineRouteCostTier = "balanced"
+	MachineRouteCostTierCheap    MachineRouteCostTier = "cheap"
+	MachineRouteCostTierFast     MachineRouteCostTier = "fast"
+)
+
+// Valid indicates whether the value is a known member of the MachineRouteCostTier enum.
+func (e MachineRouteCostTier) Valid() bool {
+	switch e {
+	case MachineRouteCostTierBalanced:
+		return true
+	case MachineRouteCostTierCheap:
+		return true
+	case MachineRouteCostTierFast:
 		return true
 	default:
 		return false
@@ -3464,6 +3800,27 @@ func (e MachineRouteExclusionProvider) Valid() bool {
 	case MachineRouteExclusionProviderStarsling:
 		return true
 	case MachineRouteExclusionProviderVercel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineRoutingCostTier.
+const (
+	MachineRoutingCostTierBalanced MachineRoutingCostTier = "balanced"
+	MachineRoutingCostTierCheap    MachineRoutingCostTier = "cheap"
+	MachineRoutingCostTierFast     MachineRoutingCostTier = "fast"
+)
+
+// Valid indicates whether the value is a known member of the MachineRoutingCostTier enum.
+func (e MachineRoutingCostTier) Valid() bool {
+	switch e {
+	case MachineRoutingCostTierBalanced:
+		return true
+	case MachineRoutingCostTierCheap:
+		return true
+	case MachineRoutingCostTierFast:
 		return true
 	default:
 		return false
@@ -3884,6 +4241,21 @@ func (e OpenRouterRoutingSort) Valid() bool {
 	}
 }
 
+// Defines values for PortPublishRequestTTL.
+const (
+	PortPublishRequestTTLMachine PortPublishRequestTTL = "machine"
+)
+
+// Valid indicates whether the value is a known member of the PortPublishRequestTTL enum.
+func (e PortPublishRequestTTL) Valid() bool {
+	switch e {
+	case PortPublishRequestTTLMachine:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PricingModelEndpoint.
 const (
 	PricingModelEndpointRegional PricingModelEndpoint = "regional"
@@ -4172,6 +4544,7 @@ const (
 	ProviderSlugBoxd             ProviderSlug = "boxd"
 	ProviderSlugBoxesdev         ProviderSlug = "boxesdev"
 	ProviderSlugByoc             ProviderSlug = "byoc"
+	ProviderSlugCustom           ProviderSlug = "custom"
 	ProviderSlugDaytona          ProviderSlug = "daytona"
 	ProviderSlugDeepseek         ProviderSlug = "deepseek"
 	ProviderSlugDigitalocean     ProviderSlug = "digitalocean"
@@ -4242,6 +4615,8 @@ func (e ProviderSlug) Valid() bool {
 	case ProviderSlugBoxesdev:
 		return true
 	case ProviderSlugByoc:
+		return true
+	case ProviderSlugCustom:
 		return true
 	case ProviderSlugDaytona:
 		return true
@@ -4442,6 +4817,39 @@ func (e Role) Valid() bool {
 	case RoleOwner:
 		return true
 	case RoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RotateMachineAgentSignInRequestAgent.
+const (
+	RotateMachineAgentSignInRequestAgentClaudeCode RotateMachineAgentSignInRequestAgent = "claude-code"
+)
+
+// Valid indicates whether the value is a known member of the RotateMachineAgentSignInRequestAgent enum.
+func (e RotateMachineAgentSignInRequestAgent) Valid() bool {
+	switch e {
+	case RotateMachineAgentSignInRequestAgentClaudeCode:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RotateMachineAgentSignInRequestReason.
+const (
+	RotateMachineAgentSignInRequestReasonManual      RotateMachineAgentSignInRequestReason = "manual"
+	RotateMachineAgentSignInRequestReasonRateLimited RotateMachineAgentSignInRequestReason = "rate_limited"
+)
+
+// Valid indicates whether the value is a known member of the RotateMachineAgentSignInRequestReason enum.
+func (e RotateMachineAgentSignInRequestReason) Valid() bool {
+	switch e {
+	case RotateMachineAgentSignInRequestReasonManual:
+		return true
+	case RotateMachineAgentSignInRequestReasonRateLimited:
 		return true
 	default:
 		return false
@@ -4787,6 +5195,36 @@ func (e ListAuditLogs200JSONResponseBodyObject) Valid() bool {
 	}
 }
 
+// Defines values for ListBusChannels200JSONResponseBodyObject.
+const (
+	ListBusChannels200JSONResponseBodyObjectList ListBusChannels200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ListBusChannels200JSONResponseBodyObject enum.
+func (e ListBusChannels200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case ListBusChannels200JSONResponseBodyObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListBusChannelMessages200JSONResponseBodyObject.
+const (
+	ListBusChannelMessages200JSONResponseBodyObjectList ListBusChannelMessages200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ListBusChannelMessages200JSONResponseBodyObject enum.
+func (e ListBusChannelMessages200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case ListBusChannelMessages200JSONResponseBodyObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListEgressSecrets200JSONResponseBodyObject.
 const (
 	ListEgressSecrets200JSONResponseBodyObjectList ListEgressSecrets200JSONResponseBodyObject = "list"
@@ -4961,6 +5399,7 @@ const (
 	CreateKey201JSONResponseBodyAllowedProvidersArcee            CreateKey201JSONResponseBodyAllowedProviders = "arcee"
 	CreateKey201JSONResponseBodyAllowedProvidersAzure            CreateKey201JSONResponseBodyAllowedProviders = "azure"
 	CreateKey201JSONResponseBodyAllowedProvidersBedrock          CreateKey201JSONResponseBodyAllowedProviders = "bedrock"
+	CreateKey201JSONResponseBodyAllowedProvidersCustom           CreateKey201JSONResponseBodyAllowedProviders = "custom"
 	CreateKey201JSONResponseBodyAllowedProvidersDeepseek         CreateKey201JSONResponseBodyAllowedProviders = "deepseek"
 	CreateKey201JSONResponseBodyAllowedProvidersDotwave          CreateKey201JSONResponseBodyAllowedProviders = "dotwave"
 	CreateKey201JSONResponseBodyAllowedProvidersExperientiallabs CreateKey201JSONResponseBodyAllowedProviders = "experientiallabs"
@@ -4999,6 +5438,8 @@ func (e CreateKey201JSONResponseBodyAllowedProviders) Valid() bool {
 	case CreateKey201JSONResponseBodyAllowedProvidersAzure:
 		return true
 	case CreateKey201JSONResponseBodyAllowedProvidersBedrock:
+		return true
+	case CreateKey201JSONResponseBodyAllowedProvidersCustom:
 		return true
 	case CreateKey201JSONResponseBodyAllowedProvidersDeepseek:
 		return true
@@ -5273,6 +5714,7 @@ const (
 	RotateKey200JSONResponseBodyAllowedProvidersArcee            RotateKey200JSONResponseBodyAllowedProviders = "arcee"
 	RotateKey200JSONResponseBodyAllowedProvidersAzure            RotateKey200JSONResponseBodyAllowedProviders = "azure"
 	RotateKey200JSONResponseBodyAllowedProvidersBedrock          RotateKey200JSONResponseBodyAllowedProviders = "bedrock"
+	RotateKey200JSONResponseBodyAllowedProvidersCustom           RotateKey200JSONResponseBodyAllowedProviders = "custom"
 	RotateKey200JSONResponseBodyAllowedProvidersDeepseek         RotateKey200JSONResponseBodyAllowedProviders = "deepseek"
 	RotateKey200JSONResponseBodyAllowedProvidersDotwave          RotateKey200JSONResponseBodyAllowedProviders = "dotwave"
 	RotateKey200JSONResponseBodyAllowedProvidersExperientiallabs RotateKey200JSONResponseBodyAllowedProviders = "experientiallabs"
@@ -5311,6 +5753,8 @@ func (e RotateKey200JSONResponseBodyAllowedProviders) Valid() bool {
 	case RotateKey200JSONResponseBodyAllowedProvidersAzure:
 		return true
 	case RotateKey200JSONResponseBodyAllowedProvidersBedrock:
+		return true
+	case RotateKey200JSONResponseBodyAllowedProvidersCustom:
 		return true
 	case RotateKey200JSONResponseBodyAllowedProvidersDeepseek:
 		return true
@@ -5567,6 +6011,21 @@ func (e UploadFileParamsArchive) Valid() bool {
 	}
 }
 
+// Defines values for ListMachineInboxMessages200JSONResponseBodyObject.
+const (
+	ListMachineInboxMessages200JSONResponseBodyObjectList ListMachineInboxMessages200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ListMachineInboxMessages200JSONResponseBodyObject enum.
+func (e ListMachineInboxMessages200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case ListMachineInboxMessages200JSONResponseBodyObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetMachineLogsParamsStream.
 const (
 	GetMachineLogsParamsStreamStderr GetMachineLogsParamsStream = "stderr"
@@ -5809,6 +6268,11 @@ type Agent string
 
 // AgentCredential A project's stored sign-in for one agent, without the sign-in itself.
 type AgentCredential struct {
+	// AccountEmail The connected provider account email when reported during sign-in. Omitted when unavailable.
+	//
+	// Examples: alice@example.com
+	AccountEmail *string `json:"account_email,omitempty"`
+
 	// Agent A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
 	Agent Agent `json:"agent"`
 
@@ -5820,6 +6284,11 @@ type AgentCredential struct {
 	// that person, or a key they created, can start a machine with it. Null for
 	// `codex`, which any key of the project with the `machines` scope can use.
 	CreatedByUserID *string `json:"created_by_user_id"`
+
+	// ID The stored sign-in's fixed id (`ac_...`).
+	//
+	// Examples: ac_0000a1b2
+	ID *string `json:"id,omitempty"`
 
 	// Last4 The last four characters of the Codex or Antigravity refresh token or of the Claude Code token, so you can tell which login is stored.
 	//
@@ -5841,15 +6310,99 @@ type AgentCredential struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// AgentCredentialCopy defines model for AgentCredentialCopy.
+type AgentCredentialCopy struct {
+	// CapacityExceeded The project cannot fit the whole set.
+	CapacityExceeded bool `json:"capacity_exceeded"`
+
+	// Copied Sign-ins written by this request.
+	Copied int `json:"copied"`
+
+	// Revision The reviewed revision.
+	Revision string `json:"revision"`
+
+	// SignIns Your eligible sign-ins with free destination slots.
+	SignIns []struct {
+		// Agent Coding agent.
+		Agent string `json:"agent"`
+
+		// Name Sign-in name.
+		Name string `json:"name"`
+	} `json:"sign_ins"`
+
+	// Skipped Occupied names or slots.
+	Skipped int `json:"skipped"`
+}
+
 // AgentCredentialPut Unknown fields return 400.
 type AgentCredentialPut struct {
+	// CreateOnly When true, return 409 `conflict` if a sign-in already exists for this agent
+	// and name instead of replacing it. Cannot be combined with `expected_updated_at`.
+	CreateOnly *bool `json:"create_only,omitempty"`
+
 	// Credential The sign-in, as text. For `codex`, the whole content of the `auth.json` file
 	// that `codex login` wrote after Sign in with ChatGPT. For `claude-code`, the
 	// token `claude setup-token` printed (`sk-ant-oat...`). For `antigravity`, the
 	// whole content of the `antigravity-oauth-token` file `agy` wrote under
 	// `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1`. Never returned.
 	Credential *string `json:"credential,omitempty"`
+
+	// ExpectedUpdatedAt When set, replace the existing sign-in only if its `updated_at` timestamp
+	// matches this value. Returns 409 `conflict` if the sign-in is missing or
+	// changed concurrently. Cannot be combined with `create_only`.
+	ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
 }
+
+// AgentCredentialVerification Structured health check result for one stored coding agent sign-in. Never contains secrets or raw upstream error bodies.
+type AgentCredentialVerification struct {
+	// Agent A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+	Agent Agent `json:"agent"`
+
+	// CheckedAt When Meadow completed the health check, in UTC.
+	CheckedAt time.Time `json:"checked_at"`
+
+	// Detail Safe, scrubbed human-readable summary of the verification outcome.
+	Detail string `json:"detail"`
+
+	// ID The stored sign-in id (`ac_...`).
+	//
+	// Examples: ac_0000a1b2
+	ID string `json:"id"`
+
+	// Name The sign-in's name.
+	//
+	// Examples: experts
+	Name string `json:"name"`
+
+	// RateLimitedUntil When a rate limit or cooldown is expected to reset, in UTC, or null when not applicable or unknown.
+	RateLimitedUntil *time.Time `json:"rate_limited_until"`
+
+	// Status Structured health status returned by `POST /v1/agent-credentials/{id}/verify`.
+	Status AgentCredentialVerificationStatus `json:"status"`
+}
+
+// AgentCredentialVerificationStatus Structured health status returned by `POST /v1/agent-credentials/{id}/verify`.
+type AgentCredentialVerificationStatus string
+
+// AgentCredentialVerifyRequest Optional request body for `POST /v1/agent-credentials/{id}/verify`. Unknown fields return 400.
+type AgentCredentialVerifyRequest struct {
+	// Model Optional model for Claude Code token counting. Other agents ignore this field.
+	Model *string `json:"model,omitempty"`
+}
+
+// AgentSignInPoolSelector A pool of the caller's own `claude-code` sign-ins for a `private_owner_only`
+// machine. Send exactly one of `names` and `all_owned`. `all_owned` takes every
+// sign-in you store in the project now; one stored later needs a new attachment.
+// An empty list never means all. Every name must be one you stored: another
+// person's name refuses the whole pool with 403 `agent_sign_in_not_yours`. Behind
+// the `agent-sign-in-pools` feature flag.
+type AgentSignInPoolSelector struct {
+	AllOwned *AgentSignInPoolSelectorAllOwned `json:"all_owned,omitempty"`
+	Names    *[]string                        `json:"names,omitempty"`
+}
+
+// AgentSignInPoolSelectorAllOwned defines model for AgentSignInPoolSelector.AllOwned.
+type AgentSignInPoolSelectorAllOwned bool
 
 // AlertCategory Alert catalog category in display order.
 type AlertCategory string
@@ -5941,6 +6494,17 @@ type AttachMachineAgentSignInRequest struct {
 	// Agent A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
 	Agent Agent `json:"agent"`
 
+	// ExpectedGeneration With `replace`, the current `generation` of the machine's owner-only assignment. Required when one exists.
+	ExpectedGeneration *int64 `json:"expected_generation,omitempty"`
+
+	// Pool A pool of the caller's own `claude-code` sign-ins for a `private_owner_only`
+	// machine. Send exactly one of `names` and `all_owned`. `all_owned` takes every
+	// sign-in you store in the project now; one stored later needs a new attachment.
+	// An empty list never means all. Every name must be one you stored: another
+	// person's name refuses the whole pool with 403 `agent_sign_in_not_yours`. Behind
+	// the `agent-sign-in-pools` feature flag.
+	Pool *AgentSignInPoolSelector `json:"pool,omitempty"`
+
 	// Replace When true, replace an already-attached sign-in for `agent` on this machine instead of returning 409 conflict.
 	Replace *bool `json:"replace,omitempty"`
 
@@ -6007,7 +6571,7 @@ type Attempt struct {
 
 	// Provider The name of a provider. Model providers and machine providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `custom`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
 	Provider ProviderSlug `json:"provider"`
 
 	// ProviderCode On a machine create try: the provider's own error code, such as Boat's
@@ -6070,6 +6634,7 @@ type Attempt struct {
 	// - `image_pull_failed`, `build_failed`: the provider could not pull or build
 	//   the image (machines).
 	// - `provider_lost`: the provider lost the machine while it was starting.
+	// - `max_per_provider`: skipped because the provider already reached `provider.max_per_provider` active machines in this project.
 	// - `conversion_refused`: a model call Meadow refused while converting it to
 	//   this provider's format, with `outcome` `refused`. No provider was called
 	//   for it, and `detail` names the field that could not be converted.
@@ -6128,6 +6693,7 @@ type AttemptOutcome string
 //   - `image_pull_failed`, `build_failed`: the provider could not pull or build
 //     the image (machines).
 //   - `provider_lost`: the provider lost the machine while it was starting.
+//   - `max_per_provider`: skipped because the provider already reached `provider.max_per_provider` active machines in this project.
 //   - `conversion_refused`: a model call Meadow refused while converting it to
 //     this provider's format, with `outcome` `refused`. No provider was called
 //     for it, and `detail` names the field that could not be converted.
@@ -6304,16 +6870,17 @@ type AuditLog struct {
 	// | `agent_credential.created` | An agent sign-in was stored in the project in `project_id`. `resource_id` is the agent for `codex`, and agent:name for a named sign-in, such as `claude-code:experts`. Never the sign-in. |
 	// | `agent_credential.replaced` | A project's agent sign-in was replaced. |
 	// | `agent_credential.deleted` | A project's agent sign-in was deleted. |
+	// | `agent_credential.verified` | A stored agent sign-in was verified with `POST /v1/agent-credentials/{id}/verify`. `details.values` holds `status` and `id`, never the sign-in. |
 	// | `budget.updated` | A budget was set or replaced. |
 	// | `budget.deleted` | A budget was removed. |
-	// | `invite.created` | An owner invited an address. `details` holds `role`. |
+	// | `invite.created` | An owner invited an address. `details` holds `role`. Invite events use the same SHA-256 digest as the resource ID. |
 	// | `invite.revoked` | An owner revoked an open invite. |
 	// | `invite.resent` | An owner asked Meadow to email an open invite again. |
 	// | `member.updated` | A person's role changed. `details` holds the new `role` and the `previous_role`. |
 	// | `member.removed` | A person was removed, or left. |
-	// | `access.approved` | Meadow's operators approved beta access for the account's first owner: the account was created, or its expired owner invite was renewed. `actor.type` is `system`. `details` holds `email`, `invite_id`, `invite_expires_at` and `renewed`. |
+	// | `access.approved` | Meadow's operators approved beta access for the account's first owner: the account was created, or its expired owner invite was renewed. `actor.type` is `system`. `details` holds `email`, `invite_id` (the invite digest), `invite_expires_at` and `renewed`. |
 	// | `access.revoked` | Meadow's operators revoked a person's beta access: their open invite to this account was revoked, their membership removed, or both. `actor.type` is `system`. `details` holds `email`, `invite_revoked` and `membership_removed`. |
-	// | `member.joined` | A person accepted an invite. The resource is the invite id, the actor is the person's session, and `details` holds `role`. |
+	// | `member.joined` | A person accepted an invite. The resource is the invite digest, the actor is the person's session, and `details` holds `role`. |
 	// | `machine.stopped_at_limit` | Meadow deleted a running machine because a key with `limit_action` `stop_machines` (or `pause_machines` falling back to stop) spent its `limit`. |
 	// | `machine.paused_at_limit` | Meadow paused a running machine with a bounded auto-delete deadline (`paused_delete_at`) because a key with `limit_action` `pause_machines` spent its `limit`. |
 	// | `model_call.hold_exceeded` | A model call under a dollar `limit` or a budget with `hard_limit` cost more than Meadow held for it. The whole cost was charged, so the key or budget may now refuse calls. `actor.type` is `system`, the resource is the key, and `details.values` holds `provider`, `model`, `route`, `server_tools`, `tool_hold`, `held_usd`, `cost_usd` and `excess_usd`. With `tool_hold` `estimated` the hold was an estimate the key's owner chose. |
@@ -6338,6 +6905,9 @@ type AuditLog struct {
 	// | `machine.sidecar_exec` | A command ran in a sidecar. `details.values` holds the `sidecar` name and the `exit_code`, never the command or its output. |
 	// | `machine.sidecar_terminated` | A sidecar was terminated. `details.values` holds the `sidecar` name and whether it was the `relay`. |
 	// | `machine.agent_sign_in_attached` | A stored coding agent sign-in was attached to a running machine with `POST /v1/machines/{machine_id}/agent-sign-ins`. The resource is the machine, and `details.values` holds `agent`, `sign_in` and `replaced`. Never the sign-in. |
+	// | `machine.agent_sign_in_detached` | A coding agent sign-in was detached from a running machine with `DELETE /v1/machines/{machine_id}/agent-sign-ins/{agent}`. The resource is the machine, and `details.values` holds `agent` and `sign_in`. Never the sign-in. |
+	// | `machine.agent_sign_in_switched` | The active `claude-code` sign-in of a private machine changed, or the machine was signed out, with `POST /v1/machines/{machine_id}/agent-sign-in/rotate` or a pool attach. The resource is the machine, and `details.values` holds `agent`, `sign_in` (or `signed_out`), `generation`, `pooled` and `members`. Never the sign-in. |
+	// | `machine.agent_sign_in_reported` | The owner reported a confirmed rate limit of a private machine's active sign-in. The resource is the machine, and `details.values` holds `agent`, `sign_in`, `generation`, `report_seq`, `review_hold` and `retry_at`. |
 	//
 	//
 	// Examples: api_key.updated
@@ -6595,6 +7165,66 @@ type BuildContext struct {
 	SizeBytes int `json:"size_bytes"`
 }
 
+// BusChannel One project-scoped bus channel.
+type BusChannel struct {
+	// CreatedAt When the channel was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// ID Channel id (`bch_...`).
+	ID string `json:"id"`
+
+	// Name Channel slug.
+	Name string `json:"name"`
+
+	// Object Always `bus_channel`.
+	Object BusChannelObject `json:"object"`
+
+	// ProjectID Project owning the channel.
+	ProjectID string `json:"project_id"`
+}
+
+// BusChannelObject Always `bus_channel`.
+type BusChannelObject string
+
+// BusMessage One message posted to a project-scoped bus channel.
+type BusMessage struct {
+	// Body Message text.
+	Body string `json:"body"`
+
+	// Channel Channel slug.
+	Channel string `json:"channel"`
+
+	// ChannelID Channel id.
+	ChannelID string `json:"channel_id"`
+
+	// CreatedAt When the message was posted.
+	CreatedAt time.Time `json:"created_at"`
+
+	// DeliveredMachineIds Machines that received a file during this post. Empty on retries and channel history reads.
+	DeliveredMachineIds []string `json:"delivered_machine_ids"`
+
+	// ExpiresAt When the message expires.
+	ExpiresAt time.Time `json:"expires_at"`
+
+	// ID Bus message id (`bmsg_...`).
+	ID string `json:"id"`
+
+	// Mentions Parsed mention tokens (without leading `@`).
+	Mentions []string `json:"mentions"`
+
+	// Object Always `bus_message`.
+	Object BusMessageObject `json:"object"`
+
+	// ProjectID Project owning the channel.
+	ProjectID string `json:"project_id"`
+
+	// Sender Sender identifier.
+	Sender string `json:"sender"`
+}
+
+// BusMessageObject Always `bus_message`.
+type BusMessageObject string
+
 // CallOutcome How the call ended. Read this, never the HTTP status, to learn whether a call
 // worked: a stream committed early answers 200 before any provider event and can
 // still fail.
@@ -6712,6 +7342,97 @@ type CodeRunResult struct {
 	// Truncated True when Meadow cut stdout, stderr or the results at a limit.
 	Truncated bool `json:"truncated"`
 }
+
+// CopyAgentCredentialsRequest defines model for CopyAgentCredentialsRequest.
+type CopyAgentCredentialsRequest struct {
+	// Agent Limit the copy to one agent.
+	Agent *string `json:"agent,omitempty"`
+
+	// Preview Set true to review the set without writing.
+	Preview bool `json:"preview"`
+
+	// Revision Opaque preview revision required on commit.
+	Revision *string `json:"revision,omitempty"`
+
+	// SourceProjectID Another accessible project in this account.
+	SourceProjectID string `json:"source_project_id"`
+}
+
+// CreateBusChannelRequest Request body for `POST /v1/bus/channels`.
+type CreateBusChannelRequest struct {
+	// Name Project-unique channel slug.
+	Name string `json:"name"`
+}
+
+// CustomAPIKeyCredentials defines model for CustomAPIKeyCredentials.
+type CustomAPIKeyCredentials struct {
+	APIKey  *string                     `json:"api_key,omitempty"`
+	Auth    CustomAPIKeyCredentialsAuth `json:"auth"`
+	BaseURL string                      `json:"base_url"`
+	Models  CustomEndpointAliases       `json:"models"`
+}
+
+// CustomAPIKeyCredentialsAuth defines model for CustomAPIKeyCredentials.Auth.
+type CustomAPIKeyCredentialsAuth string
+
+// CustomEndpointAliases defines model for CustomEndpointAliases.
+type CustomEndpointAliases = []string
+
+// CustomEndpointCredentials For `custom` only. Use one authentication mode per key. A public HTTPS origin with the
+// exact path `/v1` is required. Omit user info, queries and fragments. Redirects fail.
+type CustomEndpointCredentials struct {
+	union json.RawMessage
+}
+
+// CustomModelPrice Operator-declared token pricing for one custom model alias (or `"*"` as the
+// endpoint default), in US dollars per million tokens. Both `input_per_million`
+// and `output_per_million` are required (`"0"` is allowed for prepaid or partner
+// endpoints).
+type CustomModelPrice struct {
+	// CacheReadPerMillion Optional US dollars per million cache-read tokens. Defaults to `input_per_million` when omitted.
+	//
+	// Examples: 0.25
+	CacheReadPerMillion *string `json:"cache_read_per_million,omitempty"`
+
+	// InputPerMillion US dollars per million input tokens, as a non-negative decimal string (`"0"` allowed, at most 1000000 and 12 decimal places).
+	//
+	// Examples: 0, 2.50
+	InputPerMillion string `json:"input_per_million"`
+
+	// MaxOutputTokens Optional maximum output tokens for uncapped calls under a spend or token limit.
+	//
+	// Examples: 20000
+	MaxOutputTokens *int64 `json:"max_output_tokens,omitempty"`
+
+	// OutputPerMillion US dollars per million output tokens, as a non-negative decimal string (`"0"` allowed, at most 1000000 and 12 decimal places).
+	//
+	// Examples: 0, 10.00
+	OutputPerMillion string `json:"output_per_million"`
+}
+
+// CustomRelayCredentials defines model for CustomRelayCredentials.
+type CustomRelayCredentials struct {
+	Auth CustomRelayCredentialsAuth `json:"auth"`
+
+	// BaseURL Only the approved relay origin is allowed.
+	BaseURL string                `json:"base_url"`
+	Kid     string                `json:"kid"`
+	Models  CustomEndpointAliases `json:"models"`
+
+	// Operations Map aliases from `models` to the operations each may serve. An alias without
+	// an entry accepts `responses` only. If its name contains `opus` in any case,
+	// the default is `chat_completions` and `messages` instead.
+	Operations *map[string][]CustomRelayCredentialsOperations `json:"operations,omitempty"`
+
+	// SigningKey A 32-byte key encoded in standard base64 and restricted to one project.
+	SigningKey *string `json:"signing_key,omitempty"`
+}
+
+// CustomRelayCredentialsAuth defines model for CustomRelayCredentials.Auth.
+type CustomRelayCredentialsAuth string
+
+// CustomRelayCredentialsOperations defines model for CustomRelayCredentials.Operations.
+type CustomRelayCredentialsOperations string
 
 // DesktopActionsRequest The body of `POST /v1/machines/{machine_id}/desktop/actions`. Unknown fields return 400.
 type DesktopActionsRequest struct {
@@ -7853,7 +8574,7 @@ type ImageBuildProvider string
 // ImageBuildStatus `building` until the provider finishes. `ready` means machines can start from it on this provider. `failed` carries the reason in `error`.
 type ImageBuildStatus string
 
-// ImageCreate Exactly one of `dockerfile` (build) and `builds` (register) is required.
+// ImageCreate Exactly one of `dockerfile` (build), `preset` (worker recipe), and `builds` (register) is required.
 type ImageCreate struct {
 	// BuildContextID Local files for the build, from `POST /v1/build-contexts`. Without it, `COPY` of local files fails.
 	BuildContextID *string `json:"build_context_id,omitempty"`
@@ -7868,7 +8589,7 @@ type ImageCreate struct {
 	// as `build_on` does.
 	Builds *[]ImageRegistration `json:"builds,omitempty"`
 
-	// Dockerfile The Dockerfile text, at most 512 KiB. Not a path.
+	// Dockerfile The Dockerfile text, at most 512 KiB. Not a path. Cannot be combined with `preset` or `builds`.
 	//
 	// Examples: FROM python:3.12-slim
 	// RUN pip install --no-cache-dir httpx==0.27.2
@@ -7884,6 +8605,10 @@ type ImageCreate struct {
 
 	// Name A label for people. Not part of the image identity. Must not be empty when sent.
 	Name *string `json:"name,omitempty"`
+
+	// Preset Both names select the same Ubuntu 24.04 build recipe for Linux on amd64.
+	// Omit `dockerfile`, `build_context_id`, and `builds`.
+	Preset *ImageCreatePreset `json:"preset,omitempty"`
 
 	// Rebuild Build again even when an image with these inputs exists. The `id` stays the same.
 	// The previous build's provider image is removed, unless a machine created with this
@@ -7914,10 +8639,21 @@ type ImageCreate struct {
 	// organization, which every create in the organization can use. Add the
 	// registry there and send no `registry_auth`.
 	RegistryAuth *RegistryAuth `json:"registry_auth,omitempty"`
+
+	// WithAgents Agent installation is unavailable. Omit this field with `builds`.
+	WithAgents *[]string `json:"with_agents,omitempty"`
+
+	// WithDocker Install Docker without starting the daemon. Use a worker preset or one
+	// `FROM ubuntu:24.04` stage with a literal user. Omit this field with `builds`.
+	WithDocker *bool `json:"with_docker,omitempty"`
 }
 
 // ImageCreateBuildOn defines model for ImageCreate.BuildOn.
 type ImageCreateBuildOn string
+
+// ImageCreatePreset Both names select the same Ubuntu 24.04 build recipe for Linux on amd64.
+// Omit `dockerfile`, `build_context_id`, and `builds`.
+type ImageCreatePreset string
 
 // ImageRegistration An image that already exists in your provider account.
 type ImageRegistration struct {
@@ -8029,6 +8765,20 @@ type Key struct {
 	// target it as `account_id`, and the key's `project_id` as `project_id`.
 	AccountID *string `json:"account_id,omitempty"`
 
+	// AllowedGpus The GPU types the key may request on GPU machines, normalized to canonical
+	// upper case names such as `H100` or `A100-80GB`. Left out, any GPU type is
+	// allowed. An empty list returns 400. CPU-only machines are unaffected.
+	// Requesting a GPU type outside the list returns 403 `key_gpu_not_allowed`
+	// before any provider is called.
+	//
+	// A key minted by a key with `allowed_gpus` must name a subset of the
+	// minting key's list. A key is also held by the `allowed_gpus` list of every
+	// key above it.
+	//
+	//
+	// Examples: ["H100"]
+	AllowedGpus *[]string `json:"allowed_gpus,omitempty"`
+
 	// AllowedMachineProviders The machine providers the key may create machines and build images on.
 	// Left out, any. An empty list returns 400. Absent from responses when not
 	// set. It applies to the create, its failover to the next provider, and
@@ -8041,7 +8791,7 @@ type Key struct {
 	// A key minted by a key with `allowed_machine_providers` must name providers
 	// from the minting key's list. A key is also held by the list of every key
 	// above it. A key made for a machine with `model_access` or `machine_access`
-	// gets the creating key's three lists.
+	// gets the creating key's lists.
 	//
 	//
 	// Examples: ["modal"]
@@ -8138,6 +8888,22 @@ type Key struct {
 	// `feature_disabled`. The same map a signed-in person gets from
 	// `GET /v1/me`.
 	Features *map[string]bool `json:"features,omitempty"`
+
+	// GpuHoursHeld GPU-hours currently held by open GPU machine holds against this key,
+	// including keys minted from it. Null when neither this key nor an
+	// ancestor key has `max_gpu_hours`.
+	//
+	//
+	// Examples: 1
+	GpuHoursHeld *float64 `json:"gpu_hours_held,omitempty"`
+
+	// GpuHoursUsed Settled GPU-hours charged to this key in its current period, including
+	// keys minted from it. Null when neither this key nor an ancestor key has
+	// `max_gpu_hours`.
+	//
+	//
+	// Examples: 0.2
+	GpuHoursUsed *float64 `json:"gpu_hours_used,omitempty"`
 
 	// ID The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
 	ID string `json:"id"`
@@ -8387,6 +9153,27 @@ type Key struct {
 	// Examples: 10
 	MaxEgressGb *float64 `json:"max_egress_gb,omitempty"`
 
+	// MaxGpuHours The most GPU-hours the key and keys minted from it may use in one period
+	// (`limit_reset` applies when set, or lifetime when null). Null or left out
+	// means no GPU-hour cap. Stored internally as exact integer GPU-seconds
+	// (`gpu_count * duration_seconds`).
+	//
+	// Before a GPU machine is created, extended, resumed or renewed for an
+	// always-on window, Meadow atomically reserves GPU-seconds against this key
+	// and every ancestor key. Requests that do not fit return 402
+	// `key_gpu_limit_exceeded` before any provider is called. CPU-only machines
+	// consume zero GPU-hours. Failed creates release 100% of held GPU-seconds,
+	// and ended machines settle actual elapsed GPU-seconds through confirmed
+	// cleanup.
+	//
+	// A minted key does not need its own `max_gpu_hours`: it still counts
+	// against every ancestor key's cap. When set, it cannot be higher than the
+	// lowest `max_gpu_hours` of the keys above it (403 `key_grant_exceeds_parent`).
+	//
+	//
+	// Examples: 1
+	MaxGpuHours *float64 `json:"max_gpu_hours,omitempty"`
+
 	// MaxMachines The most machines that may be alive at once among those made by this key
 	// and by every key minted from it. Null or left out means no cap. A machine
 	// counts while it is `creating`, `running` or `terminating`, and while it is
@@ -8471,8 +9258,14 @@ type Key struct {
 	// PreviousSecretExpiresAt When the secret replaced by `POST /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated with no grace period, or the grace period is over. The answer to `POST /v1/keys` leaves the field out: a new key has one secret.
 	PreviousSecretExpiresAt *time.Time `json:"previous_secret_expires_at,omitempty"`
 
+	// ProjectAllowPublicPorts Only on `GET /v1/key` for the machines scope. Whether the current project permits public ports. The public ports feature must also be on.
+	ProjectAllowPublicPorts *bool `json:"project_allow_public_ports,omitempty"`
+
 	// ProjectID The project the key belongs to. It can be any project of the account. A key read back after its project was deleted still names that project, and is revoked.
 	ProjectID string `json:"project_id"`
+
+	// ProjectRoutingLocked Only on `GET /v1/key` for the machines scope. When true, inherit project routing and omit provider overrides.
+	ProjectRoutingLocked *bool `json:"project_routing_locked,omitempty"`
 
 	// RequestsRemaining `max_requests` minus `requests_used`, never below 0. Null when the key has
 	// no `max_requests`. It does not look at the keys above this one, whose own
@@ -8731,6 +9524,20 @@ type KeyToolHold string
 
 // KeyCreate defines model for KeyCreate.
 type KeyCreate struct {
+	// AllowedGpus The GPU types the key may request on GPU machines, normalized to canonical
+	// upper case names such as `H100` or `A100-80GB`. Left out, any GPU type is
+	// allowed. An empty list returns 400. CPU-only machines are unaffected.
+	// Requesting a GPU type outside the list returns 403 `key_gpu_not_allowed`
+	// before any provider is called.
+	//
+	// A key minted by a key with `allowed_gpus` must name a subset of the
+	// minting key's list. A key is also held by the `allowed_gpus` list of every
+	// key above it.
+	//
+	//
+	// Examples: ["H100"]
+	AllowedGpus *[]string `json:"allowed_gpus,omitempty"`
+
 	// AllowedMachineProviders The machine providers the key may create machines and build images on.
 	// Left out, any. An empty list returns 400. Absent from responses when not
 	// set. It applies to the create, its failover to the next provider, and
@@ -8743,7 +9550,7 @@ type KeyCreate struct {
 	// A key minted by a key with `allowed_machine_providers` must name providers
 	// from the minting key's list. A key is also held by the list of every key
 	// above it. A key made for a machine with `model_access` or `machine_access`
-	// gets the creating key's three lists.
+	// gets the creating key's lists.
 	//
 	//
 	// Examples: ["modal"]
@@ -8988,6 +9795,27 @@ type KeyCreate struct {
 	//
 	// Examples: 10
 	MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
+
+	// MaxGpuHours The most GPU-hours the key and keys minted from it may use in one period
+	// (`limit_reset` applies when set, or lifetime when null). Null or left out
+	// means no GPU-hour cap. Stored internally as exact integer GPU-seconds
+	// (`gpu_count * duration_seconds`).
+	//
+	// Before a GPU machine is created, extended, resumed or renewed for an
+	// always-on window, Meadow atomically reserves GPU-seconds against this key
+	// and every ancestor key. Requests that do not fit return 402
+	// `key_gpu_limit_exceeded` before any provider is called. CPU-only machines
+	// consume zero GPU-hours. Failed creates release 100% of held GPU-seconds,
+	// and ended machines settle actual elapsed GPU-seconds through confirmed
+	// cleanup.
+	//
+	// A minted key does not need its own `max_gpu_hours`: it still counts
+	// against every ancestor key's cap. When set, it cannot be higher than the
+	// lowest `max_gpu_hours` of the keys above it (403 `key_grant_exceeds_parent`).
+	//
+	//
+	// Examples: 1
+	MaxGpuHours nullable.Nullable[float64] `json:"max_gpu_hours,omitempty"`
 
 	// MaxMachines The most machines that may be alive at once among those made by this key
 	// and by every key minted from it. Null or left out means no cap. A machine
@@ -9268,6 +10096,9 @@ type KeySpendLimitEventType string
 //
 // Examples: {"limit_reset":"monthly","max_tokens":500000}, {"allowed_providers":["anthropic","bedrock"]}
 type KeyUpdate struct {
+	// AllowedGpus The new list of allowed GPU types, normalized to canonical names such as `H100` or `A100-80GB`. Null removes the list when no ancestor key sets `allowed_gpus`. An empty list returns 400. A key can only narrow within the lists of the keys above it and the calling key.
+	AllowedGpus nullable.Nullable[[]string] `json:"allowed_gpus,omitempty"`
+
 	// AllowedMachineProviders The new list of machine providers, with the rules of `allowed_models` here. Null removes the list.
 	AllowedMachineProviders nullable.Nullable[[]KeyUpdateAllowedMachineProviders] `json:"allowed_machine_providers,omitempty"`
 
@@ -9301,6 +10132,9 @@ type KeyUpdate struct {
 
 	// MaxEgressGb The new egress cap per machine, in GB. Null removes it. See `max_egress_gb` on `POST /v1/keys`. It cannot be higher than the lowest `max_egress_gb` of the keys above this key, or of the calling key and the keys above it. A key held to a cap cannot remove its own. Running machines of the key get the new cap at their next reading.
 	MaxEgressGb nullable.Nullable[float64] `json:"max_egress_gb,omitempty"`
+
+	// MaxGpuHours The new GPU-hour cap, written as on `POST /v1/keys`. Null removes it unless the calling key is changing itself while held to a cap. It cannot be higher than the lowest `max_gpu_hours` of the keys above this key (403 `key_grant_exceeds_parent`).
+	MaxGpuHours nullable.Nullable[float64] `json:"max_gpu_hours,omitempty"`
 
 	// MaxMachines The new cap on machines alive at once. Null removes the cap. It cannot be higher than the cap of the key that minted this key. Lowering it below the number alive ends no machine: it stops new creates until enough have ended.
 	MaxMachines nullable.Nullable[int] `json:"max_machines,omitempty"`
@@ -9372,6 +10206,12 @@ type Machine struct {
 	// before 2026-12-03. Never the sign-in itself.
 	AgentSignIn *string `json:"agent_sign_in,omitempty"`
 
+	// AgentSignInPools The owner-only sign-in assignments of a `private_owner_only` machine, with
+	// their generation and next report sequence. Present only on
+	// `GET /v1/machines/{machine_id}` and the attach response, and only for the
+	// machine's owner.
+	AgentSignInPools *[]MachineAgentSignInPool `json:"agent_sign_in_pools,omitempty"`
+
 	// Agents The coding agent sign-ins attached to this machine, from create time or
 	// added with `POST /v1/machines/{machine_id}/agent-sign-ins`. Empty when
 	// none are attached. Never contains a credential secret.
@@ -9388,6 +10228,9 @@ type Machine struct {
 
 	// AutoExtendOnPrompt True when active prompt turns may automatically extend this machine's finite lifetime within spend and TTL caps.
 	AutoExtendOnPrompt *bool `json:"auto_extend_on_prompt,omitempty"`
+
+	// AutoExtendWhileActive True when recent control-plane activity may automatically extend this machine's finite lifetime within spend and TTL caps.
+	AutoExtendWhileActive *bool `json:"auto_extend_while_active,omitempty"`
 
 	// Billing `direct`: the provider bills the account behind the project's provider key. Always `direct`.
 	Billing *string `json:"billing,omitempty"`
@@ -9431,6 +10274,9 @@ type Machine struct {
 	// ExpiresAt When `timeout_seconds` ends the machine: `started_at` plus the timeout. Null until it is running. For an always-on machine, the end of the 24 hour window Meadow holds; Meadow moves it a window ahead at each renewal, and it never ends the machine.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 
+	// ExpiringWarningSeconds Configured lead time in seconds before `expires_at` for the Preview `machine.expiring` webhook (60 to 1800), or null when using the 600 second default.
+	ExpiringWarningSeconds *int `json:"expiring_warning_seconds,omitempty"`
+
 	// FailureReason Why the machine is `failed`. Null otherwise.
 	//
 	// - `all_providers_failed`: every provider in the route failed, for mixed
@@ -9444,6 +10290,9 @@ type Machine struct {
 	// - `queue_admission_refused`: re-authorization, policy, budget, or key checks refused the queued request at dispatch admission.
 	// - `internal`: Meadow failed.
 	FailureReason *MachineFailureReason `json:"failure_reason,omitempty"`
+
+	// FailureSummary Human-readable per-provider summary of failed attempts when `status` is `failed`. Omitted otherwise.
+	FailureSummary *string `json:"failure_summary,omitempty"`
 
 	// Gpu The GPUs asked for, as `resources.gpu`. Null without GPUs.
 	Gpu *MachineGpu `json:"gpu,omitempty"`
@@ -9631,6 +10480,9 @@ type Machine struct {
 	// Volumes The volumes mounted at create. Empty when none.
 	Volumes *[]VolumeMount `json:"volumes,omitempty"`
 
+	// WebhookSigned True when this machine was created with a per-machine `webhook_secret`. The secret itself is never returned. Left out otherwise.
+	WebhookSigned *bool `json:"webhook_signed,omitempty"`
+
 	// WorkloadIdentity The workload identity the create granted. Left out when none. It never holds a
 	// token or a claim.
 	WorkloadIdentity *MachineWorkloadIdentity `json:"workload_identity,omitempty"`
@@ -9689,12 +10541,84 @@ type MachineAgentSignIn struct {
 	SignIn string `json:"sign_in"`
 }
 
+// MachineAgentSignInPool The owner's view of a machine's owner-only sign-in assignment. Shown only to the machine's owner.
+type MachineAgentSignInPool struct {
+	Active        *string                     `json:"active"`
+	Agent         MachineAgentSignInPoolAgent `json:"agent"`
+	Generation    int64                       `json:"generation"`
+	NextReportSeq int64                       `json:"next_report_seq"`
+
+	// Pending True while a switch is unfinished. The next switch finishes or undoes it.
+	Pending bool `json:"pending"`
+
+	// Pooled False for a single sign-in, which can report but not switch.
+	Pooled  bool                           `json:"pooled"`
+	SignIns []MachineAgentSignInPoolMember `json:"sign_ins"`
+}
+
+// MachineAgentSignInPoolAgent defines model for MachineAgentSignInPool.Agent.
+type MachineAgentSignInPoolAgent string
+
+// MachineAgentSignInPoolMember One member of a sign-in pool and when it is usable.
+type MachineAgentSignInPoolMember struct {
+	// Available False while the sign-in cools down or is on a review hold.
+	Available bool   `json:"available"`
+	Name      string `json:"name"`
+
+	// RetryAt When a cooling sign-in is usable again.
+	RetryAt *time.Time `json:"retry_at,omitempty"`
+
+	// ReviewHold True after a reported limit over 24 hours. Store a fresh sign-in to use it again.
+	ReviewHold bool `json:"review_hold"`
+}
+
+// MachineAgentSignInRotation The committed state after a switch or report. Never holds a credential.
+type MachineAgentSignInRotation struct {
+	Agent         MachineAgentSignInRotationAgent  `json:"agent"`
+	Generation    int64                            `json:"generation"`
+	MachineID     string                           `json:"machine_id"`
+	NextReportSeq int64                            `json:"next_report_seq"`
+	Object        MachineAgentSignInRotationObject `json:"object"`
+
+	// Outcome `switched` when the active sign-in changed, `reported` for a report that switched nothing.
+	Outcome MachineAgentSignInRotationOutcome `json:"outcome"`
+
+	// RestartRequired True after a switch. A running `claude` keeps its old sign-in until it starts again.
+	RestartRequired bool `json:"restart_required"`
+
+	// RetryAt For a report, when the reported sign-in is usable again. Null for a review hold.
+	RetryAt *time.Time `json:"retry_at,omitempty"`
+
+	// ReviewHold True when the report put the sign-in on a review hold.
+	ReviewHold bool `json:"review_hold"`
+
+	// SignIn The active sign-in's name. Null when the machine is signed out.
+	SignIn *string `json:"sign_in"`
+}
+
+// MachineAgentSignInRotationAgent defines model for MachineAgentSignInRotation.Agent.
+type MachineAgentSignInRotationAgent string
+
+// MachineAgentSignInRotationObject defines model for MachineAgentSignInRotation.Object.
+type MachineAgentSignInRotationObject string
+
+// MachineAgentSignInRotationOutcome `switched` when the active sign-in changed, `reported` for a report that switched nothing.
+type MachineAgentSignInRotationOutcome string
+
 // MachineAgentSpec One coding agent sign-in to inject into a machine at create time.
 type MachineAgentSpec struct {
 	// Agent A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
 	Agent Agent `json:"agent"`
 
-	// SignIn Name of the stored sign-in to use for `agent`. Left out, Meadow picks the caller's least-recently-used sign-in for that agent (or `default` for `codex`).
+	// Pool A pool of the caller's own `claude-code` sign-ins for a `private_owner_only`
+	// machine. Send exactly one of `names` and `all_owned`. `all_owned` takes every
+	// sign-in you store in the project now; one stored later needs a new attachment.
+	// An empty list never means all. Every name must be one you stored: another
+	// person's name refuses the whole pool with 403 `agent_sign_in_not_yours`. Behind
+	// the `agent-sign-in-pools` feature flag.
+	Pool *AgentSignInPoolSelector `json:"pool,omitempty"`
+
+	// SignIn Name of the stored sign-in to use for `agent`. Left out, Meadow picks the caller's least-recently-used sign-in for that agent that is not cooling down (or `default` for `codex`).
 	SignIn *string `json:"sign_in,omitempty"`
 }
 
@@ -9825,10 +10749,36 @@ type MachineCost struct {
 	//
 	// Examples: 0.008
 	EgressCost *float64 `json:"egress_cost,omitempty"`
+
+	// EstimatedHourlyRate Estimated US dollars per hour for a creating, running, or paused machine.
+	// Meadow uses list prices from `GET /v1/pricing` for the provider, region,
+	// size, and state. The estimate excludes provider options such as spot pricing.
+	// It stays separate from the cost the provider reports.
+	// Null for reserved, queued, or ended machines and when Meadow lacks a
+	// serving provider or a current price.
+	//
+	//
+	// Examples: 0.1400
+	EstimatedHourlyRate *string `json:"estimated_hourly_rate,omitempty"`
+
+	// EstimatedRateSource `list_price` means Meadow used `GET /v1/pricing`. This includes estimates
+	// that assume a default disk size when Daytona omits it. The source is
+	// null when `estimated_hourly_rate` is null.
+	//
+	//
+	// Examples: list_price
+	EstimatedRateSource *MachineCostEstimatedRateSource `json:"estimated_rate_source,omitempty"`
 }
 
 // MachineCostCostStatus Where the cost came from. See above.
 type MachineCostCostStatus string
+
+// MachineCostEstimatedRateSource `list_price` means Meadow used `GET /v1/pricing`. This includes estimates
+// that assume a default disk size when Daytona omits it. The source is
+// null when `estimated_hourly_rate` is null.
+//
+// Examples: list_price
+type MachineCostEstimatedRateSource string
 
 // MachineCreate Send at most one of `image`, `image_id` or `snapshot_id`. With none of them, each
 // provider starts its default image: `daytonaio/sandbox:0.11.0` on Daytona and
@@ -9918,6 +10868,16 @@ type MachineCreate struct {
 	// flag.
 	AutoExtendOnPrompt *bool `json:"auto_extend_on_prompt,omitempty"`
 
+	// AutoExtendWhileActive In the last 10 minutes, Meadow can add up to 30 minutes for a running
+	// background command or activity in the past 10 minutes. Commands, file
+	// transfers, and desktop input count. The creating key must still be valid
+	// and allow the provider and the `machines` scope. Meadow reserves the
+	// extra cost first. The total cannot exceed 86400 seconds or a lower
+	// provider or environment cap. Machines with `always_on` and providers
+	// without `extend_lifetime` return 400. Keys minted into a machine return
+	// 403. Requires the `sandbox-extend-lifetime` feature flag.
+	AutoExtendWhileActive *bool `json:"auto_extend_while_active,omitempty"`
+
 	// BucketMounts Cloud storage buckets (S3, R2 or Google Cloud Storage) to mount, at most 8.
 	// Each bucket must be in the `allowed_provider_buckets` of the provider key the
 	// create uses, or the create returns 403 `provider_bucket_not_allowed`; a
@@ -9944,6 +10904,15 @@ type MachineCreate struct {
 	// for this machine: Modal allows that only at create, and not with a GPU. On
 	// Daytona, `pause` also makes Daytona keep the machine when it stops, which
 	// Daytona allows only at create: a machine created without it cannot pause.
+	//
+	// `docker` with no `image`, `image_id`, or `snapshot_id` uses a Docker-ready
+	// default image with `dockerd` running before `status` reaches `running`.
+	// Daytona starts `docker:28.3.3-dind` and boots `dockerd` automatically. Blaxel
+	// starts `blaxel/docker-in-sandbox:latest`. Boat and InstaBox Firecracker run
+	// `dockerd` in their default images. Other providers are skipped on no-image
+	// `docker` creates unless you pass `image`, `image_id`, or `snapshot_id`.
+	// Combining `docker` and `desktop` with no image keeps only providers whose
+	// default image has both, such as InstaBox Firecracker.
 	//
 	// `ssh` also turns SSH on, as `ssh: true` does. `ports` only filters: list the
 	// ports in `ports` as before. `volumes` filters providers now, and the routes that use it are not
@@ -9991,6 +10960,9 @@ type MachineCreate struct {
 	// get a longer `timeout_seconds` later with `PATCH /v1/machines/{machine_id}`.
 	// Where the `sandbox-extend-lifetime` feature is off, asking for it returns
 	// 403 `feature_disabled`.
+	//
+	// No configuration currently lists `public_ports`. Requesting it
+	// returns 400 `no_eligible_provider`. Use `ports` for private links.
 	Capabilities *[]string `json:"capabilities,omitempty"`
 
 	// Command Startup entrypoint command argv for the machine, overriding the image
@@ -10027,7 +10999,7 @@ type MachineCreate struct {
 	EgressSecrets *[]string `json:"egress_secrets,omitempty"`
 
 	// Env Environment variables for every command in the machine. Keys must not be empty. Values are never returned by the API.
-	// Unless `model_access` is sent, Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine. When `model_access` is sent, setting any of its eight injected SDK variables in `env` returns 400.
+	// Unless `model_access` is sent, Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine. When `model_access` is sent, setting any of its injected variables in `env` returns 400.
 	Env *map[string]string `json:"env,omitempty"`
 
 	// Environment Name or id of a project machine environment preset to apply at create.
@@ -10036,6 +11008,13 @@ type MachineCreate struct {
 	// agent sign-ins, and repo setup scripts. Behind the
 	// `sandbox-machine-environments` feature flag.
 	Environment *string `json:"environment,omitempty"`
+
+	// ExpiringWarningSeconds Lead time in seconds before `expires_at` when Meadow emits the Preview
+	// `machine.expiring` webhook (from 60 to 1800). Defaults to 600 (10 minutes)
+	// when omitted. Never fires on `always_on` machines or machines whose total
+	// lifetime is shorter than or equal to the warning window. Refused with 400 on
+	// `always_on` machines.
+	ExpiringWarningSeconds *int `json:"expiring_warning_seconds,omitempty"`
 
 	// Gpu The GPUs to attach. A string such as `H100` means one GPU of that type. An
 	// object is the same as `resources.gpu`, except that its `type` may also be one
@@ -10131,17 +11110,22 @@ type MachineCreate struct {
 	// ModelAccess Mint a machine-bound Meadow API key scoped strictly to `models` and inject standard
 	// SDK environment variables into the machine (`MEADOW_API_KEY`, `MEADOW_BASE_URL`,
 	// `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`,
-	// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). Pass `{}` to inherit the calling
-	// key's bounds without extra limits. The caller needs both `machines` and `models`
-	// scopes. Raw provider keys never enter the machine, the minted key is revoked when
-	// the machine ends, and snapshots, forks and persistent copies of the machine are
-	// refused.
+	// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). When combined with `agent` or
+	// `agents`, Meadow still injects `MEADOW_API_KEY`, `MEADOW_BASE_URL` and every
+	// non-conflicting SDK alias, omits default SDK aliases that conflict with the
+	// requested agents (`ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` for `claude-code`;
+	// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`), and writes each
+	// agent's mode 0600 sign-in file separately. Pass `{}` to inherit the calling key's
+	// bounds without extra limits. The caller needs both `machines` and `models` scopes.
+	// Raw provider keys never enter the machine, the minted key is revoked when the
+	// machine ends, and snapshots, forks and persistent copies of the machine are refused.
 	//
-	// Returns 400 if any of the eight injected variables is also set in `env` or
-	// `machine_secrets`, if `agent` or `agents` is set, if `proxy_traffic_via_sidecar`
-	// is set, or if `network` blocks Meadow's configured public host. Off by default
-	// behind the feature `machine-model-access` (`features` on `GET /v1/key`): sending
-	// it while the feature is off returns 403 `feature_disabled`.
+	// Returns 400 if any injected variable is also set in `env` or `machine_secrets`, if
+	// `env` sets a variable that conflicts with a requested agent, if `sidecars` or
+	// `proxy_traffic_via_sidecar` is set, or if `network` blocks Meadow's configured
+	// public host. Off by default behind the feature `machine-model-access` (`features`
+	// on `GET /v1/key`): sending it while the feature is off returns 403
+	// `feature_disabled`.
 	ModelAccess *MachineModelAccess `json:"model_access,omitempty"`
 
 	// Name A label for people. It need not be unique. Must not be empty when sent.
@@ -10205,10 +11189,16 @@ type MachineCreate struct {
 		// InboundAllowCidrs Only these IPv4 ranges may connect to the machine's ports, such as
 		// `["203.0.113.0/24"]`. At most 20 entries. An empty list returns 400; send
 		// `["0.0.0.0/0"]` to allow every address. Modal enforces it on the port links
-		// `POST /v1/machines/{machine_id}/ports/{port}` returns. Boat enforces it on
-		// its host, and Meadow waits for Boat to report it enforced before the
-		// machine is served; Boat takes it only while `sandbox-network-rules-v2` is
-		// on for the account. A create with it
+		// `POST /v1/machines/{machine_id}/ports/{port}` returns. Boat applies it to
+		// direct connections and to its HTTPS port links, new WebSocket handshakes
+		// included. Boat takes public IPv4 ranges only: a private or reserved range,
+		// such as `203.0.113.0/24`, or `0.0.0.0/0` leaves Boat out with reason
+		// `unsupported`. Meadow serves a Boat machine, gives out a port link and
+		// publishes a port only while Boat shows the list in effect on both paths, at
+		// create, fork and resume. A Boat machine with it has no desktop. Boat takes it
+		// only while `sandbox-network-rules-v2` is on for the account. On Boat, a
+		// `PATCH` that Boat saved and has not confirmed returns 502, and the machine
+		// shows the new rules. A create with it
 		// leaves out every other provider with reason `missing_capability`. Modal
 		// refuses it with `ssh` (Modal's SSH tunnel is not covered) and with
 		// `block_all` unless the account has live network rules. `PATCH
@@ -10456,6 +11446,22 @@ type MachineCreate struct {
 	// bound elsewhere leaves that provider out with reason `volume_on_other_provider`.
 	Volumes *[]VolumeMount `json:"volumes,omitempty"`
 
+	// WebhookEvents Choose which events go to this machine's `webhook_url`. The URL is required.
+	// Omit this field or pass an empty list to receive all machine events.
+	// Use full names like `machine.running` or short names like `running`.
+	// Legacy `sandbox.*` aliases also work. Use `provider_lost` to match
+	// `machine.failed` only when the provider lost the machine.
+	// Unknown names return 400 `parameter_invalid`.
+	WebhookEvents *[]string `json:"webhook_events,omitempty"`
+
+	// WebhookSecret Optional per-machine HMAC-SHA256 signing secret (16 to 256 characters) for
+	// deliveries to this machine's `webhook_url`. Requires `webhook_url`. Stored
+	// encrypted at rest and never returned in responses or logs. When set,
+	// deliveries for this machine are signed with this secret in
+	// `X-Meadow-Signature` (and in `webhook-signature` when it starts with
+	// `whsec_` followed by base64) instead of the project's webhook secret.
+	WebhookSecret *string `json:"webhook_secret,omitempty"`
+
 	// WebhookURL Where to send this machine's status events. Must be `https`, and its host must resolve now, only to public addresses. Left out, the project's `webhook_url` is used.
 	WebhookURL *string `json:"webhook_url,omitempty"`
 
@@ -10600,12 +11606,27 @@ type MachineEnvUpdate struct {
 
 // MachineEvent The body of a webhook delivery.
 type MachineEvent struct {
+	// Attempts Per-provider attempt outcomes for `machine.failed` and `machine.provider_failed` events, mirroring `machine.attempts`. Omitted on other events.
+	Attempts *[]Attempt `json:"attempts,omitempty"`
+
 	// CreatedAt When the event happened.
 	CreatedAt time.Time `json:"created_at"`
+
+	// FailureReason Why the machine failed on `machine.failed` events, mirroring `machine.failure_reason`. Omitted on other events.
+	FailureReason *string `json:"failure_reason,omitempty"`
+
+	// FailureSummary Human-readable per-provider failure summary on `machine.failed` events, mirroring `machine.failure_summary`. Omitted on other events.
+	FailureSummary *string `json:"failure_summary,omitempty"`
 
 	// ID The event id. The same on every retry of one event.
 	ID      string  `json:"id"`
 	Machine Machine `json:"machine"`
+
+	// Transient True on a `machine.provider_failed` event while fallback providers remain
+	// during `creating`. False on terminal `machine.failed` events and on a
+	// `machine.provider_failed` event when no fallback providers remain. Left out
+	// on other events.
+	Transient *bool `json:"transient,omitempty"`
 
 	// Type What happened. See the `machineEvent` webhook.
 	Type MachineEventType `json:"type"`
@@ -10657,11 +11678,13 @@ type MachineForkCreate struct {
 	// `sandbox-machine-environments` feature flag.
 	NoEnv *bool `json:"no_env,omitempty"`
 
-	// Resources The size of every fork, in place of the source's (Boat only). A field left
-	// out keeps the source's value. The forks hold the new size's list rate, as a
-	// create does. A Boat type with a smaller disk than the source's returns 400
-	// `unsupported`, as does any other provider. Behind the `sandbox-resize`
-	// feature flag.
+	// Resources The size of every fork, in place of the source's. Only Boat and Agent 37
+	// forks take it. A fork on any other provider returns 400 `unsupported`. A
+	// field left out keeps the source's value. The forks hold the new size's list
+	// rate, as a create does. A `disk_mb` smaller than the source's returns 400
+	// `unsupported`, and so does a Boat type with a smaller disk than the source's.
+	// Behind the `sandbox-resize` feature flag and the provider's own fork flag
+	// (`sandbox-fork-boat` or `sandbox-fork-agent37`).
 	Resources *ResourcesChange `json:"resources,omitempty"`
 
 	// TTLSeconds Explicit lifetime in seconds for every fork. When `sandbox-machine-environments`
@@ -10684,6 +11707,99 @@ type MachineGpu struct {
 	// Type The GPU models asked for, in order of preference.
 	Type *[]string `json:"type,omitempty"`
 }
+
+// MachineInboxMessage One message delivered to or queued in a machine's push inbox.
+type MachineInboxMessage struct {
+	// AckedAt When the message was acknowledged, or null.
+	AckedAt *time.Time `json:"acked_at,omitempty"`
+
+	// Body JSON payload delivered to the machine.
+	Body any `json:"body"`
+
+	// Channel Source bus channel name when fanned out from a bus post, or null.
+	Channel *string `json:"channel,omitempty"`
+
+	// CreatedAt When the message was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// DeliveredAt When the file was written into `/run/meadow/inbox`, or null.
+	DeliveredAt *time.Time `json:"delivered_at,omitempty"`
+
+	// ExpiresAt When the message expires.
+	ExpiresAt time.Time `json:"expires_at"`
+
+	// ID Inbox message id (`msg_...`).
+	ID string `json:"id"`
+
+	// MachineID Target machine id.
+	MachineID string `json:"machine_id"`
+
+	// Object Always `machine_inbox_message`.
+	Object MachineInboxMessageObject `json:"object"`
+
+	// ProjectID Project owning the machine.
+	ProjectID string `json:"project_id"`
+
+	// Replayed True when returned via idempotency deduplication.
+	Replayed *bool `json:"replayed,omitempty"`
+
+	// Sender Sender identifier.
+	Sender string `json:"sender"`
+
+	// Status Delivery and acknowledgment status.
+	Status MachineInboxMessageStatus `json:"status"`
+}
+
+// MachineInboxMessageObject Always `machine_inbox_message`.
+type MachineInboxMessageObject string
+
+// MachineInboxMessageStatus Delivery and acknowledgment status.
+type MachineInboxMessageStatus string
+
+// MachineInboxMessageMetadata Message metadata returned when acknowledging an inbox message.
+type MachineInboxMessageMetadata struct {
+	// AckedAt When the message was acknowledged, or null.
+	AckedAt *time.Time `json:"acked_at,omitempty"`
+
+	// Channel Source bus channel name when fanned out from a bus post, or null.
+	Channel *string `json:"channel,omitempty"`
+
+	// CreatedAt When the message was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// DeliveredAt When the file was written into `/run/meadow/inbox`, or null.
+	DeliveredAt *time.Time `json:"delivered_at,omitempty"`
+
+	// ExpiresAt When the message expires.
+	ExpiresAt time.Time `json:"expires_at"`
+
+	// ID Inbox message id (`msg_...`).
+	ID string `json:"id"`
+
+	// MachineID Target machine id.
+	MachineID string `json:"machine_id"`
+
+	// Object Always `machine_inbox_message`.
+	Object MachineInboxMessageMetadataObject `json:"object"`
+
+	// ProjectID Project owning the machine.
+	ProjectID string `json:"project_id"`
+
+	// Replayed True when returned via idempotency deduplication.
+	Replayed *bool `json:"replayed,omitempty"`
+
+	// Sender Sender identifier.
+	Sender string `json:"sender"`
+
+	// Status Delivery and acknowledgment status.
+	Status MachineInboxMessageMetadataStatus `json:"status"`
+}
+
+// MachineInboxMessageMetadataObject Always `machine_inbox_message`.
+type MachineInboxMessageMetadataObject string
+
+// MachineInboxMessageMetadataStatus Delivery and acknowledgment status.
+type MachineInboxMessageMetadataStatus string
 
 // MachineLogEntry defines model for MachineLogEntry.
 type MachineLogEntry struct {
@@ -10802,17 +11918,22 @@ type MachineMetricsSample struct {
 // MachineModelAccess Mint a machine-bound Meadow API key scoped strictly to `models` and inject standard
 // SDK environment variables into the machine (`MEADOW_API_KEY`, `MEADOW_BASE_URL`,
 // `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`,
-// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). Pass `{}` to inherit the calling
-// key's bounds without extra limits. The caller needs both `machines` and `models`
-// scopes. Raw provider keys never enter the machine, the minted key is revoked when
-// the machine ends, and snapshots, forks and persistent copies of the machine are
-// refused.
+// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). When combined with `agent` or
+// `agents`, Meadow still injects `MEADOW_API_KEY`, `MEADOW_BASE_URL` and every
+// non-conflicting SDK alias, omits default SDK aliases that conflict with the
+// requested agents (`ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` for `claude-code`;
+// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`), and writes each
+// agent's mode 0600 sign-in file separately. Pass `{}` to inherit the calling key's
+// bounds without extra limits. The caller needs both `machines` and `models` scopes.
+// Raw provider keys never enter the machine, the minted key is revoked when the
+// machine ends, and snapshots, forks and persistent copies of the machine are refused.
 //
-// Returns 400 if any of the eight injected variables is also set in `env` or
-// `machine_secrets`, if `agent` or `agents` is set, if `proxy_traffic_via_sidecar`
-// is set, or if `network` blocks Meadow's configured public host. Off by default
-// behind the feature `machine-model-access` (`features` on `GET /v1/key`): sending
-// it while the feature is off returns 403 `feature_disabled`.
+// Returns 400 if any injected variable is also set in `env` or `machine_secrets`, if
+// `env` sets a variable that conflicts with a requested agent, if `sidecars` or
+// `proxy_traffic_via_sidecar` is set, or if `network` blocks Meadow's configured
+// public host. Off by default behind the feature `machine-model-access` (`features`
+// on `GET /v1/key`): sending it while the feature is off returns 403
+// `feature_disabled`.
 type MachineModelAccess struct {
 	// AllowedModels Model ids the minted key may call. Left out, inherits the calling key's
 	// `allowed_models`. Must be within the calling key's bounds. An empty list
@@ -11154,6 +12275,9 @@ type MachineRoute struct {
 	// Candidates The providers a create would try, in that order.
 	Candidates []MachineRouteCandidate `json:"candidates"`
 
+	// CostTier The `cost_tier` that ordered the route. Left out when no cost tier applied.
+	CostTier *MachineRouteCostTier `json:"cost_tier,omitempty"`
+
 	// Excluded Providers of the route that a create would not try.
 	Excluded []MachineRouteExclusion `json:"excluded"`
 	Object   MachineRouteObject      `json:"object"`
@@ -11167,6 +12291,9 @@ type MachineRoute struct {
 	// Sort The `sort` that ordered the route. Left out when no sort applied, which includes a sort sent with an order: the order wins.
 	Sort *MachineRouteSort `json:"sort,omitempty"`
 }
+
+// MachineRouteCostTier The `cost_tier` that ordered the route. Left out when no cost tier applied.
+type MachineRouteCostTier string
 
 // MachineRouteObject defines model for MachineRoute.Object.
 type MachineRouteObject string
@@ -11280,12 +12407,12 @@ type MachineRouteExclusion struct {
 	Detail   *string                       `json:"detail,omitempty"`
 	Provider MachineRouteExclusionProvider `json:"provider"`
 
-	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `reservation` when the only configuration that runs `os` buys a machine for a fixed period and the create did not send `allow_reserved_lease: true` or `reservation.accept_minimum_charge: true`, or asked for `count` above 1; `isolation` when no configuration at or above `isolation` also meets the rest of the request; `gpu` when no configuration offers a requested GPU alongside the rest of the request; `timeout_seconds` when no configuration allows the requested `timeout_seconds` alongside the rest of the request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key; `private_network_on_other_provider` when `private_network_id` names a network on another provider or key, or the provider has no private networks; `region` when the configuration does not list `region`, cannot place this create there, or a `provider.options` entry names another region.
+	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `reservation` when the only configuration that runs `os` buys a machine for a fixed period and the create did not send `allow_reserved_lease: true` or `reservation.accept_minimum_charge: true`, or asked for `count` above 1; `isolation` when no configuration at or above `isolation` also meets the rest of the request; `gpu` when no configuration offers a requested GPU alongside the rest of the request; `timeout_seconds` when no configuration allows the requested `timeout_seconds` alongside the rest of the request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key; `private_network_on_other_provider` when `private_network_id` names a network on another provider or key, or the provider has no private networks; `region` when the configuration does not list `region`, cannot place this create there, or a `provider.options` entry names another region; `exceeds_max_usd_per_hour` when the candidate hourly list price exceeds `provider.max_usd_per_hour`; `price_unknown` when the candidate hourly price is unknown under `provider.max_usd_per_hour`; `max_per_provider` when the provider already has `provider.max_per_provider` active machines in this project.
 	//
 	// Examples: no_provider_key
 	Reason string `json:"reason"`
 
-	// Requirement What left the provider out. With `missing_capability`: the first capability the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `volumes`, `private_network_id`, `provider.ignore`, `os`, `isolation`, `gpu`, `timeout_seconds`, `region`, `reservation.accept_minimum_charge` or `count`. Null with `no_provider_key` and `unsupported`.
+	// Requirement What left the provider out. With `missing_capability`: the first capability the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `volumes`, `private_network_id`, `provider.ignore`, `provider.max_usd_per_hour`, `provider.max_per_provider`, `os`, `isolation`, `gpu`, `timeout_seconds`, `region`, `reservation.accept_minimum_charge` or `count`. Null with `no_provider_key` and `unsupported`.
 	//
 	// Examples: docker
 	Requirement *string `json:"requirement,omitempty"`
@@ -11320,6 +12447,9 @@ type MachineRouting struct {
 	// (including opt-in cloud VM and GPU providers `aws`, `beam`, `boxd`,
 	// `digitalocean`, `gcp`, `lambda`, and `runpod`) that meets the request's
 	// capabilities, OS, isolation, GPU, region and resource requirements.
+	// A provider that takes no new machines (`boxd` and `runpod` for now) is
+	// left out with reason `unsupported` and requirement `provider`. A route
+	// left with no provider returns 400 `no_eligible_provider`.
 	// When no `order` or `sort` is set, candidates sort by `price`. Leaving
 	// this out or setting it to `false` keeps the automatic route (`daytona`
 	// then `modal` for Linux CPU, plus configured managed GPU providers for
@@ -11331,6 +12461,19 @@ type MachineRouting struct {
 
 	// AllowFallbacks When false, only the first provider in the route that has a usable key is tried.
 	AllowFallbacks *bool `json:"allow_fallbacks,omitempty"`
+
+	// CostTier Rank eligible providers by a cost and speed policy instead of by `order`:
+	//
+	// - `cheap`: lowest hourly list price first, with unknown prices last.
+	// - `balanced`: combines hourly list price with recent observed create
+	//   latency and provider health so neither slow cheap providers nor costly
+	//   fast providers dominate.
+	// - `fast`: healthy providers with the lowest observed median create
+	//   latency first, breaking ties by hourly list price.
+	//
+	// An explicit `order` on the same level wins over `cost_tier`. A request
+	// `cost_tier` wins over project `order` or `sort`.
+	CostTier *MachineRoutingCostTier `json:"cost_tier,omitempty"`
 
 	// CreateTimeoutSeconds How long to wait on one provider before trying the next, in seconds. The
 	// provider machine is created with a lifetime that covers this wait, so a value
@@ -11349,6 +12492,23 @@ type MachineRouting struct {
 	// in the route's `excluded` with reason `ignored`. A project's
 	// `routing.machines` does not take it and returns 400.
 	Ignore *[]MachineRoutingIgnore `json:"ignore,omitempty"`
+
+	// MaxPerProvider Limit creating, running, and paused machines per provider in this
+	// project. Pausing a machine keeps its slot for resume. Meadow checks
+	// the cap atomically at dispatch, including retries and concurrent
+	// creates. With fallbacks enabled, Meadow skips full providers and
+	// records `max_per_provider` in `attempts`. If every eligible provider
+	// is full, Meadow returns 429 or queues the request when
+	// `queue_timeout_seconds` is set.
+	MaxPerProvider *int `json:"max_per_provider,omitempty"`
+
+	// MaxUSDPerHour Hard hourly list price cap in US dollars (positive decimal, as a JSON
+	// number such as `0.50` or string such as `"0.50"`). Enforced through
+	// fallback: any candidate whose list hourly price exceeds this cap is
+	// excluded with reason `exceeds_max_usd_per_hour`, and any candidate
+	// whose hourly price is unknown is excluded with reason `price_unknown`.
+	// Returns 400 `no_eligible_provider` when no candidate qualifies.
+	MaxUSDPerHour *json.Number `json:"max_usd_per_hour,omitempty"`
 
 	// Only Hard provider boundary: use only these providers. Newly saved keys and
 	// `all_enabled: true` never widen an explicit `only` set.
@@ -11423,7 +12583,7 @@ type MachineRouting struct {
 	//   var names to secret names; requires `provider-named-secrets` and
 	//   `allowed_provider_secrets` on the `munito` key), and `hostname` (DNS label
 	//   for `<hostname>.<network>.internal` inside private networks).
-	// - `blacksmith` takes `workload` (lowercase workload label for usage reporting, default `meadow`), `tenant` (optional customer or team identifier), `idle_timeout_seconds` (60 to 604800 seconds before automatic pause), `idle_delete_timeout_seconds` (3600 to 2592000 seconds to delete once paused or failed), and `labels` (string labels attached to the machine).
+	// - `blacksmith` takes `workload` (lowercase workload label for usage reporting, default `meadow`), `tenant` (optional customer or team identifier), `idle_timeout_seconds` (60 to 90000 seconds before automatic pause; Blacksmith pauses a machine after 25 hours of running either way), `idle_delete_timeout_seconds` (3600 to 2592000 seconds to delete once paused or failed), and `labels` (string labels attached to the machine).
 	// - `hyperbrowser`:
 	//   - `runtime`: `"firecracker"` (default Linux microVM) or `"macos"` (Apple silicon macOS beta, behind `sandbox-macos-hyperbrowser`).
 	//   - `region`: `"us"`, `"us-central"`, `"us-west"`, `"us-east"`, `"asia-south"` or `"europe-west"` (macOS uses `"us"` only).
@@ -11505,8 +12665,10 @@ type MachineRouting struct {
 	//   (optional explicit RunPod Secure Cloud CPU flavor ID such as `cpu3c` or
 	//   `cpu3g`), `min_vram_gb` (optional minimum per-GPU VRAM in GiB), and
 	//   `data_center_id` (optional Secure Cloud datacenter ID such as `us-tx-3` or
-	//   `eu-ro-1`). Pods always launch on RunPod Secure Cloud (`cloudType: "SECURE"`)
-	//   with ephemeral container and pod volume storage deleted on teardown.
+	//   `eu-ro-1`). New Runpod machines are suspended while Meadow qualifies the
+	//   Runpod v2 API, so these options take effect only when placement reopens.
+	//   Pods launch on RunPod Secure Cloud (`cloud: "SECURE"`) with one ephemeral
+	//   container disk, deleted on teardown.
 	// - `lambda`: optional `region` and `instance_type` strings restrict selection to a Lambda Cloud region and instance type. The type must match the requested GPU and count.
 	// - `beam`: `pool`, the name of a Beam compute pool in the token's workspace
 	//   (1 to 63 letters, digits, dots, hyphens or underscores, starting with a
@@ -11691,7 +12853,30 @@ type MachineRouting struct {
 	// A sorted route is not a configured order: an open circuit breaker moves a
 	// provider to the end as it does on the automatic route.
 	Sort *MachineRoutingSort `json:"sort,omitempty"`
+
+	// Spread After policy, capability, and cost filters run, prefer providers with
+	// fewer creating and running machines in this project. For a batch,
+	// each placement counts toward the next choice. With an explicit
+	// `order`, Meadow uses that order to break ties.
+	// Combining `spread: true` with a nonempty `order` and
+	// `allow_fallbacks: false` returns 400 `parameter_invalid`. This rule
+	// also applies when the request inherits settings from the project.
+	// Use `only` to restrict the pool without specifying an order.
+	Spread *bool `json:"spread,omitempty"`
 }
+
+// MachineRoutingCostTier Rank eligible providers by a cost and speed policy instead of by `order`:
+//
+//   - `cheap`: lowest hourly list price first, with unknown prices last.
+//   - `balanced`: combines hourly list price with recent observed create
+//     latency and provider health so neither slow cheap providers nor costly
+//     fast providers dominate.
+//   - `fast`: healthy providers with the lowest observed median create
+//     latency first, breaking ties by hourly list price.
+//
+// An explicit `order` on the same level wins over `cost_tier`. A request
+// `cost_tier` wins over project `order` or `sort`.
+type MachineRoutingCostTier string
 
 // MachineRoutingIgnore defines model for MachineRouting.Ignore.
 type MachineRoutingIgnore string
@@ -11926,12 +13111,19 @@ type MachineStatusSnapshot struct {
 // MachineStatusSnapshotObject Always `machine_status`.
 type MachineStatusSnapshotObject string
 
-// MachineUpdate Send exactly one of `network`, `timeout_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
+// MachineUpdate Send exactly one of `network`, `timeout_seconds`, `extend_by_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
 type MachineUpdate struct {
 	// Env Updates the default environment inherited by future commands in a running
 	// machine. Send `set`, `unset`, or both. Names must be valid shell variable
 	// names and cannot start with `MEADOW_`.
 	Env *MachineEnvUpdate `json:"env,omitempty"`
+
+	// ExtendBySeconds Add this many seconds to the current lifetime. Each successful retry
+	// adds the time again. To retry safely, use `timeout_seconds` alone
+	// with a fixed total from `started_at`. You cannot send both fields.
+	// The total cannot exceed 86400 seconds or a lower provider cap.
+	// Needs the `extend_lifetime` capability.
+	ExtendBySeconds *int `json:"extend_by_seconds,omitempty"`
 
 	// IdleTimeoutSeconds The machine's new idle timeout in seconds. Send `null` to turn the idle
 	// timeout off. A running or paused machine can change it. It changes no
@@ -12000,9 +13192,8 @@ type MachineWorkloadIdentityMode string
 
 // Me defines model for Me.
 type Me struct {
-	// AccountID The id of the account this request acted in (`acc_...`): the person's account, or
-	// the one `x-meadow-account` names. Null for a person in no account. Feature flags
-	// target it as `account_id`.
+	// AccountID The account selected with `X-Meadow-Account` or the sole enabled membership.
+	// Null when no account is selected. Feature flags target this account.
 	AccountID *string `json:"account_id"`
 
 	// Features Every feature flag and whether it is on for the person's account, and for the
@@ -12012,11 +13203,11 @@ type Me struct {
 	// Meadow team turns flags on and off; a flag never replaces a role or scope check.
 	Features map[string]bool `json:"features"`
 
-	// Memberships The accounts the person belongs to. One at launch. Empty for a person who has not joined an account.
+	// Memberships Enabled memberships in join order. Match account_id to find the active role.
 	Memberships []Membership `json:"memberships"`
 	Object      MeObject     `json:"object"`
 
-	// OpenInvites The open invites to the person's email, oldest first. Empty when the person belongs to an account or the email is not verified.
+	// OpenInvites The open invites to the person's email, oldest first. Empty when the email is unverified.
 	OpenInvites []OpenInvite `json:"open_invites"`
 
 	// SelfServeEligible True when self-serve signup is enabled on the server, the person belongs to no
@@ -12052,7 +13243,7 @@ type Member struct {
 	// InvitedBy The user id of the person who sent the invite. Null for the first owner.
 	InvitedBy *string `json:"invited_by"`
 
-	// LastSeenAt The person's last request, written at most every 5 minutes.
+	// LastSeenAt Last activity in this account, recorded at most every 5 minutes.
 	LastSeenAt time.Time `json:"last_seen_at"`
 
 	// Role A person's role in the account. `owner`: everything, and people. `admin`:
@@ -12343,6 +13534,14 @@ type NamedProviderKeyWrite struct {
 	// Disabled True stores the key switched off.
 	Disabled *bool `json:"disabled,omitempty"`
 
+	// ModelPricing Optional declared per-alias token pricing for `custom` keys only. Map each
+	// configured alias (or `"*"` for an endpoint default) to its USD per million
+	// token rates. Omitting this field or sending `null` leaves pricing unset, so
+	// calls under a dollar limit or hard budget fail closed with 403
+	// `key_spend_price_unknown`. On a replace, omitting `model_pricing` clears
+	// any earlier declared pricing.
+	ModelPricing nullable.Nullable[map[string]CustomModelPrice] `json:"model_pricing,omitempty"`
+
 	// Position Where to put the key among its provider's keys. A new key goes last when this is left out.
 	Position *int `json:"position,omitempty"`
 
@@ -12405,6 +13604,9 @@ type NetworkRules struct {
 
 // OpenInvite defines model for OpenInvite.
 type OpenInvite struct {
+	// AccountID The account this invite joins.
+	AccountID string `json:"account_id"`
+
 	// AccountName The name of the account the invite joins.
 	AccountName string `json:"account_name"`
 
@@ -12502,7 +13704,25 @@ type PortPublishRequest struct {
 	// Public Must be true. For a private link, use `GET` on the same path.
 	Public bool `json:"public"`
 
-	// TTLSeconds End the public access after this many seconds. A provider that cannot end it on time returns 400 `unsupported`.
+	// TTL Set `machine` to match a finite machine's remaining lifetime, from 60 to 86400 seconds. Daytona and always-on machines refuse this mode. Cannot be combined with `ttl_seconds`.
+	TTL *PortPublishRequestTTL `json:"ttl,omitempty"`
+
+	// TTLSeconds End the public access after this many seconds (clamped to the machine's remaining lifetime on finite machines). Cannot be combined with `ttl`. A provider that cannot end it early returns 400 `unsupported`.
+	TTLSeconds *int `json:"ttl_seconds,omitempty"`
+}
+
+// PortPublishRequestTTL Set `machine` to match a finite machine's remaining lifetime, from 60 to 86400 seconds. Daytona and always-on machines refuse this mode. Cannot be combined with `ttl_seconds`.
+type PortPublishRequestTTL string
+
+// PostBusChannelMessageRequest Request body for `POST /v1/bus/channels/{channel}/messages`.
+type PostBusChannelMessageRequest struct {
+	// Body Message text (at most 64 KiB). Supports `@<machine-name>`, `@<machine-id>`, and `@here` mentions.
+	Body string `json:"body"`
+
+	// Sender Optional sender identifier. Defaults to the caller key or user id.
+	Sender *string `json:"sender,omitempty"`
+
+	// TTLSeconds Message time to live in seconds (60 to 604800, default 86400).
 	TTLSeconds *int `json:"ttl_seconds,omitempty"`
 }
 
@@ -12688,7 +13908,8 @@ type PricingMachine struct {
 
 	// ValidUntil The last day the provider's page says these rates apply, such as a
 	// launch price. From the next day (UTC) the provider is in
-	// `stale_vendors`, and a machine create holds no rate for it, so a key
+	// `stale_providers` (and its deprecated alias `stale_vendors`), and a
+	// machine create holds no rate for it, so a key
 	// with a dollar limit or a project with a hard budget is refused with
 	// 403 `key_spend_price_unknown`, as is an always-on create, until the
 	// row is read again.
@@ -13233,7 +14454,11 @@ type PricingTable struct {
 	// Example: 30
 	StaleAfterDays int `json:"stale_after_days"`
 
-	// StaleVendors Providers whose `prices_as_of` is older than `stale_after_days`, or that have entries and no date. Empty when every provider is current.
+	// StaleProviders Providers whose `prices_as_of` is older than `stale_after_days`, or that have entries and no date. Empty when every provider is current.
+	StaleProviders []string `json:"stale_providers"`
+
+	// StaleVendors Deprecated alias for `stale_providers`. Providers whose `prices_as_of` is older than `stale_after_days`, or that have entries and no date. Empty when every provider is current.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	StaleVendors []string `json:"stale_vendors"`
 
 	// ToolResults The largest result Meadow has measured for one use of a server tool, in input tokens. Only a key with `tool_hold` `estimated` reads it: each tool use holds the larger of 50,000 tokens and 3 times this number. It is an estimate and no bound. A tool with no row holds 50,000. See the Spend limits guide, Estimated holds.
@@ -13539,6 +14764,33 @@ type ProjectRouting struct {
 
 	// Models Defaults for model calls.
 	Models *ProjectModelRouting `json:"models,omitempty"`
+}
+
+// ProjectAgentLogin defines model for ProjectAgentLogin.
+type ProjectAgentLogin struct {
+	// Agent Coding agent.
+	Agent string `json:"agent"`
+
+	// ExpiresAt Expiry time in UTC.
+	ExpiresAt time.Time `json:"expires_at"`
+
+	// ID Project sign-in attempt ID.
+	ID string `json:"id"`
+
+	// IntervalSeconds Minimum delay between status requests.
+	IntervalSeconds int `json:"interval_seconds"`
+
+	// Name Project sign-in name.
+	Name string `json:"name"`
+
+	// Status One of pending, saving, connected, cancelled, expired or failed.
+	Status string `json:"status"`
+
+	// UserCode Short Codex device code shown only when starting.
+	UserCode *string `json:"user_code,omitempty"`
+
+	// VerificationURL Provider approval URL shown only when starting.
+	VerificationURL *string `json:"verification_url,omitempty"`
 }
 
 // ProjectAlertPreferences defines model for ProjectAlertPreferences.
@@ -14006,6 +15258,15 @@ type ProviderConfiguration struct {
 	// Examples: gvisor
 	Isolation string `json:"isolation"`
 
+	// MaxCPU Maximum vCPU supported on this configuration, when enforced by the provider adapter. Omitted when unknown or plan-dependent.
+	MaxCPU *int `json:"max_cpu,omitempty"`
+
+	// MaxDiskMb Maximum disk in MiB on the largest shape for this configuration. Smaller shapes may have lower limits. Omitted when unknown or plan-dependent.
+	MaxDiskMb *int `json:"max_disk_mb,omitempty"`
+
+	// MaxMemoryMb Maximum memory in MiB supported on this configuration, when enforced by the provider adapter. Omitted when unknown or plan-dependent.
+	MaxMemoryMb *int `json:"max_memory_mb,omitempty"`
+
 	// MaxTimeoutSeconds The longest `timeout_seconds` it takes. Null means no limit.
 	MaxTimeoutSeconds *int `json:"max_timeout_seconds"`
 
@@ -14038,6 +15299,9 @@ type ProviderConfiguration struct {
 	//
 	// Examples: 90000
 	ReservedPeriodSeconds *int `json:"reserved_period_seconds,omitempty"`
+
+	// SupportsPublicPorts True when the caller can publish a declared port on this configuration using `POST /v1/machines/{machine_id}/ports/{port}`. False when public ports are disabled for the caller.
+	SupportsPublicPorts *bool `json:"supports_public_ports,omitempty"`
 }
 
 // ProviderConfigurationNetworkUsage `measured`: Meadow reads a machine's network counters on this configuration, so
@@ -14121,7 +15385,7 @@ type ProviderKey struct {
 	// Examples: pk_0000000000000000000000000000f5b9
 	ID *string `json:"id,omitempty"`
 
-	// Last4 The last four characters of the stored key (for `modal`, of the token id).
+	// Last4 The last four characters of the stored key (for `modal`, of the token id). Always `****` for `custom`.
 	Last4 *string `json:"last4,omitempty"`
 
 	// MachineHealth What Meadow remembers about recent machine creates on this provider with this
@@ -14136,6 +15400,11 @@ type ProviderKey struct {
 	// on a hard signal: a quota or capacity answer, or the 3 failures in a row. A
 	// route with one provider is never reordered. Storing the key again clears it.
 	MachineHealth *MachineProviderHealth `json:"machine_health,omitempty"`
+
+	// ModelPricing Declared per-alias token pricing on a `custom` key, mapping each alias (or
+	// `"*"` for the endpoint default) to its USD per million token rates. Omitted
+	// or null when unset.
+	ModelPricing map[string]CustomModelPrice `json:"model_pricing,omitempty"`
 
 	// Name The key's name, unique among its provider's keys in its project: 1 to 64 of `a-z`, `0-9`, `_` and `-`. Another project may have a key of the same name. The key every account had before keys were named is `default`. Name a key in routing as `provider:name`.
 	//
@@ -14156,10 +15425,10 @@ type ProviderKey struct {
 
 	// Provider The name of a provider. Model providers and machine providers share one list.
 	// Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
+	// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `custom`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
 	Provider ProviderSlug `json:"provider"`
 
-	// VerifiedAt When Meadow last checked the credential against the provider.
+	// VerifiedAt When Meadow last checked the credential against the provider. Unset for custom relay health checks.
 	VerifiedAt *time.Time `json:"verified_at,omitempty"`
 
 	// Zdr The key's standing under zero data retention (ZDR). Present on model provider
@@ -14203,6 +15472,14 @@ type ProviderKeyUpdate struct {
 	AllowedWorkloadIdentities *WorkloadIdentityGrants `json:"allowed_workload_identities,omitempty"`
 	Disabled                  *bool                   `json:"disabled,omitempty"`
 
+	// ModelPricing Replaces declared per-alias token pricing for a `custom` key without
+	// resending credentials. Map each configured alias (or `"*"` for an endpoint
+	// default) to its USD per million token rates. Send `null` to clear declared
+	// pricing so calls under a dollar limit or hard budget fail closed with 403
+	// `key_spend_price_unknown`. Writes an audit entry
+	// `provider_key.pricing_changed`.
+	ModelPricing nullable.Nullable[map[string]CustomModelPrice] `json:"model_pricing,omitempty"`
+
 	// Name A new name. Routing keeps working, since projects store the key's id.
 	Name     *string `json:"name,omitempty"`
 	Position *int    `json:"position,omitempty"`
@@ -14224,6 +15501,10 @@ type ProviderKeyWrite struct {
 	//   `client_cert_pem` and `client_key_pem` for xAI's mTLS host.
 	// - `fireworks`: `{api_key}`, and optionally `region` (`us`) and
 	//   `account_id`.
+	// - `custom`: `{base_url, models, auth, api_key}` for `auth: api_key` or
+	//   `{base_url, models, auth, kid, signing_key}` with optional `operations` for
+	//   `auth: xai_relay_token`. See `CustomEndpointCredentials`. Relay keys work
+	//   for one project at the approved relay origin only.
 	// - `modalmodelapis`: `{api_key}` with the Proxy Token in `wk-<id>.ws-<secret>` form, and optionally `region` (`us` or `eu`).
 	// - `wafer`: `{api_key}`, and optionally `region` (`us`).
 	// - `mistral`: `{api_key}`, and optionally `region` (`us` or `eu`).
@@ -14292,7 +15573,7 @@ type ProviderKeyWrite struct {
 	// - `byoc`: not stored via `PUT /v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll customer-owned machines via `POST /v1/byoc/pairings` or `meadow node join`.
 	// - `aws`: `{role_arn, external_id, region, subnet_id, security_group_id}`, and optionally `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token`, a scoped AWS IAM role assumed via STS `AssumeRole` with `ExternalId` and verified via `GetCallerIdentity`.
 	// - `gcp`: `{project_id, subnetwork}` plus `zone` (or `region`) and one auth mode (`wif_audience` + `service_account_email`, or `service_account_json`, or `access_token`), and optionally `sts_token_url`, `subject_token`, `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip`. Kept separate from `vertex`.
-	// - `runpod`: `{api_key}`, a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`.
+	// - `runpod`: `{api_key}`, a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET https://api.runpod.io/v2/pods?limit=1`.
 	// - `lambda`: `{api_key, workspace_id, ssh_key_name}` for Lambda Cloud.
 	// - `beam`: `{token}`, a Beam API token.
 	//
@@ -14306,6 +15587,14 @@ type ProviderKeyWrite struct {
 	// credential can still be refused at call time by an account that may not
 	// invoke models.
 	Credentials *map[string]any `json:"credentials,omitempty"`
+
+	// ModelPricing Optional declared per-alias token pricing for `custom` keys only. Map each
+	// configured alias (or `"*"` for an endpoint default) to its USD per million
+	// token rates. Omitting this field or sending `null` leaves pricing unset, so
+	// calls under a dollar limit or hard budget fail closed with 403
+	// `key_spend_price_unknown`. On a replace, omitting `model_pricing` clears
+	// any earlier declared pricing.
+	ModelPricing nullable.Nullable[map[string]CustomModelPrice] `json:"model_pricing,omitempty"`
 
 	// ProjectID The project the key belongs to. Left out, a new key belongs to the calling API
 	// key's project, or to the project in `x-meadow-project` for a signed-in person.
@@ -14382,7 +15671,7 @@ type ProviderRef = string
 
 // ProviderSlug The name of a provider. Model providers and machine providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
+// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `custom`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
 type ProviderSlug string
 
 // RegistryAuth Login for a private registry image. On `POST /v1/machines` it needs `image`, and
@@ -14562,6 +15851,50 @@ type RetentionObject string
 // Read-only): every read. The dashboard labels `viewer` "Read-only".
 type Role string
 
+// RotateMachineAgentSignInRequest Request body for `POST /v1/machines/{machine_id}/agent-sign-in/rotate`.
+type RotateMachineAgentSignInRequest struct {
+	Agent RotateMachineAgentSignInRequestAgent `json:"agent"`
+
+	// ExpectedGeneration The machine's current sign-in `generation`.
+	ExpectedGeneration int64 `json:"expected_generation"`
+
+	// Reason `manual` switches with no penalty. `rate_limited` reports a confirmed limit of the active sign-in, then switches.
+	Reason RotateMachineAgentSignInRequestReason `json:"reason"`
+
+	// ReportOnly With `rate_limited`, record the report and switch nothing.
+	ReportOnly *bool `json:"report_only,omitempty"`
+
+	// ReportSeq With `rate_limited`, the machine's `next_report_seq`.
+	ReportSeq *int64 `json:"report_seq,omitempty"`
+
+	// RetryAfterSeconds With `rate_limited`, when the limit resets. Over 86400 puts the sign-in on a review hold.
+	RetryAfterSeconds *int64 `json:"retry_after_seconds,omitempty"`
+
+	// SignIn A member of the pool to switch to. Left out, Meadow picks one.
+	SignIn *string `json:"sign_in,omitempty"`
+}
+
+// RotateMachineAgentSignInRequestAgent defines model for RotateMachineAgentSignInRequest.Agent.
+type RotateMachineAgentSignInRequestAgent string
+
+// RotateMachineAgentSignInRequestReason `manual` switches with no penalty. `rate_limited` reports a confirmed limit of the active sign-in, then switches.
+type RotateMachineAgentSignInRequestReason string
+
+// SendMachineInboxMessageRequest Request body for `POST /v1/machines/{machine_id}/inbox`.
+type SendMachineInboxMessageRequest struct {
+	// Body Arbitrary JSON payload (at most 64 KiB serialized). Written to `/run/meadow/inbox/<id>.json` and never executed as a command.
+	Body any `json:"body"`
+
+	// IdempotencyKey Optional per-machine deduplication key (may also be sent in the `Idempotency-Key` header).
+	IdempotencyKey *string `json:"idempotency_key,omitempty"`
+
+	// Sender Optional sender identifier. Defaults to the caller key or user id.
+	Sender *string `json:"sender,omitempty"`
+
+	// TTLSeconds Message time to live in seconds (60 to 604800, default 86400).
+	TTLSeconds *int `json:"ttl_seconds,omitempty"`
+}
+
 // ShellCommand A command that runs through `sh -c`.
 type ShellCommand = string
 
@@ -14605,7 +15938,7 @@ type SkippedProviderProvider string
 // Snapshot A saved copy of a machine's files, and its memory when `memory` is true. It stays
 // on its provider and key: a machine started from it runs there.
 //
-// Examples: {"created_at":"2026-01-01T00:50:00Z","error":null,"expires_at":"2026-01-01T01:05:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
+// Examples: {"created_at":"2026-01-01T00:50:00Z","error":null,"expires_at":"2026-01-01T01:07:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
 type Snapshot struct {
 	// CreatedAt When the snapshot was asked for.
 	CreatedAt time.Time `json:"created_at"`
@@ -14772,6 +16105,24 @@ type SSHAccessRequest struct {
 	// lower (15 minutes on Daytona macOS, an hour on InstaBox), and no credential
 	// outlives the machine. Leave it out for the provider's default.
 	TTLSeconds *int `json:"ttl_seconds,omitempty"`
+}
+
+// StartProjectAgentLoginRequest defines model for StartProjectAgentLoginRequest.
+type StartProjectAgentLoginRequest struct {
+	// Agent Either `codex` or `claude-code`.
+	Agent string `json:"agent"`
+
+	// Name Use `default` for Codex.
+	Name string `json:"name"`
+
+	// Replace Replace your existing sign-in only after approval.
+	Replace *bool `json:"replace,omitempty"`
+}
+
+// SubmitProjectAgentLoginCodeRequest defines model for SubmitProjectAgentLoginCodeRequest.
+type SubmitProjectAgentLoginCodeRequest struct {
+	// Code Single-use authorization code with its optional state suffix.
+	Code *string `json:"code,omitempty"`
 }
 
 // UsageKeyTotals One key over the whole range. The 50 keys with the highest cost are returned.
@@ -16145,6 +17496,41 @@ type ListAuditLogsParams struct {
 // ListAuditLogs200JSONResponseBodyObject defines model for ListAuditLogs200JSONResponseBody.Object.
 type ListAuditLogs200JSONResponseBodyObject string
 
+// ListBusChannelsParams defines parameters for ListBusChannels.
+type ListBusChannelsParams struct {
+	// Limit Maximum number of channels to return (1 to 100, default 100).
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListBusChannels200JSONResponseBodyObject defines model for ListBusChannels200JSONResponseBody.Object.
+type ListBusChannels200JSONResponseBodyObject string
+
+// ListBusChannelMessagesParams defines parameters for ListBusChannelMessages.
+type ListBusChannelMessagesParams struct {
+	// Limit Maximum number of messages to return (1 to 200, default 50).
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListBusChannelMessages200JSONResponseBodyObject defines model for ListBusChannelMessages200JSONResponseBody.Object.
+type ListBusChannelMessages200JSONResponseBodyObject string
+
+// PostBusChannelMessageParams defines parameters for PostBusChannelMessage.
+type PostBusChannelMessageParams struct {
+	// IdempotencyKey Makes a retry safe. A repeat with the same key and the same body returns the
+	// result of the first call instead of starting again. The same key with a
+	// different body returns 409. On `POST /v1/keys`, `POST /v1/projects` and
+	// `POST /v1/images` a value is scoped to the API key that sent it: another key
+	// that sends the same value starts its own request. The machine and exec
+	// routes scope it to the API key too. On the exec route the header only has an
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
+	// long a value is kept.
+	//
+	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
+	// or the header sent twice, returns 400. A UUID works well.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // ListEgressSecrets200JSONResponseBodyObject defines model for ListEgressSecrets200JSONResponseBody.Object.
 type ListEgressSecrets200JSONResponseBodyObject string
 
@@ -16359,6 +17745,23 @@ type CreateMachine202JSONResponseBody struct {
 	union json.RawMessage
 }
 
+// RotateMachineAgentSignInParams defines parameters for RotateMachineAgentSignIn.
+type RotateMachineAgentSignInParams struct {
+	// IdempotencyKey Makes a retry safe. A repeat with the same key and the same body returns the
+	// result of the first call instead of starting again. The same key with a
+	// different body returns 409. On `POST /v1/keys`, `POST /v1/projects` and
+	// `POST /v1/images` a value is scoped to the API key that sent it: another key
+	// that sends the same value starts its own request. The machine and exec
+	// routes scope it to the API key too. On the exec route the header only has an
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
+	// long a value is kept.
+	//
+	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
+	// or the header sent twice, returns 400. A UUID works well.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // GetDesktopScreenParams defines parameters for GetDesktopScreen.
 type GetDesktopScreenParams struct {
 	// X Region left coordinate in pixels (requires `y`, `width`, `height` and the `desktop-extras` flag).
@@ -16522,6 +17925,35 @@ type ForkMachineParams struct {
 	// WaitTimeoutSeconds How long `wait=true` holds the request, from 1 to 900 seconds.
 	WaitTimeoutSeconds *int `form:"wait_timeout_seconds,omitempty" json:"wait_timeout_seconds,omitempty"`
 
+	// IdempotencyKey Makes a retry safe. A repeat with the same key and the same body returns the
+	// result of the first call instead of starting again. The same key with a
+	// different body returns 409. On `POST /v1/keys`, `POST /v1/projects` and
+	// `POST /v1/images` a value is scoped to the API key that sent it: another key
+	// that sends the same value starts its own request. The machine and exec
+	// routes scope it to the API key too. On the exec route the header only has an
+	// effect with `background: true`. On key rotation a retry returns a new secret
+	// and keeps the old one as the first call left it, for one hour. See Idempotency in the introduction for how
+	// long a value is kept.
+	//
+	// The key is 1 to 255 bytes of printable ASCII. A blank, longer, or non-ASCII key,
+	// or the header sent twice, returns 400. A UUID works well.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// ListMachineInboxMessagesParams defines parameters for ListMachineInboxMessages.
+type ListMachineInboxMessagesParams struct {
+	// Limit Maximum number of messages to return (1 to 200, default 50).
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// IncludeAcked Include acknowledged non-expired messages when true.
+	IncludeAcked *bool `form:"include_acked,omitempty" json:"include_acked,omitempty"`
+}
+
+// ListMachineInboxMessages200JSONResponseBodyObject defines model for ListMachineInboxMessages200JSONResponseBody.Object.
+type ListMachineInboxMessages200JSONResponseBodyObject string
+
+// SendMachineInboxMessageParams defines parameters for SendMachineInboxMessage.
+type SendMachineInboxMessageParams struct {
 	// IdempotencyKey Makes a retry safe. A repeat with the same key and the same body returns the
 	// result of the first call instead of starting again. The same key with a
 	// different body returns 409. On `POST /v1/keys`, `POST /v1/projects` and
@@ -16764,8 +18196,17 @@ type PutAgentCredentialJSONRequestBody = AgentCredentialPut
 // PutNamedAgentCredentialJSONRequestBody defines body for PutNamedAgentCredential for application/json ContentType.
 type PutNamedAgentCredentialJSONRequestBody = AgentCredentialPut
 
+// VerifyAgentCredentialJSONRequestBody defines body for VerifyAgentCredential for application/json ContentType.
+type VerifyAgentCredentialJSONRequestBody = AgentCredentialVerifyRequest
+
 // PutAccountBudgetJSONRequestBody defines body for PutAccountBudget for application/json ContentType.
 type PutAccountBudgetJSONRequestBody = BudgetWrite
+
+// CreateBusChannelJSONRequestBody defines body for CreateBusChannel for application/json ContentType.
+type CreateBusChannelJSONRequestBody = CreateBusChannelRequest
+
+// PostBusChannelMessageJSONRequestBody defines body for PostBusChannelMessage for application/json ContentType.
+type PostBusChannelMessageJSONRequestBody = PostBusChannelMessageRequest
 
 // PutEgressSecretJSONRequestBody defines body for PutEgressSecret for application/json ContentType.
 type PutEgressSecretJSONRequestBody = EgressSecretPut
@@ -16797,6 +18238,9 @@ type RouteMachineJSONRequestBody = MachineCreate
 // UpdateMachineJSONRequestBody defines body for UpdateMachine for application/json ContentType.
 type UpdateMachineJSONRequestBody = MachineUpdate
 
+// RotateMachineAgentSignInJSONRequestBody defines body for RotateMachineAgentSignIn for application/json ContentType.
+type RotateMachineAgentSignInJSONRequestBody = RotateMachineAgentSignInRequest
+
 // AttachMachineAgentSignInJSONRequestBody defines body for AttachMachineAgentSignIn for application/json ContentType.
 type AttachMachineAgentSignInJSONRequestBody = AttachMachineAgentSignInRequest
 
@@ -16820,6 +18264,9 @@ type CopyFileJSONRequestBody = FileCopyRequest
 
 // ForkMachineJSONRequestBody defines body for ForkMachine for application/json ContentType.
 type ForkMachineJSONRequestBody = MachineForkCreate
+
+// SendMachineInboxMessageJSONRequestBody defines body for SendMachineInboxMessage for application/json ContentType.
+type SendMachineInboxMessageJSONRequestBody = SendMachineInboxMessageRequest
 
 // AttachMachineSecretJSONRequestBody defines body for AttachMachineSecret for application/json ContentType.
 type AttachMachineSecretJSONRequestBody = AttachMachineSecretRequest
@@ -16853,6 +18300,15 @@ type CreateProjectJSONRequestBody = ProjectCreate
 
 // UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
 type UpdateProjectJSONRequestBody = ProjectUpdate
+
+// CopyAgentCredentialsJSONRequestBody defines body for CopyAgentCredentials for application/json ContentType.
+type CopyAgentCredentialsJSONRequestBody = CopyAgentCredentialsRequest
+
+// StartProjectAgentLoginJSONRequestBody defines body for StartProjectAgentLogin for application/json ContentType.
+type StartProjectAgentLoginJSONRequestBody = StartProjectAgentLoginRequest
+
+// SubmitProjectAgentLoginCodeJSONRequestBody defines body for SubmitProjectAgentLoginCode for application/json ContentType.
+type SubmitProjectAgentLoginCodeJSONRequestBody = SubmitProjectAgentLoginCodeRequest
 
 // PutProjectAlertPreferencesJSONRequestBody defines body for PutProjectAlertPreferences for application/json ContentType.
 type PutProjectAlertPreferencesJSONRequestBody = ProjectAlertPreferencesWrite
@@ -16889,6 +18345,68 @@ type KeySpendLimitEventJSONRequestBody = KeySpendLimitEvent
 
 // MachineEventJSONRequestBody defines body for MachineEvent for application/json ContentType.
 type MachineEventJSONRequestBody = MachineEvent
+
+// AsCustomAPIKeyCredentials returns the union data inside the CustomEndpointCredentials as a CustomAPIKeyCredentials
+func (t CustomEndpointCredentials) AsCustomAPIKeyCredentials() (CustomAPIKeyCredentials, error) {
+	var body CustomAPIKeyCredentials
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCustomAPIKeyCredentials overwrites any union data inside the CustomEndpointCredentials as the provided CustomAPIKeyCredentials
+func (t *CustomEndpointCredentials) FromCustomAPIKeyCredentials(v CustomAPIKeyCredentials) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCustomAPIKeyCredentials performs a merge with any union data inside the CustomEndpointCredentials, using the provided CustomAPIKeyCredentials
+func (t *CustomEndpointCredentials) MergeCustomAPIKeyCredentials(v CustomAPIKeyCredentials) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCustomRelayCredentials returns the union data inside the CustomEndpointCredentials as a CustomRelayCredentials
+func (t CustomEndpointCredentials) AsCustomRelayCredentials() (CustomRelayCredentials, error) {
+	var body CustomRelayCredentials
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCustomRelayCredentials overwrites any union data inside the CustomEndpointCredentials as the provided CustomRelayCredentials
+func (t *CustomEndpointCredentials) FromCustomRelayCredentials(v CustomRelayCredentials) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCustomRelayCredentials performs a merge with any union data inside the CustomEndpointCredentials, using the provided CustomRelayCredentials
+func (t *CustomEndpointCredentials) MergeCustomRelayCredentials(v CustomRelayCredentials) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CustomEndpointCredentials) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CustomEndpointCredentials) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
 
 // AsShellCommand returns the union data inside the ExecRequest_Command as a ShellCommand
 func (t ExecRequest_Command) AsShellCommand() (ShellCommand, error) {

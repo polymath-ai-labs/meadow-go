@@ -120,3 +120,53 @@ func (s *ProjectsService) SetAlertPreferences(ctx context.Context, projectID str
 		return apigen.NewPutProjectAlertPreferencesRequest(server, projectID, body)
 	}})
 }
+
+// CopyAgentCredentials copies project sign-ins (copyAgentCredentials).
+func (s *ProjectsService) CopyAgentCredentials(ctx context.Context, projectID string, body CopyAgentCredentialsRequest, opts ...RequestOption) (*AgentCredentialCopy, error) {
+	if err := pathIDs("projectID", projectID); err != nil {
+		return nil, err
+	}
+	return callJSON[AgentCredentialCopy](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
+		return apigen.NewCopyAgentCredentialsRequest(server, projectID, body)
+	}})
+}
+
+// StartAgentLogin starts a project sign-in (startProjectAgentLogin).
+func (s *ProjectsService) StartAgentLogin(ctx context.Context, projectID string, body StartProjectAgentLoginRequest, opts ...RequestOption) (*ProjectAgentLogin, error) {
+	if err := pathIDs("projectID", projectID); err != nil {
+		return nil, err
+	}
+	return callJSON[ProjectAgentLogin](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
+		return apigen.NewStartProjectAgentLoginRequest(server, projectID, body)
+	}})
+}
+
+// GetAgentLogin reads the sign-in status (getProjectAgentLogin).
+func (s *ProjectsService) GetAgentLogin(ctx context.Context, projectID string, loginID string, opts ...RequestOption) (*ProjectAgentLogin, error) {
+	if err := pathIDs("projectID", projectID, "loginID", loginID); err != nil {
+		return nil, err
+	}
+	return callJSON[ProjectAgentLogin](ctx, s.c, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewGetProjectAgentLoginRequest(server, projectID, loginID)
+	}})
+}
+
+// CancelAgentLogin cancels a pending sign-in (cancelProjectAgentLogin).
+func (s *ProjectsService) CancelAgentLogin(ctx context.Context, projectID string, loginID string, opts ...RequestOption) (*ProjectAgentLogin, error) {
+	if err := pathIDs("projectID", projectID, "loginID", loginID); err != nil {
+		return nil, err
+	}
+	return callJSON[ProjectAgentLogin](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
+		return apigen.NewCancelProjectAgentLoginRequest(server, projectID, loginID)
+	}})
+}
+
+// SubmitAgentLoginCode submits a single-use code (submitProjectAgentLoginCode).
+func (s *ProjectsService) SubmitAgentLoginCode(ctx context.Context, projectID string, loginID string, body SubmitProjectAgentLoginCodeRequest, opts ...RequestOption) (*ProjectAgentLogin, error) {
+	if err := pathIDs("projectID", projectID, "loginID", loginID); err != nil {
+		return nil, err
+	}
+	return callJSON[ProjectAgentLogin](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
+		return apigen.NewSubmitProjectAgentLoginCodeRequest(server, projectID, loginID, body)
+	}})
+}

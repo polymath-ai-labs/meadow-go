@@ -144,7 +144,7 @@ var serviceTypes = map[string]bool{
 	"ProviderKeysService": true, "UsageService": true, "BudgetsService": true, "AuditLogsService": true,
 	"MembersService": true, "InvitesService": true, "MeService": true, "AccessRequestsService": true,
 	"SnapshotsService": true, "ProvidersService": true, "AgentCredentialsService": true, "VolumesService": true,
-	"NetworksService": true, "EgressSecretsService": true, "MachineSecretsService": true,
+	"BusService": true, "NetworksService": true, "EgressSecretsService": true, "MachineSecretsService": true,
 }
 
 // redactTypes are the generated types whose formatters, in redact.go, all go
@@ -162,6 +162,11 @@ var redactTypes = map[string]bool{
 	"CodeRunResult": true, "CodeError": true, "CodeResult": true, "MachineRouting": true, "MachineLogEntry": true, "MachineLogPage": true, "MachineNetwork": true, "EgressSecret": true,
 	"FileEntry": true, "MachineMetrics": true, "MachineStatusSnapshot": true, "DesktopActionsResult": true, "MachineSecret": true, "MachineSecretPut": true,
 	"ProjectAlertPreferences": true,
+	"BusChannel":              true, "BusMessage": true, "PostBusChannelMessageRequest": true,
+	"MachineInboxMessage": true, "MachineInboxMessageMetadata": true, "SendMachineInboxMessageRequest": true,
+	"MachineAgentSignInRotation": true, "AgentCredentialVerification": true, "AgentCredentialCopy": true,
+	"ProjectAgentLogin": true, "SubmitProjectAgentLoginCodeRequest": true,
+	"CustomAPIKeyCredentials": true, "CustomRelayCredentials": true, "CustomEndpointCredentials": true,
 }
 
 // unformattedResults are the named types an exported function may return

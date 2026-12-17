@@ -69,3 +69,13 @@ func agentPath(agent Agent, name string) []string {
 	}
 	return pairs
 }
+
+// Verify checks a stored sign-in (verifyAgentCredential).
+func (s *AgentCredentialsService) Verify(ctx context.Context, credentialID string, body AgentCredentialVerifyRequest, opts ...RequestOption) (*AgentCredentialVerification, error) {
+	if err := pathIDs("credentialID", credentialID); err != nil {
+		return nil, err
+	}
+	return callJSON[AgentCredentialVerification](ctx, s.c, call{opts: opts, build: func(server string) (*http.Request, error) {
+		return apigen.NewVerifyAgentCredentialRequest(server, credentialID, body)
+	}})
+}

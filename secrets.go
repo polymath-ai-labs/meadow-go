@@ -33,7 +33,7 @@ var secretFields = map[string]bool{
 	"private_key": true, "webhook_secret": true, "token": true, "api_key": true,
 	"credential": true, "token_id": true, "token_secret": true,
 	"value": true, "aws_secret_access_key": true, "gcp_service_account_json": true,
-	"outbound_proxy_url": true, "mcp": true,
+	"outbound_proxy_url": true, "mcp": true, "code": true,
 }
 
 // fixedHeaders are the request headers the SDK sets to public values, and

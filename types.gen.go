@@ -49,10 +49,55 @@ const (
 // A project's stored sign-in for one agent, without the sign-in itself.
 type AgentCredential = apigen.AgentCredential
 
+// AgentCredentialCopy is a Meadow API schema.
+type AgentCredentialCopy = apigen.AgentCredentialCopy
+
 // AgentCredentialPut is a Meadow API schema.
 //
 // Unknown fields return 400.
 type AgentCredentialPut = apigen.AgentCredentialPut
+
+// AgentCredentialVerification is a Meadow API schema.
+//
+// Structured health check result for one stored coding agent sign-in. Never contains secrets or raw upstream error bodies.
+type AgentCredentialVerification = apigen.AgentCredentialVerification
+
+// AgentCredentialVerificationStatus is a Meadow API enum.
+//
+// Structured health status returned by `POST /v1/agent-credentials/{id}/verify`.
+type AgentCredentialVerificationStatus = apigen.AgentCredentialVerificationStatus
+
+// The values of AgentCredentialVerificationStatus.
+const (
+	AgentCredentialVerificationStatusOrgDisabled AgentCredentialVerificationStatus = apigen.AgentCredentialVerificationStatusOrgDisabled
+	AgentCredentialVerificationStatusRateLimited AgentCredentialVerificationStatus = apigen.AgentCredentialVerificationStatusRateLimited
+	AgentCredentialVerificationStatusRevoked     AgentCredentialVerificationStatus = apigen.AgentCredentialVerificationStatusRevoked
+	AgentCredentialVerificationStatusUnverified  AgentCredentialVerificationStatus = apigen.AgentCredentialVerificationStatusUnverified
+	AgentCredentialVerificationStatusValid       AgentCredentialVerificationStatus = apigen.AgentCredentialVerificationStatusValid
+)
+
+// AgentCredentialVerifyRequest is a Meadow API schema.
+//
+// Optional request body for `POST /v1/agent-credentials/{id}/verify`. Unknown fields return 400.
+type AgentCredentialVerifyRequest = apigen.AgentCredentialVerifyRequest
+
+// AgentSignInPoolSelector is a Meadow API schema.
+//
+// A pool of the caller's own `claude-code` sign-ins for a `private_owner_only`
+// machine. Send exactly one of `names` and `all_owned`. `all_owned` takes every
+// sign-in you store in the project now; one stored later needs a new attachment.
+// An empty list never means all. Every name must be one you stored: another
+// person's name refuses the whole pool with 403 `agent_sign_in_not_yours`. Behind
+// the `agent-sign-in-pools` feature flag.
+type AgentSignInPoolSelector = apigen.AgentSignInPoolSelector
+
+// AgentSignInPoolSelectorAllOwned is a Meadow API enum.
+type AgentSignInPoolSelectorAllOwned = apigen.AgentSignInPoolSelectorAllOwned
+
+// The values of AgentSignInPoolSelectorAllOwned.
+const (
+	AgentSignInPoolSelectorAllOwnedTrue AgentSignInPoolSelectorAllOwned = apigen.AgentSignInPoolSelectorAllOwnedTrue
+)
 
 // AlertCategory is a Meadow API enum.
 //
@@ -229,6 +274,7 @@ const (
 //   - `image_pull_failed`, `build_failed`: the provider could not pull or build
 //     the image (machines).
 //   - `provider_lost`: the provider lost the machine while it was starting.
+//   - `max_per_provider`: skipped because the provider already reached `provider.max_per_provider` active machines in this project.
 //   - `conversion_refused`: a model call Meadow refused while converting it to
 //     this provider's format, with `outcome` `refused`. No provider was called
 //     for it, and `detail` names the field that could not be converted.
@@ -244,6 +290,7 @@ const (
 	AttemptReasonConversionRefused  AttemptReason = apigen.AttemptReasonConversionRefused
 	AttemptReasonImagePullFailed    AttemptReason = apigen.AttemptReasonImagePullFailed
 	AttemptReasonInvalidRequest     AttemptReason = apigen.AttemptReasonInvalidRequest
+	AttemptReasonMaxPerProvider     AttemptReason = apigen.AttemptReasonMaxPerProvider
 	AttemptReasonNoCapacity         AttemptReason = apigen.AttemptReasonNoCapacity
 	AttemptReasonNoProviderKey      AttemptReason = apigen.AttemptReasonNoProviderKey
 	AttemptReasonProviderKeyLimited AttemptReason = apigen.AttemptReasonProviderKeyLimited
@@ -445,6 +492,36 @@ const (
 // BuildContext is a Meadow API schema.
 type BuildContext = apigen.BuildContext
 
+// BusChannel is a Meadow API schema.
+//
+// One project-scoped bus channel.
+type BusChannel = apigen.BusChannel
+
+// BusChannelObject is a Meadow API enum.
+//
+// Always `bus_channel`.
+type BusChannelObject = apigen.BusChannelObject
+
+// The values of BusChannelObject.
+const (
+	BusChannelObjectBusChannel BusChannelObject = apigen.BusChannelObjectBusChannel
+)
+
+// BusMessage is a Meadow API schema.
+//
+// One message posted to a project-scoped bus channel.
+type BusMessage = apigen.BusMessage
+
+// BusMessageObject is a Meadow API enum.
+//
+// Always `bus_message`.
+type BusMessageObject = apigen.BusMessageObject
+
+// The values of BusMessageObject.
+const (
+	BusMessageObjectBusMessage BusMessageObject = apigen.BusMessageObjectBusMessage
+)
+
 // CallOutcome is a Meadow API enum.
 //
 // How the call ended. Read this, never the HTTP status, to learn whether a call
@@ -515,6 +592,14 @@ const (
 // What a run of code returned.
 type CodeRunResult = apigen.CodeRunResult
 
+// CopyAgentCredentialsRequest is a Meadow API schema.
+type CopyAgentCredentialsRequest = apigen.CopyAgentCredentialsRequest
+
+// CreateBusChannelRequest is a Meadow API schema.
+//
+// Request body for `POST /v1/bus/channels`.
+type CreateBusChannelRequest = apigen.CreateBusChannelRequest
+
 // CreateImageParams holds the query and header parameters of createImage.
 type CreateImageParams = apigen.CreateImageParams
 
@@ -526,6 +611,55 @@ type CreateSnapshotParams = apigen.CreateSnapshotParams
 
 // CreateVolumeParams holds the query and header parameters of createVolume.
 type CreateVolumeParams = apigen.CreateVolumeParams
+
+// CustomAPIKeyCredentials is a Meadow API schema.
+type CustomAPIKeyCredentials = apigen.CustomAPIKeyCredentials
+
+// CustomAPIKeyCredentialsAuth is a Meadow API enum.
+type CustomAPIKeyCredentialsAuth = apigen.CustomAPIKeyCredentialsAuth
+
+// The values of CustomAPIKeyCredentialsAuth.
+const (
+	CustomAPIKeyCredentialsAuthAPIKey CustomAPIKeyCredentialsAuth = apigen.CustomAPIKeyCredentialsAuthAPIKey
+)
+
+// CustomEndpointAliases is a Meadow API schema.
+type CustomEndpointAliases = apigen.CustomEndpointAliases
+
+// CustomEndpointCredentials is a Meadow API schema.
+//
+// For `custom` only. Use one authentication mode per key. A public HTTPS origin with the
+// exact path `/v1` is required. Omit user info, queries and fragments. Redirects fail.
+type CustomEndpointCredentials = apigen.CustomEndpointCredentials
+
+// CustomModelPrice is a Meadow API schema.
+//
+// Operator-declared token pricing for one custom model alias (or `"*"` as the
+// endpoint default), in US dollars per million tokens. Both `input_per_million`
+// and `output_per_million` are required (`"0"` is allowed for prepaid or partner
+// endpoints).
+type CustomModelPrice = apigen.CustomModelPrice
+
+// CustomRelayCredentials is a Meadow API schema.
+type CustomRelayCredentials = apigen.CustomRelayCredentials
+
+// CustomRelayCredentialsAuth is a Meadow API enum.
+type CustomRelayCredentialsAuth = apigen.CustomRelayCredentialsAuth
+
+// The values of CustomRelayCredentialsAuth.
+const (
+	CustomRelayCredentialsAuthXaiRelayToken CustomRelayCredentialsAuth = apigen.CustomRelayCredentialsAuthXaiRelayToken
+)
+
+// CustomRelayCredentialsOperations is a Meadow API enum.
+type CustomRelayCredentialsOperations = apigen.CustomRelayCredentialsOperations
+
+// The values of CustomRelayCredentialsOperations.
+const (
+	CustomRelayCredentialsOperationsCustomChatCompletions CustomRelayCredentialsOperations = apigen.CustomRelayCredentialsOperationsCustomChatCompletions
+	CustomRelayCredentialsOperationsCustomMessages        CustomRelayCredentialsOperations = apigen.CustomRelayCredentialsOperationsCustomMessages
+	CustomRelayCredentialsOperationsCustomResponses       CustomRelayCredentialsOperations = apigen.CustomRelayCredentialsOperationsCustomResponses
+)
 
 // DesktopActionsRequest is a Meadow API schema.
 //
@@ -1108,7 +1242,7 @@ const (
 
 // ImageCreate is a Meadow API schema.
 //
-// Exactly one of `dockerfile` (build) and `builds` (register) is required.
+// Exactly one of `dockerfile` (build), `preset` (worker recipe), and `builds` (register) is required.
 type ImageCreate = apigen.ImageCreate
 
 // ImageCreateBuildOn is a Meadow API enum.
@@ -1142,6 +1276,18 @@ const (
 	ImageCreateBuildOnSail           ImageCreateBuildOn = apigen.ImageCreateBuildOnSail
 	ImageCreateBuildOnStarsling      ImageCreateBuildOn = apigen.ImageCreateBuildOnStarsling
 	ImageCreateBuildOnVercel         ImageCreateBuildOn = apigen.ImageCreateBuildOnVercel
+)
+
+// ImageCreatePreset is a Meadow API enum.
+//
+// Both names select the same Ubuntu 24.04 build recipe for Linux on amd64.
+// Omit `dockerfile`, `build_context_id`, and `builds`.
+type ImageCreatePreset = apigen.ImageCreatePreset
+
+// The values of ImageCreatePreset.
+const (
+	ImageCreatePresetWorker           ImageCreatePreset = apigen.ImageCreatePresetWorker
+	ImageCreatePresetWorkerUbuntu2404 ImageCreatePreset = apigen.ImageCreatePresetWorkerUbuntu2404
 )
 
 // ImageRegistration is a Meadow API schema.
@@ -1328,6 +1474,7 @@ const (
 	KeyAllowedProvidersArcee            KeyAllowedProviders = apigen.KeyAllowedProvidersArcee
 	KeyAllowedProvidersAzure            KeyAllowedProviders = apigen.KeyAllowedProvidersAzure
 	KeyAllowedProvidersBedrock          KeyAllowedProviders = apigen.KeyAllowedProvidersBedrock
+	KeyAllowedProvidersCustom           KeyAllowedProviders = apigen.KeyAllowedProvidersCustom
 	KeyAllowedProvidersDeepseek         KeyAllowedProviders = apigen.KeyAllowedProvidersDeepseek
 	KeyAllowedProvidersDotwave          KeyAllowedProviders = apigen.KeyAllowedProvidersDotwave
 	KeyAllowedProvidersExperientiallabs KeyAllowedProviders = apigen.KeyAllowedProvidersExperientiallabs
@@ -1401,6 +1548,7 @@ const (
 	KeyCreateAllowedProvidersArcee            KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersArcee
 	KeyCreateAllowedProvidersAzure            KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersAzure
 	KeyCreateAllowedProvidersBedrock          KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersBedrock
+	KeyCreateAllowedProvidersCustom           KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersCustom
 	KeyCreateAllowedProvidersDeepseek         KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersDeepseek
 	KeyCreateAllowedProvidersDotwave          KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersDotwave
 	KeyCreateAllowedProvidersExperientiallabs KeyCreateAllowedProviders = apigen.KeyCreateAllowedProvidersExperientiallabs
@@ -1811,6 +1959,7 @@ const (
 	KeyUpdateAllowedProvidersArcee            KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersArcee
 	KeyUpdateAllowedProvidersAzure            KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersAzure
 	KeyUpdateAllowedProvidersBedrock          KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersBedrock
+	KeyUpdateAllowedProvidersCustom           KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersCustom
 	KeyUpdateAllowedProvidersDeepseek         KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersDeepseek
 	KeyUpdateAllowedProvidersDotwave          KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersDotwave
 	KeyUpdateAllowedProvidersExperientiallabs KeyUpdateAllowedProviders = apigen.KeyUpdateAllowedProvidersExperientiallabs
@@ -1886,6 +2035,14 @@ const (
 // ListAuditLogsParams holds the query and header parameters of listAuditLogs.
 type ListAuditLogsParams = apigen.ListAuditLogsParams
 
+// ListBusChannelMessagesParams holds the query and header parameters of
+// listBusChannelMessages.
+type ListBusChannelMessagesParams = apigen.ListBusChannelMessagesParams
+
+// ListBusChannelsParams holds the query and header parameters of
+// listBusChannels.
+type ListBusChannelsParams = apigen.ListBusChannelsParams
+
 // ListFilesParams holds the query and header parameters of listFiles.
 type ListFilesParams = apigen.ListFilesParams
 
@@ -1903,6 +2060,10 @@ const (
 	ListKeysParamsSourceAPI        ListKeysParamsSource = apigen.ListKeysParamsSourceAPI
 	ListKeysParamsSourcePlayground ListKeysParamsSource = apigen.ListKeysParamsSourcePlayground
 )
+
+// ListMachineInboxMessagesParams holds the query and header parameters of
+// listMachineInboxMessages.
+type ListMachineInboxMessagesParams = apigen.ListMachineInboxMessagesParams
 
 // ListMachinesParams holds the query and header parameters of listMachines.
 type ListMachinesParams = apigen.ListMachinesParams
@@ -1945,6 +2106,56 @@ const (
 //
 // One coding agent sign-in attached to a machine, without its secret.
 type MachineAgentSignIn = apigen.MachineAgentSignIn
+
+// MachineAgentSignInPool is a Meadow API schema.
+//
+// The owner's view of a machine's owner-only sign-in assignment. Shown only to the machine's owner.
+type MachineAgentSignInPool = apigen.MachineAgentSignInPool
+
+// MachineAgentSignInPoolAgent is a Meadow API enum.
+type MachineAgentSignInPoolAgent = apigen.MachineAgentSignInPoolAgent
+
+// The values of MachineAgentSignInPoolAgent.
+const (
+	MachineAgentSignInPoolAgentClaudeCode MachineAgentSignInPoolAgent = apigen.MachineAgentSignInPoolAgentClaudeCode
+)
+
+// MachineAgentSignInPoolMember is a Meadow API schema.
+//
+// One member of a sign-in pool and when it is usable.
+type MachineAgentSignInPoolMember = apigen.MachineAgentSignInPoolMember
+
+// MachineAgentSignInRotation is a Meadow API schema.
+//
+// The committed state after a switch or report. Never holds a credential.
+type MachineAgentSignInRotation = apigen.MachineAgentSignInRotation
+
+// MachineAgentSignInRotationAgent is a Meadow API enum.
+type MachineAgentSignInRotationAgent = apigen.MachineAgentSignInRotationAgent
+
+// The values of MachineAgentSignInRotationAgent.
+const (
+	MachineAgentSignInRotationAgentClaudeCode MachineAgentSignInRotationAgent = apigen.MachineAgentSignInRotationAgentClaudeCode
+)
+
+// MachineAgentSignInRotationObject is a Meadow API enum.
+type MachineAgentSignInRotationObject = apigen.MachineAgentSignInRotationObject
+
+// The values of MachineAgentSignInRotationObject.
+const (
+	MachineAgentSignInRotationObjectAgentSignInRotation MachineAgentSignInRotationObject = apigen.MachineAgentSignInRotationObjectAgentSignInRotation
+)
+
+// MachineAgentSignInRotationOutcome is a Meadow API enum.
+//
+// `switched` when the active sign-in changed, `reported` for a report that switched nothing.
+type MachineAgentSignInRotationOutcome = apigen.MachineAgentSignInRotationOutcome
+
+// The values of MachineAgentSignInRotationOutcome.
+const (
+	MachineAgentSignInRotationOutcomeReported MachineAgentSignInRotationOutcome = apigen.MachineAgentSignInRotationOutcomeReported
+	MachineAgentSignInRotationOutcomeSwitched MachineAgentSignInRotationOutcome = apigen.MachineAgentSignInRotationOutcomeSwitched
+)
 
 // MachineAgentSpec is a Meadow API schema.
 //
@@ -2018,6 +2229,20 @@ type MachineCostCostStatus = apigen.MachineCostCostStatus
 const (
 	MachineCostCostStatusPriceUnknown     MachineCostCostStatus = apigen.MachineCostCostStatusPriceUnknown
 	MachineCostCostStatusProviderReported MachineCostCostStatus = apigen.MachineCostCostStatusProviderReported
+)
+
+// MachineCostEstimatedRateSource is a Meadow API enum.
+//
+// `list_price` means Meadow used `GET /v1/pricing`. This includes estimates
+// that assume a default disk size when Daytona omits it. The source is
+// null when `estimated_hourly_rate` is null.
+//
+// Examples: list_price
+type MachineCostEstimatedRateSource = apigen.MachineCostEstimatedRateSource
+
+// The values of MachineCostEstimatedRateSource.
+const (
+	MachineCostEstimatedRateSourceListPrice MachineCostEstimatedRateSource = apigen.MachineCostEstimatedRateSourceListPrice
 )
 
 // MachineCreate is a Meadow API schema.
@@ -2173,6 +2398,7 @@ type MachineEventType = apigen.MachineEventType
 const (
 	MachineEventTypeMachineCreating         MachineEventType = apigen.MachineEventTypeMachineCreating
 	MachineEventTypeMachineEgressCapReached MachineEventType = apigen.MachineEventTypeMachineEgressCapReached
+	MachineEventTypeMachineExpiring         MachineEventType = apigen.MachineEventTypeMachineExpiring
 	MachineEventTypeMachineFailed           MachineEventType = apigen.MachineEventTypeMachineFailed
 	MachineEventTypeMachinePaused           MachineEventType = apigen.MachineEventTypeMachinePaused
 	MachineEventTypeMachineProviderFailed   MachineEventType = apigen.MachineEventTypeMachineProviderFailed
@@ -2242,6 +2468,62 @@ type MachineGpu = apigen.MachineGpu
 // Examples: mch_0000be20
 type MachineID = apigen.MachineID
 
+// MachineInboxMessage is a Meadow API schema.
+//
+// One message delivered to or queued in a machine's push inbox.
+type MachineInboxMessage = apigen.MachineInboxMessage
+
+// MachineInboxMessageMetadata is a Meadow API schema.
+//
+// Message metadata returned when acknowledging an inbox message.
+type MachineInboxMessageMetadata = apigen.MachineInboxMessageMetadata
+
+// MachineInboxMessageMetadataObject is a Meadow API enum.
+//
+// Always `machine_inbox_message`.
+type MachineInboxMessageMetadataObject = apigen.MachineInboxMessageMetadataObject
+
+// The values of MachineInboxMessageMetadataObject.
+const (
+	MachineInboxMessageMetadataObjectMachineInboxMessage MachineInboxMessageMetadataObject = apigen.MachineInboxMessageMetadataObjectMachineInboxMessage
+)
+
+// MachineInboxMessageMetadataStatus is a Meadow API enum.
+//
+// Delivery and acknowledgment status.
+type MachineInboxMessageMetadataStatus = apigen.MachineInboxMessageMetadataStatus
+
+// The values of MachineInboxMessageMetadataStatus.
+const (
+	MachineInboxMessageMetadataStatusAcked     MachineInboxMessageMetadataStatus = apigen.MachineInboxMessageMetadataStatusAcked
+	MachineInboxMessageMetadataStatusDelivered MachineInboxMessageMetadataStatus = apigen.MachineInboxMessageMetadataStatusDelivered
+	MachineInboxMessageMetadataStatusExpired   MachineInboxMessageMetadataStatus = apigen.MachineInboxMessageMetadataStatusExpired
+	MachineInboxMessageMetadataStatusPending   MachineInboxMessageMetadataStatus = apigen.MachineInboxMessageMetadataStatusPending
+)
+
+// MachineInboxMessageObject is a Meadow API enum.
+//
+// Always `machine_inbox_message`.
+type MachineInboxMessageObject = apigen.MachineInboxMessageObject
+
+// The values of MachineInboxMessageObject.
+const (
+	MachineInboxMessageObjectMachineInboxMessage MachineInboxMessageObject = apigen.MachineInboxMessageObjectMachineInboxMessage
+)
+
+// MachineInboxMessageStatus is a Meadow API enum.
+//
+// Delivery and acknowledgment status.
+type MachineInboxMessageStatus = apigen.MachineInboxMessageStatus
+
+// The values of MachineInboxMessageStatus.
+const (
+	MachineInboxMessageStatusAcked     MachineInboxMessageStatus = apigen.MachineInboxMessageStatusAcked
+	MachineInboxMessageStatusDelivered MachineInboxMessageStatus = apigen.MachineInboxMessageStatusDelivered
+	MachineInboxMessageStatusExpired   MachineInboxMessageStatus = apigen.MachineInboxMessageStatusExpired
+	MachineInboxMessageStatusPending   MachineInboxMessageStatus = apigen.MachineInboxMessageStatusPending
+)
+
 // MachineLogEntry is a Meadow API schema.
 type MachineLogEntry = apigen.MachineLogEntry
 
@@ -2292,17 +2574,22 @@ const (
 // Mint a machine-bound Meadow API key scoped strictly to `models` and inject standard
 // SDK environment variables into the machine (`MEADOW_API_KEY`, `MEADOW_BASE_URL`,
 // `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`,
-// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). Pass `{}` to inherit the calling
-// key's bounds without extra limits. The caller needs both `machines` and `models`
-// scopes. Raw provider keys never enter the machine, the minted key is revoked when
-// the machine ends, and snapshots, forks and persistent copies of the machine are
-// refused.
+// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). When combined with `agent` or
+// `agents`, Meadow still injects `MEADOW_API_KEY`, `MEADOW_BASE_URL` and every
+// non-conflicting SDK alias, omits default SDK aliases that conflict with the
+// requested agents (`ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` for `claude-code`;
+// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`), and writes each
+// agent's mode 0600 sign-in file separately. Pass `{}` to inherit the calling key's
+// bounds without extra limits. The caller needs both `machines` and `models` scopes.
+// Raw provider keys never enter the machine, the minted key is revoked when the
+// machine ends, and snapshots, forks and persistent copies of the machine are refused.
 //
-// Returns 400 if any of the eight injected variables is also set in `env` or
-// `machine_secrets`, if `agent` or `agents` is set, if `proxy_traffic_via_sidecar`
-// is set, or if `network` blocks Meadow's configured public host. Off by default
-// behind the feature `machine-model-access` (`features` on `GET /v1/key`): sending
-// it while the feature is off returns 403 `feature_disabled`.
+// Returns 400 if any injected variable is also set in `env` or `machine_secrets`, if
+// `env` sets a variable that conflicts with a requested agent, if `sidecars` or
+// `proxy_traffic_via_sidecar` is set, or if `network` blocks Meadow's configured
+// public host. Off by default behind the feature `machine-model-access` (`features`
+// on `GET /v1/key`): sending it while the feature is off returns 403
+// `feature_disabled`.
 type MachineModelAccess = apigen.MachineModelAccess
 
 // MachineModelAccessAllowedProviders is a Meadow API enum.
@@ -2314,6 +2601,7 @@ const (
 	MachineModelAccessAllowedProvidersArcee            MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersArcee
 	MachineModelAccessAllowedProvidersAzure            MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersAzure
 	MachineModelAccessAllowedProvidersBedrock          MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersBedrock
+	MachineModelAccessAllowedProvidersCustom           MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersCustom
 	MachineModelAccessAllowedProvidersDeepseek         MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersDeepseek
 	MachineModelAccessAllowedProvidersDotwave          MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersDotwave
 	MachineModelAccessAllowedProvidersExperientiallabs MachineModelAccessAllowedProviders = apigen.MachineModelAccessAllowedProvidersExperientiallabs
@@ -2661,6 +2949,18 @@ const (
 	MachineRouteCandidateProviderVercel         MachineRouteCandidateProvider = apigen.MachineRouteCandidateProviderVercel
 )
 
+// MachineRouteCostTier is a Meadow API enum.
+//
+// The `cost_tier` that ordered the route. Left out when no cost tier applied.
+type MachineRouteCostTier = apigen.MachineRouteCostTier
+
+// The values of MachineRouteCostTier.
+const (
+	MachineRouteCostTierBalanced MachineRouteCostTier = apigen.MachineRouteCostTierBalanced
+	MachineRouteCostTierCheap    MachineRouteCostTier = apigen.MachineRouteCostTierCheap
+	MachineRouteCostTierFast     MachineRouteCostTier = apigen.MachineRouteCostTierFast
+)
+
 // MachineRouteExclusion is a Meadow API schema.
 type MachineRouteExclusion = apigen.MachineRouteExclusion
 
@@ -2746,6 +3046,28 @@ const (
 //
 // Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
 type MachineRouting = apigen.MachineRouting
+
+// MachineRoutingCostTier is a Meadow API enum.
+//
+// Rank eligible providers by a cost and speed policy instead of by `order`:
+//
+//   - `cheap`: lowest hourly list price first, with unknown prices last.
+//   - `balanced`: combines hourly list price with recent observed create
+//     latency and provider health so neither slow cheap providers nor costly
+//     fast providers dominate.
+//   - `fast`: healthy providers with the lowest observed median create
+//     latency first, breaking ties by hourly list price.
+//
+// An explicit `order` on the same level wins over `cost_tier`. A request
+// `cost_tier` wins over project `order` or `sort`.
+type MachineRoutingCostTier = apigen.MachineRoutingCostTier
+
+// The values of MachineRoutingCostTier.
+const (
+	MachineRoutingCostTierBalanced MachineRoutingCostTier = apigen.MachineRoutingCostTierBalanced
+	MachineRoutingCostTierCheap    MachineRoutingCostTier = apigen.MachineRoutingCostTierCheap
+	MachineRoutingCostTierFast     MachineRoutingCostTier = apigen.MachineRoutingCostTierFast
+)
 
 // MachineRoutingIgnore is a Meadow API enum.
 type MachineRoutingIgnore = apigen.MachineRoutingIgnore
@@ -2955,7 +3277,7 @@ const (
 
 // MachineUpdate is a Meadow API schema.
 //
-// Send exactly one of `network`, `timeout_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
+// Send exactly one of `network`, `timeout_seconds`, `extend_by_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
 type MachineUpdate = apigen.MachineUpdate
 
 // MachineWorkloadIdentity is a Meadow API schema.
@@ -3228,6 +3550,25 @@ type PortAccess = apigen.PortAccess
 // Make a port public. See `publishPort`.
 type PortPublishRequest = apigen.PortPublishRequest
 
+// PortPublishRequestTTL is a Meadow API enum.
+//
+// Set `machine` to match a finite machine's remaining lifetime, from 60 to 86400 seconds. Daytona and always-on machines refuse this mode. Cannot be combined with `ttl_seconds`.
+type PortPublishRequestTTL = apigen.PortPublishRequestTTL
+
+// The values of PortPublishRequestTTL.
+const (
+	PortPublishRequestTTLMachine PortPublishRequestTTL = apigen.PortPublishRequestTTLMachine
+)
+
+// PostBusChannelMessageParams holds the query and header parameters of
+// postBusChannelMessage.
+type PostBusChannelMessageParams = apigen.PostBusChannelMessageParams
+
+// PostBusChannelMessageRequest is a Meadow API schema.
+//
+// Request body for `POST /v1/bus/channels/{channel}/messages`.
+type PostBusChannelMessageRequest = apigen.PostBusChannelMessageRequest
+
 // PricingCPUTier is a Meadow API schema.
 //
 // One compute price tier: the CPU types billed at it, with "" for a create that names none.
@@ -3394,6 +3735,9 @@ type PricingUnpricedProvider = apigen.PricingUnpricedProvider
 
 // Project is a Meadow API schema.
 type Project = apigen.Project
+
+// ProjectAgentLogin is a Meadow API schema.
+type ProjectAgentLogin = apigen.ProjectAgentLogin
 
 // ProjectAlertPreferences is a Meadow API schema.
 type ProjectAlertPreferences = apigen.ProjectAlertPreferences
@@ -3654,7 +3998,7 @@ type ProviderRef = apigen.ProviderRef
 //
 // The name of a provider. Model providers and machine providers share one list.
 // Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
+// `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `custom`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
 type ProviderSlug = apigen.ProviderSlug
 
 // The values of ProviderSlug.
@@ -3672,6 +4016,7 @@ const (
 	ProviderSlugBoxd             ProviderSlug = apigen.ProviderSlugBoxd
 	ProviderSlugBoxesdev         ProviderSlug = apigen.ProviderSlugBoxesdev
 	ProviderSlugByoc             ProviderSlug = apigen.ProviderSlugByoc
+	ProviderSlugCustom           ProviderSlug = apigen.ProviderSlugCustom
 	ProviderSlugDaytona          ProviderSlug = apigen.ProviderSlugDaytona
 	ProviderSlugDeepseek         ProviderSlug = apigen.ProviderSlugDeepseek
 	ProviderSlugDigitalocean     ProviderSlug = apigen.ProviderSlugDigitalocean
@@ -3834,6 +4179,34 @@ const (
 	RoleViewer Role = apigen.RoleViewer
 )
 
+// RotateMachineAgentSignInParams holds the query and header parameters of
+// rotateMachineAgentSignIn.
+type RotateMachineAgentSignInParams = apigen.RotateMachineAgentSignInParams
+
+// RotateMachineAgentSignInRequest is a Meadow API schema.
+//
+// Request body for `POST /v1/machines/{machine_id}/agent-sign-in/rotate`.
+type RotateMachineAgentSignInRequest = apigen.RotateMachineAgentSignInRequest
+
+// RotateMachineAgentSignInRequestAgent is a Meadow API enum.
+type RotateMachineAgentSignInRequestAgent = apigen.RotateMachineAgentSignInRequestAgent
+
+// The values of RotateMachineAgentSignInRequestAgent.
+const (
+	RotateMachineAgentSignInRequestAgentClaudeCode RotateMachineAgentSignInRequestAgent = apigen.RotateMachineAgentSignInRequestAgentClaudeCode
+)
+
+// RotateMachineAgentSignInRequestReason is a Meadow API enum.
+//
+// `manual` switches with no penalty. `rate_limited` reports a confirmed limit of the active sign-in, then switches.
+type RotateMachineAgentSignInRequestReason = apigen.RotateMachineAgentSignInRequestReason
+
+// The values of RotateMachineAgentSignInRequestReason.
+const (
+	RotateMachineAgentSignInRequestReasonManual      RotateMachineAgentSignInRequestReason = apigen.RotateMachineAgentSignInRequestReasonManual
+	RotateMachineAgentSignInRequestReasonRateLimited RotateMachineAgentSignInRequestReason = apigen.RotateMachineAgentSignInRequestReasonRateLimited
+)
+
 // SSHAccess is a Meadow API schema.
 //
 // What an SSH client needs to log in to a machine. Treat it as a credential.
@@ -3843,6 +4216,15 @@ type SSHAccess = apigen.SSHAccess
 //
 // Optional SSH access options.
 type SSHAccessRequest = apigen.SSHAccessRequest
+
+// SendMachineInboxMessageParams holds the query and header parameters of
+// sendMachineInboxMessage.
+type SendMachineInboxMessageParams = apigen.SendMachineInboxMessageParams
+
+// SendMachineInboxMessageRequest is a Meadow API schema.
+//
+// Request body for `POST /v1/machines/{machine_id}/inbox`.
+type SendMachineInboxMessageRequest = apigen.SendMachineInboxMessageRequest
 
 // ShellCommand is a Meadow API schema.
 //
@@ -3892,7 +4274,7 @@ const (
 // A saved copy of a machine's files, and its memory when `memory` is true. It stays
 // on its provider and key: a machine started from it runs there.
 //
-// Examples: {"created_at":"2026-01-01T00:50:00Z","error":null,"expires_at":"2026-01-01T01:05:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
+// Examples: {"created_at":"2026-01-01T00:50:00Z","error":null,"expires_at":"2026-01-01T01:07:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
 type Snapshot = apigen.Snapshot
 
 // SnapshotCreate is a Meadow API schema.
@@ -3915,6 +4297,12 @@ const (
 
 // SnapshotMount is a Meadow API schema.
 type SnapshotMount = apigen.SnapshotMount
+
+// StartProjectAgentLoginRequest is a Meadow API schema.
+type StartProjectAgentLoginRequest = apigen.StartProjectAgentLoginRequest
+
+// SubmitProjectAgentLoginCodeRequest is a Meadow API schema.
+type SubmitProjectAgentLoginCodeRequest = apigen.SubmitProjectAgentLoginCodeRequest
 
 // UploadFileParamsArchive is a Meadow API enum.
 type UploadFileParamsArchive = apigen.UploadFileParamsArchive

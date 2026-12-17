@@ -196,3 +196,92 @@ actions:
   # MachineSecretKindMachineSecretKindEnv.
   - target: "$.components.schemas.MachineSecretKind['x-enum-varnames']"
     remove: true
+  - target: $.components.schemas.MachineRouting.properties.max_usd_per_hour
+    update:
+      x-go-name: MaxUSDPerHour
+      x-go-type: json.Number
+      x-go-type-import:
+        path: encoding/json
+  - target: $.components.schemas.CustomEndpointCredentials.oneOf
+    remove: true
+  - target: $.components.schemas.CustomEndpointCredentials
+    update:
+      oneOf:
+        - $ref: '#/components/schemas/CustomAPIKeyCredentials'
+        - $ref: '#/components/schemas/CustomRelayCredentials'
+  - target: $.components.schemas
+    update:
+      CustomAPIKeyCredentials:
+        type: object
+        additionalProperties: false
+        required:
+        - base_url
+        - models
+        - auth
+        - api_key
+        properties:
+          base_url:
+            type: string
+            format: uri
+            pattern: ^https://[^/@?#]+/v1$
+          models:
+            $ref: '#/components/schemas/CustomEndpointAliases'
+          auth:
+            type: string
+            enum:
+            - api_key
+          api_key:
+            type: string
+            writeOnly: true
+            minLength: 8
+            maxLength: 8192
+            pattern: ^[!-~]+$
+      CustomRelayCredentials:
+        type: object
+        additionalProperties: false
+        required:
+        - base_url
+        - models
+        - auth
+        - kid
+        - signing_key
+        properties:
+          base_url:
+            type: string
+            format: uri
+            pattern: ^https://[^/@?#]+/v1$
+            description: Only the approved relay origin is allowed.
+          models:
+            $ref: '#/components/schemas/CustomEndpointAliases'
+          auth:
+            type: string
+            enum:
+            - xai_relay_token
+          kid:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{1,32}$
+          signing_key:
+            type: string
+            writeOnly: true
+            pattern: ^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$
+            description: A 32-byte key encoded in standard base64 and restricted to one project.
+          operations:
+            type: object
+            description: |
+              Map aliases from `models` to the operations each may serve. An alias without
+              an entry accepts `responses` only. If its name contains `opus` in any case,
+              the default is `chat_completions` and `messages` instead.
+            additionalProperties:
+              type: array
+              minItems: 1
+              uniqueItems: true
+              items:
+                type: string
+                enum:
+                - chat_completions
+                - messages
+                - responses
+                x-enum-varnames:
+                - CustomChatCompletions
+                - CustomMessages
+                - CustomResponses
