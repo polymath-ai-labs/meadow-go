@@ -31,7 +31,11 @@ This runs the pinned oapi-codegen with `go run`, so it needs no install beyond G
 
 ## Take a new API spec
 
-The SDK does not pull the spec by itself. When the Meadow API changes, take its new spec by hand:
+The SDK does not pull the spec by itself.
+
+The "Sync with API" workflow (`.github/workflows/sync-with-api.yml`, started by hand from the Actions tab) does steps 1 and 2 and runs the tests, then opens a pull request that records the spec's source and commit and names the operations with no method. With no input it takes `https://api.usemeadow.ai/openapi.yaml`, which needs no token: the hosted API serves `api/openapi.yaml` of the build it runs, byte for byte, and names that build's commit in the `X-Meadow-Commit` header. To take the spec at another commit, give it a Meadow commit SHA: it reads `api/openapi.yaml` at that commit with the `MEADOW_SPEC_TOKEN` secret, a fine-grained token with Contents: read on `polymath-ai-labs/meadow` only. Without the secret, or when that read fails, it says so and takes the hosted spec (`scripts/fetch-api-spec`). Opening the pull request needs the repository setting "Allow GitHub Actions to create and approve pull requests"; with it off, the run pushes the branch and prints the link to open the pull request by hand. CI does not start on a pull request the workflow opens: close and reopen it, or push a commit. The hand-written steps that follow are still yours. The workflow never publishes, tags or releases.
+
+When the Meadow API changes, take its new spec by hand:
 
 1. Get the API's full spec: the file `api/openapi.yaml` of the Meadow API repository, at the commit you want. Use that file, not a copy published elsewhere, until the published copy is confirmed to match it.
 2. From this repository, run:
