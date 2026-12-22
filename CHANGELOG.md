@@ -4,6 +4,22 @@ All notable changes to this module are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-22
+
+Generated from the Meadow API spec at commit `c3b23efa8256efbdd86995144e0160d041d6d4fb`.
+
+### Added
+
+- Delete project bus channels with `Client.Bus.DeleteChannel`.
+- Manage personal agent harness profiles with `Client.AgentProfiles` (`List`, `Create`, `Get`, `Update`, `Delete`) and start machines with `MachineCreate.Profile`.
+- Store and manage personal model provider API keys with `Client.UserAPIKeys` (`List`, `Put`, `Delete`) and `UserAPIKeyCredentials`.
+- Start, poll, cancel, and complete user-level coding agent sign-ins with `Client.UserAgentLogins` (`Start`, `Get`, `Cancel`, `SubmitCode`), and rename stored sign-ins in place with `Client.AgentCredentials.Rename`.
+- Filter active machines with `ListMachinesParams.ActiveOnly` and filter keys by project with `ListKeysParams.ProjectID`.
+
+### Changed
+
+- Synced the OpenAPI spec to GA `1.0.0` at commit `c3b23efa` and removed private beta wording from `README.md` and package docs.
+
 ## [0.5.5] - 2026-12-17
 
 Generated from the Meadow API spec at commit `0b15cadd83706fa7c3180b0ec4ccd5837bc94761`.

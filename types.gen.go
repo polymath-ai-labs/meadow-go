@@ -34,7 +34,7 @@ const (
 
 // Agent is a Meadow API enum.
 //
-// A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+// A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
 type Agent = apigen.Agent
 
 // The values of Agent.
@@ -44,13 +44,30 @@ const (
 	AgentCodex       Agent = apigen.AgentCodex
 )
 
+// AgentAuthMode is a Meadow API enum.
+//
+// Authentication mode for a coding agent harness inside a machine.
+type AgentAuthMode = apigen.AgentAuthMode
+
+// The values of AgentAuthMode.
+const (
+	AgentAuthModePersonalAPIKey AgentAuthMode = apigen.AgentAuthModePersonalAPIKey
+	AgentAuthModeProjectRelay   AgentAuthMode = apigen.AgentAuthModeProjectRelay
+	AgentAuthModeSubscription   AgentAuthMode = apigen.AgentAuthModeSubscription
+)
+
 // AgentCredential is a Meadow API schema.
 //
-// A project's stored sign-in for one agent, without the sign-in itself.
+// One of your stored user-level coding agent sign-ins, without the sign-in itself.
 type AgentCredential = apigen.AgentCredential
 
 // AgentCredentialCopy is a Meadow API schema.
 type AgentCredentialCopy = apigen.AgentCredentialCopy
+
+// AgentCredentialPatch is a Meadow API schema.
+//
+// Rename a stored user-level coding agent sign-in in place. Unknown fields return 400.
+type AgentCredentialPatch = apigen.AgentCredentialPatch
 
 // AgentCredentialPut is a Meadow API schema.
 //
@@ -81,14 +98,36 @@ const (
 // Optional request body for `POST /v1/agent-credentials/{id}/verify`. Unknown fields return 400.
 type AgentCredentialVerifyRequest = apigen.AgentCredentialVerifyRequest
 
+// AgentHarnessConfig is a Meadow API schema.
+//
+// Configuration for one coding agent harness inside an agent profile. Unknown fields return 400.
+type AgentHarnessConfig = apigen.AgentHarnessConfig
+
+// AgentProfile is a Meadow API schema.
+//
+// One of your personal multi-harness agent profiles.
+type AgentProfile = apigen.AgentProfile
+
+// AgentProfileCreate is a Meadow API schema.
+//
+// Create a personal agent harness profile. Unknown fields return 400.
+type AgentProfileCreate = apigen.AgentProfileCreate
+
+// AgentProfilePatch is a Meadow API schema.
+//
+// Update a personal agent harness profile. Unknown fields return 400.
+type AgentProfilePatch = apigen.AgentProfilePatch
+
 // AgentSignInPoolSelector is a Meadow API schema.
 //
 // A pool of the caller's own `claude-code` sign-ins for a `private_owner_only`
 // machine. Send exactly one of `names` and `all_owned`. `all_owned` takes every
-// sign-in you store in the project now; one stored later needs a new attachment.
-// An empty list never means all. Every name must be one you stored: another
-// person's name refuses the whole pool with 403 `agent_sign_in_not_yours`. Behind
-// the `agent-sign-in-pools` feature flag.
+// `claude-code` sign-in you store in your account now (up to 20); one stored
+// later needs a new attachment. An empty list never means all. Because
+// sign-ins are strictly personal, any unknown name or name belonging to another
+// person returns 400 `parameter_invalid`, and `all_owned` with more than 20
+// migrated sign-ins returns 400 `parameter_invalid`. Behind the
+// `agent-sign-in-pools` feature flag.
 type AgentSignInPoolSelector = apigen.AgentSignInPoolSelector
 
 // AgentSignInPoolSelectorAllOwned is a Meadow API enum.
@@ -2254,25 +2293,26 @@ type MachineCreate = apigen.MachineCreate
 
 // MachineCreateAgent is a Meadow API enum.
 //
-// Start the machine with this coding agent signed in, using a sign-in the
-// project stores (`PUT /v1/agent-credentials/{agent}`). The machine's
-// `agent_sign_in` says which one. For `codex`, Meadow writes the stored
-// `auth.json` to `$HOME/.codex/auth.json` of the machine's default user, mode
-// 0600. For `claude-code`, Meadow sets `CLAUDE_CODE_OAUTH_TOKEN` in the `env`
-// of `$HOME/.claude/settings.json` (mode 0600), keeping any other settings the
-// image has there, so `claude -p` in any `exec` runs on that Claude account.
-// For `antigravity`, Meadow writes the stored `antigravity-oauth-token` JSON
-// file to `$HOME/.gemini/antigravity-cli/antigravity-oauth-token` (mode 0600)
-// and sets `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` in the machine environment so
+// Start the machine with this coding agent signed in, using one of your
+// stored sign-ins in this account (`PUT /v1/agent-credentials/{agent}`).
+// The machine's `agent_sign_in` says which one. For `codex`, Meadow writes
+// the stored `auth.json` to `$HOME/.codex/auth.json` of the machine's default
+// user, mode 0600. For `claude-code`, Meadow sets `CLAUDE_CODE_OAUTH_TOKEN`
+// in the `env` of `$HOME/.claude/settings.json` (mode 0600), keeping any
+// other settings the image has there, so `claude -p` in any `exec` runs on
+// that Claude account. For `antigravity`, Meadow writes the stored
+// `antigravity-oauth-token` JSON file to
+// `$HOME/.gemini/antigravity-cli/antigravity-oauth-token` (mode 0600) and
+// sets `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` in the machine environment so
 // `agy -p` loads that file directly without a system keyring.
-// All three happen before the machine becomes `running`. A `claude-code` or
-// `antigravity` sign-in belongs to the person who stored it: only that person,
-// or a key they created, can start a machine with it, and the pick without
+// All three happen before the machine becomes `running`. Every coding agent
+// sign-in belongs to the person who stored it: only that person, or a key
+// they created, can start a machine with it, and the pick without
 // `agent_sign_in` takes only that person's sign-ins. Another key, or a key
-// no person created, gets 403 `agent_sign_in_not_yours`. Commands run as another
-// `user` do not see the sign-in. Meadow does not install the agent: use an
-// image that has it, or install it with `exec`. Returns 400
-// `parameter_invalid` when the project stores no sign-in for the agent. With
+// no person created, gets 403 `agent_sign_in_not_yours`. Commands run as
+// another `user` do not see the sign-in. Meadow does not install the agent:
+// use an image that has it, or install it with `exec`. Returns 400
+// `parameter_invalid` when you store no sign-in for the agent. With
 // `codex`, also when `env` sets `CODEX_API_KEY` or `CODEX_HOME`. With
 // `claude-code`, also when `env` or `model_access.env_aliases` sets
 // `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
@@ -2579,8 +2619,11 @@ const (
 // non-conflicting SDK alias, omits default SDK aliases that conflict with the
 // requested agents (`ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` for `claude-code`;
 // `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`), and writes each
-// agent's mode 0600 sign-in file separately. Pass `{}` to inherit the calling key's
-// bounds without extra limits. The caller needs both `machines` and `models` scopes.
+// agent's mode 0600 sign-in file separately. When combined with `profile`, Meadow
+// injects `MEADOW_API_KEY` and `MEADOW_BASE_URL`, suppresses implicit default SDK
+// aliases, and configures each `project_relay` harness directly. Pass `{}` to inherit
+// the calling key's bounds without extra limits. The caller needs both `machines` and
+// `models` scopes.
 // Raw provider keys never enter the machine, the minted key is revoked when the
 // machine ends, and snapshots, forks and persistent copies of the machine are refused.
 //
@@ -2962,6 +3005,8 @@ const (
 )
 
 // MachineRouteExclusion is a Meadow API schema.
+//
+// Examples: {"detail":"no daytona non-GPU configuration allows disk_mb above 10240","provider":"daytona","reason":"unsupported","requirement":"resources.disk_mb"}
 type MachineRouteExclusion = apigen.MachineRouteExclusion
 
 // MachineRouteExclusionProvider is a Meadow API enum.
@@ -3538,6 +3583,24 @@ const (
 	OpenRouterRoutingSortLatency    OpenRouterRoutingSort = apigen.OpenRouterRoutingSortLatency
 	OpenRouterRoutingSortPrice      OpenRouterRoutingSort = apigen.OpenRouterRoutingSortPrice
 	OpenRouterRoutingSortThroughput OpenRouterRoutingSort = apigen.OpenRouterRoutingSortThroughput
+)
+
+// PersonalAPIKeyProvider is a Meadow API enum.
+//
+// Model provider slug supported for personal user API keys.
+type PersonalAPIKeyProvider = apigen.PersonalAPIKeyProvider
+
+// The values of PersonalAPIKeyProvider.
+const (
+	PersonalAPIKeyProviderAnthropic  PersonalAPIKeyProvider = apigen.PersonalAPIKeyProviderAnthropic
+	PersonalAPIKeyProviderAzure      PersonalAPIKeyProvider = apigen.PersonalAPIKeyProviderAzure
+	PersonalAPIKeyProviderBedrock    PersonalAPIKeyProvider = apigen.PersonalAPIKeyProviderBedrock
+	PersonalAPIKeyProviderDeepseek   PersonalAPIKeyProvider = apigen.PersonalAPIKeyProviderDeepseek
+	PersonalAPIKeyProviderGoogle     PersonalAPIKeyProvider = apigen.PersonalAPIKeyProviderGoogle
+	PersonalAPIKeyProviderOpenai     PersonalAPIKeyProvider = apigen.PersonalAPIKeyProviderOpenai
+	PersonalAPIKeyProviderOpenrouter PersonalAPIKeyProvider = apigen.PersonalAPIKeyProviderOpenrouter
+	PersonalAPIKeyProviderVertex     PersonalAPIKeyProvider = apigen.PersonalAPIKeyProviderVertex
+	PersonalAPIKeyProviderXai        PersonalAPIKeyProvider = apigen.PersonalAPIKeyProviderXai
 )
 
 // PortAccess is a Meadow API schema.
@@ -4274,7 +4337,7 @@ const (
 // A saved copy of a machine's files, and its memory when `memory` is true. It stays
 // on its provider and key: a machine started from it runs there.
 //
-// Examples: {"created_at":"2026-01-01T00:50:00Z","error":null,"expires_at":"2026-01-01T01:07:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
+// Examples: {"created_at":"2026-01-01T00:50:00Z","error":null,"expires_at":"2026-01-01T01:08:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
 type Snapshot = apigen.Snapshot
 
 // SnapshotCreate is a Meadow API schema.
@@ -4459,6 +4522,34 @@ const (
 //
 // Counts and cost for one group of records. Token sums count measured calls only. Cost fields are US dollars and leave out every record whose cost is unknown.
 type UsageTotals = apigen.UsageTotals
+
+// UserAPIKey is a Meadow API schema.
+//
+// Metadata for one of your stored personal model provider API keys, without the secret.
+type UserAPIKey = apigen.UserAPIKey
+
+// UserAPIKeyCredentials is a Meadow API schema.
+//
+// Plain API key string for single-key providers (`anthropic`, `openai`, `google`,
+// `openrouter`, `xai`, `deepseek`) or a structured JSON credentials object
+// matching Meadow's provider credential schema (required for `vertex`, `bedrock`,
+// and `azure`). Never returned.
+type UserAPIKeyCredentials = apigen.UserAPIKeyCredentials
+
+// UserAPIKeyObject is a Meadow API schema.
+//
+// Structured JSON credentials object for a multi-field model provider.
+type UserAPIKeyObject = apigen.UserAPIKeyObject
+
+// UserAPIKeyPut is a Meadow API schema.
+//
+// Store or replace a personal model provider API key. Unknown fields return 400.
+type UserAPIKeyPut = apigen.UserAPIKeyPut
+
+// UserAPIKeyString is a Meadow API schema.
+//
+// Plain API key string for a single-key model provider.
+type UserAPIKeyString = apigen.UserAPIKeyString
 
 // UserPreferences is a Meadow API schema.
 type UserPreferences = apigen.UserPreferences

@@ -60,6 +60,37 @@ func TestServerErrorsHideWhatTheRequestSent(t *testing.T) {
 			hide: []string{shortSecret},
 		},
 		{
+			name: "a short user agent login code",
+			echo: func(_ *http.Request, body string) string { return body },
+			call: func(c *Client) error {
+				_, err := c.UserAgentLogins.SubmitCode(ctx, "login_0001", SubmitProjectAgentLoginCodeRequest{Code: Ptr(shortSecret)})
+				return err
+			},
+			hide: []string{shortSecret},
+		},
+		{
+			name: "a short personal API key string",
+			echo: func(_ *http.Request, body string) string { return body },
+			call: func(c *Client) error {
+				var creds UserAPIKeyCredentials
+				_ = creds.FromUserAPIKeyString(shortSecret)
+				_, err := c.UserAPIKeys.Put(ctx, PersonalAPIKeyProviderAnthropic, "", UserAPIKeyPut{Credentials: &creds})
+				return err
+			},
+			hide: []string{shortSecret},
+		},
+		{
+			name: "a short personal API key object credential",
+			echo: func(_ *http.Request, body string) string { return body },
+			call: func(c *Client) error {
+				var creds UserAPIKeyCredentials
+				_ = creds.FromUserAPIKeyObject(UserAPIKeyObject{"api_key": shortSecret})
+				_, err := c.UserAPIKeys.Put(ctx, PersonalAPIKeyProviderAzure, "work", UserAPIKeyPut{Credentials: &creds})
+				return err
+			},
+			hide: []string{shortSecret},
+		},
+		{
 			name: "an opaque provider key in the credentials",
 			echo: func(_ *http.Request, body string) string { return body },
 			call: func(c *Client) error {

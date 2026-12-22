@@ -115,7 +115,7 @@ func publicCalls() []publicCall {
 	return []publicCall{
 		{covers: []string{"NewClient", "Client.BaseURL"}, local: true, run: func(_ context.Context, c *Client) ([]any, error) {
 			return []any{c, c.BaseURL(), c.Machines, c.Images, c.Projects, c.Keys, c.ProviderKeys, c.Usage, c.Budgets, c.AuditLogs, c.Members, c.Invites, c.Me, c.AccessRequests,
-				c.Bus, c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials, c.Networks, c.EgressSecrets, c.MachineSecrets}, nil
+				c.Bus, c.Snapshots, c.Volumes, c.Providers, c.AgentCredentials, c.AgentProfiles, c.UserAPIKeys, c.UserAgentLogins, c.Networks, c.EgressSecrets, c.MachineSecrets}, nil
 		}},
 		{covers: []string{"Shell", "Argv", "GPU", "GPUs"}, local: true, run: func(context.Context, *Client) ([]any, error) {
 			return []any{Shell("echo hi"), Argv("echo", "hi"), GPU("H100"), GPUs(2, "H100", "A100")}, nil
@@ -200,6 +200,50 @@ func publicCalls() []publicCall {
 		}},
 		{covers: []string{"BusService.ListChannels"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Bus.ListChannels(ctx, nil))
+		}},
+		{covers: []string{"BusService.DeleteChannel"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.Bus.DeleteChannel(ctx, fmtID))
+		}},
+		{covers: []string{"AgentCredentialsService.Rename"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.AgentCredentials.Rename(ctx, AgentClaudeCode, "experts", AgentCredentialPatch{Name: "work"}))
+		}},
+		{covers: []string{"UserAgentLoginsService.Start"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.UserAgentLogins.Start(ctx, StartProjectAgentLoginRequest{Agent: "codex", Name: "default"}))
+		}},
+		{covers: []string{"UserAgentLoginsService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.UserAgentLogins.Get(ctx, fmtID))
+		}},
+		{covers: []string{"UserAgentLoginsService.Cancel"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.UserAgentLogins.Cancel(ctx, fmtID))
+		}},
+		{covers: []string{"UserAgentLoginsService.SubmitCode"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.UserAgentLogins.SubmitCode(ctx, fmtID, SubmitProjectAgentLoginCodeRequest{}))
+		}},
+		{covers: []string{"AgentProfilesService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.AgentProfiles.List(ctx))
+		}},
+		{covers: []string{"AgentProfilesService.Create"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.AgentProfiles.Create(ctx, AgentProfileCreate{Name: "work", Harnesses: map[string]AgentHarnessConfig{"codex": {AuthMode: AgentAuthModeProjectRelay}}}))
+		}},
+		{covers: []string{"AgentProfilesService.Get"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.AgentProfiles.Get(ctx, fmtID))
+		}},
+		{covers: []string{"AgentProfilesService.Update"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.AgentProfiles.Update(ctx, fmtID, AgentProfilePatch{IsDefault: Ptr(true)}))
+		}},
+		{covers: []string{"AgentProfilesService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.AgentProfiles.Delete(ctx, fmtID))
+		}},
+		{covers: []string{"UserAPIKeysService.List"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return one(c.UserAPIKeys.List(ctx))
+		}},
+		{covers: []string{"UserAPIKeysService.Put"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			var creds UserAPIKeyCredentials
+			_ = creds.FromUserAPIKeyString("sk-test-0000")
+			return one(c.UserAPIKeys.Put(ctx, PersonalAPIKeyProviderAnthropic, "", UserAPIKeyPut{Credentials: &creds}))
+		}},
+		{covers: []string{"UserAPIKeysService.Delete"}, run: func(ctx context.Context, c *Client) ([]any, error) {
+			return none(c.UserAPIKeys.Delete(ctx, PersonalAPIKeyProviderAnthropic, ""))
 		}},
 		{covers: []string{"BusService.PostMessage"}, run: func(ctx context.Context, c *Client) ([]any, error) {
 			return one(c.Bus.PostMessage(ctx, fmtID, PostBusChannelMessageRequest{}, nil))

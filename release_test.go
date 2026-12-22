@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"reflect"
 	"strings"
 	"testing"
@@ -586,5 +587,172 @@ func TestV055InboxDelivery(t *testing.T) {
 	}
 	if srv.calls[1].Query != "include_acked=true" || len(messages) != 1 || messages[0].ID != sent.ID || messages[0].Body != "ready" {
 		t.Fatal("unexpected inbox query or message")
+	}
+}
+
+func TestV056DeleteBusChannelAndListFilters(t *testing.T) {
+	ctx := context.Background()
+	srv, c := newFakeAPI(t,
+		reply(204, ``),
+		reply(200, `{"object":"list","has_more":true,"next_cursor":"cur_1","data":[{"id":"mch_0001","status":"running"}]}`),
+		reply(200, `{"object":"list","has_more":false,"data":[{"id":"mch_0002","status":"paused"}]}`),
+		reply(200, `{"object":"list","has_more":false,"data":[{"id":"key_0001","project_id":"prj_0001"}]}`))
+
+	if err := c.Bus.DeleteChannel(ctx, "alerts"); err != nil {
+		t.Fatal(err)
+	}
+	if srv.calls[0].Method != http.MethodDelete || srv.calls[0].Path != "/v1/bus/channels/alerts" {
+		t.Fatalf("unexpected delete channel call: %+v", srv.calls[0])
+	}
+
+	page, err := c.Machines.List(ctx, &ListMachinesParams{ActiveOnly: Ptr(true)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var machineIDs []string
+	for m, err := range page.All(ctx) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		machineIDs = append(machineIDs, m.ID)
+	}
+	if len(machineIDs) != 2 || machineIDs[0] != "mch_0001" || machineIDs[1] != "mch_0002" {
+		t.Fatalf("unexpected machines: %v", machineIDs)
+	}
+	if srv.calls[1].Query != "active_only=true" || !strings.Contains(srv.calls[2].Query, "active_only=true") || !strings.Contains(srv.calls[2].Query, "cursor=cur_1") {
+		t.Fatalf("active_only not sent across pages: %q, %q", srv.calls[1].Query, srv.calls[2].Query)
+	}
+
+	keysPage, err := c.Keys.List(ctx, &ListKeysParams{ProjectID: Ptr("prj_0001")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if srv.calls[3].Query != "project_id=prj_0001" || len(keysPage.Data) != 1 || keysPage.Data[0].ID != "key_0001" {
+		t.Fatalf("unexpected keys list call %q or data %+v", srv.calls[3].Query, keysPage.Data)
+	}
+}
+
+func TestV056AgentCredentialRenameAndUserAgentLogins(t *testing.T) {
+	ctx := context.Background()
+	srv, c := newFakeAPI(t,
+		reply(200, `{"id":"ac_0001","agent":"claude-code","name":"work-claude","last4":"0000","created_at":"2026-12-22T00:00:00Z","updated_at":"2026-12-22T00:01:00Z"}`),
+		reply(201, `{"id":"login_0001","agent":"claude-code","name":"work","status":"pending","interval_seconds":5,"expires_at":"2026-12-22T00:10:00Z"}`),
+		reply(200, `{"id":"login_0001","agent":"claude-code","name":"work","status":"pending","interval_seconds":5,"expires_at":"2026-12-22T00:10:00Z"}`),
+		reply(200, `{"id":"login_0001","agent":"claude-code","name":"work","status":"connected","interval_seconds":5,"expires_at":"2026-12-22T00:10:00Z"}`),
+		reply(200, `{"id":"login_0001","agent":"claude-code","name":"work","status":"cancelled","interval_seconds":5,"expires_at":"2026-12-22T00:10:00Z"}`))
+
+	ts := time.Date(2026, 12, 22, 0, 0, 0, 0, time.UTC)
+	renamed, err := c.AgentCredentials.Rename(ctx, AgentClaudeCode, "personal", AgentCredentialPatch{
+		Name:              "work-claude",
+		ExpectedUpdatedAt: &ts,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if srv.calls[0].Method != http.MethodPatch || srv.calls[0].Path != "/v1/agent-credentials/claude-code/personal" || renamed.Name != "work-claude" {
+		t.Fatalf("unexpected rename call %+v or result %+v", srv.calls[0], renamed)
+	}
+	if !strings.Contains(srv.calls[0].Body, `"name":"work-claude"`) || !strings.Contains(srv.calls[0].Body, `"expected_updated_at":"2026-12-22T00:00:00Z"`) {
+		t.Fatalf("unexpected rename body: %s", srv.calls[0].Body)
+	}
+
+	started, err := c.UserAgentLogins.Start(ctx, StartProjectAgentLoginRequest{Agent: "claude-code", Name: "work"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if srv.calls[1].Method != http.MethodPost || srv.calls[1].Path != "/v1/agent-logins" || started.ID != "login_0001" {
+		t.Fatalf("unexpected start login call %+v", srv.calls[1])
+	}
+	if _, err := c.UserAgentLogins.Get(ctx, started.ID); err != nil {
+		t.Fatal(err)
+	}
+	if srv.calls[2].Method != http.MethodGet || srv.calls[2].Path != "/v1/agent-logins/login_0001" {
+		t.Fatalf("unexpected get login call %+v", srv.calls[2])
+	}
+	submitted, err := c.UserAgentLogins.SubmitCode(ctx, started.ID, SubmitProjectAgentLoginCodeRequest{Code: Ptr("code-0001")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if srv.calls[3].Method != http.MethodPost || srv.calls[3].Path != "/v1/agent-logins/login_0001/code" || submitted.Status != "connected" {
+		t.Fatalf("unexpected submit code call %+v", srv.calls[3])
+	}
+	cancelled, err := c.UserAgentLogins.Cancel(ctx, started.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if srv.calls[4].Method != http.MethodDelete || srv.calls[4].Path != "/v1/agent-logins/login_0001" || cancelled.Status != "cancelled" {
+		t.Fatalf("unexpected cancel login call %+v", srv.calls[4])
+	}
+}
+
+func TestV056AgentProfilesAndUserAPIKeys(t *testing.T) {
+	ctx := context.Background()
+	srv, c := newFakeAPI(t,
+		reply(201, `{"id":"apf_0001","name":"work","is_default":true,"harnesses":{"codex":{"auth_mode":"project_relay"}},"created_by_user_id":"usr_1","created_at":"2026-12-22T00:00:00Z","updated_at":"2026-12-22T00:00:00Z"}`),
+		reply(200, `{"object":"list","has_more":false,"data":[{"id":"apf_0001","name":"work","is_default":true,"harnesses":{"codex":{"auth_mode":"project_relay"}},"created_by_user_id":"usr_1","created_at":"2026-12-22T00:00:00Z","updated_at":"2026-12-22T00:00:00Z"}]}`),
+		reply(200, `{"id":"apf_0001","name":"work","is_default":true,"harnesses":{"codex":{"auth_mode":"project_relay"}},"created_by_user_id":"usr_1","created_at":"2026-12-22T00:00:00Z","updated_at":"2026-12-22T00:00:00Z"}`),
+		reply(200, `{"id":"apf_0001","name":"work","is_default":false,"harnesses":{"codex":{"auth_mode":"project_relay"}},"created_by_user_id":"usr_1","created_at":"2026-12-22T00:00:00Z","updated_at":"2026-12-22T00:01:00Z"}`),
+		reply(204, ``),
+		reply(200, `{"id":"uak_0001","provider":"anthropic","name":"default","last4":"0000","created_by_user_id":"usr_1","created_at":"2026-12-22T00:00:00Z","updated_at":"2026-12-22T00:00:00Z"}`),
+		reply(200, `{"id":"uak_0002","provider":"azure","name":"work","last4":"0000","created_by_user_id":"usr_1","created_at":"2026-12-22T00:00:00Z","updated_at":"2026-12-22T00:00:00Z"}`),
+		reply(200, `{"object":"list","has_more":false,"data":[{"id":"uak_0001","provider":"anthropic","name":"default","last4":"0000","created_by_user_id":"usr_1","created_at":"2026-12-22T00:00:00Z","updated_at":"2026-12-22T00:00:00Z"}]}`),
+		reply(204, ``),
+		reply(204, ``),
+		reply(201, `{"id":"mch_0001","status":"running"}`))
+
+	prof, err := c.AgentProfiles.Create(ctx, AgentProfileCreate{
+		Name:      "work",
+		IsDefault: Ptr(true),
+		Harnesses: map[string]AgentHarnessConfig{
+			"codex": {AuthMode: AgentAuthModeProjectRelay},
+		},
+	})
+	if err != nil || prof.ID != "apf_0001" || srv.calls[0].Path != "/v1/agent-profiles" {
+		t.Fatalf("create profile: %v %+v %+v", err, prof, srv.calls[0])
+	}
+	profs, err := c.AgentProfiles.List(ctx)
+	if err != nil || len(profs) != 1 || profs[0].Name != "work" {
+		t.Fatalf("list profiles: %v %+v", err, profs)
+	}
+	got, err := c.AgentProfiles.Get(ctx, "work")
+	if err != nil || got.ID != "apf_0001" || srv.calls[2].Path != "/v1/agent-profiles/work" {
+		t.Fatalf("get profile: %v %+v", err, got)
+	}
+	updated, err := c.AgentProfiles.Update(ctx, "work", AgentProfilePatch{IsDefault: Ptr(false)})
+	if err != nil || updated.IsDefault || srv.calls[3].Method != http.MethodPatch || srv.calls[3].Body != `{"is_default":false}` {
+		t.Fatalf("update profile: %v %+v %+v", err, updated, srv.calls[3])
+	}
+	if err := c.AgentProfiles.Delete(ctx, "work"); err != nil || srv.calls[4].Method != http.MethodDelete || srv.calls[4].Path != "/v1/agent-profiles/work" {
+		t.Fatalf("delete profile: %v %+v", err, srv.calls[4])
+	}
+
+	var strCreds UserAPIKeyCredentials
+	if err := strCreds.FromUserAPIKeyString("sk-test-plain-0000"); err != nil {
+		t.Fatal(err)
+	}
+	k1, err := c.UserAPIKeys.Put(ctx, PersonalAPIKeyProviderAnthropic, "", UserAPIKeyPut{Credentials: &strCreds})
+	if err != nil || k1.ID != "uak_0001" || srv.calls[5].Path != "/v1/user-api-keys/anthropic" || srv.calls[5].Body != `{"credentials":"sk-test-plain-0000"}` {
+		t.Fatalf("put default user api key: %v %+v %+v", err, k1, srv.calls[5])
+	}
+	var objCreds UserAPIKeyCredentials
+	if err := objCreds.FromUserAPIKeyObject(UserAPIKeyObject{"api_key": "az-test-0000", "endpoint": "https://res.openai.azure.com"}); err != nil {
+		t.Fatal(err)
+	}
+	k2, err := c.UserAPIKeys.Put(ctx, PersonalAPIKeyProviderAzure, "work", UserAPIKeyPut{Credentials: &objCreds, CreateOnly: Ptr(true)})
+	if err != nil || k2.ID != "uak_0002" || srv.calls[6].Path != "/v1/user-api-keys/azure/work" || !strings.Contains(srv.calls[6].Body, `"create_only":true`) {
+		t.Fatalf("put named user api key: %v %+v %+v", err, k2, srv.calls[6])
+	}
+	list, err := c.UserAPIKeys.List(ctx)
+	if err != nil || len(list) != 1 || list[0].ID != "uak_0001" {
+		t.Fatalf("list user api keys: %v %+v", err, list)
+	}
+	if err := c.UserAPIKeys.Delete(ctx, PersonalAPIKeyProviderAnthropic, ""); err != nil || srv.calls[8].Path != "/v1/user-api-keys/anthropic" {
+		t.Fatalf("delete default user api key: %v %+v", err, srv.calls[8])
+	}
+	if err := c.UserAPIKeys.Delete(ctx, PersonalAPIKeyProviderAzure, "work"); err != nil || srv.calls[9].Path != "/v1/user-api-keys/azure/work" {
+		t.Fatalf("delete named user api key: %v %+v", err, srv.calls[9])
+	}
+	if _, err := c.Machines.Create(ctx, MachineCreate{Profile: Ptr("work")}, nil); err != nil || !strings.Contains(srv.calls[10].Body, `"profile":"work"`) {
+		t.Fatalf("create machine with profile: %v %+v", err, srv.calls[10])
 	}
 }

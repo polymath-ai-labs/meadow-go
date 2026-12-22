@@ -90,7 +90,7 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
-	// CreateAccessRequestWithBody Ask for access to the private beta
+	// CreateAccessRequestWithBody Request account access
 	//
 	// It needs no key and no session, and it is the only public write.
 	// The Meadow website calls it from its server when someone fills in the access
@@ -120,7 +120,7 @@ type ClientInterface interface {
 	// Corresponds with POST /v1/access-requests (the `CreateAccessRequest` operationId).
 	CreateAccessRequestWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateAccessRequest Ask for access to the private beta
+	// CreateAccessRequest Request account access
 	//
 	// It needs no key and no session, and it is the only public write.
 	// The Meadow website calls it from its server when someone fills in the access
@@ -150,41 +150,46 @@ type ClientInterface interface {
 	// Corresponds with POST /v1/access-requests (the `CreateAccessRequest` operationId).
 	CreateAccessRequest(ctx context.Context, body CreateAccessRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListAgentCredentials List the project's stored agent sign-ins
+	// ListAgentCredentials List your stored coding agent sign-ins
 	//
-	// Returns one entry per stored sign-in in the project in context, sorted by agent
-	// and then name. The sign-in itself is never returned: `last4` shows the last
-	// four characters of the Codex or Antigravity refresh token or of the Claude
-	// Code token, so you can tell which login is stored.
+	// Returns only the caller's own user-level coding agent sign-ins in this account,
+	// sorted by agent and then name. No `x-meadow-project` header is required. Even an
+	// account admin or owner cannot list another person's personal sign-ins. The
+	// sign-in itself is never returned: `last4` shows the last four characters of the
+	// Codex or Antigravity refresh token or of the Claude Code token, so you can tell
+	// which login is stored.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or any signed-in account member.
 	//
 	// Corresponds with GET /v1/agent-credentials (the `ListAgentCredentials` operationId).
 	ListAgentCredentials(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// DeleteAgentCredential Delete the project's sign-in for an agent
+	// DeleteAgentCredential Delete your default user-level sign-in for an agent
 	//
-	// Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
-	// the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
-	// for other names. New machines with this `agent` are refused once the project
-	// stores none. A machine still starting fails its attempt with a detail
-	// that says the sign-in is gone. Machines that already started keep their copy
-	// until they end. To end that login everywhere, sign out of it at the provider
-	// too.
+	// Deletes your stored sign-in named `default`. No `x-meadow-project` header is
+	// required. Use `DELETE /v1/agent-credentials/{agent}/{name}` for other names.
+	// Only the owning person (or a human-created API key they created with the `admin`
+	// scope) can delete it. Even an account admin or owner cannot delete another
+	// person's sign-in. New machines with this `agent` are refused once you store none.
+	// A machine still starting fails its attempt with a detail that says the sign-in
+	// is gone. Machines that already started keep their copy until they end. To end
+	// that login everywhere, sign out of it at the provider too.
 	//
-	// Returns 404 when the project stores no sign-in for the agent.
+	// Returns 404 when you store no sign-in named `default` for the agent.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Corresponds with DELETE /v1/agent-credentials/{agent} (the `DeleteAgentCredential` operationId).
 	DeleteAgentCredential(ctx context.Context, agent Agent, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PutAgentCredentialWithBody Store or replace the project's sign-in for an agent
+	// PutAgentCredentialWithBody Store or replace your default user-level sign-in for an agent
 	//
-	// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-	// returns it. Machines that already started keep the copy they were given.
-	// For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-	// use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+	// Stores your personal sign-in under the name `default`, encrypted, in place of
+	// any earlier one with that name. No `x-meadow-project` header is required. Once
+	// stored, you can use it across every project you belong to in this account.
+	// Meadow never returns the secret. Machines that already started keep the copy
+	// they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+	// another name.
 	//
 	// For `claude-code`, run `claude setup-token` on your own machine, sign in
 	// with the Claude account the machines should use, and send the token it
@@ -203,7 +208,7 @@ type ClientInterface interface {
 	// `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
 	// `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
 	// and does not call Google to check it. Each person can store at most one
-	// `antigravity` sign-in per project.
+	// `antigravity` sign-in per account.
 	//
 	// For `codex`, sign in on your own machine with a fresh Codex home, so the login
 	// Meadow holds is separate from the one on your laptop:
@@ -219,19 +224,21 @@ type ClientInterface interface {
 	// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
 	// not call OpenAI to check it.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
 	PutAgentCredentialWithBody(ctx context.Context, agent Agent, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PutAgentCredential Store or replace the project's sign-in for an agent
+	// PutAgentCredential Store or replace your default user-level sign-in for an agent
 	//
-	// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-	// returns it. Machines that already started keep the copy they were given.
-	// For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-	// use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+	// Stores your personal sign-in under the name `default`, encrypted, in place of
+	// any earlier one with that name. No `x-meadow-project` header is required. Once
+	// stored, you can use it across every project you belong to in this account.
+	// Meadow never returns the secret. Machines that already started keep the copy
+	// they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+	// another name.
 	//
 	// For `claude-code`, run `claude setup-token` on your own machine, sign in
 	// with the Claude account the machines should use, and send the token it
@@ -250,7 +257,7 @@ type ClientInterface interface {
 	// `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
 	// `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
 	// and does not call Google to check it. Each person can store at most one
-	// `antigravity` sign-in per project.
+	// `antigravity` sign-in per account.
 	//
 	// For `codex`, sign in on your own machine with a fresh Codex home, so the login
 	// Meadow holds is separate from the one on your laptop:
@@ -266,128 +273,305 @@ type ClientInterface interface {
 	// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
 	// not call OpenAI to check it.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
 	PutAgentCredential(ctx context.Context, agent Agent, body PutAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// DeleteNamedAgentCredential Delete one named sign-in for an agent
+	// DeleteNamedAgentCredential Delete one of your named user-level sign-ins for an agent
 	//
-	// Deletes the stored sign-in with this name. The `admin` scope or role is
-	// required, so the person who stored it or any admin can delete it. A machine
-	// still starting with it
-	// fails its attempt with a detail that says the sign-in is gone. Machines that
-	// already started keep their copy until they end. To end that login everywhere,
-	// sign out of it at the provider too.
+	// Deletes your stored sign-in with this name. No `x-meadow-project` header is
+	// required. Only the owning person (or a human-created API key they created with
+	// the `admin` scope) can delete it. Even an account admin or owner cannot delete
+	// another person's sign-in. A machine still starting with it fails its attempt
+	// with a detail that says the sign-in is gone. Machines that already started keep
+	// their copy until they end. To end that login everywhere, sign out of it at the
+	// provider too.
 	//
-	// Returns 404 when the project stores no sign-in with this name for the agent.
+	// Returns 404 when you store no sign-in with this name for the agent.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Corresponds with DELETE /v1/agent-credentials/{agent}/{name} (the `DeleteNamedAgentCredential` operationId).
 	DeleteNamedAgentCredential(ctx context.Context, agent Agent, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PutNamedAgentCredentialWithBody Store or replace one named sign-in for an agent
+	// RenameAgentCredentialWithBody Rename one of your stored coding agent sign-ins
 	//
-	// Stores the sign-in under `name`, encrypted, in place of any earlier one with
-	// that name. Meadow never returns it. A project stores up to 20 `claude-code`
-	// sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
-	// per person per project); one more returns 400 `agent_sign_in_limit_reached`.
-	// A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
-	// the signed-in person, or the person who created the calling key. A key no
-	// person created, such as one minted by another key, gets 403
-	// `agent_sign_in_not_yours`, and so does a store over a name another person's
-	// sign-in holds. A `codex` sign-in takes only the name `default`, and this route
-	// then does the same as `PUT /v1/agent-credentials/codex`.
+	// Renames one of your stored user-level coding agent sign-ins in place without
+	// changing its immutable id or re-encrypting its secret. No `x-meadow-project`
+	// header is required. Returns 404 when no sign-in with this name belongs to you
+	// (even if another person in the account uses that name). Returns 409 when the
+	// target name is already in use by another of your sign-ins for this agent, or
+	// when `expected_updated_at` does not match. Emits an `agent_credential.renamed`
+	// audit entry.
 	//
-	// For `claude-code`, run `claude setup-token` on your own machine, sign in with
-	// the Claude account this sign-in is for, and send the token it prints as
-	// `credential`. For `antigravity`, sign in with
-	// `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
-	// resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
-	// shape only and does not call the provider to verify it.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
-	// Scope: `admin`.
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /v1/agent-credentials/{agent}/{name} (the `RenameAgentCredential` operationId).
+	RenameAgentCredentialWithBody(ctx context.Context, agent Agent, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RenameAgentCredential Rename one of your stored coding agent sign-ins
+	//
+	// Renames one of your stored user-level coding agent sign-ins in place without
+	// changing its immutable id or re-encrypting its secret. No `x-meadow-project`
+	// header is required. Returns 404 when no sign-in with this name belongs to you
+	// (even if another person in the account uses that name). Returns 409 when the
+	// target name is already in use by another of your sign-ins for this agent, or
+	// when `expected_updated_at` does not match. Emits an `agent_credential.renamed`
+	// audit entry.
+	//
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /v1/agent-credentials/{agent}/{name} (the `RenameAgentCredential` operationId).
+	RenameAgentCredential(ctx context.Context, agent Agent, name string, body RenameAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutNamedAgentCredentialWithBody Store or replace one named user-level sign-in for an agent
+	//
+	// Stores your personal sign-in under `name`, encrypted, in place of any earlier
+	// one with that name. No `x-meadow-project` header is required. Once stored, you
+	// can use it across every project you belong to in this account. Meadow never
+	// returns it. Each person can store up to 20 `claude-code` sign-ins, up to 20
+	// `codex` sign-ins, and at most 1 `antigravity` sign-in per account; one more
+	// returns 400 `agent_sign_in_limit_reached`. A sign-in belongs strictly to the
+	// person who stores it: the signed-in person, or the person who created the
+	// calling key. A key no person created, such as one minted by another key, gets
+	// 403 `agent_sign_in_not_yours`.
+	//
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
 	PutNamedAgentCredentialWithBody(ctx context.Context, agent Agent, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PutNamedAgentCredential Store or replace one named sign-in for an agent
+	// PutNamedAgentCredential Store or replace one named user-level sign-in for an agent
 	//
-	// Stores the sign-in under `name`, encrypted, in place of any earlier one with
-	// that name. Meadow never returns it. A project stores up to 20 `claude-code`
-	// sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
-	// per person per project); one more returns 400 `agent_sign_in_limit_reached`.
-	// A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
-	// the signed-in person, or the person who created the calling key. A key no
-	// person created, such as one minted by another key, gets 403
-	// `agent_sign_in_not_yours`, and so does a store over a name another person's
-	// sign-in holds. A `codex` sign-in takes only the name `default`, and this route
-	// then does the same as `PUT /v1/agent-credentials/codex`.
+	// Stores your personal sign-in under `name`, encrypted, in place of any earlier
+	// one with that name. No `x-meadow-project` header is required. Once stored, you
+	// can use it across every project you belong to in this account. Meadow never
+	// returns it. Each person can store up to 20 `claude-code` sign-ins, up to 20
+	// `codex` sign-ins, and at most 1 `antigravity` sign-in per account; one more
+	// returns 400 `agent_sign_in_limit_reached`. A sign-in belongs strictly to the
+	// person who stores it: the signed-in person, or the person who created the
+	// calling key. A key no person created, such as one minted by another key, gets
+	// 403 `agent_sign_in_not_yours`.
 	//
-	// For `claude-code`, run `claude setup-token` on your own machine, sign in with
-	// the Claude account this sign-in is for, and send the token it prints as
-	// `credential`. For `antigravity`, sign in with
-	// `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
-	// resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
-	// shape only and does not call the provider to verify it.
-	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
 	PutNamedAgentCredential(ctx context.Context, agent Agent, name string, body PutNamedAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// VerifyAgentCredentialWithBody Verify a stored coding agent sign-in against its provider
+	// VerifyAgentCredentialWithBody Verify one of your stored coding agent sign-ins against its provider
 	//
-	// Runs a non-destructive health check for one stored coding agent sign-in in
-	// the project in context. If Meadow already tracks an active cooldown or review
-	// hold for that sign-in, Meadow returns `rate_limited` immediately without
-	// calling the provider. Otherwise Meadow probes the upstream provider with a
-	// short timeout and classifies the response as `valid`, `revoked`,
-	// `org_disabled`, `rate_limited`, or `unverified`.
+	// Runs a non-destructive health check for one of your stored user-level coding
+	// agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+	// tracks an active cooldown or review hold for that sign-in, Meadow returns
+	// `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+	// the upstream provider with a short timeout and classifies the response as
+	// `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 	//
-	// Only the person who stored the sign-in (or an API key they created with the
-	// `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-	// returned or logged. Records an `agent_credential.verified` audit log entry
-	// with the credential ID and status. Only Claude Code uses `model`.
-	// Expired sessions, missing model permissions and incomplete responses
-	// return `unverified`.
+	// Only the owning person (or a human-created API key they created with the `admin`
+	// scope, never a machine-minted key) may verify it. Another person's credential id
+	// returns 404. Raw tokens and upstream error bodies are never returned or logged.
+	// Records an `agent_credential.verified` audit log entry with the credential ID
+	// and status. Only Claude Code uses `model`.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /v1/agent-credentials/{id}/verify (the `VerifyAgentCredential` operationId).
 	VerifyAgentCredentialWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// VerifyAgentCredential Verify a stored coding agent sign-in against its provider
+	// VerifyAgentCredential Verify one of your stored coding agent sign-ins against its provider
 	//
-	// Runs a non-destructive health check for one stored coding agent sign-in in
-	// the project in context. If Meadow already tracks an active cooldown or review
-	// hold for that sign-in, Meadow returns `rate_limited` immediately without
-	// calling the provider. Otherwise Meadow probes the upstream provider with a
-	// short timeout and classifies the response as `valid`, `revoked`,
-	// `org_disabled`, `rate_limited`, or `unverified`.
+	// Runs a non-destructive health check for one of your stored user-level coding
+	// agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+	// tracks an active cooldown or review hold for that sign-in, Meadow returns
+	// `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+	// the upstream provider with a short timeout and classifies the response as
+	// `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 	//
-	// Only the person who stored the sign-in (or an API key they created with the
-	// `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-	// returned or logged. Records an `agent_credential.verified` audit log entry
-	// with the credential ID and status. Only Claude Code uses `model`.
-	// Expired sessions, missing model permissions and incomplete responses
-	// return `unverified`.
+	// Only the owning person (or a human-created API key they created with the `admin`
+	// scope, never a machine-minted key) may verify it. Another person's credential id
+	// returns 404. Raw tokens and upstream error bodies are never returned or logged.
+	// Records an `agent_credential.verified` audit log entry with the credential ID
+	// and status. Only Claude Code uses `model`.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /v1/agent-credentials/{id}/verify (the `VerifyAgentCredential` operationId).
 	VerifyAgentCredential(ctx context.Context, id string, body VerifyAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StartUserAgentLoginWithBody Start a user-level coding agent sign-in without a running machine
+	//
+	// Start one short-lived personal sign-in for your user profile in this account.
+	// Once connected, the sign-in works across every project you belong to in this
+	// account without copying. Open the link in a new tab and never share a sign-in
+	// code. The provider must have enabled this integration.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/agent-logins (the `StartUserAgentLogin` operationId).
+	StartUserAgentLoginWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StartUserAgentLogin Start a user-level coding agent sign-in without a running machine
+	//
+	// Start one short-lived personal sign-in for your user profile in this account.
+	// Once connected, the sign-in works across every project you belong to in this
+	// account without copying. Open the link in a new tab and never share a sign-in
+	// code. The provider must have enabled this integration.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/agent-logins (the `StartUserAgentLogin` operationId).
+	StartUserAgentLogin(ctx context.Context, body StartUserAgentLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CancelUserAgentLogin Cancel your user-level coding agent sign-in
+	//
+	// Clear a pending attempt. A previous sign-in stays in place.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Corresponds with DELETE /v1/agent-logins/{login_id} (the `CancelUserAgentLogin` operationId).
+	CancelUserAgentLogin(ctx context.Context, loginID string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetUserAgentLogin Check your user-level coding agent sign-in
+	//
+	// Wait at least `interval_seconds` from the last reply before checking again. Meadow polls for Codex approval and increases the delay after temporary failures.
+	// A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Corresponds with GET /v1/agent-logins/{login_id} (the `GetUserAgentLogin` operationId).
+	GetUserAgentLogin(ctx context.Context, loginID string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SubmitUserAgentLoginCodeWithBody Complete a user-level Claude Code sign-in
+	//
+	// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/agent-logins/{login_id}/code (the `SubmitUserAgentLoginCode` operationId).
+	SubmitUserAgentLoginCodeWithBody(ctx context.Context, loginID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SubmitUserAgentLoginCode Complete a user-level Claude Code sign-in
+	//
+	// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/agent-logins/{login_id}/code (the `SubmitUserAgentLoginCode` operationId).
+	SubmitUserAgentLoginCode(ctx context.Context, loginID string, body SubmitUserAgentLoginCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListAgentProfiles List your personal agent harness profiles
+	//
+	// Lists only your own personal agent harness profiles in this account, default
+	// profile first and then alphabetical by name. No `x-meadow-project` header is
+	// required. Profiles are strictly private to their owner.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Corresponds with GET /v1/agent-profiles (the `ListAgentProfiles` operationId).
+	ListAgentProfiles(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateAgentProfileWithBody Create a personal agent harness profile
+	//
+	// Creates a named multi-harness agent profile owned strictly by you across all
+	// projects you can access in this account. No `x-meadow-project` header is
+	// required. Setting `is_default: true` atomically clears any previous default
+	// profile in the same transaction. Every `personal_api_key` harness must reference
+	// an existing key in your personal `user-api-keys` store. Each person can store
+	// up to 50 profiles per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/agent-profiles (the `CreateAgentProfile` operationId).
+	CreateAgentProfileWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateAgentProfile Create a personal agent harness profile
+	//
+	// Creates a named multi-harness agent profile owned strictly by you across all
+	// projects you can access in this account. No `x-meadow-project` header is
+	// required. Setting `is_default: true` atomically clears any previous default
+	// profile in the same transaction. Every `personal_api_key` harness must reference
+	// an existing key in your personal `user-api-keys` store. Each person can store
+	// up to 50 profiles per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/agent-profiles (the `CreateAgentProfile` operationId).
+	CreateAgentProfile(ctx context.Context, body CreateAgentProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteAgentProfile Delete one of your personal agent harness profiles
+	//
+	// Deletes one of your personal agent harness profiles by name. Returns 404 when
+	// no profile with this name belongs to you. No `x-meadow-project` header is required.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Corresponds with DELETE /v1/agent-profiles/{profile} (the `DeleteAgentProfile` operationId).
+	DeleteAgentProfile(ctx context.Context, profile string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAgentProfile Read one of your personal agent harness profiles
+	//
+	// Returns one of your personal agent harness profiles by name. Returns 404 when
+	// no profile with this name belongs to you. No `x-meadow-project` header is required.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Corresponds with GET /v1/agent-profiles/{profile} (the `GetAgentProfile` operationId).
+	GetAgentProfile(ctx context.Context, profile string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateAgentProfileWithBody Update one of your personal agent harness profiles
+	//
+	// Updates `name`, `is_default`, or `harnesses` on one of your personal agent
+	// harness profiles. Supports optimistic concurrency via `expected_updated_at`.
+	// Setting `is_default: true` atomically clears any previous default profile in
+	// the same transaction. No `x-meadow-project` header is required.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /v1/agent-profiles/{profile} (the `UpdateAgentProfile` operationId).
+	UpdateAgentProfileWithBody(ctx context.Context, profile string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateAgentProfile Update one of your personal agent harness profiles
+	//
+	// Updates `name`, `is_default`, or `harnesses` on one of your personal agent
+	// harness profiles. Supports optimistic concurrency via `expected_updated_at`.
+	// Setting `is_default: true` atomically clears any previous default profile in
+	// the same transaction. No `x-meadow-project` header is required.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /v1/agent-profiles/{profile} (the `UpdateAgentProfile` operationId).
+	UpdateAgentProfile(ctx context.Context, profile string, body UpdateAgentProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListAuditLogs List changes made to the account
 	//
@@ -555,10 +739,24 @@ type ClientInterface interface {
 	// Corresponds with POST /v1/bus/channels (the `CreateBusChannel` operationId).
 	CreateBusChannel(ctx context.Context, body CreateBusChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeleteBusChannel Delete a project bus channel and its messages
+	//
+	// Frees a channel slot in the caller's project. Copies already sent to
+	// machine inboxes remain there. A missing channel returns `404` `bus_channel_not_found`.
+	//
+	// Scope: `machines` (or signed-in project member). A key without this scope
+	// returns `403` `scope_missing`. Keys issued to a machine and keys with
+	// `machine_scope: own` return `403` `forbidden`.
+	// A disabled preview returns `403` `feature_disabled`. Zero data retention
+	// returns `403` `zdr_disallowed`.
+	//
+	// Corresponds with DELETE /v1/bus/channels/{channel} (the `DeleteBusChannel` operationId).
+	DeleteBusChannel(ctx context.Context, channel string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListBusChannelMessages Read recent messages from a project bus channel
 	//
 	// Returns non-expired messages posted to the named channel in the caller's
-	// project, newest first.
+	// project, newest first. A missing channel returns `404` `bus_channel_not_found`.
 	//
 	// When zero data retention (ZDR) is enabled on the project or key, this
 	// route answers `403` `zdr_disallowed`.
@@ -574,7 +772,8 @@ type ClientInterface interface {
 	// Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
 	// `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
 	// messages to matching running machines in the same project. Machines
-	// with zero data retention are skipped.
+	// with zero data retention are skipped. A missing channel returns
+	// `404` `bus_channel_not_found`.
 	//
 	// Retry with the same `Idempotency-Key` and body in this channel to
 	// retrieve the original post without repeating delivery. Reusing a key
@@ -597,7 +796,8 @@ type ClientInterface interface {
 	// Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
 	// `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
 	// messages to matching running machines in the same project. Machines
-	// with zero data retention are skipped.
+	// with zero data retention are skipped. A missing channel returns
+	// `404` `bus_channel_not_found`.
 	//
 	// Retry with the same `Idempotency-Key` and body in this channel to
 	// retrieve the original post without repeating delivery. Reusing a key
@@ -1656,8 +1856,10 @@ type ClientInterface interface {
 	// ListMachines List machines
 	//
 	// Returns the machines of the key's project, newest first, including ones that
-	// have ended. Filter by `status` and by labels. This call does not reset any
-	// machine's idle timer, so it is the right call for a dashboard or a poller.
+	// have ended. Pass `active_only=true` to return only non-terminal machines
+	// (`queued`, `creating`, `running`, `paused`, `terminating`). Filter by `status`
+	// and by labels. This call does not reset any machine's idle timer, so it is the
+	// right call for a dashboard or a poller.
 	//
 	// Scope: `machines`.
 	//
@@ -1687,8 +1889,11 @@ type ClientInterface interface {
 	// that is `running` or `failed`. Read `status` in the body.
 	//
 	// **Provider choice and fallback.** Meadow tries providers in the order given by
-	// `provider.order`, else the project's `routing.machines.order`, else `daytona`
-	// then `modal`. It skips providers the account has no key for. If a provider cannot
+	// `provider.order`, else the project's `routing.machines.order`, else the
+	// automatic route (`daytona` then `modal`, followed by remaining enabled,
+	// verified managed machine providers in slug order unless `all_enabled: false`
+	// limits the pool to `daytona` and `modal`). It skips providers the account has
+	// no key for. If a provider cannot
 	// meet the request, refuses, has no capacity, or misses
 	// `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
 	// recorded in `attempts`. If every provider fails, the machine ends as `failed` with
@@ -1770,8 +1975,11 @@ type ClientInterface interface {
 	// that is `running` or `failed`. Read `status` in the body.
 	//
 	// **Provider choice and fallback.** Meadow tries providers in the order given by
-	// `provider.order`, else the project's `routing.machines.order`, else `daytona`
-	// then `modal`. It skips providers the account has no key for. If a provider cannot
+	// `provider.order`, else the project's `routing.machines.order`, else the
+	// automatic route (`daytona` then `modal`, followed by remaining enabled,
+	// verified managed machine providers in slug order unless `all_enabled: false`
+	// limits the pool to `daytona` and `modal`). It skips providers the account has
+	// no key for. If a provider cannot
 	// meet the request, refuses, has no capacity, or misses
 	// `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
 	// recorded in `attempts`. If every provider fails, the machine ends as `failed` with
@@ -2609,7 +2817,7 @@ type ClientInterface interface {
 	// turns and replacement for that agent. Meadow records the attachment change
 	// and the `machine.agent_sign_in_detached` audit entry together.
 	//
-	// Restart running agents. Removal keeps the project sign-in and cannot
+	// Restart running agents. Removal keeps your stored sign-in and cannot
 	// invalidate copies or revoke access at the provider. Snapshots, forks
 	// and persistent Mac copies stay blocked.
 	//
@@ -3669,8 +3877,10 @@ type ClientInterface interface {
 	// SendMachineInboxMessageWithBody Send a message to a machine's push inbox
 	//
 	// Stores a JSON message for a machine and, when the machine is running, writes
-	// `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-	// never executes inbox message content as a command.
+	// `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+	// when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+	// `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+	// Meadow never executes inbox message content as a command.
 	//
 	// Payload size is capped at 64 KiB serialized. Retrying with the same
 	// `idempotency_key` (body field or `Idempotency-Key` header) and the same
@@ -3690,8 +3900,10 @@ type ClientInterface interface {
 	// SendMachineInboxMessage Send a message to a machine's push inbox
 	//
 	// Stores a JSON message for a machine and, when the machine is running, writes
-	// `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-	// never executes inbox message content as a command.
+	// `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+	// when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+	// `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+	// Meadow never executes inbox message content as a command.
 	//
 	// Payload size is capped at 64 KiB serialized. Retrying with the same
 	// `idempotency_key` (body field or `Idempotency-Key` header) and the same
@@ -4957,44 +5169,50 @@ type ClientInterface interface {
 	// Corresponds with PATCH /v1/projects/{project_id} (the `UpdateProject` operationId).
 	UpdateProject(ctx context.Context, projectID string, body UpdateProjectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CopyAgentCredentialsWithBody Preview or copy your own sign-ins to this project
+	// CopyAgentCredentialsWithBody Legacy no-op copy of agent sign-ins between projects
 	//
-	// Set preview to true first. Send the revision with preview false to copy that set. Occupied slots stay unchanged. A change to the set returns 409. Copies do not sync.
+	// User-level coding agent sign-ins are now automatically available across every
+	// project you belong to in the account, so copying between projects is no longer
+	// needed. This route remains for backwards compatibility and returns a 200 result
+	// with `copied: 0` and an empty `sign_ins` list.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /v1/projects/{project_id}/agent-credentials/copy (the `CopyAgentCredentials` operationId).
 	CopyAgentCredentialsWithBody(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CopyAgentCredentials Preview or copy your own sign-ins to this project
+	// CopyAgentCredentials Legacy no-op copy of agent sign-ins between projects
 	//
-	// Set preview to true first. Send the revision with preview false to copy that set. Occupied slots stay unchanged. A change to the set returns 409. Copies do not sync.
+	// User-level coding agent sign-ins are now automatically available across every
+	// project you belong to in the account, so copying between projects is no longer
+	// needed. This route remains for backwards compatibility and returns a 200 result
+	// with `copied: 0` and an empty `sign_ins` list.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /v1/projects/{project_id}/agent-credentials/copy (the `CopyAgentCredentials` operationId).
 	CopyAgentCredentials(ctx context.Context, projectID string, body CopyAgentCredentialsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// StartProjectAgentLoginWithBody Start a project sign-in without a running machine
+	// StartProjectAgentLoginWithBody Start a user-level coding agent sign-in (legacy project path)
 	//
-	// Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
+	// Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /v1/projects/{project_id}/agent-logins (the `StartProjectAgentLogin` operationId).
 	StartProjectAgentLoginWithBody(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// StartProjectAgentLogin Start a project sign-in without a running machine
+	// StartProjectAgentLogin Start a user-level coding agent sign-in (legacy project path)
 	//
-	// Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
+	// Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -5005,7 +5223,7 @@ type ClientInterface interface {
 	//
 	// Clear a pending attempt. A previous sign-in stays in place.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Corresponds with DELETE /v1/projects/{project_id}/agent-logins/{login_id} (the `CancelProjectAgentLogin` operationId).
 	CancelProjectAgentLogin(ctx context.Context, projectID string, loginID string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -5015,7 +5233,7 @@ type ClientInterface interface {
 	// Wait at least `interval_seconds` from the last reply before checking again. Meadow polls for Codex approval and increases the delay after temporary failures.
 	// A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Corresponds with GET /v1/projects/{project_id}/agent-logins/{login_id} (the `GetProjectAgentLogin` operationId).
 	GetProjectAgentLogin(ctx context.Context, projectID string, loginID string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -5024,7 +5242,7 @@ type ClientInterface interface {
 	//
 	// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -5035,7 +5253,7 @@ type ClientInterface interface {
 	//
 	// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -6101,6 +6319,97 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/usage/requests (the `ListUsageRequests` operationId).
 	ListUsageRequests(ctx context.Context, params *ListUsageRequestsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListUserAPIKeys List your personal model provider API keys
+	//
+	// Lists only your own stored personal model provider API keys in this account,
+	// without secrets. No `x-meadow-project` header is required. Personal keys follow
+	// you across every project you can access in this account and are never visible
+	// to teammates or account admins.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Corresponds with GET /v1/user-api-keys (the `ListUserAPIKeys` operationId).
+	ListUserAPIKeys(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteUserAPIKey Delete your default personal API key for a provider
+	//
+	// Delete the saved key named `default` for `provider` from Meadow. If the key
+	// leaked, revoke it with the provider too. Deletion succeeds immediately even if
+	// an agent profile references it. Creating or routing a machine with a profile
+	// referencing a deleted personal key fails closed with 400 `parameter_invalid`.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Corresponds with DELETE /v1/user-api-keys/{provider} (the `DeleteUserAPIKey` operationId).
+	DeleteUserAPIKey(ctx context.Context, provider PersonalAPIKeyProvider, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutUserAPIKeyWithBody Store or replace your default personal API key for a provider
+	//
+	// Stores your encrypted personal API key under name `default` for `provider`,
+	// in place of any earlier key with that name. No `x-meadow-project` header is
+	// required. Meadow never returns the secret. Each person can store up to 50
+	// personal API keys per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/user-api-keys/{provider} (the `PutUserAPIKey` operationId).
+	PutUserAPIKeyWithBody(ctx context.Context, provider PersonalAPIKeyProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutUserAPIKey Store or replace your default personal API key for a provider
+	//
+	// Stores your encrypted personal API key under name `default` for `provider`,
+	// in place of any earlier key with that name. No `x-meadow-project` header is
+	// required. Meadow never returns the secret. Each person can store up to 50
+	// personal API keys per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/user-api-keys/{provider} (the `PutUserAPIKey` operationId).
+	PutUserAPIKey(ctx context.Context, provider PersonalAPIKeyProvider, body PutUserAPIKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteNamedUserAPIKey Delete one named personal API key for a provider
+	//
+	// Delete the saved key with this name for `provider` from Meadow. If the key
+	// leaked, revoke it with the provider too. Deletion succeeds immediately even if
+	// an agent profile references it.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Corresponds with DELETE /v1/user-api-keys/{provider}/{name} (the `DeleteNamedUserAPIKey` operationId).
+	DeleteNamedUserAPIKey(ctx context.Context, provider PersonalAPIKeyProvider, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutNamedUserAPIKeyWithBody Store or replace one named personal API key for a provider
+	//
+	// Stores your encrypted personal API key under `name` for `provider`, in place
+	// of any earlier key with that name. No `x-meadow-project` header is required.
+	// Meadow never returns the secret. Each person can store up to 50 personal API
+	// keys per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/user-api-keys/{provider}/{name} (the `PutNamedUserAPIKey` operationId).
+	PutNamedUserAPIKeyWithBody(ctx context.Context, provider PersonalAPIKeyProvider, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutNamedUserAPIKey Store or replace one named personal API key for a provider
+	//
+	// Stores your encrypted personal API key under `name` for `provider`, in place
+	// of any earlier key with that name. No `x-meadow-project` header is required.
+	// Meadow never returns the secret. Each person can store up to 50 personal API
+	// keys per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/user-api-keys/{provider}/{name} (the `PutNamedUserAPIKey` operationId).
+	PutNamedUserAPIKey(ctx context.Context, provider PersonalAPIKeyProvider, name string, body PutNamedUserAPIKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListVolumes List volumes
 	//
 	// Returns the volumes of the key's project, newest first.
@@ -6169,7 +6478,7 @@ type ClientInterface interface {
 	GetVolume(ctx context.Context, volumeID string, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
-// CreateAccessRequestWithBody Ask for access to the private beta
+// CreateAccessRequestWithBody Request account access
 //
 // It needs no key and no session, and it is the only public write.
 // The Meadow website calls it from its server when someone fills in the access
@@ -6211,7 +6520,7 @@ func (c *Client) CreateAccessRequestWithBody(ctx context.Context, contentType st
 	return c.Client.Do(req)
 }
 
-// CreateAccessRequest Ask for access to the private beta
+// CreateAccessRequest Request account access
 //
 // It needs no key and no session, and it is the only public write.
 // The Meadow website calls it from its server when someone fills in the access
@@ -6253,14 +6562,16 @@ func (c *Client) CreateAccessRequest(ctx context.Context, body CreateAccessReque
 	return c.Client.Do(req)
 }
 
-// ListAgentCredentials List the project's stored agent sign-ins
+// ListAgentCredentials List your stored coding agent sign-ins
 //
-// Returns one entry per stored sign-in in the project in context, sorted by agent
-// and then name. The sign-in itself is never returned: `last4` shows the last
-// four characters of the Codex or Antigravity refresh token or of the Claude
-// Code token, so you can tell which login is stored.
+// Returns only the caller's own user-level coding agent sign-ins in this account,
+// sorted by agent and then name. No `x-meadow-project` header is required. Even an
+// account admin or owner cannot list another person's personal sign-ins. The
+// sign-in itself is never returned: `last4` shows the last four characters of the
+// Codex or Antigravity refresh token or of the Claude Code token, so you can tell
+// which login is stored.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or any signed-in account member.
 //
 // Corresponds with GET /v1/agent-credentials (the `ListAgentCredentials` operationId).
 func (c *Client) ListAgentCredentials(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -6275,19 +6586,20 @@ func (c *Client) ListAgentCredentials(ctx context.Context, reqEditors ...Request
 	return c.Client.Do(req)
 }
 
-// DeleteAgentCredential Delete the project's sign-in for an agent
+// DeleteAgentCredential Delete your default user-level sign-in for an agent
 //
-// Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
-// the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
-// for other names. New machines with this `agent` are refused once the project
-// stores none. A machine still starting fails its attempt with a detail
-// that says the sign-in is gone. Machines that already started keep their copy
-// until they end. To end that login everywhere, sign out of it at the provider
-// too.
+// Deletes your stored sign-in named `default`. No `x-meadow-project` header is
+// required. Use `DELETE /v1/agent-credentials/{agent}/{name}` for other names.
+// Only the owning person (or a human-created API key they created with the `admin`
+// scope) can delete it. Even an account admin or owner cannot delete another
+// person's sign-in. New machines with this `agent` are refused once you store none.
+// A machine still starting fails its attempt with a detail that says the sign-in
+// is gone. Machines that already started keep their copy until they end. To end
+// that login everywhere, sign out of it at the provider too.
 //
-// Returns 404 when the project stores no sign-in for the agent.
+// Returns 404 when you store no sign-in named `default` for the agent.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Corresponds with DELETE /v1/agent-credentials/{agent} (the `DeleteAgentCredential` operationId).
 func (c *Client) DeleteAgentCredential(ctx context.Context, agent Agent, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -6302,12 +6614,14 @@ func (c *Client) DeleteAgentCredential(ctx context.Context, agent Agent, reqEdit
 	return c.Client.Do(req)
 }
 
-// PutAgentCredentialWithBody Store or replace the project's sign-in for an agent
+// PutAgentCredentialWithBody Store or replace your default user-level sign-in for an agent
 //
-// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-// returns it. Machines that already started keep the copy they were given.
-// For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-// use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+// Stores your personal sign-in under the name `default`, encrypted, in place of
+// any earlier one with that name. No `x-meadow-project` header is required. Once
+// stored, you can use it across every project you belong to in this account.
+// Meadow never returns the secret. Machines that already started keep the copy
+// they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+// another name.
 //
 // For `claude-code`, run `claude setup-token` on your own machine, sign in
 // with the Claude account the machines should use, and send the token it
@@ -6326,7 +6640,7 @@ func (c *Client) DeleteAgentCredential(ctx context.Context, agent Agent, reqEdit
 // `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
 // `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
 // and does not call Google to check it. Each person can store at most one
-// `antigravity` sign-in per project.
+// `antigravity` sign-in per account.
 //
 // For `codex`, sign in on your own machine with a fresh Codex home, so the login
 // Meadow holds is separate from the one on your laptop:
@@ -6342,7 +6656,7 @@ func (c *Client) DeleteAgentCredential(ctx context.Context, agent Agent, reqEdit
 // again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
 // not call OpenAI to check it.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes any type of body and a specified content type.
 //
@@ -6359,12 +6673,14 @@ func (c *Client) PutAgentCredentialWithBody(ctx context.Context, agent Agent, co
 	return c.Client.Do(req)
 }
 
-// PutAgentCredential Store or replace the project's sign-in for an agent
+// PutAgentCredential Store or replace your default user-level sign-in for an agent
 //
-// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-// returns it. Machines that already started keep the copy they were given.
-// For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-// use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+// Stores your personal sign-in under the name `default`, encrypted, in place of
+// any earlier one with that name. No `x-meadow-project` header is required. Once
+// stored, you can use it across every project you belong to in this account.
+// Meadow never returns the secret. Machines that already started keep the copy
+// they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+// another name.
 //
 // For `claude-code`, run `claude setup-token` on your own machine, sign in
 // with the Claude account the machines should use, and send the token it
@@ -6383,7 +6699,7 @@ func (c *Client) PutAgentCredentialWithBody(ctx context.Context, agent Agent, co
 // `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
 // `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
 // and does not call Google to check it. Each person can store at most one
-// `antigravity` sign-in per project.
+// `antigravity` sign-in per account.
 //
 // For `codex`, sign in on your own machine with a fresh Codex home, so the login
 // Meadow holds is separate from the one on your laptop:
@@ -6399,7 +6715,7 @@ func (c *Client) PutAgentCredentialWithBody(ctx context.Context, agent Agent, co
 // again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
 // not call OpenAI to check it.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -6416,18 +6732,19 @@ func (c *Client) PutAgentCredential(ctx context.Context, agent Agent, body PutAg
 	return c.Client.Do(req)
 }
 
-// DeleteNamedAgentCredential Delete one named sign-in for an agent
+// DeleteNamedAgentCredential Delete one of your named user-level sign-ins for an agent
 //
-// Deletes the stored sign-in with this name. The `admin` scope or role is
-// required, so the person who stored it or any admin can delete it. A machine
-// still starting with it
-// fails its attempt with a detail that says the sign-in is gone. Machines that
-// already started keep their copy until they end. To end that login everywhere,
-// sign out of it at the provider too.
+// Deletes your stored sign-in with this name. No `x-meadow-project` header is
+// required. Only the owning person (or a human-created API key they created with
+// the `admin` scope) can delete it. Even an account admin or owner cannot delete
+// another person's sign-in. A machine still starting with it fails its attempt
+// with a detail that says the sign-in is gone. Machines that already started keep
+// their copy until they end. To end that login everywhere, sign out of it at the
+// provider too.
 //
-// Returns 404 when the project stores no sign-in with this name for the agent.
+// Returns 404 when you store no sign-in with this name for the agent.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Corresponds with DELETE /v1/agent-credentials/{agent}/{name} (the `DeleteNamedAgentCredential` operationId).
 func (c *Client) DeleteNamedAgentCredential(ctx context.Context, agent Agent, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -6442,27 +6759,73 @@ func (c *Client) DeleteNamedAgentCredential(ctx context.Context, agent Agent, na
 	return c.Client.Do(req)
 }
 
-// PutNamedAgentCredentialWithBody Store or replace one named sign-in for an agent
+// RenameAgentCredentialWithBody Rename one of your stored coding agent sign-ins
 //
-// Stores the sign-in under `name`, encrypted, in place of any earlier one with
-// that name. Meadow never returns it. A project stores up to 20 `claude-code`
-// sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
-// per person per project); one more returns 400 `agent_sign_in_limit_reached`.
-// A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
-// the signed-in person, or the person who created the calling key. A key no
-// person created, such as one minted by another key, gets 403
-// `agent_sign_in_not_yours`, and so does a store over a name another person's
-// sign-in holds. A `codex` sign-in takes only the name `default`, and this route
-// then does the same as `PUT /v1/agent-credentials/codex`.
+// Renames one of your stored user-level coding agent sign-ins in place without
+// changing its immutable id or re-encrypting its secret. No `x-meadow-project`
+// header is required. Returns 404 when no sign-in with this name belongs to you
+// (even if another person in the account uses that name). Returns 409 when the
+// target name is already in use by another of your sign-ins for this agent, or
+// when `expected_updated_at` does not match. Emits an `agent_credential.renamed`
+// audit entry.
 //
-// For `claude-code`, run `claude setup-token` on your own machine, sign in with
-// the Claude account this sign-in is for, and send the token it prints as
-// `credential`. For `antigravity`, sign in with
-// `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
-// resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
-// shape only and does not call the provider to verify it.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
-// Scope: `admin`.
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /v1/agent-credentials/{agent}/{name} (the `RenameAgentCredential` operationId).
+func (c *Client) RenameAgentCredentialWithBody(ctx context.Context, agent Agent, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRenameAgentCredentialRequestWithBody(c.Server, agent, name, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RenameAgentCredential Rename one of your stored coding agent sign-ins
+//
+// Renames one of your stored user-level coding agent sign-ins in place without
+// changing its immutable id or re-encrypting its secret. No `x-meadow-project`
+// header is required. Returns 404 when no sign-in with this name belongs to you
+// (even if another person in the account uses that name). Returns 409 when the
+// target name is already in use by another of your sign-ins for this agent, or
+// when `expected_updated_at` does not match. Emits an `agent_credential.renamed`
+// audit entry.
+//
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /v1/agent-credentials/{agent}/{name} (the `RenameAgentCredential` operationId).
+func (c *Client) RenameAgentCredential(ctx context.Context, agent Agent, name string, body RenameAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRenameAgentCredentialRequest(c.Server, agent, name, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutNamedAgentCredentialWithBody Store or replace one named user-level sign-in for an agent
+//
+// Stores your personal sign-in under `name`, encrypted, in place of any earlier
+// one with that name. No `x-meadow-project` header is required. Once stored, you
+// can use it across every project you belong to in this account. Meadow never
+// returns it. Each person can store up to 20 `claude-code` sign-ins, up to 20
+// `codex` sign-ins, and at most 1 `antigravity` sign-in per account; one more
+// returns 400 `agent_sign_in_limit_reached`. A sign-in belongs strictly to the
+// person who stores it: the signed-in person, or the person who created the
+// calling key. A key no person created, such as one minted by another key, gets
+// 403 `agent_sign_in_not_yours`.
+//
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes any type of body and a specified content type.
 //
@@ -6479,27 +6842,19 @@ func (c *Client) PutNamedAgentCredentialWithBody(ctx context.Context, agent Agen
 	return c.Client.Do(req)
 }
 
-// PutNamedAgentCredential Store or replace one named sign-in for an agent
+// PutNamedAgentCredential Store or replace one named user-level sign-in for an agent
 //
-// Stores the sign-in under `name`, encrypted, in place of any earlier one with
-// that name. Meadow never returns it. A project stores up to 20 `claude-code`
-// sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
-// per person per project); one more returns 400 `agent_sign_in_limit_reached`.
-// A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
-// the signed-in person, or the person who created the calling key. A key no
-// person created, such as one minted by another key, gets 403
-// `agent_sign_in_not_yours`, and so does a store over a name another person's
-// sign-in holds. A `codex` sign-in takes only the name `default`, and this route
-// then does the same as `PUT /v1/agent-credentials/codex`.
+// Stores your personal sign-in under `name`, encrypted, in place of any earlier
+// one with that name. No `x-meadow-project` header is required. Once stored, you
+// can use it across every project you belong to in this account. Meadow never
+// returns it. Each person can store up to 20 `claude-code` sign-ins, up to 20
+// `codex` sign-ins, and at most 1 `antigravity` sign-in per account; one more
+// returns 400 `agent_sign_in_limit_reached`. A sign-in belongs strictly to the
+// person who stores it: the signed-in person, or the person who created the
+// calling key. A key no person created, such as one minted by another key, gets
+// 403 `agent_sign_in_not_yours`.
 //
-// For `claude-code`, run `claude setup-token` on your own machine, sign in with
-// the Claude account this sign-in is for, and send the token it prints as
-// `credential`. For `antigravity`, sign in with
-// `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
-// resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
-// shape only and does not call the provider to verify it.
-//
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -6516,23 +6871,22 @@ func (c *Client) PutNamedAgentCredential(ctx context.Context, agent Agent, name 
 	return c.Client.Do(req)
 }
 
-// VerifyAgentCredentialWithBody Verify a stored coding agent sign-in against its provider
+// VerifyAgentCredentialWithBody Verify one of your stored coding agent sign-ins against its provider
 //
-// Runs a non-destructive health check for one stored coding agent sign-in in
-// the project in context. If Meadow already tracks an active cooldown or review
-// hold for that sign-in, Meadow returns `rate_limited` immediately without
-// calling the provider. Otherwise Meadow probes the upstream provider with a
-// short timeout and classifies the response as `valid`, `revoked`,
-// `org_disabled`, `rate_limited`, or `unverified`.
+// Runs a non-destructive health check for one of your stored user-level coding
+// agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+// tracks an active cooldown or review hold for that sign-in, Meadow returns
+// `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+// the upstream provider with a short timeout and classifies the response as
+// `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 //
-// Only the person who stored the sign-in (or an API key they created with the
-// `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-// returned or logged. Records an `agent_credential.verified` audit log entry
-// with the credential ID and status. Only Claude Code uses `model`.
-// Expired sessions, missing model permissions and incomplete responses
-// return `unverified`.
+// Only the owning person (or a human-created API key they created with the `admin`
+// scope, never a machine-minted key) may verify it. Another person's credential id
+// returns 404. Raw tokens and upstream error bodies are never returned or logged.
+// Records an `agent_credential.verified` audit log entry with the credential ID
+// and status. Only Claude Code uses `model`.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes any type of body and a specified content type.
 //
@@ -6549,29 +6903,318 @@ func (c *Client) VerifyAgentCredentialWithBody(ctx context.Context, id string, c
 	return c.Client.Do(req)
 }
 
-// VerifyAgentCredential Verify a stored coding agent sign-in against its provider
+// VerifyAgentCredential Verify one of your stored coding agent sign-ins against its provider
 //
-// Runs a non-destructive health check for one stored coding agent sign-in in
-// the project in context. If Meadow already tracks an active cooldown or review
-// hold for that sign-in, Meadow returns `rate_limited` immediately without
-// calling the provider. Otherwise Meadow probes the upstream provider with a
-// short timeout and classifies the response as `valid`, `revoked`,
-// `org_disabled`, `rate_limited`, or `unverified`.
+// Runs a non-destructive health check for one of your stored user-level coding
+// agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+// tracks an active cooldown or review hold for that sign-in, Meadow returns
+// `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+// the upstream provider with a short timeout and classifies the response as
+// `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 //
-// Only the person who stored the sign-in (or an API key they created with the
-// `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-// returned or logged. Records an `agent_credential.verified` audit log entry
-// with the credential ID and status. Only Claude Code uses `model`.
-// Expired sessions, missing model permissions and incomplete responses
-// return `unverified`.
+// Only the owning person (or a human-created API key they created with the `admin`
+// scope, never a machine-minted key) may verify it. Another person's credential id
+// returns 404. Raw tokens and upstream error bodies are never returned or logged.
+// Records an `agent_credential.verified` audit log entry with the credential ID
+// and status. Only Claude Code uses `model`.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with POST /v1/agent-credentials/{id}/verify (the `VerifyAgentCredential` operationId).
 func (c *Client) VerifyAgentCredential(ctx context.Context, id string, body VerifyAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewVerifyAgentCredentialRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// StartUserAgentLoginWithBody Start a user-level coding agent sign-in without a running machine
+//
+// Start one short-lived personal sign-in for your user profile in this account.
+// Once connected, the sign-in works across every project you belong to in this
+// account without copying. Open the link in a new tab and never share a sign-in
+// code. The provider must have enabled this integration.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/agent-logins (the `StartUserAgentLogin` operationId).
+func (c *Client) StartUserAgentLoginWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStartUserAgentLoginRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// StartUserAgentLogin Start a user-level coding agent sign-in without a running machine
+//
+// Start one short-lived personal sign-in for your user profile in this account.
+// Once connected, the sign-in works across every project you belong to in this
+// account without copying. Open the link in a new tab and never share a sign-in
+// code. The provider must have enabled this integration.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/agent-logins (the `StartUserAgentLogin` operationId).
+func (c *Client) StartUserAgentLogin(ctx context.Context, body StartUserAgentLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStartUserAgentLoginRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CancelUserAgentLogin Cancel your user-level coding agent sign-in
+//
+// Clear a pending attempt. A previous sign-in stays in place.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Corresponds with DELETE /v1/agent-logins/{login_id} (the `CancelUserAgentLogin` operationId).
+func (c *Client) CancelUserAgentLogin(ctx context.Context, loginID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCancelUserAgentLoginRequest(c.Server, loginID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetUserAgentLogin Check your user-level coding agent sign-in
+//
+// Wait at least `interval_seconds` from the last reply before checking again. Meadow polls for Codex approval and increases the delay after temporary failures.
+// A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Corresponds with GET /v1/agent-logins/{login_id} (the `GetUserAgentLogin` operationId).
+func (c *Client) GetUserAgentLogin(ctx context.Context, loginID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetUserAgentLoginRequest(c.Server, loginID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SubmitUserAgentLoginCodeWithBody Complete a user-level Claude Code sign-in
+//
+// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/agent-logins/{login_id}/code (the `SubmitUserAgentLoginCode` operationId).
+func (c *Client) SubmitUserAgentLoginCodeWithBody(ctx context.Context, loginID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSubmitUserAgentLoginCodeRequestWithBody(c.Server, loginID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SubmitUserAgentLoginCode Complete a user-level Claude Code sign-in
+//
+// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/agent-logins/{login_id}/code (the `SubmitUserAgentLoginCode` operationId).
+func (c *Client) SubmitUserAgentLoginCode(ctx context.Context, loginID string, body SubmitUserAgentLoginCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSubmitUserAgentLoginCodeRequest(c.Server, loginID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListAgentProfiles List your personal agent harness profiles
+//
+// Lists only your own personal agent harness profiles in this account, default
+// profile first and then alphabetical by name. No `x-meadow-project` header is
+// required. Profiles are strictly private to their owner.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Corresponds with GET /v1/agent-profiles (the `ListAgentProfiles` operationId).
+func (c *Client) ListAgentProfiles(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAgentProfilesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateAgentProfileWithBody Create a personal agent harness profile
+//
+// Creates a named multi-harness agent profile owned strictly by you across all
+// projects you can access in this account. No `x-meadow-project` header is
+// required. Setting `is_default: true` atomically clears any previous default
+// profile in the same transaction. Every `personal_api_key` harness must reference
+// an existing key in your personal `user-api-keys` store. Each person can store
+// up to 50 profiles per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/agent-profiles (the `CreateAgentProfile` operationId).
+func (c *Client) CreateAgentProfileWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateAgentProfileRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateAgentProfile Create a personal agent harness profile
+//
+// Creates a named multi-harness agent profile owned strictly by you across all
+// projects you can access in this account. No `x-meadow-project` header is
+// required. Setting `is_default: true` atomically clears any previous default
+// profile in the same transaction. Every `personal_api_key` harness must reference
+// an existing key in your personal `user-api-keys` store. Each person can store
+// up to 50 profiles per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/agent-profiles (the `CreateAgentProfile` operationId).
+func (c *Client) CreateAgentProfile(ctx context.Context, body CreateAgentProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateAgentProfileRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteAgentProfile Delete one of your personal agent harness profiles
+//
+// Deletes one of your personal agent harness profiles by name. Returns 404 when
+// no profile with this name belongs to you. No `x-meadow-project` header is required.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Corresponds with DELETE /v1/agent-profiles/{profile} (the `DeleteAgentProfile` operationId).
+func (c *Client) DeleteAgentProfile(ctx context.Context, profile string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteAgentProfileRequest(c.Server, profile)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAgentProfile Read one of your personal agent harness profiles
+//
+// Returns one of your personal agent harness profiles by name. Returns 404 when
+// no profile with this name belongs to you. No `x-meadow-project` header is required.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Corresponds with GET /v1/agent-profiles/{profile} (the `GetAgentProfile` operationId).
+func (c *Client) GetAgentProfile(ctx context.Context, profile string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAgentProfileRequest(c.Server, profile)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateAgentProfileWithBody Update one of your personal agent harness profiles
+//
+// Updates `name`, `is_default`, or `harnesses` on one of your personal agent
+// harness profiles. Supports optimistic concurrency via `expected_updated_at`.
+// Setting `is_default: true` atomically clears any previous default profile in
+// the same transaction. No `x-meadow-project` header is required.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /v1/agent-profiles/{profile} (the `UpdateAgentProfile` operationId).
+func (c *Client) UpdateAgentProfileWithBody(ctx context.Context, profile string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateAgentProfileRequestWithBody(c.Server, profile, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateAgentProfile Update one of your personal agent harness profiles
+//
+// Updates `name`, `is_default`, or `harnesses` on one of your personal agent
+// harness profiles. Supports optimistic concurrency via `expected_updated_at`.
+// Setting `is_default: true` atomically clears any previous default profile in
+// the same transaction. No `x-meadow-project` header is required.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /v1/agent-profiles/{profile} (the `UpdateAgentProfile` operationId).
+func (c *Client) UpdateAgentProfile(ctx context.Context, profile string, body UpdateAgentProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateAgentProfileRequest(c.Server, profile, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6840,10 +7483,34 @@ func (c *Client) CreateBusChannel(ctx context.Context, body CreateBusChannelJSON
 	return c.Client.Do(req)
 }
 
+// DeleteBusChannel Delete a project bus channel and its messages
+//
+// Frees a channel slot in the caller's project. Copies already sent to
+// machine inboxes remain there. A missing channel returns `404` `bus_channel_not_found`.
+//
+// Scope: `machines` (or signed-in project member). A key without this scope
+// returns `403` `scope_missing`. Keys issued to a machine and keys with
+// `machine_scope: own` return `403` `forbidden`.
+// A disabled preview returns `403` `feature_disabled`. Zero data retention
+// returns `403` `zdr_disallowed`.
+//
+// Corresponds with DELETE /v1/bus/channels/{channel} (the `DeleteBusChannel` operationId).
+func (c *Client) DeleteBusChannel(ctx context.Context, channel string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteBusChannelRequest(c.Server, channel)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListBusChannelMessages Read recent messages from a project bus channel
 //
 // Returns non-expired messages posted to the named channel in the caller's
-// project, newest first.
+// project, newest first. A missing channel returns `404` `bus_channel_not_found`.
 //
 // When zero data retention (ZDR) is enabled on the project or key, this
 // route answers `403` `zdr_disallowed`.
@@ -6869,7 +7536,8 @@ func (c *Client) ListBusChannelMessages(ctx context.Context, channel string, par
 // Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
 // `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
 // messages to matching running machines in the same project. Machines
-// with zero data retention are skipped.
+// with zero data retention are skipped. A missing channel returns
+// `404` `bus_channel_not_found`.
 //
 // Retry with the same `Idempotency-Key` and body in this channel to
 // retrieve the original post without repeating delivery. Reusing a key
@@ -6902,7 +7570,8 @@ func (c *Client) PostBusChannelMessageWithBody(ctx context.Context, channel stri
 // Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
 // `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
 // messages to matching running machines in the same project. Machines
-// with zero data retention are skipped.
+// with zero data retention are skipped. A missing channel returns
+// `404` `bus_channel_not_found`.
 //
 // Retry with the same `Idempotency-Key` and body in this channel to
 // retrieve the original post without repeating delivery. Reusing a key
@@ -8301,8 +8970,10 @@ func (c *Client) PutMachineSecret(ctx context.Context, name string, body PutMach
 // ListMachines List machines
 //
 // Returns the machines of the key's project, newest first, including ones that
-// have ended. Filter by `status` and by labels. This call does not reset any
-// machine's idle timer, so it is the right call for a dashboard or a poller.
+// have ended. Pass `active_only=true` to return only non-terminal machines
+// (`queued`, `creating`, `running`, `paused`, `terminating`). Filter by `status`
+// and by labels. This call does not reset any machine's idle timer, so it is the
+// right call for a dashboard or a poller.
 //
 // Scope: `machines`.
 //
@@ -8342,8 +9013,11 @@ func (c *Client) ListMachines(ctx context.Context, params *ListMachinesParams, r
 // that is `running` or `failed`. Read `status` in the body.
 //
 // **Provider choice and fallback.** Meadow tries providers in the order given by
-// `provider.order`, else the project's `routing.machines.order`, else `daytona`
-// then `modal`. It skips providers the account has no key for. If a provider cannot
+// `provider.order`, else the project's `routing.machines.order`, else the
+// automatic route (`daytona` then `modal`, followed by remaining enabled,
+// verified managed machine providers in slug order unless `all_enabled: false`
+// limits the pool to `daytona` and `modal`). It skips providers the account has
+// no key for. If a provider cannot
 // meet the request, refuses, has no capacity, or misses
 // `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
 // recorded in `attempts`. If every provider fails, the machine ends as `failed` with
@@ -8437,8 +9111,11 @@ func (c *Client) CreateMachineWithBody(ctx context.Context, params *CreateMachin
 // that is `running` or `failed`. Read `status` in the body.
 //
 // **Provider choice and fallback.** Meadow tries providers in the order given by
-// `provider.order`, else the project's `routing.machines.order`, else `daytona`
-// then `modal`. It skips providers the account has no key for. If a provider cannot
+// `provider.order`, else the project's `routing.machines.order`, else the
+// automatic route (`daytona` then `modal`, followed by remaining enabled,
+// verified managed machine providers in slug order unless `all_enabled: false`
+// limits the pool to `daytona` and `modal`). It skips providers the account has
+// no key for. If a provider cannot
 // meet the request, refuses, has no capacity, or misses
 // `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
 // recorded in `attempts`. If every provider fails, the machine ends as `failed` with
@@ -9404,7 +10081,7 @@ func (c *Client) AttachMachineAgentSignIn(ctx context.Context, machineID Machine
 // turns and replacement for that agent. Meadow records the attachment change
 // and the `machine.agent_sign_in_detached` audit entry together.
 //
-// Restart running agents. Removal keeps the project sign-in and cannot
+// Restart running agents. Removal keeps your stored sign-in and cannot
 // invalidate copies or revoke access at the provider. Snapshots, forks
 // and persistent Mac copies stay blocked.
 //
@@ -10752,8 +11429,10 @@ func (c *Client) ListMachineInboxMessages(ctx context.Context, machineID Machine
 // SendMachineInboxMessageWithBody Send a message to a machine's push inbox
 //
 // Stores a JSON message for a machine and, when the machine is running, writes
-// `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-// never executes inbox message content as a command.
+// `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+// when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+// `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+// Meadow never executes inbox message content as a command.
 //
 // Payload size is capped at 64 KiB serialized. Retrying with the same
 // `idempotency_key` (body field or `Idempotency-Key` header) and the same
@@ -10783,8 +11462,10 @@ func (c *Client) SendMachineInboxMessageWithBody(ctx context.Context, machineID 
 // SendMachineInboxMessage Send a message to a machine's push inbox
 //
 // Stores a JSON message for a machine and, when the machine is running, writes
-// `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-// never executes inbox message content as a command.
+// `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+// when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+// `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+// Meadow never executes inbox message content as a command.
 //
 // Payload size is capped at 64 KiB serialized. Retrying with the same
 // `idempotency_key` (body field or `Idempotency-Key` header) and the same
@@ -12502,11 +13183,14 @@ func (c *Client) UpdateProject(ctx context.Context, projectID string, body Updat
 	return c.Client.Do(req)
 }
 
-// CopyAgentCredentialsWithBody Preview or copy your own sign-ins to this project
+// CopyAgentCredentialsWithBody Legacy no-op copy of agent sign-ins between projects
 //
-// Set preview to true first. Send the revision with preview false to copy that set. Occupied slots stay unchanged. A change to the set returns 409. Copies do not sync.
+// User-level coding agent sign-ins are now automatically available across every
+// project you belong to in the account, so copying between projects is no longer
+// needed. This route remains for backwards compatibility and returns a 200 result
+// with `copied: 0` and an empty `sign_ins` list.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes any type of body and a specified content type.
 //
@@ -12523,11 +13207,14 @@ func (c *Client) CopyAgentCredentialsWithBody(ctx context.Context, projectID str
 	return c.Client.Do(req)
 }
 
-// CopyAgentCredentials Preview or copy your own sign-ins to this project
+// CopyAgentCredentials Legacy no-op copy of agent sign-ins between projects
 //
-// Set preview to true first. Send the revision with preview false to copy that set. Occupied slots stay unchanged. A change to the set returns 409. Copies do not sync.
+// User-level coding agent sign-ins are now automatically available across every
+// project you belong to in the account, so copying between projects is no longer
+// needed. This route remains for backwards compatibility and returns a 200 result
+// with `copied: 0` and an empty `sign_ins` list.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -12544,11 +13231,11 @@ func (c *Client) CopyAgentCredentials(ctx context.Context, projectID string, bod
 	return c.Client.Do(req)
 }
 
-// StartProjectAgentLoginWithBody Start a project sign-in without a running machine
+// StartProjectAgentLoginWithBody Start a user-level coding agent sign-in (legacy project path)
 //
-// Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
+// Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes any type of body and a specified content type.
 //
@@ -12565,11 +13252,11 @@ func (c *Client) StartProjectAgentLoginWithBody(ctx context.Context, projectID s
 	return c.Client.Do(req)
 }
 
-// StartProjectAgentLogin Start a project sign-in without a running machine
+// StartProjectAgentLogin Start a user-level coding agent sign-in (legacy project path)
 //
-// Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
+// Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -12590,7 +13277,7 @@ func (c *Client) StartProjectAgentLogin(ctx context.Context, projectID string, b
 //
 // Clear a pending attempt. A previous sign-in stays in place.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Corresponds with DELETE /v1/projects/{project_id}/agent-logins/{login_id} (the `CancelProjectAgentLogin` operationId).
 func (c *Client) CancelProjectAgentLogin(ctx context.Context, projectID string, loginID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -12610,7 +13297,7 @@ func (c *Client) CancelProjectAgentLogin(ctx context.Context, projectID string, 
 // Wait at least `interval_seconds` from the last reply before checking again. Meadow polls for Codex approval and increases the delay after temporary failures.
 // A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Corresponds with GET /v1/projects/{project_id}/agent-logins/{login_id} (the `GetProjectAgentLogin` operationId).
 func (c *Client) GetProjectAgentLogin(ctx context.Context, projectID string, loginID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -12629,7 +13316,7 @@ func (c *Client) GetProjectAgentLogin(ctx context.Context, projectID string, log
 //
 // Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes any type of body and a specified content type.
 //
@@ -12650,7 +13337,7 @@ func (c *Client) SubmitProjectAgentLoginCodeWithBody(ctx context.Context, projec
 //
 // Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -14122,6 +14809,167 @@ func (c *Client) ListUsageRequests(ctx context.Context, params *ListUsageRequest
 	return c.Client.Do(req)
 }
 
+// ListUserAPIKeys List your personal model provider API keys
+//
+// Lists only your own stored personal model provider API keys in this account,
+// without secrets. No `x-meadow-project` header is required. Personal keys follow
+// you across every project you can access in this account and are never visible
+// to teammates or account admins.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Corresponds with GET /v1/user-api-keys (the `ListUserAPIKeys` operationId).
+func (c *Client) ListUserAPIKeys(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListUserAPIKeysRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteUserAPIKey Delete your default personal API key for a provider
+//
+// Delete the saved key named `default` for `provider` from Meadow. If the key
+// leaked, revoke it with the provider too. Deletion succeeds immediately even if
+// an agent profile references it. Creating or routing a machine with a profile
+// referencing a deleted personal key fails closed with 400 `parameter_invalid`.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Corresponds with DELETE /v1/user-api-keys/{provider} (the `DeleteUserAPIKey` operationId).
+func (c *Client) DeleteUserAPIKey(ctx context.Context, provider PersonalAPIKeyProvider, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteUserAPIKeyRequest(c.Server, provider)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutUserAPIKeyWithBody Store or replace your default personal API key for a provider
+//
+// Stores your encrypted personal API key under name `default` for `provider`,
+// in place of any earlier key with that name. No `x-meadow-project` header is
+// required. Meadow never returns the secret. Each person can store up to 50
+// personal API keys per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/user-api-keys/{provider} (the `PutUserAPIKey` operationId).
+func (c *Client) PutUserAPIKeyWithBody(ctx context.Context, provider PersonalAPIKeyProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutUserAPIKeyRequestWithBody(c.Server, provider, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutUserAPIKey Store or replace your default personal API key for a provider
+//
+// Stores your encrypted personal API key under name `default` for `provider`,
+// in place of any earlier key with that name. No `x-meadow-project` header is
+// required. Meadow never returns the secret. Each person can store up to 50
+// personal API keys per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/user-api-keys/{provider} (the `PutUserAPIKey` operationId).
+func (c *Client) PutUserAPIKey(ctx context.Context, provider PersonalAPIKeyProvider, body PutUserAPIKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutUserAPIKeyRequest(c.Server, provider, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteNamedUserAPIKey Delete one named personal API key for a provider
+//
+// Delete the saved key with this name for `provider` from Meadow. If the key
+// leaked, revoke it with the provider too. Deletion succeeds immediately even if
+// an agent profile references it.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Corresponds with DELETE /v1/user-api-keys/{provider}/{name} (the `DeleteNamedUserAPIKey` operationId).
+func (c *Client) DeleteNamedUserAPIKey(ctx context.Context, provider PersonalAPIKeyProvider, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteNamedUserAPIKeyRequest(c.Server, provider, name)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutNamedUserAPIKeyWithBody Store or replace one named personal API key for a provider
+//
+// Stores your encrypted personal API key under `name` for `provider`, in place
+// of any earlier key with that name. No `x-meadow-project` header is required.
+// Meadow never returns the secret. Each person can store up to 50 personal API
+// keys per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/user-api-keys/{provider}/{name} (the `PutNamedUserAPIKey` operationId).
+func (c *Client) PutNamedUserAPIKeyWithBody(ctx context.Context, provider PersonalAPIKeyProvider, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutNamedUserAPIKeyRequestWithBody(c.Server, provider, name, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutNamedUserAPIKey Store or replace one named personal API key for a provider
+//
+// Stores your encrypted personal API key under `name` for `provider`, in place
+// of any earlier key with that name. No `x-meadow-project` header is required.
+// Meadow never returns the secret. Each person can store up to 50 personal API
+// keys per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/user-api-keys/{provider}/{name} (the `PutNamedUserAPIKey` operationId).
+func (c *Client) PutNamedUserAPIKey(ctx context.Context, provider PersonalAPIKeyProvider, name string, body PutNamedUserAPIKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutNamedUserAPIKeyRequest(c.Server, provider, name, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListVolumes List volumes
 //
 // Returns the volumes of the key's project, newest first.
@@ -14428,6 +15276,60 @@ func NewDeleteNamedAgentCredentialRequest(server string, agent Agent, name strin
 	return req, nil
 }
 
+// NewRenameAgentCredentialRequest calls the generic RenameAgentCredential builder with application/json body
+func NewRenameAgentCredentialRequest(server string, agent Agent, name string, body RenameAgentCredentialJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRenameAgentCredentialRequestWithBody(server, agent, name, "application/json", bodyReader)
+}
+
+// NewRenameAgentCredentialRequestWithBody constructs an http.Request for the RenameAgentCredential method, with any body, and a specified content type
+func NewRenameAgentCredentialRequestWithBody(server string, agent Agent, name string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "agent", agent, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-credentials/" + pathParam0 + "/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewPutNamedAgentCredentialRequest calls the generic PutNamedAgentCredential builder with application/json body
 func NewPutNamedAgentCredentialRequest(server string, agent Agent, name string, body PutNamedAgentCredentialJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -14520,6 +15422,343 @@ func NewVerifyAgentCredentialRequestWithBody(server string, id string, contentTy
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewStartUserAgentLoginRequest calls the generic StartUserAgentLogin builder with application/json body
+func NewStartUserAgentLoginRequest(server string, body StartUserAgentLoginJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewStartUserAgentLoginRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewStartUserAgentLoginRequestWithBody constructs an http.Request for the StartUserAgentLogin method, with any body, and a specified content type
+func NewStartUserAgentLoginRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-logins"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewCancelUserAgentLoginRequest constructs an http.Request for the CancelUserAgentLogin method
+func NewCancelUserAgentLoginRequest(server string, loginID string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "login_id", loginID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-logins/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetUserAgentLoginRequest constructs an http.Request for the GetUserAgentLogin method
+func NewGetUserAgentLoginRequest(server string, loginID string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "login_id", loginID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-logins/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSubmitUserAgentLoginCodeRequest calls the generic SubmitUserAgentLoginCode builder with application/json body
+func NewSubmitUserAgentLoginCodeRequest(server string, loginID string, body SubmitUserAgentLoginCodeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSubmitUserAgentLoginCodeRequestWithBody(server, loginID, "application/json", bodyReader)
+}
+
+// NewSubmitUserAgentLoginCodeRequestWithBody constructs an http.Request for the SubmitUserAgentLoginCode method, with any body, and a specified content type
+func NewSubmitUserAgentLoginCodeRequestWithBody(server string, loginID string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "login_id", loginID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-logins/" + pathParam0 + "/code"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListAgentProfilesRequest constructs an http.Request for the ListAgentProfiles method
+func NewListAgentProfilesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-profiles"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateAgentProfileRequest calls the generic CreateAgentProfile builder with application/json body
+func NewCreateAgentProfileRequest(server string, body CreateAgentProfileJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateAgentProfileRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateAgentProfileRequestWithBody constructs an http.Request for the CreateAgentProfile method, with any body, and a specified content type
+func NewCreateAgentProfileRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-profiles"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteAgentProfileRequest constructs an http.Request for the DeleteAgentProfile method
+func NewDeleteAgentProfileRequest(server string, profile string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "profile", profile, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-profiles/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetAgentProfileRequest constructs an http.Request for the GetAgentProfile method
+func NewGetAgentProfileRequest(server string, profile string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "profile", profile, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-profiles/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateAgentProfileRequest calls the generic UpdateAgentProfile builder with application/json body
+func NewUpdateAgentProfileRequest(server string, profile string, body UpdateAgentProfileJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateAgentProfileRequestWithBody(server, profile, "application/json", bodyReader)
+}
+
+// NewUpdateAgentProfileRequestWithBody constructs an http.Request for the UpdateAgentProfile method, with any body, and a specified content type
+func NewUpdateAgentProfileRequestWithBody(server string, profile string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "profile", profile, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/agent-profiles/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -14844,6 +16083,40 @@ func NewCreateBusChannelRequestWithBody(server string, contentType string, body 
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteBusChannelRequest constructs an http.Request for the DeleteBusChannel method
+func NewDeleteBusChannelRequest(server string, channel string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "channel", channel, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/bus/channels/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -16084,6 +17357,18 @@ func NewListMachinesRequest(server string, params *ListMachinesParams) (*http.Re
 		if params.Status != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ActiveOnly != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "active_only", *params.ActiveOnly, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -20861,6 +22146,209 @@ func NewListUsageRequestsRequest(server string, params *ListUsageRequestsParams)
 	return req, nil
 }
 
+// NewListUserAPIKeysRequest constructs an http.Request for the ListUserAPIKeys method
+func NewListUserAPIKeysRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/user-api-keys"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteUserAPIKeyRequest constructs an http.Request for the DeleteUserAPIKey method
+func NewDeleteUserAPIKeyRequest(server string, provider PersonalAPIKeyProvider) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/user-api-keys/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutUserAPIKeyRequest calls the generic PutUserAPIKey builder with application/json body
+func NewPutUserAPIKeyRequest(server string, provider PersonalAPIKeyProvider, body PutUserAPIKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutUserAPIKeyRequestWithBody(server, provider, "application/json", bodyReader)
+}
+
+// NewPutUserAPIKeyRequestWithBody constructs an http.Request for the PutUserAPIKey method, with any body, and a specified content type
+func NewPutUserAPIKeyRequestWithBody(server string, provider PersonalAPIKeyProvider, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/user-api-keys/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteNamedUserAPIKeyRequest constructs an http.Request for the DeleteNamedUserAPIKey method
+func NewDeleteNamedUserAPIKeyRequest(server string, provider PersonalAPIKeyProvider, name string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/user-api-keys/" + pathParam0 + "/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutNamedUserAPIKeyRequest calls the generic PutNamedUserAPIKey builder with application/json body
+func NewPutNamedUserAPIKeyRequest(server string, provider PersonalAPIKeyProvider, name string, body PutNamedUserAPIKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutNamedUserAPIKeyRequestWithBody(server, provider, name, "application/json", bodyReader)
+}
+
+// NewPutNamedUserAPIKeyRequestWithBody constructs an http.Request for the PutNamedUserAPIKey method, with any body, and a specified content type
+func NewPutNamedUserAPIKeyRequestWithBody(server string, provider PersonalAPIKeyProvider, name string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/user-api-keys/" + pathParam0 + "/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListVolumesRequest constructs an http.Request for the ListVolumes method
 func NewListVolumesRequest(server string, params *ListVolumesParams) (*http.Request, error) {
 	var err error
@@ -21094,7 +22582,7 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
-	// CreateAccessRequestWithBodyWithResponse Ask for access to the private beta
+	// CreateAccessRequestWithBodyWithResponse Request account access
 	//
 	// It needs no key and no session, and it is the only public write.
 	// The Meadow website calls it from its server when someone fills in the access
@@ -21124,7 +22612,7 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/access-requests (the `CreateAccessRequest` operationId).
 	CreateAccessRequestWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateAccessRequestResponse, error)
 
-	// CreateAccessRequestWithResponse Ask for access to the private beta
+	// CreateAccessRequestWithResponse Request account access
 	//
 	// It needs no key and no session, and it is the only public write.
 	// The Meadow website calls it from its server when someone fills in the access
@@ -21154,45 +22642,50 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/access-requests (the `CreateAccessRequest` operationId).
 	CreateAccessRequestWithResponse(ctx context.Context, body CreateAccessRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateAccessRequestResponse, error)
 
-	// ListAgentCredentialsWithResponse List the project's stored agent sign-ins
+	// ListAgentCredentialsWithResponse List your stored coding agent sign-ins
 	//
-	// Returns one entry per stored sign-in in the project in context, sorted by agent
-	// and then name. The sign-in itself is never returned: `last4` shows the last
-	// four characters of the Codex or Antigravity refresh token or of the Claude
-	// Code token, so you can tell which login is stored.
+	// Returns only the caller's own user-level coding agent sign-ins in this account,
+	// sorted by agent and then name. No `x-meadow-project` header is required. Even an
+	// account admin or owner cannot list another person's personal sign-ins. The
+	// sign-in itself is never returned: `last4` shows the last four characters of the
+	// Codex or Antigravity refresh token or of the Claude Code token, so you can tell
+	// which login is stored.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or any signed-in account member.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /v1/agent-credentials (the `ListAgentCredentials` operationId).
 	ListAgentCredentialsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListAgentCredentialsResponse, error)
 
-	// DeleteAgentCredentialWithResponse Delete the project's sign-in for an agent
+	// DeleteAgentCredentialWithResponse Delete your default user-level sign-in for an agent
 	//
-	// Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
-	// the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
-	// for other names. New machines with this `agent` are refused once the project
-	// stores none. A machine still starting fails its attempt with a detail
-	// that says the sign-in is gone. Machines that already started keep their copy
-	// until they end. To end that login everywhere, sign out of it at the provider
-	// too.
+	// Deletes your stored sign-in named `default`. No `x-meadow-project` header is
+	// required. Use `DELETE /v1/agent-credentials/{agent}/{name}` for other names.
+	// Only the owning person (or a human-created API key they created with the `admin`
+	// scope) can delete it. Even an account admin or owner cannot delete another
+	// person's sign-in. New machines with this `agent` are refused once you store none.
+	// A machine still starting fails its attempt with a detail that says the sign-in
+	// is gone. Machines that already started keep their copy until they end. To end
+	// that login everywhere, sign out of it at the provider too.
 	//
-	// Returns 404 when the project stores no sign-in for the agent.
+	// Returns 404 when you store no sign-in named `default` for the agent.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /v1/agent-credentials/{agent} (the `DeleteAgentCredential` operationId).
 	DeleteAgentCredentialWithResponse(ctx context.Context, agent Agent, reqEditors ...RequestEditorFn) (*DeleteAgentCredentialResponse, error)
 
-	// PutAgentCredentialWithBodyWithResponse Store or replace the project's sign-in for an agent
+	// PutAgentCredentialWithBodyWithResponse Store or replace your default user-level sign-in for an agent
 	//
-	// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-	// returns it. Machines that already started keep the copy they were given.
-	// For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-	// use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+	// Stores your personal sign-in under the name `default`, encrypted, in place of
+	// any earlier one with that name. No `x-meadow-project` header is required. Once
+	// stored, you can use it across every project you belong to in this account.
+	// Meadow never returns the secret. Machines that already started keep the copy
+	// they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+	// another name.
 	//
 	// For `claude-code`, run `claude setup-token` on your own machine, sign in
 	// with the Claude account the machines should use, and send the token it
@@ -21211,7 +22704,7 @@ type ClientWithResponsesInterface interface {
 	// `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
 	// `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
 	// and does not call Google to check it. Each person can store at most one
-	// `antigravity` sign-in per project.
+	// `antigravity` sign-in per account.
 	//
 	// For `codex`, sign in on your own machine with a fresh Codex home, so the login
 	// Meadow holds is separate from the one on your laptop:
@@ -21227,19 +22720,21 @@ type ClientWithResponsesInterface interface {
 	// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
 	// not call OpenAI to check it.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
 	PutAgentCredentialWithBodyWithResponse(ctx context.Context, agent Agent, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutAgentCredentialResponse, error)
 
-	// PutAgentCredentialWithResponse Store or replace the project's sign-in for an agent
+	// PutAgentCredentialWithResponse Store or replace your default user-level sign-in for an agent
 	//
-	// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-	// returns it. Machines that already started keep the copy they were given.
-	// For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-	// use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+	// Stores your personal sign-in under the name `default`, encrypted, in place of
+	// any earlier one with that name. No `x-meadow-project` header is required. Once
+	// stored, you can use it across every project you belong to in this account.
+	// Meadow never returns the secret. Machines that already started keep the copy
+	// they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+	// another name.
 	//
 	// For `claude-code`, run `claude setup-token` on your own machine, sign in
 	// with the Claude account the machines should use, and send the token it
@@ -21258,7 +22753,7 @@ type ClientWithResponsesInterface interface {
 	// `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
 	// `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
 	// and does not call Google to check it. Each person can store at most one
-	// `antigravity` sign-in per project.
+	// `antigravity` sign-in per account.
 	//
 	// For `codex`, sign in on your own machine with a fresh Codex home, so the login
 	// Meadow holds is separate from the one on your laptop:
@@ -21274,130 +22769,317 @@ type ClientWithResponsesInterface interface {
 	// again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
 	// not call OpenAI to check it.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /v1/agent-credentials/{agent} (the `PutAgentCredential` operationId).
 	PutAgentCredentialWithResponse(ctx context.Context, agent Agent, body PutAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*PutAgentCredentialResponse, error)
 
-	// DeleteNamedAgentCredentialWithResponse Delete one named sign-in for an agent
+	// DeleteNamedAgentCredentialWithResponse Delete one of your named user-level sign-ins for an agent
 	//
-	// Deletes the stored sign-in with this name. The `admin` scope or role is
-	// required, so the person who stored it or any admin can delete it. A machine
-	// still starting with it
-	// fails its attempt with a detail that says the sign-in is gone. Machines that
-	// already started keep their copy until they end. To end that login everywhere,
-	// sign out of it at the provider too.
+	// Deletes your stored sign-in with this name. No `x-meadow-project` header is
+	// required. Only the owning person (or a human-created API key they created with
+	// the `admin` scope) can delete it. Even an account admin or owner cannot delete
+	// another person's sign-in. A machine still starting with it fails its attempt
+	// with a detail that says the sign-in is gone. Machines that already started keep
+	// their copy until they end. To end that login everywhere, sign out of it at the
+	// provider too.
 	//
-	// Returns 404 when the project stores no sign-in with this name for the agent.
+	// Returns 404 when you store no sign-in with this name for the agent.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /v1/agent-credentials/{agent}/{name} (the `DeleteNamedAgentCredential` operationId).
 	DeleteNamedAgentCredentialWithResponse(ctx context.Context, agent Agent, name string, reqEditors ...RequestEditorFn) (*DeleteNamedAgentCredentialResponse, error)
 
-	// PutNamedAgentCredentialWithBodyWithResponse Store or replace one named sign-in for an agent
+	// RenameAgentCredentialWithBodyWithResponse Rename one of your stored coding agent sign-ins
 	//
-	// Stores the sign-in under `name`, encrypted, in place of any earlier one with
-	// that name. Meadow never returns it. A project stores up to 20 `claude-code`
-	// sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
-	// per person per project); one more returns 400 `agent_sign_in_limit_reached`.
-	// A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
-	// the signed-in person, or the person who created the calling key. A key no
-	// person created, such as one minted by another key, gets 403
-	// `agent_sign_in_not_yours`, and so does a store over a name another person's
-	// sign-in holds. A `codex` sign-in takes only the name `default`, and this route
-	// then does the same as `PUT /v1/agent-credentials/codex`.
+	// Renames one of your stored user-level coding agent sign-ins in place without
+	// changing its immutable id or re-encrypting its secret. No `x-meadow-project`
+	// header is required. Returns 404 when no sign-in with this name belongs to you
+	// (even if another person in the account uses that name). Returns 409 when the
+	// target name is already in use by another of your sign-ins for this agent, or
+	// when `expected_updated_at` does not match. Emits an `agent_credential.renamed`
+	// audit entry.
 	//
-	// For `claude-code`, run `claude setup-token` on your own machine, sign in with
-	// the Claude account this sign-in is for, and send the token it prints as
-	// `credential`. For `antigravity`, sign in with
-	// `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
-	// resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
-	// shape only and does not call the provider to verify it.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
-	// Scope: `admin`.
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /v1/agent-credentials/{agent}/{name} (the `RenameAgentCredential` operationId).
+	RenameAgentCredentialWithBodyWithResponse(ctx context.Context, agent Agent, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RenameAgentCredentialResponse, error)
+
+	// RenameAgentCredentialWithResponse Rename one of your stored coding agent sign-ins
+	//
+	// Renames one of your stored user-level coding agent sign-ins in place without
+	// changing its immutable id or re-encrypting its secret. No `x-meadow-project`
+	// header is required. Returns 404 when no sign-in with this name belongs to you
+	// (even if another person in the account uses that name). Returns 409 when the
+	// target name is already in use by another of your sign-ins for this agent, or
+	// when `expected_updated_at` does not match. Emits an `agent_credential.renamed`
+	// audit entry.
+	//
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /v1/agent-credentials/{agent}/{name} (the `RenameAgentCredential` operationId).
+	RenameAgentCredentialWithResponse(ctx context.Context, agent Agent, name string, body RenameAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*RenameAgentCredentialResponse, error)
+
+	// PutNamedAgentCredentialWithBodyWithResponse Store or replace one named user-level sign-in for an agent
+	//
+	// Stores your personal sign-in under `name`, encrypted, in place of any earlier
+	// one with that name. No `x-meadow-project` header is required. Once stored, you
+	// can use it across every project you belong to in this account. Meadow never
+	// returns it. Each person can store up to 20 `claude-code` sign-ins, up to 20
+	// `codex` sign-ins, and at most 1 `antigravity` sign-in per account; one more
+	// returns 400 `agent_sign_in_limit_reached`. A sign-in belongs strictly to the
+	// person who stores it: the signed-in person, or the person who created the
+	// calling key. A key no person created, such as one minted by another key, gets
+	// 403 `agent_sign_in_not_yours`.
+	//
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
 	PutNamedAgentCredentialWithBodyWithResponse(ctx context.Context, agent Agent, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutNamedAgentCredentialResponse, error)
 
-	// PutNamedAgentCredentialWithResponse Store or replace one named sign-in for an agent
+	// PutNamedAgentCredentialWithResponse Store or replace one named user-level sign-in for an agent
 	//
-	// Stores the sign-in under `name`, encrypted, in place of any earlier one with
-	// that name. Meadow never returns it. A project stores up to 20 `claude-code`
-	// sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
-	// per person per project); one more returns 400 `agent_sign_in_limit_reached`.
-	// A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
-	// the signed-in person, or the person who created the calling key. A key no
-	// person created, such as one minted by another key, gets 403
-	// `agent_sign_in_not_yours`, and so does a store over a name another person's
-	// sign-in holds. A `codex` sign-in takes only the name `default`, and this route
-	// then does the same as `PUT /v1/agent-credentials/codex`.
+	// Stores your personal sign-in under `name`, encrypted, in place of any earlier
+	// one with that name. No `x-meadow-project` header is required. Once stored, you
+	// can use it across every project you belong to in this account. Meadow never
+	// returns it. Each person can store up to 20 `claude-code` sign-ins, up to 20
+	// `codex` sign-ins, and at most 1 `antigravity` sign-in per account; one more
+	// returns 400 `agent_sign_in_limit_reached`. A sign-in belongs strictly to the
+	// person who stores it: the signed-in person, or the person who created the
+	// calling key. A key no person created, such as one minted by another key, gets
+	// 403 `agent_sign_in_not_yours`.
 	//
-	// For `claude-code`, run `claude setup-token` on your own machine, sign in with
-	// the Claude account this sign-in is for, and send the token it prints as
-	// `credential`. For `antigravity`, sign in with
-	// `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
-	// resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
-	// shape only and does not call the provider to verify it.
-	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /v1/agent-credentials/{agent}/{name} (the `PutNamedAgentCredential` operationId).
 	PutNamedAgentCredentialWithResponse(ctx context.Context, agent Agent, name string, body PutNamedAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*PutNamedAgentCredentialResponse, error)
 
-	// VerifyAgentCredentialWithBodyWithResponse Verify a stored coding agent sign-in against its provider
+	// VerifyAgentCredentialWithBodyWithResponse Verify one of your stored coding agent sign-ins against its provider
 	//
-	// Runs a non-destructive health check for one stored coding agent sign-in in
-	// the project in context. If Meadow already tracks an active cooldown or review
-	// hold for that sign-in, Meadow returns `rate_limited` immediately without
-	// calling the provider. Otherwise Meadow probes the upstream provider with a
-	// short timeout and classifies the response as `valid`, `revoked`,
-	// `org_disabled`, `rate_limited`, or `unverified`.
+	// Runs a non-destructive health check for one of your stored user-level coding
+	// agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+	// tracks an active cooldown or review hold for that sign-in, Meadow returns
+	// `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+	// the upstream provider with a short timeout and classifies the response as
+	// `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 	//
-	// Only the person who stored the sign-in (or an API key they created with the
-	// `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-	// returned or logged. Records an `agent_credential.verified` audit log entry
-	// with the credential ID and status. Only Claude Code uses `model`.
-	// Expired sessions, missing model permissions and incomplete responses
-	// return `unverified`.
+	// Only the owning person (or a human-created API key they created with the `admin`
+	// scope, never a machine-minted key) may verify it. Another person's credential id
+	// returns 404. Raw tokens and upstream error bodies are never returned or logged.
+	// Records an `agent_credential.verified` audit log entry with the credential ID
+	// and status. Only Claude Code uses `model`.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /v1/agent-credentials/{id}/verify (the `VerifyAgentCredential` operationId).
 	VerifyAgentCredentialWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*VerifyAgentCredentialResponse, error)
 
-	// VerifyAgentCredentialWithResponse Verify a stored coding agent sign-in against its provider
+	// VerifyAgentCredentialWithResponse Verify one of your stored coding agent sign-ins against its provider
 	//
-	// Runs a non-destructive health check for one stored coding agent sign-in in
-	// the project in context. If Meadow already tracks an active cooldown or review
-	// hold for that sign-in, Meadow returns `rate_limited` immediately without
-	// calling the provider. Otherwise Meadow probes the upstream provider with a
-	// short timeout and classifies the response as `valid`, `revoked`,
-	// `org_disabled`, `rate_limited`, or `unverified`.
+	// Runs a non-destructive health check for one of your stored user-level coding
+	// agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+	// tracks an active cooldown or review hold for that sign-in, Meadow returns
+	// `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+	// the upstream provider with a short timeout and classifies the response as
+	// `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 	//
-	// Only the person who stored the sign-in (or an API key they created with the
-	// `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-	// returned or logged. Records an `agent_credential.verified` audit log entry
-	// with the credential ID and status. Only Claude Code uses `model`.
-	// Expired sessions, missing model permissions and incomplete responses
-	// return `unverified`.
+	// Only the owning person (or a human-created API key they created with the `admin`
+	// scope, never a machine-minted key) may verify it. Another person's credential id
+	// returns 404. Raw tokens and upstream error bodies are never returned or logged.
+	// Records an `agent_credential.verified` audit log entry with the credential ID
+	// and status. Only Claude Code uses `model`.
 	//
-	// Scope: `admin`.
+	// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /v1/agent-credentials/{id}/verify (the `VerifyAgentCredential` operationId).
 	VerifyAgentCredentialWithResponse(ctx context.Context, id string, body VerifyAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*VerifyAgentCredentialResponse, error)
+
+	// StartUserAgentLoginWithBodyWithResponse Start a user-level coding agent sign-in without a running machine
+	//
+	// Start one short-lived personal sign-in for your user profile in this account.
+	// Once connected, the sign-in works across every project you belong to in this
+	// account without copying. Open the link in a new tab and never share a sign-in
+	// code. The provider must have enabled this integration.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/agent-logins (the `StartUserAgentLogin` operationId).
+	StartUserAgentLoginWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartUserAgentLoginResponse, error)
+
+	// StartUserAgentLoginWithResponse Start a user-level coding agent sign-in without a running machine
+	//
+	// Start one short-lived personal sign-in for your user profile in this account.
+	// Once connected, the sign-in works across every project you belong to in this
+	// account without copying. Open the link in a new tab and never share a sign-in
+	// code. The provider must have enabled this integration.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/agent-logins (the `StartUserAgentLogin` operationId).
+	StartUserAgentLoginWithResponse(ctx context.Context, body StartUserAgentLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*StartUserAgentLoginResponse, error)
+
+	// CancelUserAgentLoginWithResponse Cancel your user-level coding agent sign-in
+	//
+	// Clear a pending attempt. A previous sign-in stays in place.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1/agent-logins/{login_id} (the `CancelUserAgentLogin` operationId).
+	CancelUserAgentLoginWithResponse(ctx context.Context, loginID string, reqEditors ...RequestEditorFn) (*CancelUserAgentLoginResponse, error)
+
+	// GetUserAgentLoginWithResponse Check your user-level coding agent sign-in
+	//
+	// Wait at least `interval_seconds` from the last reply before checking again. Meadow polls for Codex approval and increases the delay after temporary failures.
+	// A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/agent-logins/{login_id} (the `GetUserAgentLogin` operationId).
+	GetUserAgentLoginWithResponse(ctx context.Context, loginID string, reqEditors ...RequestEditorFn) (*GetUserAgentLoginResponse, error)
+
+	// SubmitUserAgentLoginCodeWithBodyWithResponse Complete a user-level Claude Code sign-in
+	//
+	// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/agent-logins/{login_id}/code (the `SubmitUserAgentLoginCode` operationId).
+	SubmitUserAgentLoginCodeWithBodyWithResponse(ctx context.Context, loginID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SubmitUserAgentLoginCodeResponse, error)
+
+	// SubmitUserAgentLoginCodeWithResponse Complete a user-level Claude Code sign-in
+	//
+	// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
+	//
+	// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/agent-logins/{login_id}/code (the `SubmitUserAgentLoginCode` operationId).
+	SubmitUserAgentLoginCodeWithResponse(ctx context.Context, loginID string, body SubmitUserAgentLoginCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*SubmitUserAgentLoginCodeResponse, error)
+
+	// ListAgentProfilesWithResponse List your personal agent harness profiles
+	//
+	// Lists only your own personal agent harness profiles in this account, default
+	// profile first and then alphabetical by name. No `x-meadow-project` header is
+	// required. Profiles are strictly private to their owner.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/agent-profiles (the `ListAgentProfiles` operationId).
+	ListAgentProfilesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListAgentProfilesResponse, error)
+
+	// CreateAgentProfileWithBodyWithResponse Create a personal agent harness profile
+	//
+	// Creates a named multi-harness agent profile owned strictly by you across all
+	// projects you can access in this account. No `x-meadow-project` header is
+	// required. Setting `is_default: true` atomically clears any previous default
+	// profile in the same transaction. Every `personal_api_key` harness must reference
+	// an existing key in your personal `user-api-keys` store. Each person can store
+	// up to 50 profiles per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/agent-profiles (the `CreateAgentProfile` operationId).
+	CreateAgentProfileWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateAgentProfileResponse, error)
+
+	// CreateAgentProfileWithResponse Create a personal agent harness profile
+	//
+	// Creates a named multi-harness agent profile owned strictly by you across all
+	// projects you can access in this account. No `x-meadow-project` header is
+	// required. Setting `is_default: true` atomically clears any previous default
+	// profile in the same transaction. Every `personal_api_key` harness must reference
+	// an existing key in your personal `user-api-keys` store. Each person can store
+	// up to 50 profiles per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/agent-profiles (the `CreateAgentProfile` operationId).
+	CreateAgentProfileWithResponse(ctx context.Context, body CreateAgentProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateAgentProfileResponse, error)
+
+	// DeleteAgentProfileWithResponse Delete one of your personal agent harness profiles
+	//
+	// Deletes one of your personal agent harness profiles by name. Returns 404 when
+	// no profile with this name belongs to you. No `x-meadow-project` header is required.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1/agent-profiles/{profile} (the `DeleteAgentProfile` operationId).
+	DeleteAgentProfileWithResponse(ctx context.Context, profile string, reqEditors ...RequestEditorFn) (*DeleteAgentProfileResponse, error)
+
+	// GetAgentProfileWithResponse Read one of your personal agent harness profiles
+	//
+	// Returns one of your personal agent harness profiles by name. Returns 404 when
+	// no profile with this name belongs to you. No `x-meadow-project` header is required.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/agent-profiles/{profile} (the `GetAgentProfile` operationId).
+	GetAgentProfileWithResponse(ctx context.Context, profile string, reqEditors ...RequestEditorFn) (*GetAgentProfileResponse, error)
+
+	// UpdateAgentProfileWithBodyWithResponse Update one of your personal agent harness profiles
+	//
+	// Updates `name`, `is_default`, or `harnesses` on one of your personal agent
+	// harness profiles. Supports optimistic concurrency via `expected_updated_at`.
+	// Setting `is_default: true` atomically clears any previous default profile in
+	// the same transaction. No `x-meadow-project` header is required.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /v1/agent-profiles/{profile} (the `UpdateAgentProfile` operationId).
+	UpdateAgentProfileWithBodyWithResponse(ctx context.Context, profile string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAgentProfileResponse, error)
+
+	// UpdateAgentProfileWithResponse Update one of your personal agent harness profiles
+	//
+	// Updates `name`, `is_default`, or `harnesses` on one of your personal agent
+	// harness profiles. Supports optimistic concurrency via `expected_updated_at`.
+	// Setting `is_default: true` atomically clears any previous default profile in
+	// the same transaction. No `x-meadow-project` header is required.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /v1/agent-profiles/{profile} (the `UpdateAgentProfile` operationId).
+	UpdateAgentProfileWithResponse(ctx context.Context, profile string, body UpdateAgentProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAgentProfileResponse, error)
 
 	// ListAuditLogsWithResponse List changes made to the account
 	//
@@ -21573,10 +23255,26 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/bus/channels (the `CreateBusChannel` operationId).
 	CreateBusChannelWithResponse(ctx context.Context, body CreateBusChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBusChannelResponse, error)
 
+	// DeleteBusChannelWithResponse Delete a project bus channel and its messages
+	//
+	// Frees a channel slot in the caller's project. Copies already sent to
+	// machine inboxes remain there. A missing channel returns `404` `bus_channel_not_found`.
+	//
+	// Scope: `machines` (or signed-in project member). A key without this scope
+	// returns `403` `scope_missing`. Keys issued to a machine and keys with
+	// `machine_scope: own` return `403` `forbidden`.
+	// A disabled preview returns `403` `feature_disabled`. Zero data retention
+	// returns `403` `zdr_disallowed`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1/bus/channels/{channel} (the `DeleteBusChannel` operationId).
+	DeleteBusChannelWithResponse(ctx context.Context, channel string, reqEditors ...RequestEditorFn) (*DeleteBusChannelResponse, error)
+
 	// ListBusChannelMessagesWithResponse Read recent messages from a project bus channel
 	//
 	// Returns non-expired messages posted to the named channel in the caller's
-	// project, newest first.
+	// project, newest first. A missing channel returns `404` `bus_channel_not_found`.
 	//
 	// When zero data retention (ZDR) is enabled on the project or key, this
 	// route answers `403` `zdr_disallowed`.
@@ -21594,7 +23292,8 @@ type ClientWithResponsesInterface interface {
 	// Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
 	// `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
 	// messages to matching running machines in the same project. Machines
-	// with zero data retention are skipped.
+	// with zero data retention are skipped. A missing channel returns
+	// `404` `bus_channel_not_found`.
 	//
 	// Retry with the same `Idempotency-Key` and body in this channel to
 	// retrieve the original post without repeating delivery. Reusing a key
@@ -21617,7 +23316,8 @@ type ClientWithResponsesInterface interface {
 	// Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
 	// `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
 	// messages to matching running machines in the same project. Machines
-	// with zero data retention are skipped.
+	// with zero data retention are skipped. A missing channel returns
+	// `404` `bus_channel_not_found`.
 	//
 	// Retry with the same `Idempotency-Key` and body in this channel to
 	// retrieve the original post without repeating delivery. Reusing a key
@@ -22710,8 +24410,10 @@ type ClientWithResponsesInterface interface {
 	// ListMachinesWithResponse List machines
 	//
 	// Returns the machines of the key's project, newest first, including ones that
-	// have ended. Filter by `status` and by labels. This call does not reset any
-	// machine's idle timer, so it is the right call for a dashboard or a poller.
+	// have ended. Pass `active_only=true` to return only non-terminal machines
+	// (`queued`, `creating`, `running`, `paused`, `terminating`). Filter by `status`
+	// and by labels. This call does not reset any machine's idle timer, so it is the
+	// right call for a dashboard or a poller.
 	//
 	// Scope: `machines`.
 	//
@@ -22743,8 +24445,11 @@ type ClientWithResponsesInterface interface {
 	// that is `running` or `failed`. Read `status` in the body.
 	//
 	// **Provider choice and fallback.** Meadow tries providers in the order given by
-	// `provider.order`, else the project's `routing.machines.order`, else `daytona`
-	// then `modal`. It skips providers the account has no key for. If a provider cannot
+	// `provider.order`, else the project's `routing.machines.order`, else the
+	// automatic route (`daytona` then `modal`, followed by remaining enabled,
+	// verified managed machine providers in slug order unless `all_enabled: false`
+	// limits the pool to `daytona` and `modal`). It skips providers the account has
+	// no key for. If a provider cannot
 	// meet the request, refuses, has no capacity, or misses
 	// `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
 	// recorded in `attempts`. If every provider fails, the machine ends as `failed` with
@@ -22826,8 +24531,11 @@ type ClientWithResponsesInterface interface {
 	// that is `running` or `failed`. Read `status` in the body.
 	//
 	// **Provider choice and fallback.** Meadow tries providers in the order given by
-	// `provider.order`, else the project's `routing.machines.order`, else `daytona`
-	// then `modal`. It skips providers the account has no key for. If a provider cannot
+	// `provider.order`, else the project's `routing.machines.order`, else the
+	// automatic route (`daytona` then `modal`, followed by remaining enabled,
+	// verified managed machine providers in slug order unless `all_enabled: false`
+	// limits the pool to `daytona` and `modal`). It skips providers the account has
+	// no key for. If a provider cannot
 	// meet the request, refuses, has no capacity, or misses
 	// `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
 	// recorded in `attempts`. If every provider fails, the machine ends as `failed` with
@@ -23669,7 +25377,7 @@ type ClientWithResponsesInterface interface {
 	// turns and replacement for that agent. Meadow records the attachment change
 	// and the `machine.agent_sign_in_detached` audit entry together.
 	//
-	// Restart running agents. Removal keeps the project sign-in and cannot
+	// Restart running agents. Removal keeps your stored sign-in and cannot
 	// invalidate copies or revoke access at the provider. Snapshots, forks
 	// and persistent Mac copies stay blocked.
 	//
@@ -24753,8 +26461,10 @@ type ClientWithResponsesInterface interface {
 	// SendMachineInboxMessageWithBodyWithResponse Send a message to a machine's push inbox
 	//
 	// Stores a JSON message for a machine and, when the machine is running, writes
-	// `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-	// never executes inbox message content as a command.
+	// `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+	// when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+	// `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+	// Meadow never executes inbox message content as a command.
 	//
 	// Payload size is capped at 64 KiB serialized. Retrying with the same
 	// `idempotency_key` (body field or `Idempotency-Key` header) and the same
@@ -24774,8 +26484,10 @@ type ClientWithResponsesInterface interface {
 	// SendMachineInboxMessageWithResponse Send a message to a machine's push inbox
 	//
 	// Stores a JSON message for a machine and, when the machine is running, writes
-	// `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-	// never executes inbox message content as a command.
+	// `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+	// when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+	// `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+	// Meadow never executes inbox message content as a command.
 	//
 	// Payload size is capped at 64 KiB serialized. Retrying with the same
 	// `idempotency_key` (body field or `Idempotency-Key` header) and the same
@@ -26081,44 +27793,50 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PATCH /v1/projects/{project_id} (the `UpdateProject` operationId).
 	UpdateProjectWithResponse(ctx context.Context, projectID string, body UpdateProjectJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateProjectResponse, error)
 
-	// CopyAgentCredentialsWithBodyWithResponse Preview or copy your own sign-ins to this project
+	// CopyAgentCredentialsWithBodyWithResponse Legacy no-op copy of agent sign-ins between projects
 	//
-	// Set preview to true first. Send the revision with preview false to copy that set. Occupied slots stay unchanged. A change to the set returns 409. Copies do not sync.
+	// User-level coding agent sign-ins are now automatically available across every
+	// project you belong to in the account, so copying between projects is no longer
+	// needed. This route remains for backwards compatibility and returns a 200 result
+	// with `copied: 0` and an empty `sign_ins` list.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /v1/projects/{project_id}/agent-credentials/copy (the `CopyAgentCredentials` operationId).
 	CopyAgentCredentialsWithBodyWithResponse(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CopyAgentCredentialsResponse, error)
 
-	// CopyAgentCredentialsWithResponse Preview or copy your own sign-ins to this project
+	// CopyAgentCredentialsWithResponse Legacy no-op copy of agent sign-ins between projects
 	//
-	// Set preview to true first. Send the revision with preview false to copy that set. Occupied slots stay unchanged. A change to the set returns 409. Copies do not sync.
+	// User-level coding agent sign-ins are now automatically available across every
+	// project you belong to in the account, so copying between projects is no longer
+	// needed. This route remains for backwards compatibility and returns a 200 result
+	// with `copied: 0` and an empty `sign_ins` list.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /v1/projects/{project_id}/agent-credentials/copy (the `CopyAgentCredentials` operationId).
 	CopyAgentCredentialsWithResponse(ctx context.Context, projectID string, body CopyAgentCredentialsJSONRequestBody, reqEditors ...RequestEditorFn) (*CopyAgentCredentialsResponse, error)
 
-	// StartProjectAgentLoginWithBodyWithResponse Start a project sign-in without a running machine
+	// StartProjectAgentLoginWithBodyWithResponse Start a user-level coding agent sign-in (legacy project path)
 	//
-	// Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
+	// Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /v1/projects/{project_id}/agent-logins (the `StartProjectAgentLogin` operationId).
 	StartProjectAgentLoginWithBodyWithResponse(ctx context.Context, projectID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartProjectAgentLoginResponse, error)
 
-	// StartProjectAgentLoginWithResponse Start a project sign-in without a running machine
+	// StartProjectAgentLoginWithResponse Start a user-level coding agent sign-in (legacy project path)
 	//
-	// Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
+	// Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -26129,7 +27847,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Clear a pending attempt. A previous sign-in stays in place.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -26141,7 +27859,7 @@ type ClientWithResponsesInterface interface {
 	// Wait at least `interval_seconds` from the last reply before checking again. Meadow polls for Codex approval and increases the delay after temporary failures.
 	// A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -26152,7 +27870,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -26163,7 +27881,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
 	//
-	// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+	// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -27267,6 +28985,103 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/usage/requests (the `ListUsageRequests` operationId).
 	ListUsageRequestsWithResponse(ctx context.Context, params *ListUsageRequestsParams, reqEditors ...RequestEditorFn) (*ListUsageRequestsResponse, error)
 
+	// ListUserAPIKeysWithResponse List your personal model provider API keys
+	//
+	// Lists only your own stored personal model provider API keys in this account,
+	// without secrets. No `x-meadow-project` header is required. Personal keys follow
+	// you across every project you can access in this account and are never visible
+	// to teammates or account admins.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/user-api-keys (the `ListUserAPIKeys` operationId).
+	ListUserAPIKeysWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListUserAPIKeysResponse, error)
+
+	// DeleteUserAPIKeyWithResponse Delete your default personal API key for a provider
+	//
+	// Delete the saved key named `default` for `provider` from Meadow. If the key
+	// leaked, revoke it with the provider too. Deletion succeeds immediately even if
+	// an agent profile references it. Creating or routing a machine with a profile
+	// referencing a deleted personal key fails closed with 400 `parameter_invalid`.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1/user-api-keys/{provider} (the `DeleteUserAPIKey` operationId).
+	DeleteUserAPIKeyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, reqEditors ...RequestEditorFn) (*DeleteUserAPIKeyResponse, error)
+
+	// PutUserAPIKeyWithBodyWithResponse Store or replace your default personal API key for a provider
+	//
+	// Stores your encrypted personal API key under name `default` for `provider`,
+	// in place of any earlier key with that name. No `x-meadow-project` header is
+	// required. Meadow never returns the secret. Each person can store up to 50
+	// personal API keys per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/user-api-keys/{provider} (the `PutUserAPIKey` operationId).
+	PutUserAPIKeyWithBodyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutUserAPIKeyResponse, error)
+
+	// PutUserAPIKeyWithResponse Store or replace your default personal API key for a provider
+	//
+	// Stores your encrypted personal API key under name `default` for `provider`,
+	// in place of any earlier key with that name. No `x-meadow-project` header is
+	// required. Meadow never returns the secret. Each person can store up to 50
+	// personal API keys per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/user-api-keys/{provider} (the `PutUserAPIKey` operationId).
+	PutUserAPIKeyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, body PutUserAPIKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*PutUserAPIKeyResponse, error)
+
+	// DeleteNamedUserAPIKeyWithResponse Delete one named personal API key for a provider
+	//
+	// Delete the saved key with this name for `provider` from Meadow. If the key
+	// leaked, revoke it with the provider too. Deletion succeeds immediately even if
+	// an agent profile references it.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1/user-api-keys/{provider}/{name} (the `DeleteNamedUserAPIKey` operationId).
+	DeleteNamedUserAPIKeyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, name string, reqEditors ...RequestEditorFn) (*DeleteNamedUserAPIKeyResponse, error)
+
+	// PutNamedUserAPIKeyWithBodyWithResponse Store or replace one named personal API key for a provider
+	//
+	// Stores your encrypted personal API key under `name` for `provider`, in place
+	// of any earlier key with that name. No `x-meadow-project` header is required.
+	// Meadow never returns the secret. Each person can store up to 50 personal API
+	// keys per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/user-api-keys/{provider}/{name} (the `PutNamedUserAPIKey` operationId).
+	PutNamedUserAPIKeyWithBodyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutNamedUserAPIKeyResponse, error)
+
+	// PutNamedUserAPIKeyWithResponse Store or replace one named personal API key for a provider
+	//
+	// Stores your encrypted personal API key under `name` for `provider`, in place
+	// of any earlier key with that name. No `x-meadow-project` header is required.
+	// Meadow never returns the secret. Each person can store up to 50 personal API
+	// keys per account.
+	//
+	// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/user-api-keys/{provider}/{name} (the `PutNamedUserAPIKey` operationId).
+	PutNamedUserAPIKeyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, name string, body PutNamedUserAPIKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*PutNamedUserAPIKeyResponse, error)
+
 	// ListVolumesWithResponse List volumes
 	//
 	// Returns the volumes of the key's project, newest first.
@@ -27504,7 +29319,7 @@ type ListAgentCredentialsResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *struct {
-		// Data One entry per stored sign-in.
+		// Data One entry per stored sign-in belonging to the caller.
 		Data []AgentCredential `json:"data"`
 
 		// HasMore Always false. This list is not paged.
@@ -27543,7 +29358,7 @@ type ListAgentCredentialsResponse struct {
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r ListAgentCredentialsResponse) GetJSON200() *struct {
-	// Data One entry per stored sign-in.
+	// Data One entry per stored sign-in belonging to the caller.
 	Data []AgentCredential `json:"data"`
 
 	// HasMore Always false. This list is not paged.
@@ -27775,11 +29590,6 @@ type PutAgentCredentialResponse403Headers struct {
 	XRequestID *string
 }
 
-// PutAgentCredentialResponse404Headers the declared response headers of an HTTP 404 response for PutAgentCredential
-type PutAgentCredentialResponse404Headers struct {
-	XRequestID *string
-}
-
 // PutAgentCredentialResponse409Headers the declared response headers of an HTTP 409 response for PutAgentCredential
 type PutAgentCredentialResponse409Headers struct {
 	XRequestID *string
@@ -27813,8 +29623,6 @@ type PutAgentCredentialResponse struct {
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
 	JSON403 *ForbiddenAdmin
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *ProjectNotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
@@ -27831,8 +29639,6 @@ type PutAgentCredentialResponse struct {
 	Headers401 *PutAgentCredentialResponse401Headers
 	// Headers403 the parsed response headers for an HTTP 403 response
 	Headers403 *PutAgentCredentialResponse403Headers
-	// Headers404 the parsed response headers for an HTTP 404 response
-	Headers404 *PutAgentCredentialResponse404Headers
 	// Headers409 the parsed response headers for an HTTP 409 response
 	Headers409 *PutAgentCredentialResponse409Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
@@ -27861,11 +29667,6 @@ func (r PutAgentCredentialResponse) GetJSON401() *Unauthorized {
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
 func (r PutAgentCredentialResponse) GetJSON403() *ForbiddenAdmin {
 	return r.JSON403
-}
-
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r PutAgentCredentialResponse) GetJSON404() *ProjectNotFound {
-	return r.JSON404
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
@@ -28058,6 +29859,168 @@ func (r DeleteNamedAgentCredentialResponse) ContentType() string {
 	return ""
 }
 
+// RenameAgentCredentialResponse200Headers the declared response headers of an HTTP 200 response for RenameAgentCredential
+type RenameAgentCredentialResponse200Headers struct {
+	XRequestID *string
+}
+
+// RenameAgentCredentialResponse400Headers the declared response headers of an HTTP 400 response for RenameAgentCredential
+type RenameAgentCredentialResponse400Headers struct {
+	XRequestID *string
+}
+
+// RenameAgentCredentialResponse401Headers the declared response headers of an HTTP 401 response for RenameAgentCredential
+type RenameAgentCredentialResponse401Headers struct {
+	XRequestID *string
+}
+
+// RenameAgentCredentialResponse403Headers the declared response headers of an HTTP 403 response for RenameAgentCredential
+type RenameAgentCredentialResponse403Headers struct {
+	XRequestID *string
+}
+
+// RenameAgentCredentialResponse404Headers the declared response headers of an HTTP 404 response for RenameAgentCredential
+type RenameAgentCredentialResponse404Headers struct {
+	XRequestID *string
+}
+
+// RenameAgentCredentialResponse409Headers the declared response headers of an HTTP 409 response for RenameAgentCredential
+type RenameAgentCredentialResponse409Headers struct {
+	XRequestID *string
+}
+
+// RenameAgentCredentialResponse429Headers the declared response headers of an HTTP 429 response for RenameAgentCredential
+type RenameAgentCredentialResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// RenameAgentCredentialResponse500Headers the declared response headers of an HTTP 500 response for RenameAgentCredential
+type RenameAgentCredentialResponse500Headers struct {
+	XRequestID *string
+}
+
+// RenameAgentCredentialResponseDefaultHeaders the declared response headers of an HTTP default response for RenameAgentCredential
+type RenameAgentCredentialResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type RenameAgentCredentialResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AgentCredential
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *RenameAgentCredentialResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *RenameAgentCredentialResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *RenameAgentCredentialResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *RenameAgentCredentialResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *RenameAgentCredentialResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *RenameAgentCredentialResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *RenameAgentCredentialResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *RenameAgentCredentialResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *RenameAgentCredentialResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RenameAgentCredentialResponse) GetJSON200() *AgentCredential {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RenameAgentCredentialResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RenameAgentCredentialResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RenameAgentCredentialResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RenameAgentCredentialResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r RenameAgentCredentialResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r RenameAgentCredentialResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r RenameAgentCredentialResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r RenameAgentCredentialResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r RenameAgentCredentialResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RenameAgentCredentialResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RenameAgentCredentialResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RenameAgentCredentialResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // PutNamedAgentCredentialResponse200Headers the declared response headers of an HTTP 200 response for PutNamedAgentCredential
 type PutNamedAgentCredentialResponse200Headers struct {
 	XRequestID *string
@@ -28075,11 +30038,6 @@ type PutNamedAgentCredentialResponse401Headers struct {
 
 // PutNamedAgentCredentialResponse403Headers the declared response headers of an HTTP 403 response for PutNamedAgentCredential
 type PutNamedAgentCredentialResponse403Headers struct {
-	XRequestID *string
-}
-
-// PutNamedAgentCredentialResponse404Headers the declared response headers of an HTTP 404 response for PutNamedAgentCredential
-type PutNamedAgentCredentialResponse404Headers struct {
 	XRequestID *string
 }
 
@@ -28116,8 +30074,6 @@ type PutNamedAgentCredentialResponse struct {
 	JSON401 *Unauthorized
 	// JSON403 the response for an HTTP 403 `application/json` response
 	JSON403 *Error
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *ProjectNotFound
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
@@ -28134,8 +30090,6 @@ type PutNamedAgentCredentialResponse struct {
 	Headers401 *PutNamedAgentCredentialResponse401Headers
 	// Headers403 the parsed response headers for an HTTP 403 response
 	Headers403 *PutNamedAgentCredentialResponse403Headers
-	// Headers404 the parsed response headers for an HTTP 404 response
-	Headers404 *PutNamedAgentCredentialResponse404Headers
 	// Headers409 the parsed response headers for an HTTP 409 response
 	Headers409 *PutNamedAgentCredentialResponse409Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
@@ -28164,11 +30118,6 @@ func (r PutNamedAgentCredentialResponse) GetJSON401() *Unauthorized {
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
 func (r PutNamedAgentCredentialResponse) GetJSON403() *Error {
 	return r.JSON403
-}
-
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r PutNamedAgentCredentialResponse) GetJSON404() *ProjectNotFound {
-	return r.JSON404
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
@@ -28362,6 +30311,1457 @@ func (r VerifyAgentCredentialResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r VerifyAgentCredentialResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// StartUserAgentLoginResponse201Headers the declared response headers of an HTTP 201 response for StartUserAgentLogin
+type StartUserAgentLoginResponse201Headers struct {
+	CacheControl *string
+	XRequestID   *string
+}
+
+// StartUserAgentLoginResponse400Headers the declared response headers of an HTTP 400 response for StartUserAgentLogin
+type StartUserAgentLoginResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// StartUserAgentLoginResponse401Headers the declared response headers of an HTTP 401 response for StartUserAgentLogin
+type StartUserAgentLoginResponse401Headers struct {
+	XRequestID *string
+}
+
+// StartUserAgentLoginResponse403Headers the declared response headers of an HTTP 403 response for StartUserAgentLogin
+type StartUserAgentLoginResponse403Headers struct {
+	XRequestID *string
+}
+
+// StartUserAgentLoginResponse404Headers the declared response headers of an HTTP 404 response for StartUserAgentLogin
+type StartUserAgentLoginResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// StartUserAgentLoginResponse409Headers the declared response headers of an HTTP 409 response for StartUserAgentLogin
+type StartUserAgentLoginResponse409Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// StartUserAgentLoginResponse429Headers the declared response headers of an HTTP 429 response for StartUserAgentLogin
+type StartUserAgentLoginResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// StartUserAgentLoginResponse500Headers the declared response headers of an HTTP 500 response for StartUserAgentLogin
+type StartUserAgentLoginResponse500Headers struct {
+	XRequestID *string
+}
+
+// StartUserAgentLoginResponse503Headers the declared response headers of an HTTP 503 response for StartUserAgentLogin
+type StartUserAgentLoginResponse503Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// StartUserAgentLoginResponseDefaultHeaders the declared response headers of an HTTP default response for StartUserAgentLogin
+type StartUserAgentLoginResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type StartUserAgentLoginResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *ProjectAgentLogin
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenPerson
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *StartUserAgentLoginResponse201Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *StartUserAgentLoginResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *StartUserAgentLoginResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *StartUserAgentLoginResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *StartUserAgentLoginResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *StartUserAgentLoginResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *StartUserAgentLoginResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *StartUserAgentLoginResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *StartUserAgentLoginResponse503Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *StartUserAgentLoginResponseDefaultHeaders
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r StartUserAgentLoginResponse) GetJSON201() *ProjectAgentLogin {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r StartUserAgentLoginResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r StartUserAgentLoginResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r StartUserAgentLoginResponse) GetJSON403() *ForbiddenPerson {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r StartUserAgentLoginResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r StartUserAgentLoginResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r StartUserAgentLoginResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r StartUserAgentLoginResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r StartUserAgentLoginResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r StartUserAgentLoginResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r StartUserAgentLoginResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r StartUserAgentLoginResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StartUserAgentLoginResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r StartUserAgentLoginResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CancelUserAgentLoginResponse200Headers the declared response headers of an HTTP 200 response for CancelUserAgentLogin
+type CancelUserAgentLoginResponse200Headers struct {
+	CacheControl *string
+	XRequestID   *string
+}
+
+// CancelUserAgentLoginResponse400Headers the declared response headers of an HTTP 400 response for CancelUserAgentLogin
+type CancelUserAgentLoginResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CancelUserAgentLoginResponse401Headers the declared response headers of an HTTP 401 response for CancelUserAgentLogin
+type CancelUserAgentLoginResponse401Headers struct {
+	XRequestID *string
+}
+
+// CancelUserAgentLoginResponse403Headers the declared response headers of an HTTP 403 response for CancelUserAgentLogin
+type CancelUserAgentLoginResponse403Headers struct {
+	XRequestID *string
+}
+
+// CancelUserAgentLoginResponse404Headers the declared response headers of an HTTP 404 response for CancelUserAgentLogin
+type CancelUserAgentLoginResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CancelUserAgentLoginResponse409Headers the declared response headers of an HTTP 409 response for CancelUserAgentLogin
+type CancelUserAgentLoginResponse409Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CancelUserAgentLoginResponse429Headers the declared response headers of an HTTP 429 response for CancelUserAgentLogin
+type CancelUserAgentLoginResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CancelUserAgentLoginResponse500Headers the declared response headers of an HTTP 500 response for CancelUserAgentLogin
+type CancelUserAgentLoginResponse500Headers struct {
+	XRequestID *string
+}
+
+// CancelUserAgentLoginResponse503Headers the declared response headers of an HTTP 503 response for CancelUserAgentLogin
+type CancelUserAgentLoginResponse503Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CancelUserAgentLoginResponseDefaultHeaders the declared response headers of an HTTP default response for CancelUserAgentLogin
+type CancelUserAgentLoginResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type CancelUserAgentLoginResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProjectAgentLogin
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenPerson
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CancelUserAgentLoginResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *CancelUserAgentLoginResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CancelUserAgentLoginResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *CancelUserAgentLoginResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *CancelUserAgentLoginResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *CancelUserAgentLoginResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CancelUserAgentLoginResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *CancelUserAgentLoginResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *CancelUserAgentLoginResponse503Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *CancelUserAgentLoginResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CancelUserAgentLoginResponse) GetJSON200() *ProjectAgentLogin {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CancelUserAgentLoginResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CancelUserAgentLoginResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CancelUserAgentLoginResponse) GetJSON403() *ForbiddenPerson {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CancelUserAgentLoginResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CancelUserAgentLoginResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r CancelUserAgentLoginResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CancelUserAgentLoginResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r CancelUserAgentLoginResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r CancelUserAgentLoginResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CancelUserAgentLoginResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CancelUserAgentLoginResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CancelUserAgentLoginResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CancelUserAgentLoginResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetUserAgentLoginResponse200Headers the declared response headers of an HTTP 200 response for GetUserAgentLogin
+type GetUserAgentLoginResponse200Headers struct {
+	CacheControl *string
+	XRequestID   *string
+}
+
+// GetUserAgentLoginResponse400Headers the declared response headers of an HTTP 400 response for GetUserAgentLogin
+type GetUserAgentLoginResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetUserAgentLoginResponse401Headers the declared response headers of an HTTP 401 response for GetUserAgentLogin
+type GetUserAgentLoginResponse401Headers struct {
+	XRequestID *string
+}
+
+// GetUserAgentLoginResponse403Headers the declared response headers of an HTTP 403 response for GetUserAgentLogin
+type GetUserAgentLoginResponse403Headers struct {
+	XRequestID *string
+}
+
+// GetUserAgentLoginResponse404Headers the declared response headers of an HTTP 404 response for GetUserAgentLogin
+type GetUserAgentLoginResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetUserAgentLoginResponse409Headers the declared response headers of an HTTP 409 response for GetUserAgentLogin
+type GetUserAgentLoginResponse409Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetUserAgentLoginResponse429Headers the declared response headers of an HTTP 429 response for GetUserAgentLogin
+type GetUserAgentLoginResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetUserAgentLoginResponse500Headers the declared response headers of an HTTP 500 response for GetUserAgentLogin
+type GetUserAgentLoginResponse500Headers struct {
+	XRequestID *string
+}
+
+// GetUserAgentLoginResponse503Headers the declared response headers of an HTTP 503 response for GetUserAgentLogin
+type GetUserAgentLoginResponse503Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetUserAgentLoginResponseDefaultHeaders the declared response headers of an HTTP default response for GetUserAgentLogin
+type GetUserAgentLoginResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type GetUserAgentLoginResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProjectAgentLogin
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenPerson
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetUserAgentLoginResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *GetUserAgentLoginResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetUserAgentLoginResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetUserAgentLoginResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *GetUserAgentLoginResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *GetUserAgentLoginResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetUserAgentLoginResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *GetUserAgentLoginResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *GetUserAgentLoginResponse503Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetUserAgentLoginResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetUserAgentLoginResponse) GetJSON200() *ProjectAgentLogin {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetUserAgentLoginResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetUserAgentLoginResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetUserAgentLoginResponse) GetJSON403() *ForbiddenPerson {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetUserAgentLoginResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetUserAgentLoginResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetUserAgentLoginResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetUserAgentLoginResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetUserAgentLoginResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetUserAgentLoginResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetUserAgentLoginResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetUserAgentLoginResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetUserAgentLoginResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetUserAgentLoginResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// SubmitUserAgentLoginCodeResponse200Headers the declared response headers of an HTTP 200 response for SubmitUserAgentLoginCode
+type SubmitUserAgentLoginCodeResponse200Headers struct {
+	CacheControl *string
+	XRequestID   *string
+}
+
+// SubmitUserAgentLoginCodeResponse400Headers the declared response headers of an HTTP 400 response for SubmitUserAgentLoginCode
+type SubmitUserAgentLoginCodeResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// SubmitUserAgentLoginCodeResponse401Headers the declared response headers of an HTTP 401 response for SubmitUserAgentLoginCode
+type SubmitUserAgentLoginCodeResponse401Headers struct {
+	XRequestID *string
+}
+
+// SubmitUserAgentLoginCodeResponse403Headers the declared response headers of an HTTP 403 response for SubmitUserAgentLoginCode
+type SubmitUserAgentLoginCodeResponse403Headers struct {
+	XRequestID *string
+}
+
+// SubmitUserAgentLoginCodeResponse404Headers the declared response headers of an HTTP 404 response for SubmitUserAgentLoginCode
+type SubmitUserAgentLoginCodeResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// SubmitUserAgentLoginCodeResponse409Headers the declared response headers of an HTTP 409 response for SubmitUserAgentLoginCode
+type SubmitUserAgentLoginCodeResponse409Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// SubmitUserAgentLoginCodeResponse429Headers the declared response headers of an HTTP 429 response for SubmitUserAgentLoginCode
+type SubmitUserAgentLoginCodeResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// SubmitUserAgentLoginCodeResponse500Headers the declared response headers of an HTTP 500 response for SubmitUserAgentLoginCode
+type SubmitUserAgentLoginCodeResponse500Headers struct {
+	XRequestID *string
+}
+
+// SubmitUserAgentLoginCodeResponse503Headers the declared response headers of an HTTP 503 response for SubmitUserAgentLoginCode
+type SubmitUserAgentLoginCodeResponse503Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// SubmitUserAgentLoginCodeResponseDefaultHeaders the declared response headers of an HTTP default response for SubmitUserAgentLoginCode
+type SubmitUserAgentLoginCodeResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type SubmitUserAgentLoginCodeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProjectAgentLogin
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenPerson
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *SubmitUserAgentLoginCodeResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *SubmitUserAgentLoginCodeResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *SubmitUserAgentLoginCodeResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *SubmitUserAgentLoginCodeResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *SubmitUserAgentLoginCodeResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *SubmitUserAgentLoginCodeResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *SubmitUserAgentLoginCodeResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *SubmitUserAgentLoginCodeResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *SubmitUserAgentLoginCodeResponse503Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *SubmitUserAgentLoginCodeResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SubmitUserAgentLoginCodeResponse) GetJSON200() *ProjectAgentLogin {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SubmitUserAgentLoginCodeResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SubmitUserAgentLoginCodeResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SubmitUserAgentLoginCodeResponse) GetJSON403() *ForbiddenPerson {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SubmitUserAgentLoginCodeResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SubmitUserAgentLoginCodeResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r SubmitUserAgentLoginCodeResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r SubmitUserAgentLoginCodeResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SubmitUserAgentLoginCodeResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r SubmitUserAgentLoginCodeResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r SubmitUserAgentLoginCodeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SubmitUserAgentLoginCodeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SubmitUserAgentLoginCodeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SubmitUserAgentLoginCodeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListAgentProfilesResponse200Headers the declared response headers of an HTTP 200 response for ListAgentProfiles
+type ListAgentProfilesResponse200Headers struct {
+	XRequestID *string
+}
+
+// ListAgentProfilesResponse401Headers the declared response headers of an HTTP 401 response for ListAgentProfiles
+type ListAgentProfilesResponse401Headers struct {
+	XRequestID *string
+}
+
+// ListAgentProfilesResponse403Headers the declared response headers of an HTTP 403 response for ListAgentProfiles
+type ListAgentProfilesResponse403Headers struct {
+	XRequestID *string
+}
+
+// ListAgentProfilesResponse429Headers the declared response headers of an HTTP 429 response for ListAgentProfiles
+type ListAgentProfilesResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ListAgentProfilesResponse500Headers the declared response headers of an HTTP 500 response for ListAgentProfiles
+type ListAgentProfilesResponse500Headers struct {
+	XRequestID *string
+}
+
+// ListAgentProfilesResponseDefaultHeaders the declared response headers of an HTTP default response for ListAgentProfiles
+type ListAgentProfilesResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type ListAgentProfilesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data    []AgentProfile                              `json:"data"`
+		HasMore ListAgentProfiles200JSONResponseBodyHasMore `json:"has_more"`
+		Object  ListAgentProfiles200JSONResponseBodyObject  `json:"object"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListAgentProfilesResponse200Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ListAgentProfilesResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ListAgentProfilesResponse403Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListAgentProfilesResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ListAgentProfilesResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ListAgentProfilesResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListAgentProfilesResponse) GetJSON200() *struct {
+	Data    []AgentProfile                              `json:"data"`
+	HasMore ListAgentProfiles200JSONResponseBodyHasMore `json:"has_more"`
+	Object  ListAgentProfiles200JSONResponseBodyObject  `json:"object"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListAgentProfilesResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListAgentProfilesResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListAgentProfilesResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListAgentProfilesResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListAgentProfilesResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListAgentProfilesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAgentProfilesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAgentProfilesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListAgentProfilesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreateAgentProfileResponse201Headers the declared response headers of an HTTP 201 response for CreateAgentProfile
+type CreateAgentProfileResponse201Headers struct {
+	XRequestID *string
+}
+
+// CreateAgentProfileResponse400Headers the declared response headers of an HTTP 400 response for CreateAgentProfile
+type CreateAgentProfileResponse400Headers struct {
+	XRequestID *string
+}
+
+// CreateAgentProfileResponse401Headers the declared response headers of an HTTP 401 response for CreateAgentProfile
+type CreateAgentProfileResponse401Headers struct {
+	XRequestID *string
+}
+
+// CreateAgentProfileResponse403Headers the declared response headers of an HTTP 403 response for CreateAgentProfile
+type CreateAgentProfileResponse403Headers struct {
+	XRequestID *string
+}
+
+// CreateAgentProfileResponse409Headers the declared response headers of an HTTP 409 response for CreateAgentProfile
+type CreateAgentProfileResponse409Headers struct {
+	XRequestID *string
+}
+
+// CreateAgentProfileResponse429Headers the declared response headers of an HTTP 429 response for CreateAgentProfile
+type CreateAgentProfileResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// CreateAgentProfileResponse500Headers the declared response headers of an HTTP 500 response for CreateAgentProfile
+type CreateAgentProfileResponse500Headers struct {
+	XRequestID *string
+}
+
+// CreateAgentProfileResponseDefaultHeaders the declared response headers of an HTTP default response for CreateAgentProfile
+type CreateAgentProfileResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type CreateAgentProfileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *AgentProfile
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *CreateAgentProfileResponse201Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *CreateAgentProfileResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CreateAgentProfileResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *CreateAgentProfileResponse403Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *CreateAgentProfileResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CreateAgentProfileResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *CreateAgentProfileResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *CreateAgentProfileResponseDefaultHeaders
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateAgentProfileResponse) GetJSON201() *AgentProfile {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateAgentProfileResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreateAgentProfileResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateAgentProfileResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CreateAgentProfileResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r CreateAgentProfileResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CreateAgentProfileResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r CreateAgentProfileResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateAgentProfileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateAgentProfileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateAgentProfileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateAgentProfileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteAgentProfileResponse204Headers the declared response headers of an HTTP 204 response for DeleteAgentProfile
+type DeleteAgentProfileResponse204Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentProfileResponse400Headers the declared response headers of an HTTP 400 response for DeleteAgentProfile
+type DeleteAgentProfileResponse400Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentProfileResponse401Headers the declared response headers of an HTTP 401 response for DeleteAgentProfile
+type DeleteAgentProfileResponse401Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentProfileResponse403Headers the declared response headers of an HTTP 403 response for DeleteAgentProfile
+type DeleteAgentProfileResponse403Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentProfileResponse404Headers the declared response headers of an HTTP 404 response for DeleteAgentProfile
+type DeleteAgentProfileResponse404Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentProfileResponse429Headers the declared response headers of an HTTP 429 response for DeleteAgentProfile
+type DeleteAgentProfileResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteAgentProfileResponse500Headers the declared response headers of an HTTP 500 response for DeleteAgentProfile
+type DeleteAgentProfileResponse500Headers struct {
+	XRequestID *string
+}
+
+// DeleteAgentProfileResponseDefaultHeaders the declared response headers of an HTTP default response for DeleteAgentProfile
+type DeleteAgentProfileResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type DeleteAgentProfileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *DeleteAgentProfileResponse204Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *DeleteAgentProfileResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DeleteAgentProfileResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *DeleteAgentProfileResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *DeleteAgentProfileResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *DeleteAgentProfileResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *DeleteAgentProfileResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DeleteAgentProfileResponseDefaultHeaders
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteAgentProfileResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteAgentProfileResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteAgentProfileResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteAgentProfileResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r DeleteAgentProfileResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteAgentProfileResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DeleteAgentProfileResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteAgentProfileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteAgentProfileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteAgentProfileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteAgentProfileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetAgentProfileResponse200Headers the declared response headers of an HTTP 200 response for GetAgentProfile
+type GetAgentProfileResponse200Headers struct {
+	XRequestID *string
+}
+
+// GetAgentProfileResponse400Headers the declared response headers of an HTTP 400 response for GetAgentProfile
+type GetAgentProfileResponse400Headers struct {
+	XRequestID *string
+}
+
+// GetAgentProfileResponse401Headers the declared response headers of an HTTP 401 response for GetAgentProfile
+type GetAgentProfileResponse401Headers struct {
+	XRequestID *string
+}
+
+// GetAgentProfileResponse403Headers the declared response headers of an HTTP 403 response for GetAgentProfile
+type GetAgentProfileResponse403Headers struct {
+	XRequestID *string
+}
+
+// GetAgentProfileResponse404Headers the declared response headers of an HTTP 404 response for GetAgentProfile
+type GetAgentProfileResponse404Headers struct {
+	XRequestID *string
+}
+
+// GetAgentProfileResponse429Headers the declared response headers of an HTTP 429 response for GetAgentProfile
+type GetAgentProfileResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// GetAgentProfileResponse500Headers the declared response headers of an HTTP 500 response for GetAgentProfile
+type GetAgentProfileResponse500Headers struct {
+	XRequestID *string
+}
+
+// GetAgentProfileResponseDefaultHeaders the declared response headers of an HTTP default response for GetAgentProfile
+type GetAgentProfileResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type GetAgentProfileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AgentProfile
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetAgentProfileResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *GetAgentProfileResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetAgentProfileResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetAgentProfileResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *GetAgentProfileResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetAgentProfileResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *GetAgentProfileResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetAgentProfileResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAgentProfileResponse) GetJSON200() *AgentProfile {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetAgentProfileResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetAgentProfileResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetAgentProfileResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetAgentProfileResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetAgentProfileResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetAgentProfileResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetAgentProfileResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAgentProfileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAgentProfileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAgentProfileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAgentProfileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// UpdateAgentProfileResponse200Headers the declared response headers of an HTTP 200 response for UpdateAgentProfile
+type UpdateAgentProfileResponse200Headers struct {
+	XRequestID *string
+}
+
+// UpdateAgentProfileResponse400Headers the declared response headers of an HTTP 400 response for UpdateAgentProfile
+type UpdateAgentProfileResponse400Headers struct {
+	XRequestID *string
+}
+
+// UpdateAgentProfileResponse401Headers the declared response headers of an HTTP 401 response for UpdateAgentProfile
+type UpdateAgentProfileResponse401Headers struct {
+	XRequestID *string
+}
+
+// UpdateAgentProfileResponse403Headers the declared response headers of an HTTP 403 response for UpdateAgentProfile
+type UpdateAgentProfileResponse403Headers struct {
+	XRequestID *string
+}
+
+// UpdateAgentProfileResponse404Headers the declared response headers of an HTTP 404 response for UpdateAgentProfile
+type UpdateAgentProfileResponse404Headers struct {
+	XRequestID *string
+}
+
+// UpdateAgentProfileResponse409Headers the declared response headers of an HTTP 409 response for UpdateAgentProfile
+type UpdateAgentProfileResponse409Headers struct {
+	XRequestID *string
+}
+
+// UpdateAgentProfileResponse429Headers the declared response headers of an HTTP 429 response for UpdateAgentProfile
+type UpdateAgentProfileResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// UpdateAgentProfileResponse500Headers the declared response headers of an HTTP 500 response for UpdateAgentProfile
+type UpdateAgentProfileResponse500Headers struct {
+	XRequestID *string
+}
+
+// UpdateAgentProfileResponseDefaultHeaders the declared response headers of an HTTP default response for UpdateAgentProfile
+type UpdateAgentProfileResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type UpdateAgentProfileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AgentProfile
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *UpdateAgentProfileResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *UpdateAgentProfileResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *UpdateAgentProfileResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *UpdateAgentProfileResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *UpdateAgentProfileResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *UpdateAgentProfileResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *UpdateAgentProfileResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *UpdateAgentProfileResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *UpdateAgentProfileResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateAgentProfileResponse) GetJSON200() *AgentProfile {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r UpdateAgentProfileResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdateAgentProfileResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdateAgentProfileResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateAgentProfileResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UpdateAgentProfileResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r UpdateAgentProfileResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r UpdateAgentProfileResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r UpdateAgentProfileResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateAgentProfileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateAgentProfileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateAgentProfileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateAgentProfileResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -29351,6 +32751,149 @@ func (r CreateBusChannelResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateBusChannelResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteBusChannelResponse204Headers the declared response headers of an HTTP 204 response for DeleteBusChannel
+type DeleteBusChannelResponse204Headers struct {
+	XRequestID *string
+}
+
+// DeleteBusChannelResponse400Headers the declared response headers of an HTTP 400 response for DeleteBusChannel
+type DeleteBusChannelResponse400Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteBusChannelResponse401Headers the declared response headers of an HTTP 401 response for DeleteBusChannel
+type DeleteBusChannelResponse401Headers struct {
+	XRequestID *string
+}
+
+// DeleteBusChannelResponse403Headers the declared response headers of an HTTP 403 response for DeleteBusChannel
+type DeleteBusChannelResponse403Headers struct {
+	XRequestID *string
+}
+
+// DeleteBusChannelResponse404Headers the declared response headers of an HTTP 404 response for DeleteBusChannel
+type DeleteBusChannelResponse404Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteBusChannelResponse429Headers the declared response headers of an HTTP 429 response for DeleteBusChannel
+type DeleteBusChannelResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteBusChannelResponse500Headers the declared response headers of an HTTP 500 response for DeleteBusChannel
+type DeleteBusChannelResponse500Headers struct {
+	XRequestID *string
+}
+
+// DeleteBusChannelResponseDefaultHeaders the declared response headers of an HTTP default response for DeleteBusChannel
+type DeleteBusChannelResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type DeleteBusChannelResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenMachines
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *DeleteBusChannelResponse204Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *DeleteBusChannelResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DeleteBusChannelResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *DeleteBusChannelResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *DeleteBusChannelResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *DeleteBusChannelResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *DeleteBusChannelResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DeleteBusChannelResponseDefaultHeaders
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteBusChannelResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteBusChannelResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteBusChannelResponse) GetJSON403() *ForbiddenMachines {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteBusChannelResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r DeleteBusChannelResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteBusChannelResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DeleteBusChannelResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteBusChannelResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteBusChannelResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteBusChannelResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteBusChannelResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -50507,6 +54050,712 @@ func (r ListUsageRequestsResponse) ContentType() string {
 	return ""
 }
 
+// ListUserAPIKeysResponse200Headers the declared response headers of an HTTP 200 response for ListUserAPIKeys
+type ListUserAPIKeysResponse200Headers struct {
+	XRequestID *string
+}
+
+// ListUserAPIKeysResponse401Headers the declared response headers of an HTTP 401 response for ListUserAPIKeys
+type ListUserAPIKeysResponse401Headers struct {
+	XRequestID *string
+}
+
+// ListUserAPIKeysResponse403Headers the declared response headers of an HTTP 403 response for ListUserAPIKeys
+type ListUserAPIKeysResponse403Headers struct {
+	XRequestID *string
+}
+
+// ListUserAPIKeysResponse429Headers the declared response headers of an HTTP 429 response for ListUserAPIKeys
+type ListUserAPIKeysResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// ListUserAPIKeysResponse500Headers the declared response headers of an HTTP 500 response for ListUserAPIKeys
+type ListUserAPIKeysResponse500Headers struct {
+	XRequestID *string
+}
+
+// ListUserAPIKeysResponseDefaultHeaders the declared response headers of an HTTP default response for ListUserAPIKeys
+type ListUserAPIKeysResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type ListUserAPIKeysResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data    []UserAPIKey                              `json:"data"`
+		HasMore ListUserAPIKeys200JSONResponseBodyHasMore `json:"has_more"`
+		Object  ListUserAPIKeys200JSONResponseBodyObject  `json:"object"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListUserAPIKeysResponse200Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ListUserAPIKeysResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *ListUserAPIKeysResponse403Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListUserAPIKeysResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *ListUserAPIKeysResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ListUserAPIKeysResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListUserAPIKeysResponse) GetJSON200() *struct {
+	Data    []UserAPIKey                              `json:"data"`
+	HasMore ListUserAPIKeys200JSONResponseBodyHasMore `json:"has_more"`
+	Object  ListUserAPIKeys200JSONResponseBodyObject  `json:"object"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListUserAPIKeysResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListUserAPIKeysResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListUserAPIKeysResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListUserAPIKeysResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListUserAPIKeysResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListUserAPIKeysResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListUserAPIKeysResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListUserAPIKeysResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListUserAPIKeysResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteUserAPIKeyResponse204Headers the declared response headers of an HTTP 204 response for DeleteUserAPIKey
+type DeleteUserAPIKeyResponse204Headers struct {
+	XRequestID *string
+}
+
+// DeleteUserAPIKeyResponse400Headers the declared response headers of an HTTP 400 response for DeleteUserAPIKey
+type DeleteUserAPIKeyResponse400Headers struct {
+	XRequestID *string
+}
+
+// DeleteUserAPIKeyResponse401Headers the declared response headers of an HTTP 401 response for DeleteUserAPIKey
+type DeleteUserAPIKeyResponse401Headers struct {
+	XRequestID *string
+}
+
+// DeleteUserAPIKeyResponse403Headers the declared response headers of an HTTP 403 response for DeleteUserAPIKey
+type DeleteUserAPIKeyResponse403Headers struct {
+	XRequestID *string
+}
+
+// DeleteUserAPIKeyResponse404Headers the declared response headers of an HTTP 404 response for DeleteUserAPIKey
+type DeleteUserAPIKeyResponse404Headers struct {
+	XRequestID *string
+}
+
+// DeleteUserAPIKeyResponse429Headers the declared response headers of an HTTP 429 response for DeleteUserAPIKey
+type DeleteUserAPIKeyResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteUserAPIKeyResponse500Headers the declared response headers of an HTTP 500 response for DeleteUserAPIKey
+type DeleteUserAPIKeyResponse500Headers struct {
+	XRequestID *string
+}
+
+// DeleteUserAPIKeyResponseDefaultHeaders the declared response headers of an HTTP default response for DeleteUserAPIKey
+type DeleteUserAPIKeyResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type DeleteUserAPIKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *DeleteUserAPIKeyResponse204Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *DeleteUserAPIKeyResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DeleteUserAPIKeyResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *DeleteUserAPIKeyResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *DeleteUserAPIKeyResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *DeleteUserAPIKeyResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *DeleteUserAPIKeyResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DeleteUserAPIKeyResponseDefaultHeaders
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteUserAPIKeyResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteUserAPIKeyResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteUserAPIKeyResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteUserAPIKeyResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r DeleteUserAPIKeyResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteUserAPIKeyResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DeleteUserAPIKeyResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteUserAPIKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteUserAPIKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteUserAPIKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteUserAPIKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PutUserAPIKeyResponse200Headers the declared response headers of an HTTP 200 response for PutUserAPIKey
+type PutUserAPIKeyResponse200Headers struct {
+	XRequestID *string
+}
+
+// PutUserAPIKeyResponse400Headers the declared response headers of an HTTP 400 response for PutUserAPIKey
+type PutUserAPIKeyResponse400Headers struct {
+	XRequestID *string
+}
+
+// PutUserAPIKeyResponse401Headers the declared response headers of an HTTP 401 response for PutUserAPIKey
+type PutUserAPIKeyResponse401Headers struct {
+	XRequestID *string
+}
+
+// PutUserAPIKeyResponse403Headers the declared response headers of an HTTP 403 response for PutUserAPIKey
+type PutUserAPIKeyResponse403Headers struct {
+	XRequestID *string
+}
+
+// PutUserAPIKeyResponse409Headers the declared response headers of an HTTP 409 response for PutUserAPIKey
+type PutUserAPIKeyResponse409Headers struct {
+	XRequestID *string
+}
+
+// PutUserAPIKeyResponse429Headers the declared response headers of an HTTP 429 response for PutUserAPIKey
+type PutUserAPIKeyResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PutUserAPIKeyResponse500Headers the declared response headers of an HTTP 500 response for PutUserAPIKey
+type PutUserAPIKeyResponse500Headers struct {
+	XRequestID *string
+}
+
+// PutUserAPIKeyResponseDefaultHeaders the declared response headers of an HTTP default response for PutUserAPIKey
+type PutUserAPIKeyResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type PutUserAPIKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *UserAPIKey
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *PutUserAPIKeyResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *PutUserAPIKeyResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PutUserAPIKeyResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *PutUserAPIKeyResponse403Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *PutUserAPIKeyResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PutUserAPIKeyResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *PutUserAPIKeyResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *PutUserAPIKeyResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutUserAPIKeyResponse) GetJSON200() *UserAPIKey {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PutUserAPIKeyResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PutUserAPIKeyResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PutUserAPIKeyResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PutUserAPIKeyResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r PutUserAPIKeyResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PutUserAPIKeyResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r PutUserAPIKeyResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r PutUserAPIKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutUserAPIKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutUserAPIKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutUserAPIKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteNamedUserAPIKeyResponse204Headers the declared response headers of an HTTP 204 response for DeleteNamedUserAPIKey
+type DeleteNamedUserAPIKeyResponse204Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedUserAPIKeyResponse400Headers the declared response headers of an HTTP 400 response for DeleteNamedUserAPIKey
+type DeleteNamedUserAPIKeyResponse400Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedUserAPIKeyResponse401Headers the declared response headers of an HTTP 401 response for DeleteNamedUserAPIKey
+type DeleteNamedUserAPIKeyResponse401Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedUserAPIKeyResponse403Headers the declared response headers of an HTTP 403 response for DeleteNamedUserAPIKey
+type DeleteNamedUserAPIKeyResponse403Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedUserAPIKeyResponse404Headers the declared response headers of an HTTP 404 response for DeleteNamedUserAPIKey
+type DeleteNamedUserAPIKeyResponse404Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedUserAPIKeyResponse429Headers the declared response headers of an HTTP 429 response for DeleteNamedUserAPIKey
+type DeleteNamedUserAPIKeyResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// DeleteNamedUserAPIKeyResponse500Headers the declared response headers of an HTTP 500 response for DeleteNamedUserAPIKey
+type DeleteNamedUserAPIKeyResponse500Headers struct {
+	XRequestID *string
+}
+
+// DeleteNamedUserAPIKeyResponseDefaultHeaders the declared response headers of an HTTP default response for DeleteNamedUserAPIKey
+type DeleteNamedUserAPIKeyResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type DeleteNamedUserAPIKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *DeleteNamedUserAPIKeyResponse204Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *DeleteNamedUserAPIKeyResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DeleteNamedUserAPIKeyResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *DeleteNamedUserAPIKeyResponse403Headers
+	// Headers404 the parsed response headers for an HTTP 404 response
+	Headers404 *DeleteNamedUserAPIKeyResponse404Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *DeleteNamedUserAPIKeyResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *DeleteNamedUserAPIKeyResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DeleteNamedUserAPIKeyResponseDefaultHeaders
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteNamedUserAPIKeyResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteNamedUserAPIKeyResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteNamedUserAPIKeyResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteNamedUserAPIKeyResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r DeleteNamedUserAPIKeyResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteNamedUserAPIKeyResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DeleteNamedUserAPIKeyResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteNamedUserAPIKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteNamedUserAPIKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteNamedUserAPIKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteNamedUserAPIKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PutNamedUserAPIKeyResponse200Headers the declared response headers of an HTTP 200 response for PutNamedUserAPIKey
+type PutNamedUserAPIKeyResponse200Headers struct {
+	XRequestID *string
+}
+
+// PutNamedUserAPIKeyResponse400Headers the declared response headers of an HTTP 400 response for PutNamedUserAPIKey
+type PutNamedUserAPIKeyResponse400Headers struct {
+	XRequestID *string
+}
+
+// PutNamedUserAPIKeyResponse401Headers the declared response headers of an HTTP 401 response for PutNamedUserAPIKey
+type PutNamedUserAPIKeyResponse401Headers struct {
+	XRequestID *string
+}
+
+// PutNamedUserAPIKeyResponse403Headers the declared response headers of an HTTP 403 response for PutNamedUserAPIKey
+type PutNamedUserAPIKeyResponse403Headers struct {
+	XRequestID *string
+}
+
+// PutNamedUserAPIKeyResponse409Headers the declared response headers of an HTTP 409 response for PutNamedUserAPIKey
+type PutNamedUserAPIKeyResponse409Headers struct {
+	XRequestID *string
+}
+
+// PutNamedUserAPIKeyResponse429Headers the declared response headers of an HTTP 429 response for PutNamedUserAPIKey
+type PutNamedUserAPIKeyResponse429Headers struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+// PutNamedUserAPIKeyResponse500Headers the declared response headers of an HTTP 500 response for PutNamedUserAPIKey
+type PutNamedUserAPIKeyResponse500Headers struct {
+	XRequestID *string
+}
+
+// PutNamedUserAPIKeyResponseDefaultHeaders the declared response headers of an HTTP default response for PutNamedUserAPIKey
+type PutNamedUserAPIKeyResponseDefaultHeaders struct {
+	RetryAfter *int
+	XRequestID *string
+}
+
+type PutNamedUserAPIKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *UserAPIKey
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *ForbiddenAdmin
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *PutNamedUserAPIKeyResponse200Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *PutNamedUserAPIKeyResponse400Headers
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PutNamedUserAPIKeyResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *PutNamedUserAPIKeyResponse403Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *PutNamedUserAPIKeyResponse409Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PutNamedUserAPIKeyResponse429Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *PutNamedUserAPIKeyResponse500Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *PutNamedUserAPIKeyResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutNamedUserAPIKeyResponse) GetJSON200() *UserAPIKey {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PutNamedUserAPIKeyResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PutNamedUserAPIKeyResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PutNamedUserAPIKeyResponse) GetJSON403() *ForbiddenAdmin {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PutNamedUserAPIKeyResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r PutNamedUserAPIKeyResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PutNamedUserAPIKeyResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r PutNamedUserAPIKeyResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r PutNamedUserAPIKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutNamedUserAPIKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutNamedUserAPIKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutNamedUserAPIKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListVolumesResponse200Headers the declared response headers of an HTTP 200 response for ListVolumes
 type ListVolumesResponse200Headers struct {
 	XRequestID *string
@@ -51081,7 +55330,7 @@ func (r GetVolumeResponse) ContentType() string {
 	return ""
 }
 
-// CreateAccessRequestWithBodyWithResponse Ask for access to the private beta
+// CreateAccessRequestWithBodyWithResponse Request account access
 //
 // It needs no key and no session, and it is the only public write.
 // The Meadow website calls it from its server when someone fills in the access
@@ -51119,7 +55368,7 @@ func (c *ClientWithResponses) CreateAccessRequestWithBodyWithResponse(ctx contex
 	return ParseCreateAccessRequestResponse(rsp)
 }
 
-// CreateAccessRequestWithResponse Ask for access to the private beta
+// CreateAccessRequestWithResponse Request account access
 //
 // It needs no key and no session, and it is the only public write.
 // The Meadow website calls it from its server when someone fills in the access
@@ -51157,14 +55406,16 @@ func (c *ClientWithResponses) CreateAccessRequestWithResponse(ctx context.Contex
 	return ParseCreateAccessRequestResponse(rsp)
 }
 
-// ListAgentCredentialsWithResponse List the project's stored agent sign-ins
+// ListAgentCredentialsWithResponse List your stored coding agent sign-ins
 //
-// Returns one entry per stored sign-in in the project in context, sorted by agent
-// and then name. The sign-in itself is never returned: `last4` shows the last
-// four characters of the Codex or Antigravity refresh token or of the Claude
-// Code token, so you can tell which login is stored.
+// Returns only the caller's own user-level coding agent sign-ins in this account,
+// sorted by agent and then name. No `x-meadow-project` header is required. Even an
+// account admin or owner cannot list another person's personal sign-ins. The
+// sign-in itself is never returned: `last4` shows the last four characters of the
+// Codex or Antigravity refresh token or of the Claude Code token, so you can tell
+// which login is stored.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or any signed-in account member.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -51177,19 +55428,20 @@ func (c *ClientWithResponses) ListAgentCredentialsWithResponse(ctx context.Conte
 	return ParseListAgentCredentialsResponse(rsp)
 }
 
-// DeleteAgentCredentialWithResponse Delete the project's sign-in for an agent
+// DeleteAgentCredentialWithResponse Delete your default user-level sign-in for an agent
 //
-// Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
-// the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
-// for other names. New machines with this `agent` are refused once the project
-// stores none. A machine still starting fails its attempt with a detail
-// that says the sign-in is gone. Machines that already started keep their copy
-// until they end. To end that login everywhere, sign out of it at the provider
-// too.
+// Deletes your stored sign-in named `default`. No `x-meadow-project` header is
+// required. Use `DELETE /v1/agent-credentials/{agent}/{name}` for other names.
+// Only the owning person (or a human-created API key they created with the `admin`
+// scope) can delete it. Even an account admin or owner cannot delete another
+// person's sign-in. New machines with this `agent` are refused once you store none.
+// A machine still starting fails its attempt with a detail that says the sign-in
+// is gone. Machines that already started keep their copy until they end. To end
+// that login everywhere, sign out of it at the provider too.
 //
-// Returns 404 when the project stores no sign-in for the agent.
+// Returns 404 when you store no sign-in named `default` for the agent.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -51202,12 +55454,14 @@ func (c *ClientWithResponses) DeleteAgentCredentialWithResponse(ctx context.Cont
 	return ParseDeleteAgentCredentialResponse(rsp)
 }
 
-// PutAgentCredentialWithBodyWithResponse Store or replace the project's sign-in for an agent
+// PutAgentCredentialWithBodyWithResponse Store or replace your default user-level sign-in for an agent
 //
-// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-// returns it. Machines that already started keep the copy they were given.
-// For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-// use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+// Stores your personal sign-in under the name `default`, encrypted, in place of
+// any earlier one with that name. No `x-meadow-project` header is required. Once
+// stored, you can use it across every project you belong to in this account.
+// Meadow never returns the secret. Machines that already started keep the copy
+// they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+// another name.
 //
 // For `claude-code`, run `claude setup-token` on your own machine, sign in
 // with the Claude account the machines should use, and send the token it
@@ -51226,7 +55480,7 @@ func (c *ClientWithResponses) DeleteAgentCredentialWithResponse(ctx context.Cont
 // `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
 // `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
 // and does not call Google to check it. Each person can store at most one
-// `antigravity` sign-in per project.
+// `antigravity` sign-in per account.
 //
 // For `codex`, sign in on your own machine with a fresh Codex home, so the login
 // Meadow holds is separate from the one on your laptop:
@@ -51242,7 +55496,7 @@ func (c *ClientWithResponses) DeleteAgentCredentialWithResponse(ctx context.Cont
 // again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
 // not call OpenAI to check it.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -51255,12 +55509,14 @@ func (c *ClientWithResponses) PutAgentCredentialWithBodyWithResponse(ctx context
 	return ParsePutAgentCredentialResponse(rsp)
 }
 
-// PutAgentCredentialWithResponse Store or replace the project's sign-in for an agent
+// PutAgentCredentialWithResponse Store or replace your default user-level sign-in for an agent
 //
-// Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-// returns it. Machines that already started keep the copy they were given.
-// For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-// use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+// Stores your personal sign-in under the name `default`, encrypted, in place of
+// any earlier one with that name. No `x-meadow-project` header is required. Once
+// stored, you can use it across every project you belong to in this account.
+// Meadow never returns the secret. Machines that already started keep the copy
+// they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+// another name.
 //
 // For `claude-code`, run `claude setup-token` on your own machine, sign in
 // with the Claude account the machines should use, and send the token it
@@ -51279,7 +55535,7 @@ func (c *ClientWithResponses) PutAgentCredentialWithBodyWithResponse(ctx context
 // `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
 // `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
 // and does not call Google to check it. Each person can store at most one
-// `antigravity` sign-in per project.
+// `antigravity` sign-in per account.
 //
 // For `codex`, sign in on your own machine with a fresh Codex home, so the login
 // Meadow holds is separate from the one on your laptop:
@@ -51295,7 +55551,7 @@ func (c *ClientWithResponses) PutAgentCredentialWithBodyWithResponse(ctx context
 // again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
 // not call OpenAI to check it.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -51308,18 +55564,19 @@ func (c *ClientWithResponses) PutAgentCredentialWithResponse(ctx context.Context
 	return ParsePutAgentCredentialResponse(rsp)
 }
 
-// DeleteNamedAgentCredentialWithResponse Delete one named sign-in for an agent
+// DeleteNamedAgentCredentialWithResponse Delete one of your named user-level sign-ins for an agent
 //
-// Deletes the stored sign-in with this name. The `admin` scope or role is
-// required, so the person who stored it or any admin can delete it. A machine
-// still starting with it
-// fails its attempt with a detail that says the sign-in is gone. Machines that
-// already started keep their copy until they end. To end that login everywhere,
-// sign out of it at the provider too.
+// Deletes your stored sign-in with this name. No `x-meadow-project` header is
+// required. Only the owning person (or a human-created API key they created with
+// the `admin` scope) can delete it. Even an account admin or owner cannot delete
+// another person's sign-in. A machine still starting with it fails its attempt
+// with a detail that says the sign-in is gone. Machines that already started keep
+// their copy until they end. To end that login everywhere, sign out of it at the
+// provider too.
 //
-// Returns 404 when the project stores no sign-in with this name for the agent.
+// Returns 404 when you store no sign-in with this name for the agent.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -51332,27 +55589,65 @@ func (c *ClientWithResponses) DeleteNamedAgentCredentialWithResponse(ctx context
 	return ParseDeleteNamedAgentCredentialResponse(rsp)
 }
 
-// PutNamedAgentCredentialWithBodyWithResponse Store or replace one named sign-in for an agent
+// RenameAgentCredentialWithBodyWithResponse Rename one of your stored coding agent sign-ins
 //
-// Stores the sign-in under `name`, encrypted, in place of any earlier one with
-// that name. Meadow never returns it. A project stores up to 20 `claude-code`
-// sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
-// per person per project); one more returns 400 `agent_sign_in_limit_reached`.
-// A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
-// the signed-in person, or the person who created the calling key. A key no
-// person created, such as one minted by another key, gets 403
-// `agent_sign_in_not_yours`, and so does a store over a name another person's
-// sign-in holds. A `codex` sign-in takes only the name `default`, and this route
-// then does the same as `PUT /v1/agent-credentials/codex`.
+// Renames one of your stored user-level coding agent sign-ins in place without
+// changing its immutable id or re-encrypting its secret. No `x-meadow-project`
+// header is required. Returns 404 when no sign-in with this name belongs to you
+// (even if another person in the account uses that name). Returns 409 when the
+// target name is already in use by another of your sign-ins for this agent, or
+// when `expected_updated_at` does not match. Emits an `agent_credential.renamed`
+// audit entry.
 //
-// For `claude-code`, run `claude setup-token` on your own machine, sign in with
-// the Claude account this sign-in is for, and send the token it prints as
-// `credential`. For `antigravity`, sign in with
-// `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
-// resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
-// shape only and does not call the provider to verify it.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
-// Scope: `admin`.
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /v1/agent-credentials/{agent}/{name} (the `RenameAgentCredential` operationId).
+func (c *ClientWithResponses) RenameAgentCredentialWithBodyWithResponse(ctx context.Context, agent Agent, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RenameAgentCredentialResponse, error) {
+	rsp, err := c.RenameAgentCredentialWithBody(ctx, agent, name, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRenameAgentCredentialResponse(rsp)
+}
+
+// RenameAgentCredentialWithResponse Rename one of your stored coding agent sign-ins
+//
+// Renames one of your stored user-level coding agent sign-ins in place without
+// changing its immutable id or re-encrypting its secret. No `x-meadow-project`
+// header is required. Returns 404 when no sign-in with this name belongs to you
+// (even if another person in the account uses that name). Returns 409 when the
+// target name is already in use by another of your sign-ins for this agent, or
+// when `expected_updated_at` does not match. Emits an `agent_credential.renamed`
+// audit entry.
+//
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /v1/agent-credentials/{agent}/{name} (the `RenameAgentCredential` operationId).
+func (c *ClientWithResponses) RenameAgentCredentialWithResponse(ctx context.Context, agent Agent, name string, body RenameAgentCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*RenameAgentCredentialResponse, error) {
+	rsp, err := c.RenameAgentCredential(ctx, agent, name, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRenameAgentCredentialResponse(rsp)
+}
+
+// PutNamedAgentCredentialWithBodyWithResponse Store or replace one named user-level sign-in for an agent
+//
+// Stores your personal sign-in under `name`, encrypted, in place of any earlier
+// one with that name. No `x-meadow-project` header is required. Once stored, you
+// can use it across every project you belong to in this account. Meadow never
+// returns it. Each person can store up to 20 `claude-code` sign-ins, up to 20
+// `codex` sign-ins, and at most 1 `antigravity` sign-in per account; one more
+// returns 400 `agent_sign_in_limit_reached`. A sign-in belongs strictly to the
+// person who stores it: the signed-in person, or the person who created the
+// calling key. A key no person created, such as one minted by another key, gets
+// 403 `agent_sign_in_not_yours`.
+//
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -51365,27 +55660,19 @@ func (c *ClientWithResponses) PutNamedAgentCredentialWithBodyWithResponse(ctx co
 	return ParsePutNamedAgentCredentialResponse(rsp)
 }
 
-// PutNamedAgentCredentialWithResponse Store or replace one named sign-in for an agent
+// PutNamedAgentCredentialWithResponse Store or replace one named user-level sign-in for an agent
 //
-// Stores the sign-in under `name`, encrypted, in place of any earlier one with
-// that name. Meadow never returns it. A project stores up to 20 `claude-code`
-// sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
-// per person per project); one more returns 400 `agent_sign_in_limit_reached`.
-// A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
-// the signed-in person, or the person who created the calling key. A key no
-// person created, such as one minted by another key, gets 403
-// `agent_sign_in_not_yours`, and so does a store over a name another person's
-// sign-in holds. A `codex` sign-in takes only the name `default`, and this route
-// then does the same as `PUT /v1/agent-credentials/codex`.
+// Stores your personal sign-in under `name`, encrypted, in place of any earlier
+// one with that name. No `x-meadow-project` header is required. Once stored, you
+// can use it across every project you belong to in this account. Meadow never
+// returns it. Each person can store up to 20 `claude-code` sign-ins, up to 20
+// `codex` sign-ins, and at most 1 `antigravity` sign-in per account; one more
+// returns 400 `agent_sign_in_limit_reached`. A sign-in belongs strictly to the
+// person who stores it: the signed-in person, or the person who created the
+// calling key. A key no person created, such as one minted by another key, gets
+// 403 `agent_sign_in_not_yours`.
 //
-// For `claude-code`, run `claude setup-token` on your own machine, sign in with
-// the Claude account this sign-in is for, and send the token it prints as
-// `credential`. For `antigravity`, sign in with
-// `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
-// resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
-// shape only and does not call the provider to verify it.
-//
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -51398,23 +55685,22 @@ func (c *ClientWithResponses) PutNamedAgentCredentialWithResponse(ctx context.Co
 	return ParsePutNamedAgentCredentialResponse(rsp)
 }
 
-// VerifyAgentCredentialWithBodyWithResponse Verify a stored coding agent sign-in against its provider
+// VerifyAgentCredentialWithBodyWithResponse Verify one of your stored coding agent sign-ins against its provider
 //
-// Runs a non-destructive health check for one stored coding agent sign-in in
-// the project in context. If Meadow already tracks an active cooldown or review
-// hold for that sign-in, Meadow returns `rate_limited` immediately without
-// calling the provider. Otherwise Meadow probes the upstream provider with a
-// short timeout and classifies the response as `valid`, `revoked`,
-// `org_disabled`, `rate_limited`, or `unverified`.
+// Runs a non-destructive health check for one of your stored user-level coding
+// agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+// tracks an active cooldown or review hold for that sign-in, Meadow returns
+// `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+// the upstream provider with a short timeout and classifies the response as
+// `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 //
-// Only the person who stored the sign-in (or an API key they created with the
-// `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-// returned or logged. Records an `agent_credential.verified` audit log entry
-// with the credential ID and status. Only Claude Code uses `model`.
-// Expired sessions, missing model permissions and incomplete responses
-// return `unverified`.
+// Only the owning person (or a human-created API key they created with the `admin`
+// scope, never a machine-minted key) may verify it. Another person's credential id
+// returns 404. Raw tokens and upstream error bodies are never returned or logged.
+// Records an `agent_credential.verified` audit log entry with the credential ID
+// and status. Only Claude Code uses `model`.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -51427,23 +55713,22 @@ func (c *ClientWithResponses) VerifyAgentCredentialWithBodyWithResponse(ctx cont
 	return ParseVerifyAgentCredentialResponse(rsp)
 }
 
-// VerifyAgentCredentialWithResponse Verify a stored coding agent sign-in against its provider
+// VerifyAgentCredentialWithResponse Verify one of your stored coding agent sign-ins against its provider
 //
-// Runs a non-destructive health check for one stored coding agent sign-in in
-// the project in context. If Meadow already tracks an active cooldown or review
-// hold for that sign-in, Meadow returns `rate_limited` immediately without
-// calling the provider. Otherwise Meadow probes the upstream provider with a
-// short timeout and classifies the response as `valid`, `revoked`,
-// `org_disabled`, `rate_limited`, or `unverified`.
+// Runs a non-destructive health check for one of your stored user-level coding
+// agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+// tracks an active cooldown or review hold for that sign-in, Meadow returns
+// `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+// the upstream provider with a short timeout and classifies the response as
+// `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 //
-// Only the person who stored the sign-in (or an API key they created with the
-// `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-// returned or logged. Records an `agent_credential.verified` audit log entry
-// with the credential ID and status. Only Claude Code uses `model`.
-// Expired sessions, missing model permissions and incomplete responses
-// return `unverified`.
+// Only the owning person (or a human-created API key they created with the `admin`
+// scope, never a machine-minted key) may verify it. Another person's credential id
+// returns 404. Raw tokens and upstream error bodies are never returned or logged.
+// Records an `agent_credential.verified` audit log entry with the credential ID
+// and status. Only Claude Code uses `model`.
 //
-// Scope: `admin`.
+// Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -51454,6 +55739,254 @@ func (c *ClientWithResponses) VerifyAgentCredentialWithResponse(ctx context.Cont
 		return nil, err
 	}
 	return ParseVerifyAgentCredentialResponse(rsp)
+}
+
+// StartUserAgentLoginWithBodyWithResponse Start a user-level coding agent sign-in without a running machine
+//
+// Start one short-lived personal sign-in for your user profile in this account.
+// Once connected, the sign-in works across every project you belong to in this
+// account without copying. Open the link in a new tab and never share a sign-in
+// code. The provider must have enabled this integration.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/agent-logins (the `StartUserAgentLogin` operationId).
+func (c *ClientWithResponses) StartUserAgentLoginWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartUserAgentLoginResponse, error) {
+	rsp, err := c.StartUserAgentLoginWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStartUserAgentLoginResponse(rsp)
+}
+
+// StartUserAgentLoginWithResponse Start a user-level coding agent sign-in without a running machine
+//
+// Start one short-lived personal sign-in for your user profile in this account.
+// Once connected, the sign-in works across every project you belong to in this
+// account without copying. Open the link in a new tab and never share a sign-in
+// code. The provider must have enabled this integration.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/agent-logins (the `StartUserAgentLogin` operationId).
+func (c *ClientWithResponses) StartUserAgentLoginWithResponse(ctx context.Context, body StartUserAgentLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*StartUserAgentLoginResponse, error) {
+	rsp, err := c.StartUserAgentLogin(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStartUserAgentLoginResponse(rsp)
+}
+
+// CancelUserAgentLoginWithResponse Cancel your user-level coding agent sign-in
+//
+// Clear a pending attempt. A previous sign-in stays in place.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1/agent-logins/{login_id} (the `CancelUserAgentLogin` operationId).
+func (c *ClientWithResponses) CancelUserAgentLoginWithResponse(ctx context.Context, loginID string, reqEditors ...RequestEditorFn) (*CancelUserAgentLoginResponse, error) {
+	rsp, err := c.CancelUserAgentLogin(ctx, loginID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCancelUserAgentLoginResponse(rsp)
+}
+
+// GetUserAgentLoginWithResponse Check your user-level coding agent sign-in
+//
+// Wait at least `interval_seconds` from the last reply before checking again. Meadow polls for Codex approval and increases the delay after temporary failures.
+// A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/agent-logins/{login_id} (the `GetUserAgentLogin` operationId).
+func (c *ClientWithResponses) GetUserAgentLoginWithResponse(ctx context.Context, loginID string, reqEditors ...RequestEditorFn) (*GetUserAgentLoginResponse, error) {
+	rsp, err := c.GetUserAgentLogin(ctx, loginID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetUserAgentLoginResponse(rsp)
+}
+
+// SubmitUserAgentLoginCodeWithBodyWithResponse Complete a user-level Claude Code sign-in
+//
+// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/agent-logins/{login_id}/code (the `SubmitUserAgentLoginCode` operationId).
+func (c *ClientWithResponses) SubmitUserAgentLoginCodeWithBodyWithResponse(ctx context.Context, loginID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SubmitUserAgentLoginCodeResponse, error) {
+	rsp, err := c.SubmitUserAgentLoginCodeWithBody(ctx, loginID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSubmitUserAgentLoginCodeResponse(rsp)
+}
+
+// SubmitUserAgentLoginCodeWithResponse Complete a user-level Claude Code sign-in
+//
+// Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
+//
+// Requires a signed-in account member, admin or owner and the `agent-sign-ins` flag. API keys cannot call this route.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/agent-logins/{login_id}/code (the `SubmitUserAgentLoginCode` operationId).
+func (c *ClientWithResponses) SubmitUserAgentLoginCodeWithResponse(ctx context.Context, loginID string, body SubmitUserAgentLoginCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*SubmitUserAgentLoginCodeResponse, error) {
+	rsp, err := c.SubmitUserAgentLoginCode(ctx, loginID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSubmitUserAgentLoginCodeResponse(rsp)
+}
+
+// ListAgentProfilesWithResponse List your personal agent harness profiles
+//
+// Lists only your own personal agent harness profiles in this account, default
+// profile first and then alphabetical by name. No `x-meadow-project` header is
+// required. Profiles are strictly private to their owner.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/agent-profiles (the `ListAgentProfiles` operationId).
+func (c *ClientWithResponses) ListAgentProfilesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListAgentProfilesResponse, error) {
+	rsp, err := c.ListAgentProfiles(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAgentProfilesResponse(rsp)
+}
+
+// CreateAgentProfileWithBodyWithResponse Create a personal agent harness profile
+//
+// Creates a named multi-harness agent profile owned strictly by you across all
+// projects you can access in this account. No `x-meadow-project` header is
+// required. Setting `is_default: true` atomically clears any previous default
+// profile in the same transaction. Every `personal_api_key` harness must reference
+// an existing key in your personal `user-api-keys` store. Each person can store
+// up to 50 profiles per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/agent-profiles (the `CreateAgentProfile` operationId).
+func (c *ClientWithResponses) CreateAgentProfileWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateAgentProfileResponse, error) {
+	rsp, err := c.CreateAgentProfileWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateAgentProfileResponse(rsp)
+}
+
+// CreateAgentProfileWithResponse Create a personal agent harness profile
+//
+// Creates a named multi-harness agent profile owned strictly by you across all
+// projects you can access in this account. No `x-meadow-project` header is
+// required. Setting `is_default: true` atomically clears any previous default
+// profile in the same transaction. Every `personal_api_key` harness must reference
+// an existing key in your personal `user-api-keys` store. Each person can store
+// up to 50 profiles per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/agent-profiles (the `CreateAgentProfile` operationId).
+func (c *ClientWithResponses) CreateAgentProfileWithResponse(ctx context.Context, body CreateAgentProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateAgentProfileResponse, error) {
+	rsp, err := c.CreateAgentProfile(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateAgentProfileResponse(rsp)
+}
+
+// DeleteAgentProfileWithResponse Delete one of your personal agent harness profiles
+//
+// Deletes one of your personal agent harness profiles by name. Returns 404 when
+// no profile with this name belongs to you. No `x-meadow-project` header is required.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1/agent-profiles/{profile} (the `DeleteAgentProfile` operationId).
+func (c *ClientWithResponses) DeleteAgentProfileWithResponse(ctx context.Context, profile string, reqEditors ...RequestEditorFn) (*DeleteAgentProfileResponse, error) {
+	rsp, err := c.DeleteAgentProfile(ctx, profile, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteAgentProfileResponse(rsp)
+}
+
+// GetAgentProfileWithResponse Read one of your personal agent harness profiles
+//
+// Returns one of your personal agent harness profiles by name. Returns 404 when
+// no profile with this name belongs to you. No `x-meadow-project` header is required.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/agent-profiles/{profile} (the `GetAgentProfile` operationId).
+func (c *ClientWithResponses) GetAgentProfileWithResponse(ctx context.Context, profile string, reqEditors ...RequestEditorFn) (*GetAgentProfileResponse, error) {
+	rsp, err := c.GetAgentProfile(ctx, profile, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAgentProfileResponse(rsp)
+}
+
+// UpdateAgentProfileWithBodyWithResponse Update one of your personal agent harness profiles
+//
+// Updates `name`, `is_default`, or `harnesses` on one of your personal agent
+// harness profiles. Supports optimistic concurrency via `expected_updated_at`.
+// Setting `is_default: true` atomically clears any previous default profile in
+// the same transaction. No `x-meadow-project` header is required.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /v1/agent-profiles/{profile} (the `UpdateAgentProfile` operationId).
+func (c *ClientWithResponses) UpdateAgentProfileWithBodyWithResponse(ctx context.Context, profile string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAgentProfileResponse, error) {
+	rsp, err := c.UpdateAgentProfileWithBody(ctx, profile, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateAgentProfileResponse(rsp)
+}
+
+// UpdateAgentProfileWithResponse Update one of your personal agent harness profiles
+//
+// Updates `name`, `is_default`, or `harnesses` on one of your personal agent
+// harness profiles. Supports optimistic concurrency via `expected_updated_at`.
+// Setting `is_default: true` atomically clears any previous default profile in
+// the same transaction. No `x-meadow-project` header is required.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /v1/agent-profiles/{profile} (the `UpdateAgentProfile` operationId).
+func (c *ClientWithResponses) UpdateAgentProfileWithResponse(ctx context.Context, profile string, body UpdateAgentProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAgentProfileResponse, error) {
+	rsp, err := c.UpdateAgentProfile(ctx, profile, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateAgentProfileResponse(rsp)
 }
 
 // ListAuditLogsWithResponse List changes made to the account
@@ -51686,10 +56219,32 @@ func (c *ClientWithResponses) CreateBusChannelWithResponse(ctx context.Context, 
 	return ParseCreateBusChannelResponse(rsp)
 }
 
+// DeleteBusChannelWithResponse Delete a project bus channel and its messages
+//
+// Frees a channel slot in the caller's project. Copies already sent to
+// machine inboxes remain there. A missing channel returns `404` `bus_channel_not_found`.
+//
+// Scope: `machines` (or signed-in project member). A key without this scope
+// returns `403` `scope_missing`. Keys issued to a machine and keys with
+// `machine_scope: own` return `403` `forbidden`.
+// A disabled preview returns `403` `feature_disabled`. Zero data retention
+// returns `403` `zdr_disallowed`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1/bus/channels/{channel} (the `DeleteBusChannel` operationId).
+func (c *ClientWithResponses) DeleteBusChannelWithResponse(ctx context.Context, channel string, reqEditors ...RequestEditorFn) (*DeleteBusChannelResponse, error) {
+	rsp, err := c.DeleteBusChannel(ctx, channel, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteBusChannelResponse(rsp)
+}
+
 // ListBusChannelMessagesWithResponse Read recent messages from a project bus channel
 //
 // Returns non-expired messages posted to the named channel in the caller's
-// project, newest first.
+// project, newest first. A missing channel returns `404` `bus_channel_not_found`.
 //
 // When zero data retention (ZDR) is enabled on the project or key, this
 // route answers `403` `zdr_disallowed`.
@@ -51713,7 +56268,8 @@ func (c *ClientWithResponses) ListBusChannelMessagesWithResponse(ctx context.Con
 // Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
 // `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
 // messages to matching running machines in the same project. Machines
-// with zero data retention are skipped.
+// with zero data retention are skipped. A missing channel returns
+// `404` `bus_channel_not_found`.
 //
 // Retry with the same `Idempotency-Key` and body in this channel to
 // retrieve the original post without repeating delivery. Reusing a key
@@ -51742,7 +56298,8 @@ func (c *ClientWithResponses) PostBusChannelMessageWithBodyWithResponse(ctx cont
 // Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
 // `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
 // messages to matching running machines in the same project. Machines
-// with zero data retention are skipped.
+// with zero data retention are skipped. A missing channel returns
+// `404` `bus_channel_not_found`.
 //
 // Retry with the same `Idempotency-Key` and body in this channel to
 // retrieve the original post without repeating delivery. Reusing a key
@@ -53047,8 +57604,10 @@ func (c *ClientWithResponses) PutMachineSecretWithResponse(ctx context.Context, 
 // ListMachinesWithResponse List machines
 //
 // Returns the machines of the key's project, newest first, including ones that
-// have ended. Filter by `status` and by labels. This call does not reset any
-// machine's idle timer, so it is the right call for a dashboard or a poller.
+// have ended. Pass `active_only=true` to return only non-terminal machines
+// (`queued`, `creating`, `running`, `paused`, `terminating`). Filter by `status`
+// and by labels. This call does not reset any machine's idle timer, so it is the
+// right call for a dashboard or a poller.
 //
 // Scope: `machines`.
 //
@@ -53086,8 +57645,11 @@ func (c *ClientWithResponses) ListMachinesWithResponse(ctx context.Context, para
 // that is `running` or `failed`. Read `status` in the body.
 //
 // **Provider choice and fallback.** Meadow tries providers in the order given by
-// `provider.order`, else the project's `routing.machines.order`, else `daytona`
-// then `modal`. It skips providers the account has no key for. If a provider cannot
+// `provider.order`, else the project's `routing.machines.order`, else the
+// automatic route (`daytona` then `modal`, followed by remaining enabled,
+// verified managed machine providers in slug order unless `all_enabled: false`
+// limits the pool to `daytona` and `modal`). It skips providers the account has
+// no key for. If a provider cannot
 // meet the request, refuses, has no capacity, or misses
 // `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
 // recorded in `attempts`. If every provider fails, the machine ends as `failed` with
@@ -53177,8 +57739,11 @@ func (c *ClientWithResponses) CreateMachineWithBodyWithResponse(ctx context.Cont
 // that is `running` or `failed`. Read `status` in the body.
 //
 // **Provider choice and fallback.** Meadow tries providers in the order given by
-// `provider.order`, else the project's `routing.machines.order`, else `daytona`
-// then `modal`. It skips providers the account has no key for. If a provider cannot
+// `provider.order`, else the project's `routing.machines.order`, else the
+// automatic route (`daytona` then `modal`, followed by remaining enabled,
+// verified managed machine providers in slug order unless `all_enabled: false`
+// limits the pool to `daytona` and `modal`). It skips providers the account has
+// no key for. If a provider cannot
 // meet the request, refuses, has no capacity, or misses
 // `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
 // recorded in `attempts`. If every provider fails, the machine ends as `failed` with
@@ -54104,7 +58669,7 @@ func (c *ClientWithResponses) AttachMachineAgentSignInWithResponse(ctx context.C
 // turns and replacement for that agent. Meadow records the attachment change
 // and the `machine.agent_sign_in_detached` audit entry together.
 //
-// Restart running agents. Removal keeps the project sign-in and cannot
+// Restart running agents. Removal keeps your stored sign-in and cannot
 // invalidate copies or revoke access at the provider. Snapshots, forks
 // and persistent Mac copies stay blocked.
 //
@@ -55368,8 +59933,10 @@ func (c *ClientWithResponses) ListMachineInboxMessagesWithResponse(ctx context.C
 // SendMachineInboxMessageWithBodyWithResponse Send a message to a machine's push inbox
 //
 // Stores a JSON message for a machine and, when the machine is running, writes
-// `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-// never executes inbox message content as a command.
+// `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+// when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+// `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+// Meadow never executes inbox message content as a command.
 //
 // Payload size is capped at 64 KiB serialized. Retrying with the same
 // `idempotency_key` (body field or `Idempotency-Key` header) and the same
@@ -55395,8 +59962,10 @@ func (c *ClientWithResponses) SendMachineInboxMessageWithBodyWithResponse(ctx co
 // SendMachineInboxMessageWithResponse Send a message to a machine's push inbox
 //
 // Stores a JSON message for a machine and, when the machine is running, writes
-// `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-// never executes inbox message content as a command.
+// `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+// when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+// `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+// Meadow never executes inbox message content as a command.
 //
 // Payload size is capped at 64 KiB serialized. Retrying with the same
 // `idempotency_key` (body field or `Idempotency-Key` header) and the same
@@ -56982,11 +61551,14 @@ func (c *ClientWithResponses) UpdateProjectWithResponse(ctx context.Context, pro
 	return ParseUpdateProjectResponse(rsp)
 }
 
-// CopyAgentCredentialsWithBodyWithResponse Preview or copy your own sign-ins to this project
+// CopyAgentCredentialsWithBodyWithResponse Legacy no-op copy of agent sign-ins between projects
 //
-// Set preview to true first. Send the revision with preview false to copy that set. Occupied slots stay unchanged. A change to the set returns 409. Copies do not sync.
+// User-level coding agent sign-ins are now automatically available across every
+// project you belong to in the account, so copying between projects is no longer
+// needed. This route remains for backwards compatibility and returns a 200 result
+// with `copied: 0` and an empty `sign_ins` list.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -56999,11 +61571,14 @@ func (c *ClientWithResponses) CopyAgentCredentialsWithBodyWithResponse(ctx conte
 	return ParseCopyAgentCredentialsResponse(rsp)
 }
 
-// CopyAgentCredentialsWithResponse Preview or copy your own sign-ins to this project
+// CopyAgentCredentialsWithResponse Legacy no-op copy of agent sign-ins between projects
 //
-// Set preview to true first. Send the revision with preview false to copy that set. Occupied slots stay unchanged. A change to the set returns 409. Copies do not sync.
+// User-level coding agent sign-ins are now automatically available across every
+// project you belong to in the account, so copying between projects is no longer
+// needed. This route remains for backwards compatibility and returns a 200 result
+// with `copied: 0` and an empty `sign_ins` list.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -57016,11 +61591,11 @@ func (c *ClientWithResponses) CopyAgentCredentialsWithResponse(ctx context.Conte
 	return ParseCopyAgentCredentialsResponse(rsp)
 }
 
-// StartProjectAgentLoginWithBodyWithResponse Start a project sign-in without a running machine
+// StartProjectAgentLoginWithBodyWithResponse Start a user-level coding agent sign-in (legacy project path)
 //
-// Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
+// Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -57033,11 +61608,11 @@ func (c *ClientWithResponses) StartProjectAgentLoginWithBodyWithResponse(ctx con
 	return ParseStartProjectAgentLoginResponse(rsp)
 }
 
-// StartProjectAgentLoginWithResponse Start a project sign-in without a running machine
+// StartProjectAgentLoginWithResponse Start a user-level coding agent sign-in (legacy project path)
 //
-// Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
+// Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this integration.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -57054,7 +61629,7 @@ func (c *ClientWithResponses) StartProjectAgentLoginWithResponse(ctx context.Con
 //
 // Clear a pending attempt. A previous sign-in stays in place.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -57072,7 +61647,7 @@ func (c *ClientWithResponses) CancelProjectAgentLoginWithResponse(ctx context.Co
 // Wait at least `interval_seconds` from the last reply before checking again. Meadow polls for Codex approval and increases the delay after temporary failures.
 // A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -57089,7 +61664,7 @@ func (c *ClientWithResponses) GetProjectAgentLoginWithResponse(ctx context.Conte
 //
 // Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -57106,7 +61681,7 @@ func (c *ClientWithResponses) SubmitProjectAgentLoginCodeWithBodyWithResponse(ct
 //
 // Submit the code once in the request body. Include the state suffix when supplied. If the reply is lost, check the sign-in status before taking another action.
 //
-// Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
+// Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins` flag. API keys cannot call this route.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -58472,6 +63047,145 @@ func (c *ClientWithResponses) ListUsageRequestsWithResponse(ctx context.Context,
 	return ParseListUsageRequestsResponse(rsp)
 }
 
+// ListUserAPIKeysWithResponse List your personal model provider API keys
+//
+// Lists only your own stored personal model provider API keys in this account,
+// without secrets. No `x-meadow-project` header is required. Personal keys follow
+// you across every project you can access in this account and are never visible
+// to teammates or account admins.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/user-api-keys (the `ListUserAPIKeys` operationId).
+func (c *ClientWithResponses) ListUserAPIKeysWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListUserAPIKeysResponse, error) {
+	rsp, err := c.ListUserAPIKeys(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListUserAPIKeysResponse(rsp)
+}
+
+// DeleteUserAPIKeyWithResponse Delete your default personal API key for a provider
+//
+// Delete the saved key named `default` for `provider` from Meadow. If the key
+// leaked, revoke it with the provider too. Deletion succeeds immediately even if
+// an agent profile references it. Creating or routing a machine with a profile
+// referencing a deleted personal key fails closed with 400 `parameter_invalid`.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1/user-api-keys/{provider} (the `DeleteUserAPIKey` operationId).
+func (c *ClientWithResponses) DeleteUserAPIKeyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, reqEditors ...RequestEditorFn) (*DeleteUserAPIKeyResponse, error) {
+	rsp, err := c.DeleteUserAPIKey(ctx, provider, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteUserAPIKeyResponse(rsp)
+}
+
+// PutUserAPIKeyWithBodyWithResponse Store or replace your default personal API key for a provider
+//
+// Stores your encrypted personal API key under name `default` for `provider`,
+// in place of any earlier key with that name. No `x-meadow-project` header is
+// required. Meadow never returns the secret. Each person can store up to 50
+// personal API keys per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/user-api-keys/{provider} (the `PutUserAPIKey` operationId).
+func (c *ClientWithResponses) PutUserAPIKeyWithBodyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutUserAPIKeyResponse, error) {
+	rsp, err := c.PutUserAPIKeyWithBody(ctx, provider, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutUserAPIKeyResponse(rsp)
+}
+
+// PutUserAPIKeyWithResponse Store or replace your default personal API key for a provider
+//
+// Stores your encrypted personal API key under name `default` for `provider`,
+// in place of any earlier key with that name. No `x-meadow-project` header is
+// required. Meadow never returns the secret. Each person can store up to 50
+// personal API keys per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/user-api-keys/{provider} (the `PutUserAPIKey` operationId).
+func (c *ClientWithResponses) PutUserAPIKeyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, body PutUserAPIKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*PutUserAPIKeyResponse, error) {
+	rsp, err := c.PutUserAPIKey(ctx, provider, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutUserAPIKeyResponse(rsp)
+}
+
+// DeleteNamedUserAPIKeyWithResponse Delete one named personal API key for a provider
+//
+// Delete the saved key with this name for `provider` from Meadow. If the key
+// leaked, revoke it with the provider too. Deletion succeeds immediately even if
+// an agent profile references it.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1/user-api-keys/{provider}/{name} (the `DeleteNamedUserAPIKey` operationId).
+func (c *ClientWithResponses) DeleteNamedUserAPIKeyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, name string, reqEditors ...RequestEditorFn) (*DeleteNamedUserAPIKeyResponse, error) {
+	rsp, err := c.DeleteNamedUserAPIKey(ctx, provider, name, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteNamedUserAPIKeyResponse(rsp)
+}
+
+// PutNamedUserAPIKeyWithBodyWithResponse Store or replace one named personal API key for a provider
+//
+// Stores your encrypted personal API key under `name` for `provider`, in place
+// of any earlier key with that name. No `x-meadow-project` header is required.
+// Meadow never returns the secret. Each person can store up to 50 personal API
+// keys per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/user-api-keys/{provider}/{name} (the `PutNamedUserAPIKey` operationId).
+func (c *ClientWithResponses) PutNamedUserAPIKeyWithBodyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutNamedUserAPIKeyResponse, error) {
+	rsp, err := c.PutNamedUserAPIKeyWithBody(ctx, provider, name, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutNamedUserAPIKeyResponse(rsp)
+}
+
+// PutNamedUserAPIKeyWithResponse Store or replace one named personal API key for a provider
+//
+// Stores your encrypted personal API key under `name` for `provider`, in place
+// of any earlier key with that name. No `x-meadow-project` header is required.
+// Meadow never returns the secret. Each person can store up to 50 personal API
+// keys per account.
+//
+// Scope: `admin` (for human-created API keys), or a signed-in account member, admin or owner.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/user-api-keys/{provider}/{name} (the `PutNamedUserAPIKey` operationId).
+func (c *ClientWithResponses) PutNamedUserAPIKeyWithResponse(ctx context.Context, provider PersonalAPIKeyProvider, name string, body PutNamedUserAPIKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*PutNamedUserAPIKeyResponse, error) {
+	rsp, err := c.PutNamedUserAPIKey(ctx, provider, name, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutNamedUserAPIKeyResponse(rsp)
+}
+
 // ListVolumesWithResponse List volumes
 //
 // Returns the volumes of the key's project, newest first.
@@ -58736,7 +63450,7 @@ func ParseListAgentCredentialsResponse(rsp *http.Response) (*ListAgentCredential
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			// Data One entry per stored sign-in.
+			// Data One entry per stored sign-in belonging to the caller.
 			Data []AgentCredential `json:"data"`
 
 			// HasMore Always false. This list is not paged.
@@ -59094,13 +63808,6 @@ func ParsePutAgentCredentialResponse(rsp *http.Response) (*PutAgentCredentialRes
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ProjectNotFound
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
 		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -59172,16 +63879,6 @@ func ParsePutAgentCredentialResponse(rsp *http.Response) (*PutAgentCredentialRes
 			headers.XRequestID = &value
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
-		var headers PutAgentCredentialResponse404Headers
-		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
-			var value string
-			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			}
-			headers.XRequestID = &value
-		}
-		response.Headers404 = &headers
 	case rsp.StatusCode == 409:
 		var headers PutAgentCredentialResponse409Headers
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
@@ -59409,6 +64106,195 @@ func ParseDeleteNamedAgentCredentialResponse(rsp *http.Response) (*DeleteNamedAg
 	return response, nil
 }
 
+// ParseRenameAgentCredentialResponse parses an HTTP response from a RenameAgentCredentialWithResponse call
+func ParseRenameAgentCredentialResponse(rsp *http.Response) (*RenameAgentCredentialResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RenameAgentCredentialResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AgentCredential
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers RenameAgentCredentialResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers RenameAgentCredentialResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers RenameAgentCredentialResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers RenameAgentCredentialResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers RenameAgentCredentialResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers RenameAgentCredentialResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers RenameAgentCredentialResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers RenameAgentCredentialResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers RenameAgentCredentialResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
 // ParsePutNamedAgentCredentialResponse parses an HTTP response from a PutNamedAgentCredentialWithResponse call
 func ParsePutNamedAgentCredentialResponse(rsp *http.Response) (*PutNamedAgentCredentialResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -59450,13 +64336,6 @@ func ParsePutNamedAgentCredentialResponse(rsp *http.Response) (*PutNamedAgentCre
 			return nil, err
 		}
 		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ProjectNotFound
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
 		var dest Error
@@ -59529,16 +64408,6 @@ func ParsePutNamedAgentCredentialResponse(rsp *http.Response) (*PutNamedAgentCre
 			headers.XRequestID = &value
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
-		var headers PutNamedAgentCredentialResponse404Headers
-		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
-			var value string
-			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			}
-			headers.XRequestID = &value
-		}
-		response.Headers404 = &headers
 	case rsp.StatusCode == 409:
 		var headers PutNamedAgentCredentialResponse409Headers
 		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
@@ -59750,6 +64619,1813 @@ func ParseVerifyAgentCredentialResponse(rsp *http.Response) (*VerifyAgentCredent
 		response.Headers500 = &headers
 	case true:
 		var headers VerifyAgentCredentialResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseStartUserAgentLoginResponse parses an HTTP response from a StartUserAgentLoginWithResponse call
+func ParseStartUserAgentLoginResponse(rsp *http.Response) (*StartUserAgentLoginResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StartUserAgentLoginResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest ProjectAgentLogin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenPerson
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers StartUserAgentLoginResponse201Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers201 = &headers
+	case rsp.StatusCode == 400:
+		var headers StartUserAgentLoginResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers StartUserAgentLoginResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers StartUserAgentLoginResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers StartUserAgentLoginResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers StartUserAgentLoginResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers StartUserAgentLoginResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers StartUserAgentLoginResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers StartUserAgentLoginResponse503Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers503 = &headers
+	case true:
+		var headers StartUserAgentLoginResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCancelUserAgentLoginResponse parses an HTTP response from a CancelUserAgentLoginWithResponse call
+func ParseCancelUserAgentLoginResponse(rsp *http.Response) (*CancelUserAgentLoginResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CancelUserAgentLoginResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProjectAgentLogin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenPerson
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CancelUserAgentLoginResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers CancelUserAgentLoginResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers CancelUserAgentLoginResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers CancelUserAgentLoginResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers CancelUserAgentLoginResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers CancelUserAgentLoginResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers CancelUserAgentLoginResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers CancelUserAgentLoginResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers CancelUserAgentLoginResponse503Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers503 = &headers
+	case true:
+		var headers CancelUserAgentLoginResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetUserAgentLoginResponse parses an HTTP response from a GetUserAgentLoginWithResponse call
+func ParseGetUserAgentLoginResponse(rsp *http.Response) (*GetUserAgentLoginResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetUserAgentLoginResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProjectAgentLogin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenPerson
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetUserAgentLoginResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers GetUserAgentLoginResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers GetUserAgentLoginResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers GetUserAgentLoginResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers GetUserAgentLoginResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers GetUserAgentLoginResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetUserAgentLoginResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers GetUserAgentLoginResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers GetUserAgentLoginResponse503Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers503 = &headers
+	case true:
+		var headers GetUserAgentLoginResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSubmitUserAgentLoginCodeResponse parses an HTTP response from a SubmitUserAgentLoginCodeWithResponse call
+func ParseSubmitUserAgentLoginCodeResponse(rsp *http.Response) (*SubmitUserAgentLoginCodeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SubmitUserAgentLoginCodeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProjectAgentLogin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenPerson
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers SubmitUserAgentLoginCodeResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers SubmitUserAgentLoginCodeResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers SubmitUserAgentLoginCodeResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers SubmitUserAgentLoginCodeResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers SubmitUserAgentLoginCodeResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers SubmitUserAgentLoginCodeResponse409Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers SubmitUserAgentLoginCodeResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers SubmitUserAgentLoginCodeResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers SubmitUserAgentLoginCodeResponse503Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers503 = &headers
+	case true:
+		var headers SubmitUserAgentLoginCodeResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListAgentProfilesResponse parses an HTTP response from a ListAgentProfilesWithResponse call
+func ParseListAgentProfilesResponse(rsp *http.Response) (*ListAgentProfilesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAgentProfilesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    []AgentProfile                              `json:"data"`
+			HasMore ListAgentProfiles200JSONResponseBodyHasMore `json:"has_more"`
+			Object  ListAgentProfiles200JSONResponseBodyObject  `json:"object"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ListAgentProfilesResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 401:
+		var headers ListAgentProfilesResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ListAgentProfilesResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 429:
+		var headers ListAgentProfilesResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers ListAgentProfilesResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers ListAgentProfilesResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCreateAgentProfileResponse parses an HTTP response from a CreateAgentProfileWithResponse call
+func ParseCreateAgentProfileResponse(rsp *http.Response) (*CreateAgentProfileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateAgentProfileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest AgentProfile
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers CreateAgentProfileResponse201Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers201 = &headers
+	case rsp.StatusCode == 400:
+		var headers CreateAgentProfileResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers CreateAgentProfileResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers CreateAgentProfileResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 409:
+		var headers CreateAgentProfileResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers CreateAgentProfileResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers CreateAgentProfileResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers CreateAgentProfileResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteAgentProfileResponse parses an HTTP response from a DeleteAgentProfileWithResponse call
+func ParseDeleteAgentProfileResponse(rsp *http.Response) (*DeleteAgentProfileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteAgentProfileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		var headers DeleteAgentProfileResponse204Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 400:
+		var headers DeleteAgentProfileResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers DeleteAgentProfileResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers DeleteAgentProfileResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers DeleteAgentProfileResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers DeleteAgentProfileResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers DeleteAgentProfileResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers DeleteAgentProfileResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetAgentProfileResponse parses an HTTP response from a GetAgentProfileWithResponse call
+func ParseGetAgentProfileResponse(rsp *http.Response) (*GetAgentProfileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAgentProfileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AgentProfile
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetAgentProfileResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers GetAgentProfileResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers GetAgentProfileResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers GetAgentProfileResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers GetAgentProfileResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetAgentProfileResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers GetAgentProfileResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers GetAgentProfileResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseUpdateAgentProfileResponse parses an HTTP response from a UpdateAgentProfileWithResponse call
+func ParseUpdateAgentProfileResponse(rsp *http.Response) (*UpdateAgentProfileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateAgentProfileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AgentProfile
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers UpdateAgentProfileResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers UpdateAgentProfileResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers UpdateAgentProfileResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers UpdateAgentProfileResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers UpdateAgentProfileResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 409:
+		var headers UpdateAgentProfileResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers UpdateAgentProfileResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers UpdateAgentProfileResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers UpdateAgentProfileResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
@@ -60893,6 +67569,188 @@ func ParseCreateBusChannelResponse(rsp *http.Response) (*CreateBusChannelRespons
 		response.Headers500 = &headers
 	case true:
 		var headers CreateBusChannelResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteBusChannelResponse parses an HTTP response from a DeleteBusChannelWithResponse call
+func ParseDeleteBusChannelResponse(rsp *http.Response) (*DeleteBusChannelResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteBusChannelResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenMachines
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		var headers DeleteBusChannelResponse204Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 400:
+		var headers DeleteBusChannelResponse400Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers DeleteBusChannelResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers DeleteBusChannelResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers DeleteBusChannelResponse404Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers DeleteBusChannelResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers DeleteBusChannelResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers DeleteBusChannelResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
@@ -84446,6 +91304,828 @@ func ParseListUsageRequestsResponse(rsp *http.Response) (*ListUsageRequestsRespo
 		response.Headers500 = &headers
 	case true:
 		var headers ListUsageRequestsResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListUserAPIKeysResponse parses an HTTP response from a ListUserAPIKeysWithResponse call
+func ParseListUserAPIKeysResponse(rsp *http.Response) (*ListUserAPIKeysResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListUserAPIKeysResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    []UserAPIKey                              `json:"data"`
+			HasMore ListUserAPIKeys200JSONResponseBodyHasMore `json:"has_more"`
+			Object  ListUserAPIKeys200JSONResponseBodyObject  `json:"object"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ListUserAPIKeysResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 401:
+		var headers ListUserAPIKeysResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers ListUserAPIKeysResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 429:
+		var headers ListUserAPIKeysResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers ListUserAPIKeysResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers ListUserAPIKeysResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteUserAPIKeyResponse parses an HTTP response from a DeleteUserAPIKeyWithResponse call
+func ParseDeleteUserAPIKeyResponse(rsp *http.Response) (*DeleteUserAPIKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteUserAPIKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		var headers DeleteUserAPIKeyResponse204Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 400:
+		var headers DeleteUserAPIKeyResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers DeleteUserAPIKeyResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers DeleteUserAPIKeyResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers DeleteUserAPIKeyResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers DeleteUserAPIKeyResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers DeleteUserAPIKeyResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers DeleteUserAPIKeyResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParsePutUserAPIKeyResponse parses an HTTP response from a PutUserAPIKeyWithResponse call
+func ParsePutUserAPIKeyResponse(rsp *http.Response) (*PutUserAPIKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutUserAPIKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest UserAPIKey
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers PutUserAPIKeyResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers PutUserAPIKeyResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers PutUserAPIKeyResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers PutUserAPIKeyResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 409:
+		var headers PutUserAPIKeyResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers PutUserAPIKeyResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers PutUserAPIKeyResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers PutUserAPIKeyResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteNamedUserAPIKeyResponse parses an HTTP response from a DeleteNamedUserAPIKeyWithResponse call
+func ParseDeleteNamedUserAPIKeyResponse(rsp *http.Response) (*DeleteNamedUserAPIKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteNamedUserAPIKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		var headers DeleteNamedUserAPIKeyResponse204Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 400:
+		var headers DeleteNamedUserAPIKeyResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers DeleteNamedUserAPIKeyResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers DeleteNamedUserAPIKeyResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 404:
+		var headers DeleteNamedUserAPIKeyResponse404Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers404 = &headers
+	case rsp.StatusCode == 429:
+		var headers DeleteNamedUserAPIKeyResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers DeleteNamedUserAPIKeyResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers DeleteNamedUserAPIKeyResponseDefaultHeaders
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParsePutNamedUserAPIKeyResponse parses an HTTP response from a PutNamedUserAPIKeyWithResponse call
+func ParsePutNamedUserAPIKeyResponse(rsp *http.Response) (*PutNamedUserAPIKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutNamedUserAPIKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest UserAPIKey
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ForbiddenAdmin
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers PutNamedUserAPIKeyResponse200Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 400:
+		var headers PutNamedUserAPIKeyResponse400Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 401:
+		var headers PutNamedUserAPIKeyResponse401Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 403:
+		var headers PutNamedUserAPIKeyResponse403Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 409:
+		var headers PutNamedUserAPIKeyResponse409Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers409 = &headers
+	case rsp.StatusCode == 429:
+		var headers PutNamedUserAPIKeyResponse429Headers
+		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 500:
+		var headers PutNamedUserAPIKeyResponse500Headers
+		if values := rsp.Header.Values("x-request-id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "x-request-id", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers500 = &headers
+	case true:
+		var headers PutNamedUserAPIKeyResponseDefaultHeaders
 		if values := rsp.Header.Values("retry-after"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "retry-after", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

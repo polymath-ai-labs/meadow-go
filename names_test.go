@@ -164,6 +164,10 @@ func TestOverlayBranchesMatchTheSpec(t *testing.T) {
 	if len(command) != 2 || command[0].Type != "string" || command[1].Type != "array" || command[1].Items.Type != "string" {
 		t.Errorf("ExecRequest.command is no longer a string or an array of strings: %+v", command)
 	}
+	userKeyCreds := branches("UserAPIKeyPut", "credentials")
+	if len(userKeyCreds) != 2 || userKeyCreds[0].Type != "string" || userKeyCreds[1].Type != "object" {
+		t.Errorf("UserAPIKeyPut.credentials is no longer a string or an object: %+v", userKeyCreds)
+	}
 	models := spec.Components.Schemas["ProjectWrite"].Properties["routing"].Properties["models"].AllOf
 	if len(models) != 2 || models[0].Ref != "#/components/schemas/ModelRouting" || len(models[1].Properties) != 1 ||
 		models[1].Properties["per_model"].Type != "object" {

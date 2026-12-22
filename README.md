@@ -1,8 +1,8 @@
 # Meadow Go SDK
 
-The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: machines, snapshots, volumes, private networks, egress secrets, machine secrets, images, machine providers, projects, keys, provider keys, agent sign-ins, usage, budgets, the audit log, and the people of an account. Its enums name all 53 providers Meadow knows, model and machine providers both. It has a method for every operation in `openapi.yaml`. A few newer machine routes, such as sidecars, desktop recordings and the StarSling provider routes, are left out of that copy until they get a method.
+The Go SDK for the [Meadow](https://docs.usemeadow.ai) API: machines, bus channels, snapshots, volumes, private networks, egress secrets, machine secrets, images, machine providers, projects, keys, provider keys, personal API keys, agent sign-ins, agent profiles, usage, budgets, the audit log, and the people of an account. Its enums name all 53 providers Meadow knows, model and machine providers both. It has a method for every operation in `openapi.yaml`. A few newer machine routes, such as sidecars, desktop recordings and the StarSling provider routes, are left out of that copy until they get a method.
 
-Preview, version 0.5.5. The API it calls is in private beta. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
+Version 0.5.6. The full API reference is at [docs.usemeadow.ai](https://docs.usemeadow.ai), and the Go reference for this module is on [pkg.go.dev](https://pkg.go.dev/github.com/polymath-ai-labs/meadow-go).
 
 Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, OpenAI Responses and Anthropic Messages formats, so keep the official OpenAI and Anthropic Go SDKs for those and pass your Meadow key (see [Model calls](#model-calls)).
 
@@ -11,7 +11,7 @@ Model calls are not in this SDK. Meadow serves the OpenAI Chat Completions, Open
 Needs Go 1.26 or newer.
 
 ```bash
-go get github.com/polymath-ai-labs/meadow-go@v0.5.5
+go get github.com/polymath-ai-labs/meadow-go@v0.5.6
 ```
 
 ## Set your key
@@ -121,7 +121,8 @@ The client has one field per group of operations:
 
 | Field | Methods |
 | --- | --- |
-| `Machines` | `Create`, `CreateBatch`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `PublishPort`, `UnpublishPort`, `CreateSSHAccess`, `RevokeSSHAccess`, `UploadFile`, `DownloadFile`, `DownloadFileBytes`, `ListFiles`, `StatFile`, `DeleteFile`, `MoveFile`, `CopyFile`, `MakeDirectory`, `WaitRunning`, `Pause`, `Resume`, `Recover`, `Fork`, `Snapshot`, `AttachAgentSignIn`, `AttachMachineSecret`, `RunCode`, `Logs`, `Metrics`, `ReloadVolumes`, `GetDesktopScreen`, `SendDesktopInput`, `DesktopActions`, `GetDesktopStream` |
+| `Machines` | `Create`, `CreateBatch`, `Get`, `List`, `PreviewRoute`, `Update`, `Delete`, `Exec`, `ExecStream`, `ExecBackground`, `GetExec`, `KillExec`, `WriteStdin`, `GetPortAccess`, `PublishPort`, `UnpublishPort`, `CreateSSHAccess`, `RevokeSSHAccess`, `UploadFile`, `DownloadFile`, `DownloadFileBytes`, `ListFiles`, `StatFile`, `DeleteFile`, `MoveFile`, `CopyFile`, `MakeDirectory`, `WaitRunning`, `Pause`, `Resume`, `Recover`, `Fork`, `Snapshot`, `AttachAgentSignIn`, `DetachAgentSignIn`, `RotateAgentSignIn`, `AttachMachineSecret`, `SendInboxMessage`, `ListInboxMessages`, `AckInboxMessage`, `RunCode`, `Logs`, `Metrics`, `ReloadVolumes`, `GetDesktopScreen`, `SendDesktopInput`, `DesktopActions`, `GetDesktopStream` |
+| `Bus` | `CreateChannel`, `ListChannels`, `DeleteChannel`, `PostMessage`, `ListMessages` |
 | `Snapshots` | `List`, `Get`, `Delete`, `WaitReady` |
 | `Volumes` | `Create`, `List`, `Get`, `Delete` |
 | `Networks` | `Create`, `List`, `Get`, `Delete` |
@@ -129,10 +130,13 @@ The client has one field per group of operations:
 | `MachineSecrets` | `List`, `Put`, `Delete` |
 | `Providers` | `List`, `Get` |
 | `Images` | `Create` (from a Dockerfile), `Register` (an image you already have at a provider), `Get`, `List`, `Delete`, `CreateBuildContext` |
-| `Projects` | `Create`, `Get`, `List`, `Update`, `Delete`, `ListMembers`, `AddMember`, `RemoveMember` |
+| `Projects` | `Create`, `Get`, `List`, `Update`, `Delete`, `ListMembers`, `AddMember`, `RemoveMember`, `GetAlertPreferences`, `SetAlertPreferences`, `CopyAgentCredentials`, `StartAgentLogin`, `GetAgentLogin`, `CancelAgentLogin`, `SubmitAgentLoginCode` |
 | `Keys` | `Create`, `Get`, `GetCurrent`, `List`, `Update`, `Rotate`, `Revoke` |
 | `ProviderKeys` | `List`, `Set`, `Delete`, `Verify` for a provider's first key, `SetKey`, `UpdateKey`, `DeleteKey`, `VerifyKey` for a named key, `Reorder`, `ListModalEnvironments` |
-| `AgentCredentials` | `List`, `Put`, `Delete` |
+| `AgentCredentials` | `List`, `Put`, `Rename`, `Delete`, `Verify` |
+| `AgentProfiles` | `List`, `Create`, `Get`, `Update`, `Delete` |
+| `UserAPIKeys` | `List`, `Put`, `Delete` |
+| `UserAgentLogins` | `Start`, `Get`, `Cancel`, `SubmitCode` |
 | `Usage` | `Get`, `ListRequests`, `GetGeneration`, `GetPricing`, `GetRetention` |
 | `Budgets` | `Get`, `Set`, `Delete` for the account, `GetProject`, `SetProject`, `DeleteProject` for a project |
 | `AuditLogs` | `List` |
@@ -343,7 +347,7 @@ key, err := client.Keys.Create(ctx, meadow.KeyCreate{
 
 ### Agent sign-ins
 
-`client.AgentCredentials` stores the sign-in of a coding agent in the project, so a create with `Agent` starts the machine signed in. Meadow never returns a stored sign-in; `List` shows the last four characters of each. An empty name acts on the sign-in named `default`:
+`client.AgentCredentials` stores your user-level coding agent sign-ins, so a create with `Agent` starts the machine signed in. Meadow never returns a stored sign-in; `List` shows the last four characters of each. An empty name acts on the sign-in named `default`, `Rename` renames a stored sign-in in place, and `client.UserAgentLogins` runs interactive sign-ins without a running machine:
 
 ```go
 // The token that `claude setup-token` prints.
@@ -354,7 +358,7 @@ machine, err := client.Machines.Create(ctx, meadow.MachineCreate{
 }, nil)
 ```
 
-`Delete(ctx, agent, name)` removes one. These methods need the `admin` scope.
+`Delete(ctx, agent, name)` removes one. Use `client.AgentProfiles` to save personal multi-harness profiles (`Profile` on `meadow.MachineCreate`) and `client.UserAPIKeys` to store personal model provider API keys.
 
 `Agents` on `meadow.MachineCreate` starts a machine with one to three agents signed in side by side, in place of `Agent` and `AgentSignIn`. `machine.AttachAgentSignIn` adds a stored sign-in to a machine that is already running:
 
@@ -619,7 +623,7 @@ The context ends any call sooner.
 - A base URL that is refused is never repeated in the error, which says only what is wrong.
 - Printing never shows a secret. `%v`, `%+v`, `%#v`, `String` and `encoding/json` on a `meadow.Client` show only the scheme, host and port of the base URL, never its path, and leave out the key. `BaseURL()` returns the full value. A `*meadow.ExecStream` prints its state only, and the reader `DownloadFile` returns prints its limits only. Every value a public function returns, except the `Option` values of the `With` functions, has a `Format` that prints no key, by value or by pointer: the services, pages, machine handles, streams and the download reader included. No value you receive holds the key: only the client does. Every error type (`*meadow.Error`, `*meadow.ConnectionError`, `*meadow.TimeoutError`, `*meadow.StreamError`, `*meadow.MachineFailedError`, `*meadow.FeatureDisabledError`) prints and marshals only sanitized text, by value or by pointer, and every string of `Error.Attempts` and `Error.Details` is sanitized. These fields print `[redacted]`:
   - Auth and access: `Secret` on `meadow.CreatedKey` and `meadow.RotatedKey`, `WebhookSecret` on `meadow.Project`, `Username` and `PrivateKey` on `meadow.SSHAccess` (on some providers the username is the credential), `URL` and `Headers` on `meadow.PortAccess`, and `URL`, `WebsocketURL`, and `Ticket` on `meadow.DesktopStream`.
-  - Stored credentials: `Credentials` on `meadow.ProviderKeyWrite`, `Value` on `meadow.EgressSecretPut` and `meadow.MachineSecretPut`, `Credential` on `meadow.AgentCredentialPut`, and `TokenID` and `TokenSecret` on `meadow.ModalEnvironmentsRequest`.
+  - Stored credentials: `Credentials` on `meadow.ProviderKeyWrite`, `meadow.NamedProviderKeyWrite`, and `meadow.UserAPIKeyPut` (plus `meadow.UserAPIKeyCredentials` and `meadow.UserAPIKeyObject`), `Value` on `meadow.EgressSecretPut` and `meadow.MachineSecretPut`, `Credential` on `meadow.AgentCredentialPut`, and `TokenID` and `TokenSecret` on `meadow.ModalEnvironmentsRequest`.
   - Machine inputs and code outputs: `Env` on `meadow.MachineCreate` and `meadow.ExecRequest`, `Env.Set` on `meadow.MachineUpdate`, registry passwords and cloud keys, Daytona `outbound_proxy_url` and E2B `mcp` entries on `meadow.MachineCreate` and `meadow.MachineRouting`, `Results` and `Error` on `meadow.CodeRunResult` (plus all fields of `meadow.CodeError` and output payloads of `meadow.CodeResult`), and `Details.Values` on `meadow.AuditLog`.
   - Lengths only: `Stdout` and `Stderr` on `meadow.ExecResult`, `meadow.Exec`, and `meadow.CodeRunResult`, `Data` on `meadow.ExecEvent`, `Message` on `meadow.MachineLogEntry`, and `Text` on `meadow.DesktopInput`.
   `encoding/json` still writes the real values, so a response holds its secret: do not log its JSON.

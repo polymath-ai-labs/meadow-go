@@ -24,6 +24,17 @@ func (s *BusService) ListChannels(ctx context.Context, params *ListBusChannelsPa
 	}})
 }
 
+// DeleteChannel deletes a project channel and its messages
+// (deleteBusChannel).
+func (s *BusService) DeleteChannel(ctx context.Context, channel string, opts ...RequestOption) error {
+	if err := pathIDs("channel", channel); err != nil {
+		return err
+	}
+	return s.c.doJSON(ctx, call{opts: opts, safe: true, build: func(server string) (*http.Request, error) {
+		return apigen.NewDeleteBusChannelRequest(server, channel)
+	}}, nil)
+}
+
 // PostMessage posts a message to a channel (postBusChannelMessage).
 func (s *BusService) PostMessage(ctx context.Context, channel string, body PostBusChannelMessageRequest, params *PostBusChannelMessageParams, opts ...RequestOption) (*BusMessage, error) {
 	if err := pathIDs("channel", channel); err != nil {
