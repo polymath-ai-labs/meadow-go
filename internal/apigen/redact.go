@@ -943,3 +943,109 @@ func (v CustomRelayCredentials) Format(f fmt.State, _ rune) {
 func (v CustomEndpointCredentials) Format(f fmt.State, _ rune) {
 	FormatRedacted(f, "meadow.CustomEndpointCredentials", v, "api_key", "signing_key")
 }
+
+// Format prints AgentCredentialPatch.
+func (v AgentCredentialPatch) Format(f fmt.State, _ rune) {
+	type plain AgentCredentialPatch
+	FormatRedacted(f, "meadow.AgentCredentialPatch", plain(v))
+}
+
+// String prints AgentCredentialPatch.
+func (v AgentCredentialPatch) String() string { return fmt.Sprint(v) }
+
+// GoString prints AgentCredentialPatch.
+func (v AgentCredentialPatch) GoString() string { return fmt.Sprint(v) }
+
+// Format prints AgentHarnessConfig.
+func (v AgentHarnessConfig) Format(f fmt.State, _ rune) {
+	type plain AgentHarnessConfig
+	FormatRedacted(f, "meadow.AgentHarnessConfig", plain(v))
+}
+
+// String prints AgentHarnessConfig.
+func (v AgentHarnessConfig) String() string { return fmt.Sprint(v) }
+
+// GoString prints AgentHarnessConfig.
+func (v AgentHarnessConfig) GoString() string { return fmt.Sprint(v) }
+
+// Format prints AgentProfile.
+func (v AgentProfile) Format(f fmt.State, _ rune) {
+	type plain AgentProfile
+	FormatRedacted(f, "meadow.AgentProfile", plain(v))
+}
+
+// String prints AgentProfile.
+func (v AgentProfile) String() string { return fmt.Sprint(v) }
+
+// GoString prints AgentProfile.
+func (v AgentProfile) GoString() string { return fmt.Sprint(v) }
+
+// Format prints AgentProfileCreate.
+func (v AgentProfileCreate) Format(f fmt.State, _ rune) {
+	type plain AgentProfileCreate
+	FormatRedacted(f, "meadow.AgentProfileCreate", plain(v))
+}
+
+// String prints AgentProfileCreate.
+func (v AgentProfileCreate) String() string { return fmt.Sprint(v) }
+
+// GoString prints AgentProfileCreate.
+func (v AgentProfileCreate) GoString() string { return fmt.Sprint(v) }
+
+// Format prints AgentProfilePatch.
+func (v AgentProfilePatch) Format(f fmt.State, _ rune) {
+	type plain AgentProfilePatch
+	FormatRedacted(f, "meadow.AgentProfilePatch", plain(v))
+}
+
+// String prints AgentProfilePatch.
+func (v AgentProfilePatch) String() string { return fmt.Sprint(v) }
+
+// GoString prints AgentProfilePatch.
+func (v AgentProfilePatch) GoString() string { return fmt.Sprint(v) }
+
+// Format prints UserAPIKey.
+func (v UserAPIKey) Format(f fmt.State, _ rune) {
+	type plain UserAPIKey
+	FormatRedacted(f, "meadow.UserAPIKey", plain(v))
+}
+
+// String prints UserAPIKey.
+func (v UserAPIKey) String() string { return fmt.Sprint(v) }
+
+// GoString prints UserAPIKey.
+func (v UserAPIKey) GoString() string { return fmt.Sprint(v) }
+
+// Format prints UserAPIKeyPut with credentials hidden.
+func (v UserAPIKeyPut) Format(f fmt.State, _ rune) {
+	type plain UserAPIKeyPut
+	FormatRedacted(f, "meadow.UserAPIKeyPut", plain(v), "credentials")
+}
+
+// String prints UserAPIKeyPut with credentials hidden.
+func (v UserAPIKeyPut) String() string { return fmt.Sprint(v) }
+
+// GoString prints UserAPIKeyPut with credentials hidden.
+func (v UserAPIKeyPut) GoString() string { return fmt.Sprint(v) }
+
+// Format prints UserAPIKeyCredentials with every credential hidden.
+func (v UserAPIKeyCredentials) Format(f fmt.State, _ rune) {
+	_, _ = io.WriteString(f, "meadow.UserAPIKeyCredentials("+Redacted+")")
+}
+
+// String prints UserAPIKeyCredentials with every credential hidden.
+func (v UserAPIKeyCredentials) String() string { return fmt.Sprint(v) }
+
+// GoString prints UserAPIKeyCredentials with every credential hidden.
+func (v UserAPIKeyCredentials) GoString() string { return fmt.Sprint(v) }
+
+// Format prints UserAPIKeyObject with every credential value hidden.
+func (v UserAPIKeyObject) Format(f fmt.State, _ rune) {
+	_, _ = io.WriteString(f, "meadow.UserAPIKeyObject("+Redacted+")")
+}
+
+// String prints UserAPIKeyObject with every credential value hidden.
+func (v UserAPIKeyObject) String() string { return fmt.Sprint(v) }
+
+// GoString prints UserAPIKeyObject with every credential value hidden.
+func (v UserAPIKeyObject) GoString() string { return fmt.Sprint(v) }

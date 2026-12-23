@@ -145,6 +145,7 @@ var serviceTypes = map[string]bool{
 	"MembersService": true, "InvitesService": true, "MeService": true, "AccessRequestsService": true,
 	"SnapshotsService": true, "ProvidersService": true, "AgentCredentialsService": true, "VolumesService": true,
 	"BusService": true, "NetworksService": true, "EgressSecretsService": true, "MachineSecretsService": true,
+	"AgentProfilesService": true, "UserAPIKeysService": true, "UserAgentLoginsService": true,
 }
 
 // redactTypes are the generated types whose formatters, in redact.go, all go
@@ -167,6 +168,8 @@ var redactTypes = map[string]bool{
 	"MachineAgentSignInRotation": true, "AgentCredentialVerification": true, "AgentCredentialCopy": true,
 	"ProjectAgentLogin": true, "SubmitProjectAgentLoginCodeRequest": true,
 	"CustomAPIKeyCredentials": true, "CustomRelayCredentials": true, "CustomEndpointCredentials": true,
+	"AgentCredentialPatch": true, "AgentHarnessConfig": true, "AgentProfile": true, "AgentProfileCreate": true, "AgentProfilePatch": true,
+	"UserAPIKey": true, "UserAPIKeyPut": true, "UserAPIKeyCredentials": true, "UserAPIKeyObject": true,
 }
 
 // unformattedResults are the named types an exported function may return

@@ -24,6 +24,24 @@ func onceCalls() []onceCall {
 			_, err := c.Machines.Update(ctx, "mch_0001", MachineUpdate{ExtendBySeconds: Ptr(60)})
 			return err
 		}},
+		{"agent credential rename", func(c *Client) error {
+			_, err := c.AgentCredentials.Rename(ctx, AgentClaudeCode, "old", AgentCredentialPatch{Name: "new"})
+			return err
+		}},
+		{"agent profile create", func(c *Client) error {
+			_, err := c.AgentProfiles.Create(ctx, AgentProfileCreate{Name: "work", Harnesses: map[string]AgentHarnessConfig{"codex": {AuthMode: AgentAuthModeProjectRelay}}})
+			return err
+		}},
+		{"agent profile rename", func(c *Client) error {
+			_, err := c.AgentProfiles.Update(ctx, "work", AgentProfilePatch{Name: Ptr("renamed")})
+			return err
+		}},
+		{"personal API key create_only", func(c *Client) error {
+			var creds UserAPIKeyCredentials
+			_ = creds.FromUserAPIKeyString("sk-test-0000")
+			_, err := c.UserAPIKeys.Put(ctx, PersonalAPIKeyProviderAnthropic, "", UserAPIKeyPut{Credentials: &creds, CreateOnly: Ptr(true)})
+			return err
+		}},
 		{"image create", func(c *Client) error {
 			_, err := c.Images.Create(ctx, ImageCreate{Dockerfile: Ptr("FROM python:3.12-slim")}, nil)
 			return err

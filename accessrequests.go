@@ -7,11 +7,11 @@ import (
 	"github.com/polymath-ai-labs/meadow-go/internal/apigen"
 )
 
-// AccessRequestsService asks for access to Meadow's private beta. Get it
-// from [Client].
+// AccessRequestsService submits an access request to Meadow. Get it from
+// [Client].
 type AccessRequestsService struct{ c *Client }
 
-// Create asks for access to the private beta (createAccessRequest). Every
+// Create submits an access request (createAccessRequest). Every
 // valid request gets the same answer, whether the address is new or not. It
 // grants nothing and sends no email. It is sent once on a 5xx or a lost
 // connection. Needs no key; the client sends none on this call.

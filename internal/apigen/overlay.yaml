@@ -285,3 +285,23 @@ actions:
                 - CustomChatCompletions
                 - CustomMessages
                 - CustomResponses
+  # UserAPIKeyPut.credentials takes a plain API key string or a structured
+  # credentials object. Give the union and its branches component names so the
+  # accessors read FromUserAPIKeyString and FromUserAPIKeyObject.
+  - target: $.components.schemas.UserAPIKeyPut.properties.credentials.oneOf
+    remove: true
+  - target: $.components.schemas.UserAPIKeyPut.properties.credentials
+    update:
+      x-go-type-name: UserAPIKeyCredentials
+      oneOf:
+        - $ref: '#/components/schemas/UserAPIKeyString'
+        - $ref: '#/components/schemas/UserAPIKeyObject'
+  - target: $.components.schemas
+    update:
+      UserAPIKeyString:
+        type: string
+        description: Plain API key string for a single-key model provider.
+      UserAPIKeyObject:
+        type: object
+        additionalProperties: true
+        description: Structured JSON credentials object for a multi-field model provider.

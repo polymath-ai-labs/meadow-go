@@ -61,6 +61,12 @@ type Client struct {
 	// AgentCredentials stores the coding agent sign-ins a machine can start
 	// with.
 	AgentCredentials *AgentCredentialsService
+	// AgentProfiles manages your personal multi-harness agent profiles.
+	AgentProfiles *AgentProfilesService
+	// UserAPIKeys stores your personal model provider API keys.
+	UserAPIKeys *UserAPIKeysService
+	// UserAgentLogins starts and tracks user-level coding agent sign-ins.
+	UserAgentLogins *UserAgentLoginsService
 	// Usage reports the usage and cost of the account.
 	Usage *UsageService
 	// Budgets sets and reads the spend budgets of the account and its projects.
@@ -76,7 +82,7 @@ type Client struct {
 	// Me reads the signed-in person and their preferences. It needs a session
 	// token.
 	Me *MeService
-	// AccessRequests asks for access to the private beta. It needs no key.
+	// AccessRequests submits an access request. It needs no key.
 	AccessRequests *AccessRequestsService
 	// Networks creates, lists and deletes the private networks machines join.
 	Networks *NetworksService
@@ -299,6 +305,9 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.Volumes = &VolumesService{c: c}
 	c.Providers = &ProvidersService{c: c}
 	c.AgentCredentials = &AgentCredentialsService{c: c}
+	c.AgentProfiles = &AgentProfilesService{c: c}
+	c.UserAPIKeys = &UserAPIKeysService{c: c}
+	c.UserAgentLogins = &UserAgentLoginsService{c: c}
 	c.Images = &ImagesService{c: c}
 	c.Projects = &ProjectsService{c: c}
 	c.Keys = &KeysService{c: c}

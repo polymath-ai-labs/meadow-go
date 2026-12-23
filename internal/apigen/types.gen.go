@@ -68,6 +68,27 @@ func (e Agent) Valid() bool {
 	}
 }
 
+// Defines values for AgentAuthMode.
+const (
+	AgentAuthModePersonalAPIKey AgentAuthMode = "personal_api_key"
+	AgentAuthModeProjectRelay   AgentAuthMode = "project_relay"
+	AgentAuthModeSubscription   AgentAuthMode = "subscription"
+)
+
+// Valid indicates whether the value is a known member of the AgentAuthMode enum.
+func (e AgentAuthMode) Valid() bool {
+	switch e {
+	case AgentAuthModePersonalAPIKey:
+		return true
+	case AgentAuthModeProjectRelay:
+		return true
+	case AgentAuthModeSubscription:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AgentCredentialVerificationStatus.
 const (
 	AgentCredentialVerificationStatusOrgDisabled AgentCredentialVerificationStatus = "org_disabled"
@@ -4241,6 +4262,45 @@ func (e OpenRouterRoutingSort) Valid() bool {
 	}
 }
 
+// Defines values for PersonalAPIKeyProvider.
+const (
+	PersonalAPIKeyProviderAnthropic  PersonalAPIKeyProvider = "anthropic"
+	PersonalAPIKeyProviderAzure      PersonalAPIKeyProvider = "azure"
+	PersonalAPIKeyProviderBedrock    PersonalAPIKeyProvider = "bedrock"
+	PersonalAPIKeyProviderDeepseek   PersonalAPIKeyProvider = "deepseek"
+	PersonalAPIKeyProviderGoogle     PersonalAPIKeyProvider = "google"
+	PersonalAPIKeyProviderOpenai     PersonalAPIKeyProvider = "openai"
+	PersonalAPIKeyProviderOpenrouter PersonalAPIKeyProvider = "openrouter"
+	PersonalAPIKeyProviderVertex     PersonalAPIKeyProvider = "vertex"
+	PersonalAPIKeyProviderXai        PersonalAPIKeyProvider = "xai"
+)
+
+// Valid indicates whether the value is a known member of the PersonalAPIKeyProvider enum.
+func (e PersonalAPIKeyProvider) Valid() bool {
+	switch e {
+	case PersonalAPIKeyProviderAnthropic:
+		return true
+	case PersonalAPIKeyProviderAzure:
+		return true
+	case PersonalAPIKeyProviderBedrock:
+		return true
+	case PersonalAPIKeyProviderDeepseek:
+		return true
+	case PersonalAPIKeyProviderGoogle:
+		return true
+	case PersonalAPIKeyProviderOpenai:
+		return true
+	case PersonalAPIKeyProviderOpenrouter:
+		return true
+	case PersonalAPIKeyProviderVertex:
+		return true
+	case PersonalAPIKeyProviderXai:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PortPublishRequestTTL.
 const (
 	PortPublishRequestTTLMachine PortPublishRequestTTL = "machine"
@@ -5174,6 +5234,36 @@ const (
 func (e ListAgentCredentials200JSONResponseBodyObject) Valid() bool {
 	switch e {
 	case ListAgentCredentials200JSONResponseBodyObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListAgentProfiles200JSONResponseBodyHasMore.
+const (
+	ListAgentProfiles200JSONResponseBodyHasMoreFalse ListAgentProfiles200JSONResponseBodyHasMore = false
+)
+
+// Valid indicates whether the value is a known member of the ListAgentProfiles200JSONResponseBodyHasMore enum.
+func (e ListAgentProfiles200JSONResponseBodyHasMore) Valid() bool {
+	switch e {
+	case ListAgentProfiles200JSONResponseBodyHasMoreFalse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListAgentProfiles200JSONResponseBodyObject.
+const (
+	ListAgentProfiles200JSONResponseBodyObjectList ListAgentProfiles200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ListAgentProfiles200JSONResponseBodyObject enum.
+func (e ListAgentProfiles200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case ListAgentProfiles200JSONResponseBodyObjectList:
 		return true
 	default:
 		return false
@@ -6233,6 +6323,36 @@ func (e ListUsageRequests200JSONResponseBodyObject) Valid() bool {
 	}
 }
 
+// Defines values for ListUserAPIKeys200JSONResponseBodyHasMore.
+const (
+	ListUserAPIKeys200JSONResponseBodyHasMoreFalse ListUserAPIKeys200JSONResponseBodyHasMore = false
+)
+
+// Valid indicates whether the value is a known member of the ListUserAPIKeys200JSONResponseBodyHasMore enum.
+func (e ListUserAPIKeys200JSONResponseBodyHasMore) Valid() bool {
+	switch e {
+	case ListUserAPIKeys200JSONResponseBodyHasMoreFalse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListUserAPIKeys200JSONResponseBodyObject.
+const (
+	ListUserAPIKeys200JSONResponseBodyObjectList ListUserAPIKeys200JSONResponseBodyObject = "list"
+)
+
+// Valid indicates whether the value is a known member of the ListUserAPIKeys200JSONResponseBodyObject enum.
+func (e ListUserAPIKeys200JSONResponseBodyObject) Valid() bool {
+	switch e {
+	case ListUserAPIKeys200JSONResponseBodyObjectList:
+		return true
+	default:
+		return false
+	}
+}
+
 // AccessRequestCreate defines model for AccessRequestCreate.
 type AccessRequestCreate struct {
 	// Company Their company, 1 to 160 characters after trimming.
@@ -6263,26 +6383,28 @@ type AccessRequestReceived struct {
 // AccessRequestReceivedStatus Always `received`.
 type AccessRequestReceivedStatus string
 
-// Agent A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+// Agent A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
 type Agent string
 
-// AgentCredential A project's stored sign-in for one agent, without the sign-in itself.
+// AgentAuthMode Authentication mode for a coding agent harness inside a machine.
+type AgentAuthMode string
+
+// AgentCredential One of your stored user-level coding agent sign-ins, without the sign-in itself.
 type AgentCredential struct {
 	// AccountEmail The connected provider account email when reported during sign-in. Omitted when unavailable.
 	//
 	// Examples: alice@example.com
 	AccountEmail *string `json:"account_email,omitempty"`
 
-	// Agent A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+	// Agent A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
 	Agent Agent `json:"agent"`
 
-	// CreatedAt When a sign-in with this agent and name was first stored in the project.
+	// CreatedAt When this sign-in was first stored.
 	CreatedAt time.Time `json:"created_at"`
 
-	// CreatedByUserID The person a `claude-code` or `antigravity` sign-in belongs to: the signed-in
-	// person who stored it, or the person who created the key that stored it. Only
-	// that person, or a key they created, can start a machine with it. Null for
-	// `codex`, which any key of the project with the `machines` scope can use.
+	// CreatedByUserID The person this sign-in belongs to: the signed-in person who stored it,
+	// or the person who created the key that stored it. Only that person, or a
+	// human-created key they created, can view, use, rename, verify, or delete it.
 	CreatedByUserID *string `json:"created_by_user_id"`
 
 	// ID The stored sign-in's fixed id (`ac_...`).
@@ -6295,18 +6417,18 @@ type AgentCredential struct {
 	// Examples: x9Yz
 	Last4 string `json:"last4"`
 
-	// LastUsedAt When a machine create last picked this sign-in. Null for `codex`, and for a sign-in no create has picked.
+	// LastUsedAt When a machine create last picked this sign-in, or null when no create has picked it.
 	LastUsedAt *time.Time `json:"last_used_at"`
 
-	// Name The sign-in's name. A `codex` sign-in is always `default`.
+	// Name The sign-in's name (1 to 64 of a-z, 0-9, `_` and `-`).
 	//
 	// Examples: experts
 	Name string `json:"name"`
 
-	// ProjectID The project the sign-in belongs to.
-	ProjectID string `json:"project_id"`
+	// ProjectID Null for user-level sign-ins (which work across every project the owner belongs to).
+	ProjectID *string `json:"project_id,omitempty"`
 
-	// UpdatedAt When the sign-in was last stored or replaced.
+	// UpdatedAt When this sign-in was last stored, replaced, or renamed.
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
@@ -6334,6 +6456,18 @@ type AgentCredentialCopy struct {
 	Skipped int `json:"skipped"`
 }
 
+// AgentCredentialPatch Rename a stored user-level coding agent sign-in in place. Unknown fields return 400.
+type AgentCredentialPatch struct {
+	// ExpectedUpdatedAt When set, rename the sign-in only if its `updated_at` timestamp matches
+	// this value. Returns 409 `conflict` if the sign-in changed concurrently.
+	ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
+
+	// Name The new sign-in name (1 to 64 of a-z, 0-9, `_` and `-`).
+	//
+	// Examples: work-claude
+	Name string `json:"name"`
+}
+
 // AgentCredentialPut Unknown fields return 400.
 type AgentCredentialPut struct {
 	// CreateOnly When true, return 409 `conflict` if a sign-in already exists for this agent
@@ -6355,7 +6489,7 @@ type AgentCredentialPut struct {
 
 // AgentCredentialVerification Structured health check result for one stored coding agent sign-in. Never contains secrets or raw upstream error bodies.
 type AgentCredentialVerification struct {
-	// Agent A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+	// Agent A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
 	Agent Agent `json:"agent"`
 
 	// CheckedAt When Meadow completed the health check, in UTC.
@@ -6390,12 +6524,97 @@ type AgentCredentialVerifyRequest struct {
 	Model *string `json:"model,omitempty"`
 }
 
+// AgentHarnessConfig Configuration for one coding agent harness inside an agent profile. Unknown fields return 400.
+type AgentHarnessConfig struct {
+	// AuthMode Authentication mode for a coding agent harness inside a machine.
+	AuthMode AgentAuthMode `json:"auth_mode"`
+
+	// DefaultModel Optional default model configured on machine start. `codex` writes `~/.codex/config.toml` and `opencode` writes `~/.config/opencode/opencode.json` (file-only, no process env var); `claude-code` sets `ANTHROPIC_MODEL` and `~/.claude/settings.json`; `antigravity` sets `AGY_MODEL` and `~/.gemini/antigravity-cli/settings.json`.
+	DefaultModel *string `json:"default_model,omitempty"`
+
+	// PersonalKeyName Optional personal API key name (defaults to `default` when omitted). Only valid when `auth_mode` is `personal_api_key`. Empty strings return 400 `parameter_invalid`.
+	PersonalKeyName *string `json:"personal_key_name,omitempty"`
+
+	// PersonalKeyProvider Model provider slug supported for personal user API keys.
+	PersonalKeyProvider *PersonalAPIKeyProvider `json:"personal_key_provider,omitempty"`
+
+	// Pool A pool of the caller's own `claude-code` sign-ins for a `private_owner_only`
+	// machine. Send exactly one of `names` and `all_owned`. `all_owned` takes every
+	// `claude-code` sign-in you store in your account now (up to 20); one stored
+	// later needs a new attachment. An empty list never means all. Because
+	// sign-ins are strictly personal, any unknown name or name belonging to another
+	// person returns 400 `parameter_invalid`, and `all_owned` with more than 20
+	// migrated sign-ins returns 400 `parameter_invalid`. Behind the
+	// `agent-sign-in-pools` feature flag.
+	Pool *AgentSignInPoolSelector `json:"pool,omitempty"`
+
+	// SignIn Optional sign-in name from `user_agent_sign_ins`. Only valid when `auth_mode` is `subscription`. Empty strings return 400 `parameter_invalid`.
+	SignIn *string `json:"sign_in,omitempty"`
+}
+
+// AgentProfile One of your personal multi-harness agent profiles.
+type AgentProfile struct {
+	// CreatedAt When this profile was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// CreatedByUserID The person who owns this profile.
+	CreatedByUserID string `json:"created_by_user_id"`
+
+	// Harnesses Map of harness slug (`claude-code`, `codex`, `antigravity`, `opencode`) to its configuration.
+	Harnesses map[string]AgentHarnessConfig `json:"harnesses"`
+
+	// ID Immutable agent profile id (`apf_...`).
+	//
+	// Examples: apf_0000a1b2
+	ID string `json:"id"`
+
+	// IsDefault True for your starred default profile (at most one per account).
+	IsDefault bool `json:"is_default"`
+
+	// Name Profile name (1 to 64 of a-z, 0-9, `_` and `-`).
+	//
+	// Examples: work
+	Name string `json:"name"`
+
+	// UpdatedAt When this profile was last updated.
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// AgentProfileCreate Create a personal agent harness profile. Unknown fields return 400.
+type AgentProfileCreate struct {
+	// Harnesses Map of harness slug (`claude-code`, `codex`, `antigravity`, `opencode`) to its configuration.
+	Harnesses map[string]AgentHarnessConfig `json:"harnesses"`
+
+	// IsDefault When true, marks this profile as your starred default and clears any previous default atomically.
+	IsDefault *bool `json:"is_default,omitempty"`
+
+	// Name Profile name (1 to 64 of a-z, 0-9, `_` and `-`).
+	Name string `json:"name"`
+}
+
+// AgentProfilePatch Update a personal agent harness profile. Unknown fields return 400.
+type AgentProfilePatch struct {
+	// ExpectedUpdatedAt When set, update only if `updated_at` matches this timestamp. Returns 409 `conflict` otherwise.
+	ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
+
+	// Harnesses Replacement map of harness slug to configuration.
+	Harnesses *map[string]AgentHarnessConfig `json:"harnesses,omitempty"`
+
+	// IsDefault Set or clear whether this profile is your starred default.
+	IsDefault *bool `json:"is_default,omitempty"`
+
+	// Name New profile name (1 to 64 of a-z, 0-9, `_` and `-`).
+	Name *string `json:"name,omitempty"`
+}
+
 // AgentSignInPoolSelector A pool of the caller's own `claude-code` sign-ins for a `private_owner_only`
 // machine. Send exactly one of `names` and `all_owned`. `all_owned` takes every
-// sign-in you store in the project now; one stored later needs a new attachment.
-// An empty list never means all. Every name must be one you stored: another
-// person's name refuses the whole pool with 403 `agent_sign_in_not_yours`. Behind
-// the `agent-sign-in-pools` feature flag.
+// `claude-code` sign-in you store in your account now (up to 20); one stored
+// later needs a new attachment. An empty list never means all. Because
+// sign-ins are strictly personal, any unknown name or name belonging to another
+// person returns 400 `parameter_invalid`, and `all_owned` with more than 20
+// migrated sign-ins returns 400 `parameter_invalid`. Behind the
+// `agent-sign-in-pools` feature flag.
 type AgentSignInPoolSelector struct {
 	AllOwned *AgentSignInPoolSelectorAllOwned `json:"all_owned,omitempty"`
 	Names    *[]string                        `json:"names,omitempty"`
@@ -6491,7 +6710,7 @@ type ArgvCommand = []string
 
 // AttachMachineAgentSignInRequest Request body for `POST /v1/machines/{machine_id}/agent-sign-ins`.
 type AttachMachineAgentSignInRequest struct {
-	// Agent A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+	// Agent A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
 	Agent Agent `json:"agent"`
 
 	// ExpectedGeneration With `replace`, the current `generation` of the machine's owner-only assignment. Required when one exists.
@@ -6499,16 +6718,18 @@ type AttachMachineAgentSignInRequest struct {
 
 	// Pool A pool of the caller's own `claude-code` sign-ins for a `private_owner_only`
 	// machine. Send exactly one of `names` and `all_owned`. `all_owned` takes every
-	// sign-in you store in the project now; one stored later needs a new attachment.
-	// An empty list never means all. Every name must be one you stored: another
-	// person's name refuses the whole pool with 403 `agent_sign_in_not_yours`. Behind
-	// the `agent-sign-in-pools` feature flag.
+	// `claude-code` sign-in you store in your account now (up to 20); one stored
+	// later needs a new attachment. An empty list never means all. Because
+	// sign-ins are strictly personal, any unknown name or name belonging to another
+	// person returns 400 `parameter_invalid`, and `all_owned` with more than 20
+	// migrated sign-ins returns 400 `parameter_invalid`. Behind the
+	// `agent-sign-in-pools` feature flag.
 	Pool *AgentSignInPoolSelector `json:"pool,omitempty"`
 
 	// Replace When true, replace an already-attached sign-in for `agent` on this machine instead of returning 409 conflict.
 	Replace *bool `json:"replace,omitempty"`
 
-	// SignIn Name of the stored sign-in to attach. Left out, Meadow picks the caller's least-recently-used sign-in for that agent (or `default` for `codex`).
+	// SignIn Name of your stored sign-in to attach. Left out, Meadow picks your least recently used sign-in for that agent (for `antigravity`, an explicit name is required if you have more than one migrated sign-in).
 	SignIn *string `json:"sign_in,omitempty"`
 }
 
@@ -6867,10 +7088,17 @@ type AuditLog struct {
 	// | `starsling_disk.deleted` | A key with the `admin` scope, or an owner or admin, deleted a StarSling Disk (`DELETE /v1/providers/starsling/disks`). `resource_id` is the disk name, and `details.values` holds `org`, `repository`, `repository_id` and `platforms`. |
 	// | `provider_template.tags_assigned` | A key with the `admin` scope, or an owner or admin, assigned tags to a provider template build. `resource_id` is the `name:tag` or `name:build_id` Meadow sent to the provider, and `details.values` holds `provider`, `build_id` and `tags`. |
 	// | `provider_template.tags_deleted` | A key with the `admin` scope, or an owner or admin, removed tags from a provider template. `resource_id` is the template name Meadow sent to the provider, and `details.values` holds `provider` and `tags`. |
-	// | `agent_credential.created` | An agent sign-in was stored in the project in `project_id`. `resource_id` is the agent for `codex`, and agent:name for a named sign-in, such as `claude-code:experts`. Never the sign-in. |
-	// | `agent_credential.replaced` | A project's agent sign-in was replaced. |
-	// | `agent_credential.deleted` | A project's agent sign-in was deleted. |
+	// | `agent_credential.created` | A user-level coding agent sign-in was stored. `resource_id` is `agent:name`, such as `claude-code:experts`. Never the sign-in. |
+	// | `agent_credential.replaced` | A user-level coding agent sign-in was replaced. |
+	// | `agent_credential.renamed` | A user-level coding agent sign-in was renamed with `PATCH /v1/agent-credentials/{agent}/{name}`. `details.values` holds `id`, `previous_name` and `name`, never the sign-in. |
+	// | `agent_credential.deleted` | A user-level coding agent sign-in was deleted. |
 	// | `agent_credential.verified` | A stored agent sign-in was verified with `POST /v1/agent-credentials/{id}/verify`. `details.values` holds `status` and `id`, never the sign-in. |
+	// | `user_api_key.created` | A personal model provider API key was stored with `PUT /v1/user-api-keys/{provider}` or `PUT /v1/user-api-keys/{provider}/{name}`. `resource_id` is `provider:name`, never the secret. |
+	// | `user_api_key.replaced` | A personal model provider API key was replaced. Never the secret. |
+	// | `user_api_key.deleted` | A personal model provider API key was deleted (directly or on member removal or viewer demotion). |
+	// | `agent_profile.created` | A personal agent harness profile was created with `POST /v1/agent-profiles`. `resource_id` is the profile name. |
+	// | `agent_profile.updated` | A personal agent harness profile was updated with `PATCH /v1/agent-profiles/{profile}`. |
+	// | `agent_profile.deleted` | A personal agent harness profile was deleted (directly or on member removal or viewer demotion). |
 	// | `budget.updated` | A budget was set or replaced. |
 	// | `budget.deleted` | A budget was removed. |
 	// | `invite.created` | An owner invited an address. `details` holds `role`. Invite events use the same SHA-256 digest as the resource ID. |
@@ -6878,8 +7106,8 @@ type AuditLog struct {
 	// | `invite.resent` | An owner asked Meadow to email an open invite again. |
 	// | `member.updated` | A person's role changed. `details` holds the new `role` and the `previous_role`. |
 	// | `member.removed` | A person was removed, or left. |
-	// | `access.approved` | Meadow's operators approved beta access for the account's first owner: the account was created, or its expired owner invite was renewed. `actor.type` is `system`. `details` holds `email`, `invite_id` (the invite digest), `invite_expires_at` and `renewed`. |
-	// | `access.revoked` | Meadow's operators revoked a person's beta access: their open invite to this account was revoked, their membership removed, or both. `actor.type` is `system`. `details` holds `email`, `invite_revoked` and `membership_removed`. |
+	// | `access.approved` | Meadow's operators approved account access for the account's first owner: the account was created, or its expired owner invite was renewed. `actor.type` is `system`. `details` holds `email`, `invite_id` (the invite digest), `invite_expires_at` and `renewed`. |
+	// | `access.revoked` | Meadow's operators revoked a person's access: their open invite to this account was revoked, their membership removed, or both. `actor.type` is `system`. `details` holds `email`, `invite_revoked` and `membership_removed`. |
 	// | `member.joined` | A person accepted an invite. The resource is the invite digest, the actor is the person's session, and `details` holds `role`. |
 	// | `machine.stopped_at_limit` | Meadow deleted a running machine because a key with `limit_action` `stop_machines` (or `pause_machines` falling back to stop) spent its `limit`. |
 	// | `machine.paused_at_limit` | Meadow paused a running machine with a bounded auto-delete deadline (`paused_delete_at`) because a key with `limit_action` `pause_machines` spent its `limit`. |
@@ -10532,7 +10760,7 @@ type MachineStatusReason string
 
 // MachineAgentSignIn One coding agent sign-in attached to a machine, without its secret.
 type MachineAgentSignIn struct {
-	// Agent A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+	// Agent A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
 	Agent Agent `json:"agent"`
 
 	// SignIn The name of the stored sign-in written to the machine. Never the credential itself.
@@ -10607,18 +10835,20 @@ type MachineAgentSignInRotationOutcome string
 
 // MachineAgentSpec One coding agent sign-in to inject into a machine at create time.
 type MachineAgentSpec struct {
-	// Agent A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+	// Agent A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
 	Agent Agent `json:"agent"`
 
 	// Pool A pool of the caller's own `claude-code` sign-ins for a `private_owner_only`
 	// machine. Send exactly one of `names` and `all_owned`. `all_owned` takes every
-	// sign-in you store in the project now; one stored later needs a new attachment.
-	// An empty list never means all. Every name must be one you stored: another
-	// person's name refuses the whole pool with 403 `agent_sign_in_not_yours`. Behind
-	// the `agent-sign-in-pools` feature flag.
+	// `claude-code` sign-in you store in your account now (up to 20); one stored
+	// later needs a new attachment. An empty list never means all. Because
+	// sign-ins are strictly personal, any unknown name or name belonging to another
+	// person returns 400 `parameter_invalid`, and `all_owned` with more than 20
+	// migrated sign-ins returns 400 `parameter_invalid`. Behind the
+	// `agent-sign-in-pools` feature flag.
 	Pool *AgentSignInPoolSelector `json:"pool,omitempty"`
 
-	// SignIn Name of the stored sign-in to use for `agent`. Left out, Meadow picks the caller's least-recently-used sign-in for that agent that is not cooling down (or `default` for `codex`).
+	// SignIn Name of your stored sign-in to use for `agent`. Left out, Meadow picks your least-recently-used sign-in for that agent that is not cooling down (for `antigravity`, an explicit name is required if you have more than one migrated sign-in).
 	SignIn *string `json:"sign_in,omitempty"`
 }
 
@@ -10789,25 +11019,26 @@ type MachineCreate struct {
 	// stopped, until the disk is deleted.
 	AcceptStorageBilling *bool `json:"accept_storage_billing,omitempty"`
 
-	// Agent Start the machine with this coding agent signed in, using a sign-in the
-	// project stores (`PUT /v1/agent-credentials/{agent}`). The machine's
-	// `agent_sign_in` says which one. For `codex`, Meadow writes the stored
-	// `auth.json` to `$HOME/.codex/auth.json` of the machine's default user, mode
-	// 0600. For `claude-code`, Meadow sets `CLAUDE_CODE_OAUTH_TOKEN` in the `env`
-	// of `$HOME/.claude/settings.json` (mode 0600), keeping any other settings the
-	// image has there, so `claude -p` in any `exec` runs on that Claude account.
-	// For `antigravity`, Meadow writes the stored `antigravity-oauth-token` JSON
-	// file to `$HOME/.gemini/antigravity-cli/antigravity-oauth-token` (mode 0600)
-	// and sets `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` in the machine environment so
+	// Agent Start the machine with this coding agent signed in, using one of your
+	// stored sign-ins in this account (`PUT /v1/agent-credentials/{agent}`).
+	// The machine's `agent_sign_in` says which one. For `codex`, Meadow writes
+	// the stored `auth.json` to `$HOME/.codex/auth.json` of the machine's default
+	// user, mode 0600. For `claude-code`, Meadow sets `CLAUDE_CODE_OAUTH_TOKEN`
+	// in the `env` of `$HOME/.claude/settings.json` (mode 0600), keeping any
+	// other settings the image has there, so `claude -p` in any `exec` runs on
+	// that Claude account. For `antigravity`, Meadow writes the stored
+	// `antigravity-oauth-token` JSON file to
+	// `$HOME/.gemini/antigravity-cli/antigravity-oauth-token` (mode 0600) and
+	// sets `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` in the machine environment so
 	// `agy -p` loads that file directly without a system keyring.
-	// All three happen before the machine becomes `running`. A `claude-code` or
-	// `antigravity` sign-in belongs to the person who stored it: only that person,
-	// or a key they created, can start a machine with it, and the pick without
+	// All three happen before the machine becomes `running`. Every coding agent
+	// sign-in belongs to the person who stored it: only that person, or a key
+	// they created, can start a machine with it, and the pick without
 	// `agent_sign_in` takes only that person's sign-ins. Another key, or a key
-	// no person created, gets 403 `agent_sign_in_not_yours`. Commands run as another
-	// `user` do not see the sign-in. Meadow does not install the agent: use an
-	// image that has it, or install it with `exec`. Returns 400
-	// `parameter_invalid` when the project stores no sign-in for the agent. With
+	// no person created, gets 403 `agent_sign_in_not_yours`. Commands run as
+	// another `user` do not see the sign-in. Meadow does not install the agent:
+	// use an image that has it, or install it with `exec`. Returns 400
+	// `parameter_invalid` when you store no sign-in for the agent. With
 	// `codex`, also when `env` sets `CODEX_API_KEY` or `CODEX_HOME`. With
 	// `claude-code`, also when `env` or `model_access.env_aliases` sets
 	// `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
@@ -10821,11 +11052,12 @@ type MachineCreate struct {
 	// the next provider.
 	Agent *MachineCreateAgent `json:"agent,omitempty"`
 
-	// AgentSignIn With `agent`, the name of the stored sign-in to use. Left out, Meadow picks
-	// the caller's own sign-in for the agent that no create has used for
-	// longest, so creates spread across that person's sign-ins. A `codex` sign-in is always named
-	// `default`. Returns 400 `parameter_invalid` when the project has no sign-in
-	// with this name, when `agent` is left out, or when `agents` is also sent.
+	// AgentSignIn With `agent`, the name of your stored sign-in to use (`codex`, `claude-code`,
+	// or `antigravity`). Left out, Meadow picks your own sign-in for the agent that
+	// no create has used for longest, except when you have more than one migrated
+	// `antigravity` sign-in, which requires an explicit name. Returns 400
+	// `parameter_invalid` when you store no sign-in with this name, when `agent` is
+	// left out, or when `agents` is also sent.
 	AgentSignIn *string `json:"agent_sign_in,omitempty"`
 
 	// Agents Start the machine with one to three coding agents signed in side by side
@@ -10907,12 +11139,14 @@ type MachineCreate struct {
 	//
 	// `docker` with no `image`, `image_id`, or `snapshot_id` uses a Docker-ready
 	// default image with `dockerd` running before `status` reaches `running`.
-	// Daytona starts `docker:28.3.3-dind` and boots `dockerd` automatically. Blaxel
-	// starts `blaxel/docker-in-sandbox:latest`. Boat and InstaBox Firecracker run
-	// `dockerd` in their default images. Other providers are skipped on no-image
-	// `docker` creates unless you pass `image`, `image_id`, or `snapshot_id`.
-	// Combining `docker` and `desktop` with no image keeps only providers whose
-	// default image has both, such as InstaBox Firecracker.
+	// Daytona, Modal (`vm` runtime), and Prime Intellect start `docker:28.3.3-dind`
+	// and boot `dockerd` automatically. Blaxel starts
+	// `blaxel/docker-in-sandbox:latest`. Munito, Boat, and InstaBox Firecracker
+	// run `dockerd` in their default images. Other providers (including E2B and
+	// Vercel) are skipped on no-image `docker` creates unless you pass `image`,
+	// `image_id`, or `snapshot_id`. Combining `docker` and `desktop` with no image
+	// keeps only providers whose single default image has both, such as InstaBox
+	// Firecracker and Munito (`munito.ai/template:desktop`).
 	//
 	// `ssh` also turns SSH on, as `ssh: true` does. `ports` only filters: list the
 	// ports in `ports` as before. `volumes` filters providers now, and the routes that use it are not
@@ -10999,7 +11233,7 @@ type MachineCreate struct {
 	EgressSecrets *[]string `json:"egress_secrets,omitempty"`
 
 	// Env Environment variables for every command in the machine. Keys must not be empty. Values are never returned by the API.
-	// Unless `model_access` is sent, Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine. When `model_access` is sent, setting any of its injected variables in `env` returns 400.
+	// Unless `model_access` or a `profile` with a `project_relay` harness is sent, Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine. Setting any variable injected by `model_access` or `profile` in `env` returns 400.
 	Env *map[string]string `json:"env,omitempty"`
 
 	// Environment Name or id of a project machine environment preset to apply at create.
@@ -11115,8 +11349,11 @@ type MachineCreate struct {
 	// non-conflicting SDK alias, omits default SDK aliases that conflict with the
 	// requested agents (`ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` for `claude-code`;
 	// `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`), and writes each
-	// agent's mode 0600 sign-in file separately. Pass `{}` to inherit the calling key's
-	// bounds without extra limits. The caller needs both `machines` and `models` scopes.
+	// agent's mode 0600 sign-in file separately. When combined with `profile`, Meadow
+	// injects `MEADOW_API_KEY` and `MEADOW_BASE_URL`, suppresses implicit default SDK
+	// aliases, and configures each `project_relay` harness directly. Pass `{}` to inherit
+	// the calling key's bounds without extra limits. The caller needs both `machines` and
+	// `models` scopes.
 	// Raw provider keys never enter the machine, the minted key is revoked when the
 	// machine ends, and snapshots, forks and persistent copies of the machine are refused.
 	//
@@ -11268,7 +11505,37 @@ type MachineCreate struct {
 	// PrivateOwnerOnly Restrict this machine exclusively to the owning person and their own non-machine
 	// API keys. Other project members, unrelated API keys, machine keys, snapshots,
 	// and forks are blocked permanently. Requires a caller backed by a person.
+	// Profiles containing any `personal_api_key` harness enforce `private_owner_only: true`
+	// automatically and reject explicit `private_owner_only: false` with 400
+	// `parameter_invalid`.
 	PrivateOwnerOnly *bool `json:"private_owner_only,omitempty"`
+
+	// Profile Start the machine configured from one of your personal agent harness profiles
+	// (`POST /v1/agent-profiles`). Applies each configured harness's authentication
+	// mode (`subscription`, `project_relay`, or `personal_api_key`), config files,
+	// and optional `default_model` before the machine becomes `running`.
+	//
+	// When any harness uses `project_relay`, Meadow implicitly injects `MEADOW_API_KEY`
+	// and `MEADOW_BASE_URL` plus only that harness's relay aliases (`ANTHROPIC_API_KEY`
+	// and `ANTHROPIC_BASE_URL` for `claude-code`, `OPENAI_API_KEY` and `OPENAI_BASE_URL`
+	// for `codex`, `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`;
+	// `opencode` writes `~/.config/opencode/opencode.json`). Combining `profile` with
+	// `model_access` suppresses implicit default SDK aliases and configures each
+	// `project_relay` harness directly. `project_relay` requires the
+	// `machine-model-access` feature flag and the `models` scope on the calling API key.
+	//
+	// When any harness uses `personal_api_key`, Meadow automatically enforces
+	// `private_owner_only: true`, rejects explicit `private_owner_only: false` with 400
+	// `parameter_invalid`, and rejects `queue_timeout_seconds` with 400 `parameter_invalid`.
+	//
+	// Mutually exclusive with `agent`, `agent_sign_in`, and `agents`. Refused with 400
+	// when `no_env` is true, when a `safe_for_third_parties` environment forces `no_env`,
+	// when `sidecars` are set, or on dashboard browser runs
+	// (`POST /v1/dashboard/machines/run` and `POST /v1/dashboard/machines/route`).
+	// `POST /v1/machines` and `POST /v1/machines/route` require a human-created Meadow
+	// API key (never a machine-minted key). Dashboard sessions manage profiles and
+	// personal keys via `/v1/agent-profiles*` and `/v1/user-api-keys*`.
+	Profile *string `json:"profile,omitempty"`
 
 	// Provider Which machine providers may host a machine, and in what order. Send it as
 	// `provider` on `POST /v1/machines`, or store it on a project as
@@ -11292,8 +11559,9 @@ type MachineCreate struct {
 	// provider-specific wait options such as `provider.options.daytona.queue_timeout_minutes`,
 	// and is rejected on BYOC requests (including `owned_first` cloud overflow).
 	// While queued, the machine holds zero spend and zero active machine slots.
-	// Behind the feature flag `sandbox-capacity-queue`, off by default: while it is off,
-	// sending a positive value returns 403 `feature_disabled`.
+	// Guarded by the `sandbox-capacity-queue` feature flag (on by default as an
+	// operator kill switch). When turned off for an account, sending a positive value
+	// returns 403 `feature_disabled`.
 	QueueTimeoutSeconds *int `json:"queue_timeout_seconds,omitempty"`
 
 	// Region Keep only providers whose configuration lists this region in `regions` of
@@ -11487,25 +11755,26 @@ type MachineCreate struct {
 	WorkloadIdentity *WorkloadIdentityRequest `json:"workload_identity,omitempty"`
 }
 
-// MachineCreateAgent Start the machine with this coding agent signed in, using a sign-in the
-// project stores (`PUT /v1/agent-credentials/{agent}`). The machine's
-// `agent_sign_in` says which one. For `codex`, Meadow writes the stored
-// `auth.json` to `$HOME/.codex/auth.json` of the machine's default user, mode
-// 0600. For `claude-code`, Meadow sets `CLAUDE_CODE_OAUTH_TOKEN` in the `env`
-// of `$HOME/.claude/settings.json` (mode 0600), keeping any other settings the
-// image has there, so `claude -p` in any `exec` runs on that Claude account.
-// For `antigravity`, Meadow writes the stored `antigravity-oauth-token` JSON
-// file to `$HOME/.gemini/antigravity-cli/antigravity-oauth-token` (mode 0600)
-// and sets `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` in the machine environment so
+// MachineCreateAgent Start the machine with this coding agent signed in, using one of your
+// stored sign-ins in this account (`PUT /v1/agent-credentials/{agent}`).
+// The machine's `agent_sign_in` says which one. For `codex`, Meadow writes
+// the stored `auth.json` to `$HOME/.codex/auth.json` of the machine's default
+// user, mode 0600. For `claude-code`, Meadow sets `CLAUDE_CODE_OAUTH_TOKEN`
+// in the `env` of `$HOME/.claude/settings.json` (mode 0600), keeping any
+// other settings the image has there, so `claude -p` in any `exec` runs on
+// that Claude account. For `antigravity`, Meadow writes the stored
+// `antigravity-oauth-token` JSON file to
+// `$HOME/.gemini/antigravity-cli/antigravity-oauth-token` (mode 0600) and
+// sets `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` in the machine environment so
 // `agy -p` loads that file directly without a system keyring.
-// All three happen before the machine becomes `running`. A `claude-code` or
-// `antigravity` sign-in belongs to the person who stored it: only that person,
-// or a key they created, can start a machine with it, and the pick without
+// All three happen before the machine becomes `running`. Every coding agent
+// sign-in belongs to the person who stored it: only that person, or a key
+// they created, can start a machine with it, and the pick without
 // `agent_sign_in` takes only that person's sign-ins. Another key, or a key
-// no person created, gets 403 `agent_sign_in_not_yours`. Commands run as another
-// `user` do not see the sign-in. Meadow does not install the agent: use an
-// image that has it, or install it with `exec`. Returns 400
-// `parameter_invalid` when the project stores no sign-in for the agent. With
+// no person created, gets 403 `agent_sign_in_not_yours`. Commands run as
+// another `user` do not see the sign-in. Meadow does not install the agent:
+// use an image that has it, or install it with `exec`. Returns 400
+// `parameter_invalid` when you store no sign-in for the agent. With
 // `codex`, also when `env` sets `CODEX_API_KEY` or `CODEX_HOME`. With
 // `claude-code`, also when `env` or `model_access.env_aliases` sets
 // `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
@@ -11722,7 +11991,7 @@ type MachineInboxMessage struct {
 	// CreatedAt When the message was created.
 	CreatedAt time.Time `json:"created_at"`
 
-	// DeliveredAt When the file was written into `/run/meadow/inbox`, or null.
+	// DeliveredAt When the file was written to the machine inbox, or null.
 	DeliveredAt *time.Time `json:"delivered_at,omitempty"`
 
 	// ExpiresAt When the message expires.
@@ -11767,7 +12036,7 @@ type MachineInboxMessageMetadata struct {
 	// CreatedAt When the message was created.
 	CreatedAt time.Time `json:"created_at"`
 
-	// DeliveredAt When the file was written into `/run/meadow/inbox`, or null.
+	// DeliveredAt When the file was written to the machine inbox, or null.
 	DeliveredAt *time.Time `json:"delivered_at,omitempty"`
 
 	// ExpiresAt When the message expires.
@@ -11923,8 +12192,11 @@ type MachineMetricsSample struct {
 // non-conflicting SDK alias, omits default SDK aliases that conflict with the
 // requested agents (`ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` for `claude-code`;
 // `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`), and writes each
-// agent's mode 0600 sign-in file separately. Pass `{}` to inherit the calling key's
-// bounds without extra limits. The caller needs both `machines` and `models` scopes.
+// agent's mode 0600 sign-in file separately. When combined with `profile`, Meadow
+// injects `MEADOW_API_KEY` and `MEADOW_BASE_URL`, suppresses implicit default SDK
+// aliases, and configures each `project_relay` harness directly. Pass `{}` to inherit
+// the calling key's bounds without extra limits. The caller needs both `machines` and
+// `models` scopes.
 // Raw provider keys never enter the machine, the minted key is revoked when the
 // machine ends, and snapshots, forks and persistent copies of the machine are refused.
 //
@@ -12401,20 +12673,22 @@ type MachineRouteCandidateIsolation string
 // MachineRouteCandidateProvider defines model for MachineRouteCandidate.Provider.
 type MachineRouteCandidateProvider string
 
-// MachineRouteExclusion defines model for MachineRouteExclusion.
+// MachineRouteExclusion Examples: {"detail":"no daytona non-GPU configuration allows disk_mb above 10240","provider":"daytona","reason":"unsupported","requirement":"resources.disk_mb"}
 type MachineRouteExclusion struct {
 	// Detail What the provider cannot meet, for `unsupported`.
+	//
+	// Examples: no daytona non-GPU configuration allows disk_mb above 10240
 	Detail   *string                       `json:"detail,omitempty"`
 	Provider MachineRouteExclusionProvider `json:"provider"`
 
-	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `reservation` when the only configuration that runs `os` buys a machine for a fixed period and the create did not send `allow_reserved_lease: true` or `reservation.accept_minimum_charge: true`, or asked for `count` above 1; `isolation` when no configuration at or above `isolation` also meets the rest of the request; `gpu` when no configuration offers a requested GPU alongside the rest of the request; `timeout_seconds` when no configuration allows the requested `timeout_seconds` alongside the rest of the request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key; `private_network_on_other_provider` when `private_network_id` names a network on another provider or key, or the provider has no private networks; `region` when the configuration does not list `region`, cannot place this create there, or a `provider.options` entry names another region; `exceeds_max_usd_per_hour` when the candidate hourly list price exceeds `provider.max_usd_per_hour`; `price_unknown` when the candidate hourly price is unknown under `provider.max_usd_per_hour`; `max_per_provider` when the provider already has `provider.max_per_provider` active machines in this project.
+	// Reason `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id` names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no configuration runs `os`; `reservation` when the only configuration that runs `os` buys a machine for a fixed period and the create did not send `allow_reserved_lease: true` or `reservation.accept_minimum_charge: true`, or asked for `count` above 1; `isolation` when no configuration at or above `isolation` also meets the rest of the request; `gpu` when no configuration offers a requested GPU alongside the rest of the request, or when every configuration that otherwise matches a CPU-only request requires a GPU; `timeout_seconds` when no configuration allows the requested `timeout_seconds` alongside the rest of the request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key; `private_network_on_other_provider` when `private_network_id` names a network on another provider or key, or the provider has no private networks; `region` when the configuration does not list `region`, cannot place this create there, or a `provider.options` entry names another region; `exceeds_max_usd_per_hour` when the candidate hourly list price exceeds `provider.max_usd_per_hour`; `price_unknown` when the candidate hourly price is unknown under `provider.max_usd_per_hour`; `max_per_provider` when the provider already has `provider.max_per_provider` active machines in this project.
 	//
 	// Examples: no_provider_key
 	Reason string `json:"reason"`
 
-	// Requirement What left the provider out. With `missing_capability`: the first capability the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `volumes`, `private_network_id`, `provider.ignore`, `provider.max_usd_per_hour`, `provider.max_per_provider`, `os`, `isolation`, `gpu`, `timeout_seconds`, `region`, `reservation.accept_minimum_charge` or `count`. Null with `no_provider_key` and `unsupported`.
+	// Requirement What left the provider out. With `missing_capability`: the first capability the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `volumes`, `private_network_id`, `provider.ignore`, `provider.max_usd_per_hour`, `provider.max_per_provider`, `os`, `isolation`, `gpu`, `timeout_seconds`, `region`, `reservation.accept_minimum_charge` or `count`. Optional with `unsupported`: set to the offending field when a structured limit or placement rule excluded the provider (for example `resources.disk_mb`, `resources.cpu`, `resources.memory_mb`, or `provider`), and null otherwise. Null with `no_provider_key`.
 	//
-	// Examples: docker
+	// Examples: resources.disk_mb
 	Requirement *string `json:"requirement,omitempty"`
 }
 
@@ -12442,21 +12716,23 @@ type MachineRouteGPU struct {
 //
 // Examples: {"only":["modal"],"options":{"modal":{"regions":["us-east"]}}}
 type MachineRouting struct {
-	// AllEnabled When true and neither `order` nor `only` restricts the route, Meadow
-	// considers every enabled, checked machine provider key in the project
-	// (including opt-in cloud VM and GPU providers `aws`, `beam`, `boxd`,
-	// `digitalocean`, `gcp`, `lambda`, and `runpod`) that meets the request's
-	// capabilities, OS, isolation, GPU, region and resource requirements.
-	// A provider that takes no new machines (`boxd` and `runpod` for now) is
-	// left out with reason `unsupported` and requirement `provider`. A route
-	// left with no provider returns 400 `no_eligible_provider`.
-	// When no `order` or `sort` is set, candidates sort by `price`. Leaving
-	// this out or setting it to `false` keeps the automatic route (`daytona`
-	// then `modal` for Linux CPU, plus configured managed GPU providers for
-	// GPU creates and per-second macOS providers first for `os: "macos"`),
-	// even when `sort` is set. An explicit `only` set is never widened by
-	// newly saved keys, and a locked project rejects a request override with
-	// 403.
+	// AllEnabled Controls automatic pool expansion when neither `order` nor `only` restricts
+	// the route. When `true`, Meadow considers every enabled, checked machine
+	// provider key in the project (including opt-in cloud VM, browser, and hybrid
+	// providers `aws`, `beam`, `digitalocean`, `gcp`, `kernel`, `lambda`, and
+	// `openrelay`) that meets the request's capabilities, OS, isolation, GPU,
+	// region and resource requirements, and sorts candidates by `price` when no
+	// `order` or `sort` is set. Placement-suspended providers (`boxd` and
+	// `runpod`) stay excluded with reason `unsupported` and requirement
+	// `provider`, and `byoc` still requires explicit selection, owner-only
+	// credentials, and `isolation: "host"`. A route left with no provider
+	// returns 400 `no_eligible_provider`. When omitted, unpinned routes start
+	// with `daytona` then `modal` and append enabled, verified managed machine
+	// providers (excluding opt-in providers, suspended providers, and `byoc`).
+	// Setting `all_enabled` to `false` restricts the automatic pool strictly to
+	// `daytona` then `modal`. An explicit `only` set is never widened by newly
+	// saved keys, and a locked
+	// project rejects a request override with 403.
 	AllEnabled *bool `json:"all_enabled,omitempty"`
 
 	// AllowFallbacks When false, only the first provider in the route that has a usable key is tried.
@@ -12821,20 +13097,27 @@ type MachineRouting struct {
 
 	// Order Providers to try, in this order. When neither `order`, `only`, nor
 	// `all_enabled: true` is set, Meadow uses the project's order; otherwise
-	// plain Linux CPU creates use `daytona` then `modal`, GPU creates also
-	// consider configured managed GPU providers (`instabox`, `munito`,
-	// `primeintellect`)
-	// while excluding opt-in cloud VM and GPU providers (`aws`, `beam`, `boxd`,
-	// `digitalocean`, `gcp`, `lambda`, `runpod`), and `os: "macos"` prefers
-	// per-second macOS providers (`hyperbrowser` and `offstage`) ahead of 24-hour
-	// lease providers (`daytona`, `instabox`), which require
+	// plain Linux CPU creates start with `daytona` then `modal` and append
+	// remaining enabled, verified managed Linux machine providers in slug order
+	// (unless `all_enabled: false` restricts the pool to `daytona` and `modal`),
+	// GPU creates also consider configured managed GPU providers (`instabox`,
+	// `munito`, `primeintellect`), and `os: "macos"` prefers per-second macOS
+	// providers (`hyperbrowser` and `offstage`) ahead of 24-hour lease providers
+	// (`daytona`, `instabox`), which require
 	// `reservation.accept_minimum_charge: true` or
-	// `allow_reserved_lease: true`. Setting `sort` alone does not opt into
-	// explicit-only providers; use `only`, `order`, project
-	// `routing.machines`, or `all_enabled: true`. When `order` is set,
-	// providers not named are never tried, with or without `allow_fallbacks`.
-	// A named provider with no usable key is skipped. When no named provider
-	// has one, the create returns 422 `no_provider_key`.
+	// `allow_reserved_lease: true`. Opt-in cloud VM, browser, and hybrid
+	// providers (`aws`, `beam`, `digitalocean`, `gcp`, `kernel`, `lambda`,
+	// `openrelay`) never join unpinned routes; opt in through `only`, `order`,
+	// project `routing.machines`, or `all_enabled: true` (setting `sort` alone
+	// does not opt in). Placement-suspended providers (`boxd`, `runpod`) are
+	// excluded from every route with reason `unsupported` and requirement
+	// `provider`; naming them or passing `all_enabled: true` cannot reopen
+	// placement. BYOC (`byoc`) never joins unpinned routes and requires explicit
+	// selection (`only` or `order`), `isolation: "host"`, and owner-only person
+	// or personal-key credentials. When `order` is set, providers not named are
+	// never tried, with or without `allow_fallbacks`. A named provider with no
+	// usable key is skipped. When no named provider has one, the create returns
+	// 422 `no_provider_key`.
 	Order *[]MachineProviderRef `json:"order,omitempty"`
 
 	// Sort Order the providers by a measure instead of by `order`. The values are
@@ -13677,6 +13960,9 @@ type OpenRouterRoutingQuantizations string
 
 // OpenRouterRoutingSort defines model for OpenRouterRouting.Sort.
 type OpenRouterRoutingSort string
+
+// PersonalAPIKeyProvider Model provider slug supported for personal user API keys.
+type PersonalAPIKeyProvider string
 
 // PortAccess How to reach one port of a machine. Treat it as a credential.
 type PortAccess struct {
@@ -14774,13 +15060,13 @@ type ProjectAgentLogin struct {
 	// ExpiresAt Expiry time in UTC.
 	ExpiresAt time.Time `json:"expires_at"`
 
-	// ID Project sign-in attempt ID.
+	// ID Coding agent sign-in attempt ID.
 	ID string `json:"id"`
 
 	// IntervalSeconds Minimum delay between status requests.
 	IntervalSeconds int `json:"interval_seconds"`
 
-	// Name Project sign-in name.
+	// Name Coding agent sign-in name.
 	Name string `json:"name"`
 
 	// Status One of pending, saving, connected, cancelled, expired or failed.
@@ -15261,7 +15547,7 @@ type ProviderConfiguration struct {
 	// MaxCPU Maximum vCPU supported on this configuration, when enforced by the provider adapter. Omitted when unknown or plan-dependent.
 	MaxCPU *int `json:"max_cpu,omitempty"`
 
-	// MaxDiskMb Maximum disk in MiB on the largest shape for this configuration. Smaller shapes may have lower limits. Omitted when unknown or plan-dependent.
+	// MaxDiskMb Maximum disk in MiB on the largest shape for this configuration (per GPU on configurations that scale disk with GPU count, such as Daytona GPU machines). Enforced during routing: requests above this limit exclude the configuration with requirement `resources.disk_mb`. Omitted when unknown or plan-dependent.
 	MaxDiskMb *int `json:"max_disk_mb,omitempty"`
 
 	// MaxMemoryMb Maximum memory in MiB supported on this configuration, when enforced by the provider adapter. Omitted when unknown or plan-dependent.
@@ -15300,7 +15586,7 @@ type ProviderConfiguration struct {
 	// Examples: 90000
 	ReservedPeriodSeconds *int `json:"reserved_period_seconds,omitempty"`
 
-	// SupportsPublicPorts True when the caller can publish a declared port on this configuration using `POST /v1/machines/{machine_id}/ports/{port}`. False when public ports are disabled for the caller.
+	// SupportsPublicPorts True when this configuration supports publishing a declared port, public ports are enabled for the caller, and the project has `allow_public_ports` set to true.
 	SupportsPublicPorts *bool `json:"supports_public_ports,omitempty"`
 }
 
@@ -15882,7 +16168,7 @@ type RotateMachineAgentSignInRequestReason string
 
 // SendMachineInboxMessageRequest Request body for `POST /v1/machines/{machine_id}/inbox`.
 type SendMachineInboxMessageRequest struct {
-	// Body Arbitrary JSON payload (at most 64 KiB serialized). Written to `/run/meadow/inbox/<id>.json` and never executed as a command.
+	// Body Arbitrary JSON payload (at most 64 KiB serialized). Written to the machine inbox and never executed as a command.
 	Body any `json:"body"`
 
 	// IdempotencyKey Optional per-machine deduplication key (may also be sent in the `Idempotency-Key` header).
@@ -15938,7 +16224,7 @@ type SkippedProviderProvider string
 // Snapshot A saved copy of a machine's files, and its memory when `memory` is true. It stays
 // on its provider and key: a machine started from it runs there.
 //
-// Examples: {"created_at":"2026-01-01T00:50:00Z","error":null,"expires_at":"2026-01-01T01:07:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
+// Examples: {"created_at":"2026-01-01T00:50:00Z","error":null,"expires_at":"2026-01-01T01:08:00Z","id":"snap_0000c4a1","image":"python:3.12-slim","machine_ended":false,"machine_id":"mch_0000be20","memory":false,"name":"after-setup","project_id":"prj_0000a1b2","provider":"daytona","provider_key":"default","resources":{"cpu":2,"memory_mb":4000},"status":"ready"}
 type Snapshot struct {
 	// CreatedAt When the snapshot was asked for.
 	CreatedAt time.Time `json:"created_at"`
@@ -16112,7 +16398,7 @@ type StartProjectAgentLoginRequest struct {
 	// Agent Either `codex` or `claude-code`.
 	Agent string `json:"agent"`
 
-	// Name Use `default` for Codex.
+	// Name Sign-in name (1 to 64 of a-z, 0-9, `_` and `-`).
 	Name string `json:"name"`
 
 	// Replace Replace your existing sign-in only after approval.
@@ -17054,6 +17340,65 @@ type UsageTotals struct {
 	UnmeasuredAttempts int `json:"unmeasured_attempts"`
 }
 
+// UserAPIKey Metadata for one of your stored personal model provider API keys, without the secret.
+type UserAPIKey struct {
+	// CreatedAt When this key was first stored.
+	CreatedAt time.Time `json:"created_at"`
+
+	// CreatedByUserID The person who owns this personal API key.
+	CreatedByUserID string `json:"created_by_user_id"`
+
+	// ID Immutable personal API key id (`uak_...`).
+	//
+	// Examples: uak_0000a1b2
+	ID string `json:"id"`
+
+	// Last4 Last four characters of the API key or access key id, or empty for Vertex service accounts.
+	//
+	// Examples: a1b2
+	Last4 string `json:"last4"`
+
+	// Name Personal API key name (1 to 64 of a-z, 0-9, `_` and `-`).
+	//
+	// Examples: default
+	Name string `json:"name"`
+
+	// Provider Model provider slug supported for personal user API keys.
+	Provider PersonalAPIKeyProvider `json:"provider"`
+
+	// UpdatedAt When this key was last stored or replaced.
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// UserAPIKeyObject Structured JSON credentials object for a multi-field model provider.
+type UserAPIKeyObject map[string]any
+
+// UserAPIKeyPut Store or replace a personal model provider API key. Unknown fields return 400.
+type UserAPIKeyPut struct {
+	// CreateOnly When true, return 409 `conflict` if a key already exists under this provider and name. Cannot be combined with `expected_updated_at`.
+	CreateOnly *bool `json:"create_only,omitempty"`
+
+	// Credentials Plain API key string for single-key providers (`anthropic`, `openai`, `google`,
+	// `openrouter`, `xai`, `deepseek`) or a structured JSON credentials object
+	// matching Meadow's provider credential schema (required for `vertex`, `bedrock`,
+	// and `azure`). Never returned.
+	Credentials *UserAPIKeyCredentials `json:"credentials,omitempty"`
+
+	// ExpectedUpdatedAt When set, replace only if `updated_at` matches this timestamp. Returns 409 `conflict` otherwise. Cannot be combined with `create_only`.
+	ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
+}
+
+// UserAPIKeyCredentials Plain API key string for single-key providers (`anthropic`, `openai`, `google`,
+// `openrouter`, `xai`, `deepseek`) or a structured JSON credentials object
+// matching Meadow's provider credential schema (required for `vertex`, `bedrock`,
+// and `azure`). Never returned.
+type UserAPIKeyCredentials struct {
+	union json.RawMessage
+}
+
+// UserAPIKeyString Plain API key string for a single-key model provider.
+type UserAPIKeyString = string
+
 // UserPreferences defines model for UserPreferences.
 type UserPreferences struct {
 	// HomeLayout The saved dashboard layout.
@@ -17475,6 +17820,12 @@ type Unsupported = Error
 // ListAgentCredentials200JSONResponseBodyObject defines model for ListAgentCredentials200JSONResponseBody.Object.
 type ListAgentCredentials200JSONResponseBodyObject string
 
+// ListAgentProfiles200JSONResponseBodyHasMore defines model for ListAgentProfiles200JSONResponseBody.HasMore.
+type ListAgentProfiles200JSONResponseBodyHasMore bool
+
+// ListAgentProfiles200JSONResponseBodyObject defines model for ListAgentProfiles200JSONResponseBody.Object.
+type ListAgentProfiles200JSONResponseBodyObject string
+
 // ListAuditLogsParams defines parameters for ListAuditLogs.
 type ListAuditLogsParams struct {
 	// Limit Page size, from 1 to 200. A value outside that range returns 400.
@@ -17699,6 +18050,11 @@ type ListMachineSecrets200JSONResponseBodyObject string
 type ListMachinesParams struct {
 	// Status Return only machines with this status. An unknown value returns 400.
 	Status *MachineStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// ActiveOnly Set to `true` to return only active (non-terminal) machines: `queued`,
+	// `creating`, `running`, `paused`, or `terminating` (excluding `terminated`
+	// and `failed`).
+	ActiveOnly *bool `form:"active_only,omitempty" json:"active_only,omitempty"`
 
 	// Label Return only machines that carry this label, written `key=value`. Repeat the
 	// parameter to require several labels. An entry without `=` returns 400.
@@ -18161,6 +18517,12 @@ type ListUsageRequestsParamsStatus string
 // ListUsageRequests200JSONResponseBodyObject defines model for ListUsageRequests200JSONResponseBody.Object.
 type ListUsageRequests200JSONResponseBodyObject string
 
+// ListUserAPIKeys200JSONResponseBodyHasMore defines model for ListUserAPIKeys200JSONResponseBody.HasMore.
+type ListUserAPIKeys200JSONResponseBodyHasMore bool
+
+// ListUserAPIKeys200JSONResponseBodyObject defines model for ListUserAPIKeys200JSONResponseBody.Object.
+type ListUserAPIKeys200JSONResponseBodyObject string
+
 // ListVolumesParams defines parameters for ListVolumes.
 type ListVolumesParams struct {
 	// Limit Page size, from 1 to 200. A value outside that range returns 400.
@@ -18193,11 +18555,26 @@ type CreateAccessRequestJSONRequestBody = AccessRequestCreate
 // PutAgentCredentialJSONRequestBody defines body for PutAgentCredential for application/json ContentType.
 type PutAgentCredentialJSONRequestBody = AgentCredentialPut
 
+// RenameAgentCredentialJSONRequestBody defines body for RenameAgentCredential for application/json ContentType.
+type RenameAgentCredentialJSONRequestBody = AgentCredentialPatch
+
 // PutNamedAgentCredentialJSONRequestBody defines body for PutNamedAgentCredential for application/json ContentType.
 type PutNamedAgentCredentialJSONRequestBody = AgentCredentialPut
 
 // VerifyAgentCredentialJSONRequestBody defines body for VerifyAgentCredential for application/json ContentType.
 type VerifyAgentCredentialJSONRequestBody = AgentCredentialVerifyRequest
+
+// StartUserAgentLoginJSONRequestBody defines body for StartUserAgentLogin for application/json ContentType.
+type StartUserAgentLoginJSONRequestBody = StartProjectAgentLoginRequest
+
+// SubmitUserAgentLoginCodeJSONRequestBody defines body for SubmitUserAgentLoginCode for application/json ContentType.
+type SubmitUserAgentLoginCodeJSONRequestBody = SubmitProjectAgentLoginCodeRequest
+
+// CreateAgentProfileJSONRequestBody defines body for CreateAgentProfile for application/json ContentType.
+type CreateAgentProfileJSONRequestBody = AgentProfileCreate
+
+// UpdateAgentProfileJSONRequestBody defines body for UpdateAgentProfile for application/json ContentType.
+type UpdateAgentProfileJSONRequestBody = AgentProfilePatch
 
 // PutAccountBudgetJSONRequestBody defines body for PutAccountBudget for application/json ContentType.
 type PutAccountBudgetJSONRequestBody = BudgetWrite
@@ -18333,6 +18710,12 @@ type PutNamedProviderKeyJSONRequestBody = NamedProviderKeyWrite
 
 // ReorderProviderKeysJSONRequestBody defines body for ReorderProviderKeys for application/json ContentType.
 type ReorderProviderKeysJSONRequestBody = ProviderKeyOrder
+
+// PutUserAPIKeyJSONRequestBody defines body for PutUserAPIKey for application/json ContentType.
+type PutUserAPIKeyJSONRequestBody = UserAPIKeyPut
+
+// PutNamedUserAPIKeyJSONRequestBody defines body for PutNamedUserAPIKey for application/json ContentType.
+type PutNamedUserAPIKeyJSONRequestBody = UserAPIKeyPut
 
 // CreateVolumeJSONRequestBody defines body for CreateVolume for application/json ContentType.
 type CreateVolumeJSONRequestBody = VolumeCreate
@@ -18590,6 +18973,68 @@ func (t ModelRoutingSort) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ModelRoutingSort) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsUserAPIKeyString returns the union data inside the UserAPIKeyCredentials as a UserAPIKeyString
+func (t UserAPIKeyCredentials) AsUserAPIKeyString() (UserAPIKeyString, error) {
+	var body UserAPIKeyString
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUserAPIKeyString overwrites any union data inside the UserAPIKeyCredentials as the provided UserAPIKeyString
+func (t *UserAPIKeyCredentials) FromUserAPIKeyString(v UserAPIKeyString) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeUserAPIKeyString performs a merge with any union data inside the UserAPIKeyCredentials, using the provided UserAPIKeyString
+func (t *UserAPIKeyCredentials) MergeUserAPIKeyString(v UserAPIKeyString) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUserAPIKeyObject returns the union data inside the UserAPIKeyCredentials as a UserAPIKeyObject
+func (t UserAPIKeyCredentials) AsUserAPIKeyObject() (UserAPIKeyObject, error) {
+	var body UserAPIKeyObject
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUserAPIKeyObject overwrites any union data inside the UserAPIKeyCredentials as the provided UserAPIKeyObject
+func (t *UserAPIKeyCredentials) FromUserAPIKeyObject(v UserAPIKeyObject) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeUserAPIKeyObject performs a merge with any union data inside the UserAPIKeyCredentials, using the provided UserAPIKeyObject
+func (t *UserAPIKeyCredentials) MergeUserAPIKeyObject(v UserAPIKeyObject) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t UserAPIKeyCredentials) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *UserAPIKeyCredentials) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

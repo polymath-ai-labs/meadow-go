@@ -12,15 +12,32 @@ import (
 
 // operationMethods maps every operation id of openapi.yaml to the method that
 // sends it, as Service.Method on [Client]. The Python and Node SDKs have the
-// same table, with their own casing. AgentCredentials.Put and Delete send
+// same table, with their own casing. AgentCredentials.Put,
+// AgentCredentials.Delete, UserAPIKeys.Put, and UserAPIKeys.Delete send
 // the named route when they get a name, and the unnamed one otherwise.
 // createMachine with count is also sent by Machines.CreateBatch, and
 // createImage with builds by Images.Register.
 var operationMethods = map[string]string{
 	"createBusChannel":                      "Bus.CreateChannel",
 	"listBusChannels":                       "Bus.ListChannels",
+	"deleteBusChannel":                      "Bus.DeleteChannel",
 	"postBusChannelMessage":                 "Bus.PostMessage",
 	"listBusChannelMessages":                "Bus.ListMessages",
+	"renameAgentCredential":                 "AgentCredentials.Rename",
+	"startUserAgentLogin":                   "UserAgentLogins.Start",
+	"getUserAgentLogin":                     "UserAgentLogins.Get",
+	"cancelUserAgentLogin":                  "UserAgentLogins.Cancel",
+	"submitUserAgentLoginCode":              "UserAgentLogins.SubmitCode",
+	"listAgentProfiles":                     "AgentProfiles.List",
+	"createAgentProfile":                    "AgentProfiles.Create",
+	"getAgentProfile":                       "AgentProfiles.Get",
+	"updateAgentProfile":                    "AgentProfiles.Update",
+	"deleteAgentProfile":                    "AgentProfiles.Delete",
+	"listUserAPIKeys":                       "UserAPIKeys.List",
+	"putUserAPIKey":                         "UserAPIKeys.Put",
+	"putNamedUserAPIKey":                    "UserAPIKeys.Put",
+	"deleteUserAPIKey":                      "UserAPIKeys.Delete",
+	"deleteNamedUserAPIKey":                 "UserAPIKeys.Delete",
 	"sendMachineInboxMessage":               "Machines.SendInboxMessage",
 	"listMachineInboxMessages":              "Machines.ListInboxMessages",
 	"ackMachineInboxMessage":                "Machines.AckInboxMessage",
@@ -205,7 +222,7 @@ func TestEveryOperationHasAMethod(t *testing.T) {
 			t.Errorf("%s is in operationMethods but not in openapi.yaml", id)
 		}
 	}
-	if len(inSpec) != 136 {
+	if len(inSpec) != 152 {
 		t.Errorf("openapi.yaml has %d operations; update this count and operationMethods together", len(inSpec))
 	}
 }

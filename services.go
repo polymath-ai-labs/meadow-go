@@ -73,3 +73,18 @@ func (MachineSecretsService) Format(f fmt.State, _ rune) {
 
 // Format prints "meadow.BusService".
 func (BusService) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "meadow.BusService") }
+
+// Format prints "meadow.AgentProfilesService".
+func (AgentProfilesService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.AgentProfilesService")
+}
+
+// Format prints "meadow.UserAPIKeysService".
+func (UserAPIKeysService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.UserAPIKeysService")
+}
+
+// Format prints "meadow.UserAgentLoginsService".
+func (UserAgentLoginsService) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprint(f, "meadow.UserAgentLoginsService")
+}

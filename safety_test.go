@@ -19,20 +19,29 @@ func TestHiddenFieldsPrintHidden(t *testing.T) {
 	user := "daytona-user-0000"
 	env := map[string]string{"TOKEN": "env-value-0000"}
 	output := "printed-output-0000"
+	var userKeyStr UserAPIKeyCredentials
+	_ = userKeyStr.FromUserAPIKeyString("user-key-plain-0000")
+	var userKeyObj UserAPIKeyCredentials
+	_ = userKeyObj.FromUserAPIKeyObject(UserAPIKeyObject{"api_key": "user-key-obj-0000"})
 	values := map[string]struct {
 		v      any
 		hidden []string
 		shown  string
 	}{
-		"SSHAccess":           {SSHAccess{Host: "ssh.example", Port: 22, Username: user, PrivateKey: Ptr("key-0000")}, []string{user, "key-0000"}, "[redacted]"},
-		"PortAccess":          {PortAccess{Port: 8080, URL: "https://port.example/t0000", Headers: &map[string]string{"Authorization": "tok-0000"}}, []string{"port.example/t0000", "tok-0000"}, "[redacted]"},
-		"MachineCreate":       {MachineCreate{Image: Ptr("python:3.12-slim"), Env: &env, WebhookSecret: Ptr("hook-0000")}, []string{"env-value-0000", "hook-0000"}, "[redacted]"},
-		"ProjectAgentLogin":   {ProjectAgentLogin{UserCode: Ptr("code-0000"), VerificationURL: Ptr("url-0000")}, []string{"code-0000", "url-0000"}, "[redacted]"},
-		"MachineInboxMessage": {MachineInboxMessage{Body: "payload-0000"}, []string{"payload-0000"}, "[redacted]"},
-		"ExecRequest":         {ExecRequest{Command: Shell("env"), Env: &env}, []string{"env-value-0000"}, "[redacted]"},
-		"ExecResult":          {ExecResult{Stdout: output, Stderr: "e"}, []string{output}, "[19 bytes]"},
-		"Exec":                {Exec{ID: "exe_0000000000000000000000e1", Status: "running", Stdout: Ptr(output)}, []string{output}, "[19 bytes]"},
-		"ExecEvent":           {ExecEvent{Event: "stdout", Data: output}, []string{output}, "[19 bytes]"},
+		"SSHAccess":                   {SSHAccess{Host: "ssh.example", Port: 22, Username: user, PrivateKey: Ptr("key-0000")}, []string{user, "key-0000"}, "[redacted]"},
+		"UserAPIKeyPutString":         {UserAPIKeyPut{Credentials: &userKeyStr}, []string{"user-key-plain-0000"}, "[redacted]"},
+		"UserAPIKeyPutObject":         {UserAPIKeyPut{Credentials: &userKeyObj}, []string{"user-key-obj-0000"}, "[redacted]"},
+		"UserAPIKeyCredentialsString": {userKeyStr, []string{"user-key-plain-0000"}, "[redacted]"},
+		"UserAPIKeyCredentialsObject": {userKeyObj, []string{"user-key-obj-0000"}, "[redacted]"},
+		"UserAPIKeyObject":            {UserAPIKeyObject{"api_key": "user-key-map-0000"}, []string{"user-key-map-0000"}, "[redacted]"},
+		"PortAccess":                  {PortAccess{Port: 8080, URL: "https://port.example/t0000", Headers: &map[string]string{"Authorization": "tok-0000"}}, []string{"port.example/t0000", "tok-0000"}, "[redacted]"},
+		"MachineCreate":               {MachineCreate{Image: Ptr("python:3.12-slim"), Env: &env, WebhookSecret: Ptr("hook-0000")}, []string{"env-value-0000", "hook-0000"}, "[redacted]"},
+		"ProjectAgentLogin":           {ProjectAgentLogin{UserCode: Ptr("code-0000"), VerificationURL: Ptr("url-0000")}, []string{"code-0000", "url-0000"}, "[redacted]"},
+		"MachineInboxMessage":         {MachineInboxMessage{Body: "payload-0000"}, []string{"payload-0000"}, "[redacted]"},
+		"ExecRequest":                 {ExecRequest{Command: Shell("env"), Env: &env}, []string{"env-value-0000"}, "[redacted]"},
+		"ExecResult":                  {ExecResult{Stdout: output, Stderr: "e"}, []string{output}, "[19 bytes]"},
+		"Exec":                        {Exec{ID: "exe_0000000000000000000000e1", Status: "running", Stdout: Ptr(output)}, []string{output}, "[19 bytes]"},
+		"ExecEvent":                   {ExecEvent{Event: "stdout", Data: output}, []string{output}, "[19 bytes]"},
 	}
 	for name, tt := range values {
 		t.Run(name, func(t *testing.T) {
@@ -211,6 +220,21 @@ func TestPathParametersAreChecked(t *testing.T) {
 		if _, err := c.Machines.GetPortAccess(ctx, "mch_0000000000000000000000a1", port); !errors.Is(err, ErrInvalidParam) {
 			t.Errorf("GetPortAccess(%d): %v", port, err)
 		}
+	}
+	if err := c.Bus.DeleteChannel(ctx, "../chan"); !errors.Is(err, ErrInvalidParam) {
+		t.Errorf("Bus.DeleteChannel: %v", err)
+	}
+	if _, err := c.AgentCredentials.Rename(ctx, AgentClaudeCode, "", AgentCredentialPatch{Name: "work"}); !errors.Is(err, ErrInvalidParam) {
+		t.Errorf("AgentCredentials.Rename: %v", err)
+	}
+	if _, err := c.AgentProfiles.Get(ctx, "../work"); !errors.Is(err, ErrInvalidParam) {
+		t.Errorf("AgentProfiles.Get: %v", err)
+	}
+	if _, err := c.UserAPIKeys.Put(ctx, PersonalAPIKeyProvider("../openai"), "", UserAPIKeyPut{}); !errors.Is(err, ErrInvalidParam) {
+		t.Errorf("UserAPIKeys.Put: %v", err)
+	}
+	if _, err := c.UserAgentLogins.Get(ctx, "../login"); !errors.Is(err, ErrInvalidParam) {
+		t.Errorf("UserAgentLogins.Get: %v", err)
 	}
 	if err := pathIDs("a", "mch_0000000000000000000000a1", "b", "prj.a:b-c_d", "c", strings.Repeat("a", 256)); err != nil {
 		t.Fatalf("a valid id was refused: %v", err)
